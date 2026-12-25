@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_uat as ru  # noqa: E402
@@ -173,6 +174,20 @@ class TestRecord(unittest.TestCase):
         r = ru.record(self.args("yes", checked="the booking flow"), self.client(Fake(fail=True)))
         self.assertEqual(r["refused"], "tracker")
         self.assertFalse(os.path.exists(os.path.join(self.issue_dir, "checkpoint", "learn-work.json")))
+
+
+
+class SeveralRepositories(unittest.TestCase):
+    def test_S22_the_sign_off_rests_on_the_worst_verdict_and_names_what_nobody_checked(self):
+        said = {"api": {"overall": "pass"}, "web-app": {}}
+        with mock.patch.object(ru.where, "parts", return_value=said), mock.patch.object(ru, "read_json", side_effect=lambda p: said[p.split("@")[1][:-5]]):
+            got = ru.verdicts_apart(".garura/project/issues/12")
+            self.assertEqual((got["overall"], got["not_checked"]), ("incomplete", "web-app: never checked"))
+            said["web-app"] = {"overall": "fail"}
+            self.assertEqual(ru.verdicts_apart(".garura/project/issues/12")["overall"], "fail")
+            said.update({"api": {}, "web-app": {}})
+            got = ru.verdicts_apart(".garura/project/issues/12")  # checked on another machine, or never: no comment stands for all of them
+            self.assertEqual((got["overall"], got["not_checked"]), ("incomplete", "api: never checked; web-app: never checked"))
 
 
 if __name__ == "__main__":

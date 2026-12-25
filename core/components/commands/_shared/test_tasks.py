@@ -218,5 +218,34 @@ class TestTick(unittest.TestCase):
             tasks.tick(self.todo, "9")
 
 
+
+class SeveralRepositories(unittest.TestCase):
+    PLAN = "# Plan: x\n\n" + "".join("## %s\n\n**Depends on:** %s\n**Repository:** %s\n\n" % row for row in (
+        ("Task 1: a", "none", "api"), ("Checkpoint: api", "none", "api"), ("Task 2: b", "1", "web-app"), ("Task 3: c", "none", "web-app"), ("Checkpoint: app", "none", "web-app")))
+    TODO = "- [ ] Task 1: a\n- [ ] Checkpoint: api\n- [ ] Task 2: b\n- [ ] Task 3: c\n- [ ] Checkpoint: app\n"
+
+    def items(self, todo=None):
+        joined = tasks.join(tasks.parse_plan(self.PLAN), tasks.parse_todo(todo or self.TODO))
+        self.assertEqual(joined["mismatches"], [])
+        return joined["items"]
+
+    def test_a_task_that_rests_on_another_repository_waits_and_what_does_not_goes_first(self):
+        self.assertEqual(tasks.next_open(self.items(), "web-app")["next"]["id"], "3")
+        three = self.TODO.replace("[ ] Task 3", "[x] Task 3")
+        self.assertEqual(tasks.next_open(self.items(three), "web-app")["waits_on"], ["1"])
+        self.assertEqual(tasks.next_open(self.items(three.replace("[ ] Task 1", "[x] Task 1")), "web-app")["next"]["id"], "2")
+        self.assertTrue(tasks.next_open(self.items(self.TODO.replace("[ ] Task 1", "[x] Task 1").replace("[ ] Checkpoint: api", "[x] Checkpoint: api")), "api")["all_done"])
+        self.assertEqual(tasks.next_open(self.items())["next"]["id"], "1")
+
+    def test_a_checkpoint_rests_on_the_tasks_of_its_own_repository(self):
+        self.assertEqual([i["depends_on"] for i in self.items() if i["kind"] == "checkpoint"], [["1"], ["2", "3"]])
+
+    def test_a_script_that_reads_one_repository_sees_nothing_of_the_other(self):
+        plan, todo = tasks.part_of(self.PLAN, self.TODO, "web-app")
+        self.assertEqual([b["title"] for b in tasks.parse_plan(plan)["blocks"]], ["b", "c", "app"])
+        self.assertEqual(todo, "- [ ] Task 2: b\n- [ ] Task 3: c\n- [ ] Checkpoint: app\n")
+        self.assertEqual(tasks.part_of(self.PLAN.replace("web-app", "api"), self.TODO, "api"), (self.PLAN.replace("web-app", "api"), self.TODO))
+
+
 if __name__ == "__main__":
     unittest.main()

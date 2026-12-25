@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -289,6 +290,18 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(parsed["background"]), 1)
         self.assertEqual([s["tags"] for s in parsed["scenarios"]], [["@criterion-1"], ["@never-1"]])
         self.assertEqual(re_.feature_id("x.feature", parsed), "fn-greet")
+
+
+class SeveralRepositories(unittest.TestCase):
+    def test_S19_the_features_of_another_repository_are_not_run_here(self):
+        """S19; the checkout of what landed is in _shared/test_code_apart.py."""
+        plan = "# Plan: x\n\n## Task 1: a\n\n**Covers:** fn-send/criterion-1\n"
+        place = mock.Mock(apart=True)
+        files = ["fn-ask.feature", "fn-send.feature"]
+        with mock.patch.object(re_.where, "parts", return_value={"api": {}, "web-app": {}}), mock.patch.object(re_.tasklist, "of_place", return_value=(plan, "")):
+            self.assertEqual(re_.of_repository(mock.Mock(place=place), files), ["fn-send.feature"])
+        with mock.patch.object(re_.where, "parts", return_value={"api": {}}):
+            self.assertEqual(re_.of_repository(mock.Mock(place=place), files), files)
 
 
 if __name__ == "__main__":

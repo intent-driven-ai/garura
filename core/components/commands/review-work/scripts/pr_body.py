@@ -65,7 +65,9 @@ def covers_by_task(plan):
 
 
 def ending(issue, home=".", place=None):
-    closing = issue_name.closing(issue, home, place)
+    """The last line closes the issue, unless its work in another repository has not landed: then it only names it."""
+    others = place and place.apart and [n for n in where.waits(place.home, place.issue_dir) if n != place.repository]
+    closing = (issue_name.line if others else issue_name.closing)(issue, home, place)
     return ["", closing, ""] if closing else [""]
 
 
@@ -113,7 +115,7 @@ def of_a_fix(home, repo, base, issue, issue_dir, self_review=None, place=None):
     broken = {}
     for name in ("defect-analysis.json", "analysis.json"):
         try:
-            with open(os.path.join(home, places.path("context", home, issue_dir=issue_dir), "fix-work", name), encoding="utf-8") as fh:
+            with open(os.path.join(home, where.mine(os.path.join(places.path("context", home, issue_dir=issue_dir), "fix-work", name), home)), encoding="utf-8") as fh:
                 broken = json.load(fh).get("feature") or {}
             break
         except (OSError, ValueError, AttributeError):
@@ -185,7 +187,8 @@ def main(argv=None):
         folder = ns.issue_dir or places.issue_dir(ns.issue, ns.home)
         plan_file, todo_file = ns.plan or os.path.join(ns.home, tasklist.plan_of(ns.home, issue_dir=folder)), ns.todo or os.path.join(ns.home, tasklist.todo_of(ns.home, issue_dir=folder))
         fix = ns.merge_base and not os.path.exists(plan_file) and not os.path.exists(todo_file)
-        plan, todo = (None, None) if fix else (read(plan_file), read(todo_file))
+        plan, todo = (None, None) if fix else tasklist.of_place(ns.place) if ns.place.apart and not (ns.plan or ns.todo) else (read(plan_file), read(todo_file))
+        fix = fix or ns.merge_base and ns.place.apart and todo is None
         review = read(ns.self_review) if ns.self_review else None
     except (OSError, where.Stop, places.settings.BadSetting) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))

@@ -91,7 +91,7 @@ REVIEWED = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # ever
 EXCLUDE = [":(exclude).garura/core", ":(exclude).garura/project", ":(exclude,glob).garura/*",
            ":(exclude,glob)%s/**/*.html" % places.top("ux")]  # every product's drawn pages
 # an issue's folder (the hidden eval, the run records, the review's own findings) and the like
-FORBIDDEN = re.compile(r"^%s/|(^|/)eval/|(^|/)context/review-work/|self-review|pr-body|"
+FORBIDDEN = re.compile(r"^%s/|(^|/)eval/|(^|/)context/review-work(?:@[a-z0-9-]+)?/|self-review|pr-body|"
                        r"(^|/)(code|security|coverage)-findings\.json$" % re.escape(places.path("issues")))
 NEVER_RECEIVES = [
     "another reviewer's findings in this review",
@@ -145,7 +145,7 @@ def capability_pages(pages):
 
 # --- the last review of the same pull request (S16) ---------------------------------------------
 
-def last_review(client, pr, issue_dir):
+def last_review(client, pr, issue_dir, repository=None):
     """{"commit", "data", "accepted"} of the newest verdict on the pull request, or None."""
     found = client.view_pr(pr)
     if not found:
@@ -163,7 +163,7 @@ def last_review(client, pr, issue_dir):
     if not commit or not data:
         return None
     return {"commit": commit, "data": data,
-            "accepted": rr.standing(rr.acceptances(found.get("comments"), issue_dir), found["number"])}
+            "accepted": rr.standing(rr.acceptances(found.get("comments"), issue_dir, repository=repository), found["number"])}
 
 
 def changed_lines(args, repo):
@@ -371,11 +371,12 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
 def defect_of(ns, client=None):
     """The defect as it was reported, when the work is a fix with no plan (#1155): it is what the change must meet. From the run of
     /fix-work where that is on this machine, else the issue's own text."""
-    if not ns.issue_dir or os.path.exists(os.path.join(ns.home, tasklist.plan_of(ns.home, issue_dir=ns.issue_dir))):
+    planned = tasklist.of_place(ns.place)[1] is not None if ns.place.apart else os.path.exists(os.path.join(ns.home, tasklist.plan_of(ns.home, issue_dir=ns.issue_dir or "")))
+    if not ns.issue_dir or planned:
         return None
     for name in ("defect.md", "report.md"):  # the first is there once a finding of a review took the second's place
         try:
-            with open(os.path.join(ns.home, places.path("context", ns.home, issue_dir=ns.issue_dir), "fix-work", name), encoding="utf-8") as fh:
+            with open(os.path.join(ns.home, where.mine(os.path.join(places.path("context", ns.home, issue_dir=ns.issue_dir), "fix-work", name), ns.home)), encoding="utf-8") as fh:
                 return fh.read()
         except OSError:
             continue
@@ -422,7 +423,7 @@ def main(argv=None, client=None):
             last = None
             if ns.pr:
                 client = client or tracker.Tracker(where.tracker_config(ns.place) if ns.place.apart else tracker.read_config(ns.config, root=ns.repo))
-                last = last_review(client, ns.pr, ns.issue_dir)
+                last = last_review(client, ns.pr, ns.issue_dir, ns.place.repository)
             decided = depths.load(ns.depth_file)
             level = depths.reviewed_at(decided) if decided else None
             result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level, depths.risky_parts(decided),

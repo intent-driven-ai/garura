@@ -86,12 +86,13 @@ def cmd_next(args):
     if joined["mismatches"]:
         raise Problem("%s and %s disagree: %s" % (args.get("plan") or tasklist.PLAN, args["todo"], "; ".join(joined["mismatches"])))
     items = joined["items"]
-    found = tasklist.next_open(items)
+    found, mine = tasklist.next_open(items, args.get("repository")), args.get("repository")
     if found["all_done"]:
         return {"ok": True, "next": None, "all_done": True}
     if found["next"] is None:
+        others = {i["id"]: i["repository"] for i in items if not tasklist.is_of(i, mine)}
         return {"ok": True, "next": None, "all_done": False, "blocked": found["blocked"],
-                "waits_on": found["waits_on"]}
+                "waits_on": found["waits_on"], **({"waits_on_repository": {i: others[i] for i in found["waits_on"] if i in others}} if mine else {})}
     it = found["next"]
     section = (it["block"] or {}).get("section", "")
     risk = depths.ask_words(it["title"] + "\n" + section)
@@ -101,7 +102,7 @@ def cmd_next(args):
               for i in (block.get("fields", {}).get("check") or {}).get("items", [])]
     return {"ok": True, "next": public(it), "all_done": False, "risk_words": risk,
             "setup": setup, "setup_checks": checks if setup else [],
-            "open_left": len(tasklist.open_items(items))}
+            "open_left": len([i for i in tasklist.open_items(items) if tasklist.is_of(i, mine)])}
 
 
 def cmd_show(args):

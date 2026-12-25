@@ -57,6 +57,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import issue_id  # noqa: E402
+import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
 
 TAG_LINE = re.compile(r"^`(@[\w-]+(?:\s+@[\w-]+)*)`\s*$")
 SCENARIO_HEAD = re.compile(r"^##\s+Scenario\s*:\s*(.*)$", re.I)
@@ -314,6 +316,24 @@ def fresh_copy(project):
     return target
 
 
+def project_of(args):
+    """The folder that is run: --project in one folder; with the code in a repository of its own its copy, or what landed."""
+    if where.setting(args.home or "."):
+        where.folders(args, landed=True)
+        return args.repo
+    return args.project
+
+
+def of_repository(args, files):
+    """The eval files of the features the plan gives this repository; all of them where there is one repository."""
+    place = getattr(args, "place", None)
+    if not place or not place.apart or len(where.parts(place.home, place.issue_dir)) < 2:
+        return files
+    plan, _ = tasklist.of_place(place)
+    ours = {i.split("/")[0] for b in tasklist.parse_plan(plan)["blocks"] for i in b["covers"]} if plan else set()
+    return [f for f in files if f[:-len(".feature")] in ours]
+
+
 LIBRARY = "standards/schemas/eval/steps-command-line.yaml"  # the data the runner matches steps against
 
 
@@ -325,12 +345,13 @@ def libraries(args):
     if kept or not getattr(args, "issue_dir", None):
         return kept
     name = os.path.basename(os.path.normpath(args.issue_dir))
-    got = gather.ask(args.project, "gather", dict({"for_command": "validate-work", "pages": [
+    got = gather.ask(args.home or args.project, "gather", dict({"for_command": "validate-work", "pages": [
         {"page": LIBRARY, "for": ["validate-work"], "why": "the sentences an eval step may use", "must": True}]},
         **({"issue": issue_id.of_folder(name)} if issue_id.of_folder(name) else {})))
     if got.get("missing"):
         return []
-    return [os.path.join(args.project, gather.copy_of(os.path.join(args.issue_dir, "context", "validate-work"), LIBRARY))]
+    home = args.home or args.project
+    return [os.path.join(home, gather.copy_of(where.mine(os.path.join(args.issue_dir, "context", "validate-work"), home), LIBRARY))]
 
 
 def run(args):
@@ -338,6 +359,10 @@ def run(args):
     files = sorted(f for f in os.listdir(eval_dir) if f.endswith(".feature")) if os.path.isdir(eval_dir) else []
     if not files:
         return {"ok": False, "verdict": "skipped", "reason": "this issue has no hidden eval; /shape-work writes it",
+                "scenarios": [], "untestable": [], "counts": {}}, 1
+    planned, files = files, of_repository(args, files)
+    if not files:
+        return {"ok": False, "verdict": "skipped", "reason": "the plan gives %s none of the %d features with a hidden eval" % (args.place.repository, len(planned)),
                 "scenarios": [], "untestable": [], "counts": {}}, 1
     libs = load_libraries(libraries(args))
     names = {}
@@ -439,7 +464,7 @@ def main(argv):
     r.add_argument("--in-place", action="store_true")
     r.add_argument("--out")
     r.add_argument("--depth-file")
-    r.add_argument("--issue-dir")
+    where.arguments(r)
     args = p.parse_args(argv)
     if args.cmd == "names":
         said = {"ok": True, "names": names_used(args.eval)}
@@ -450,7 +475,10 @@ def main(argv):
         print(json.dumps(said))
         return 0
     try:
+        args.project = project_of(args)
         result, code = run(args)
+    except (where.Stop, where.settings.BadSetting) as exc:
+        result, code = {"ok": False, "verdict": "skipped", "reason": str(exc)}, 2
     except (OSError, yaml.YAMLError, KeyError, depths.BadDepth, gather.BadGather) as exc:
         result, code = {"ok": False, "verdict": "skipped", "reason": "the eval could not be read: %s" % exc}, 2
     text = json.dumps(result, indent=1)

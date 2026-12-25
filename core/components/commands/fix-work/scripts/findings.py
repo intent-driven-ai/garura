@@ -135,11 +135,12 @@ class Review:
     """The last verdict of one pull request, and what became of each finding since."""
 
     def __init__(self, pr, repo, issue_dir):
+        team = where.place_apart(repo)
         self.pr, self.last = pr, rr.newest_review(pr.get("comments"))
         data = (self.last or {}).get("data") or {}
         self.findings = {f["id"]: f for f in data.get("findings") or []}
         self.last_id = data.get("last_id") or 0
-        self.accepted = rr.standing(rr.acceptances(pr.get("comments"), issue_dir), pr["number"])
+        self.accepted = rr.standing(rr.acceptances(pr.get("comments"), issue_dir, repository=team and team.repository), pr["number"])
         self.fixed = rr.fixed_since(ask_git(repo), self.last["sha"], pr["head"]) if self.last else {}
         self.left = [f["id"] for f in rr.must_fix(self.last) if f["id"] not in self.accepted and f["id"] not in self.fixed]
 
@@ -270,7 +271,7 @@ def take(args, client):
     data = {k: f.get(k) for k in ("id", "severity", "file", "line", "what", "fix", "criterion", "move", "sources")}
     data.update(kind=args.kind or kind_of(f), pr=pr["number"], branch=branch, reviewed=review.last["sha"],
                 start_head=git(args.repo, "rev-parse", "HEAD").strip(), base=merge_base(args.repo, pr["base"], where.remote_of(args.place)))
-    work = os.path.join(args.issue_dir, "context", "fix-work")
+    work = where.mine(os.path.join(args.issue_dir, "context", "fix-work"), args.home)
     os.makedirs(work, exist_ok=True)
     keep_the_defect(work)
     with open(os.path.join(work, "report.md"), "w", encoding="utf-8") as fh:

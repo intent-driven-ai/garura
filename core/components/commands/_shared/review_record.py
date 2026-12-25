@@ -94,8 +94,9 @@ def newest_review(comments):
     return None
 
 
-def acceptances(comments=(), issue_dir=None, text=None):
-    """Every acceptance, oldest first, from the pull request's comments and the issue's record."""
+def acceptances(comments=(), issue_dir=None, text=None, repository=None):
+    """Every acceptance, oldest first, from the pull request's comments and the issue's record. An issue may have a request in several
+    repositories, and two of them may have one number: with `repository`, the record gives only those of that one."""
     if issue_dir and text is None:
         try:
             with open(os.path.join(issue_dir, ACCEPTED), encoding="utf-8") as fh:
@@ -105,7 +106,7 @@ def acceptances(comments=(), issue_dir=None, text=None):
     found = {}
     for body in [c.get("body") for c in trusted(comments)] + [text]:
         for a in unpack("accepted", body):
-            if a.get("findings") and a.get("at"):
+            if a.get("findings") and a.get("at") and (not repository or a.get("repository") in (None, repository)):
                 found[json.dumps(a, sort_keys=True)] = a
     return sorted(found.values(), key=lambda a: a["at"])
 
@@ -130,8 +131,8 @@ def owed(accepted, on=None):
     rows = {}
     for a in accepted:
         for f in a["findings"]:
-            rows[(a.get("pr"), f["id"])] = dict(
-                f, pr=a.get("pr"), by=a.get("by"), at=a.get("at"), why=a.get("why"), until=a.get("until"),
+            rows[(a.get("repository"), a.get("pr"), f["id"])] = dict(
+                f, repository=a.get("repository"), pr=a.get("pr"), by=a.get("by"), at=a.get("at"), why=a.get("why"), until=a.get("until"),
                 expired=bool(a.get("until")) and a["until"] < (on or today()))
     return list(rows.values())
 
@@ -172,8 +173,8 @@ def place(f):
 
 def owed_line(row):
     """One accepted finding in plain words."""
-    line = "%s, %s: %s Accepted by %s on %s, because %s" % (
-        row["id"], place(row), row["what"].rstrip(". ") + ".", row["by"], row["at"][:10], row["why"].rstrip(". "))
+    line = "%s%s, %s: %s Accepted by %s on %s, because %s" % (
+        row["id"], " in %s" % row["repository"] if row.get("repository") else "", place(row), row["what"].rstrip(". ") + ".", row["by"], row["at"][:10], row["why"].rstrip(". "))
     if row.get("until"):
         line += "; %s %s" % ("the acceptance ended on" if row["expired"] else "until", row["until"])
     return line + "."

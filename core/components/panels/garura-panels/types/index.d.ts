@@ -87,6 +87,8 @@ export type Phase = {
 }
 
 export type IssueWork = {
+  /** Where the script keeps its notes of this issue, when its code is in a repository of its own. */
+  notes_at?: string
   number: string
   id: string
   title: string

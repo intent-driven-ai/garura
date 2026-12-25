@@ -84,7 +84,7 @@ import tasks as tasklist  # noqa: E402
 ISSUES = places.path("issues")
 RUN_NAME = re.compile(r"^([a-z]+-[a-z]+)-(\d{8}-\d{4,6})\.md$")
 REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
-QA_HEAD = re.compile(r"^##\s+QA verdict for %s:\s*(\w+)" % issue_id.ANY, re.M)
+QA_HEAD = re.compile(r"^##\s+QA verdict for (?:%s|[a-z0-9-]+):\s*(\w+)" % issue_id.ANY, re.M)
 LISTS = {"noticed": re.compile(r"(?i)seen, left alone"), "left-open": re.compile(r"(?i)^#*\s*left open\b")}
 VERDICT_LINE = re.compile(r"(?i)(overall verdict|verdict)\s*:")
 TITLE_PR = re.compile(r"\(#(\d+)\)\s*$")  # a squash title ends with its pull request's number
@@ -128,6 +128,7 @@ class Collector:
         self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
         self.shas, self.tasked, self.changed, self.unread = set(), set(), set(), None
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
+        self.name, self.remote, self.others = None, "origin", []  # a repository of its own, and the collectors of each (#1206)
         self.home = None  # the issue the notes without a number are learned under (--unfiled)
 
     # -- plumbing
@@ -150,8 +151,8 @@ class Collector:
 
     def add(self, kind, issue, source, text, path=None, line=None, **more):
         item = {"id": "E%d" % (len(self.evidence) + 1), "kind": kind, "issue": self.home if issue == UNFILED else issue,
-                "source": source, "text": secret_check.blank("a note", text.strip())}
-        if path:
+                "source": "%s, %s" % (self.name, source) if self.name else source, "text": secret_check.blank("a note", text.strip())}
+        if path and not self.name:  # a file of another repository is not in this folder to be opened
             item.update(path=path, line=line)
         item.update(more)
         self.evidence.append(item)
@@ -161,7 +162,7 @@ class Collector:
     def main_refs(self):
         """The main branch as the remote last had it and as it stands here: a local merge may not be pushed yet."""
         name = tracker.default_branch(self.repo, self.run)
-        refs = [r for r in ("refs/remotes/origin/" + name, "refs/heads/" + name)
+        refs = [r for r in ("refs/remotes/%s/%s" % (self.remote, name), "refs/heads/" + name)
                 if self.git("rev-parse", "--verify", "--quiet", r) is not None]
         return refs or ["HEAD"]
 
@@ -653,9 +654,52 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     return c, found, pulls, sorted({p["issue"] for p in pulls if p["issue"]} | {i for x in found for i in x["issues"]} | {home}, key=issue_id.order), home
 
 
+def located_apart(home, client, issue, run=tracker.default_run):
+    """The same with the code in repositories of its own: what landed in each comes from the issue's record, since a title there may name no issue."""
+    c, folder, pulls = Collector(home, client, run), places.issue_dir(issue, home), []
+    known = where.entries(where.setting(home), home)
+    for name in where.parts(home, folder):
+        if name not in known:
+            c.problems.append("%s is no longer set under `code:`, so what landed there is not here." % name)
+            continue
+        place = where.Place(home, None, folder, name, known[name])
+        kept = where.record(place)
+        one = Collector(place.team, client, run)
+        one.name, one.remote, one.ids, one.evidence, one.problems, one.accepted = name, where.remote_of(place), c.ids, c.evidence, c.problems, c.accepted
+        landed = [(l, (l.get("request") or {}).get("number")) for l in kept.get("landed_before") or []] + ([(kept["landed"], (kept["request"] or {}).get("number"))] if kept["landed"] else [])
+        if not landed:
+            c.problems.append("Nothing of %s has landed yet." % name)
+        for at, number in landed:
+            merge = at.get("merge")
+            if merge and one.git("cat-file", "-e", merge + "^{commit}") is None:
+                one.git("fetch", "--quiet", one.remote, "+refs/heads/%s:refs/remotes/%s/%s" % (kept["base"], one.remote, kept["base"]))
+            if not merge or one.git("cat-file", "-e", merge + "^{commit}") is None:
+                c.problems.append("The merge commit of %s is not in its clone, so its change is not here." % name)
+            else:
+                brought = [x for x in one.log("%s^1..%s" % (merge, merge)) if len(x["parents"]) < 2 or x["body"]]
+                for x in brought:
+                    one.commit(dict(x, issues=[issue]), issue)
+                pulls.append({"number": number, "title": brought[0]["subject"] if brought else "", "state": "merged", "issue": issue, "repository": name,
+                              "merge_id": merge, "commits": [{"sha": x["sha"], "subject": x["subject"]} for x in brought], "changed": sorted(one.changed)})
+            if number:
+                try:
+                    pr = tracker.Tracker(where.tracker_config(place), run=run).view_pr(number) or {}
+                except (*UNREADABLE, where.Stop) as exc:
+                    c.problems.append("The request of %s could not be read (%s)." % (name, why_unread(exc)))
+                    pr = {}
+                one.accepted += rr.acceptances(pr.get("comments"))
+                c.unguarded = c.unguarded or rr.guard_off(pr.get("comments"))
+                for i, said in enumerate(pr.get("comments") or [], 1):
+                    if said in rr.trusted([said]):
+                        one.comment(issue, number, i, said.get("body") or "")
+        c.others.append(one)
+    c.tasks(issue, "HEAD")
+    return c, [], pulls, [issue], issue
+
+
 def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run, commits=None, unfiled=False):
     """(the facts, the change of the files as one text)."""
-    c, found, pulls, issues, home = located(repo, client, issue, pr, prs, run, commits)
+    c, found, pulls, issues, home = located_apart(repo, client, issue, run) if where.setting(repo) else located(repo, client, issue, pr, prs, run, commits)
     for x in found:
         c.commit(x, x["issue"] or home)
         for i in x["issues"]:
@@ -696,6 +740,11 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     c.to_set_up(home)
     c.drift(home, c.changed, not commits and not (prs and len(prs) > 1))
     change, left = c.files(home)
+    for one in c.others:
+        one.drift(home, one.changed, True)
+        text, more = one.files(home)
+        change, left = change + ("# %s\n" % one.name + text if text else ""), left + ["%s: %s" % (one.name, m) for m in more]
+        c.shas |= one.shas
     merged = [p for p in pulls if p["state"] == "merged"]
     count = lambda kinds: sum(e["kind"] in kinds for e in c.evidence)  # noqa: E731
     read_line = "Read: %s, %s, %s and %s. %s may be out of date." % (
@@ -722,7 +771,7 @@ def main(argv, run=tracker.default_run):
     p.add_argument("--unfiled", action="store_true")
     p.add_argument("--scope", action="store_true")
     p.add_argument("--from-scope")
-    p.add_argument("--repo", default=".")
+    p.add_argument("--repo", default=".")  # Garura's home; the code of an issue comes from its record
     p.add_argument("--config", default=".garura/core/config.yaml")
     p.add_argument("--issue-dir")
     p.add_argument("--out")
@@ -742,15 +791,18 @@ def main(argv, run=tracker.default_run):
     if not a.issue and not a.prs and not a.commits:
         print(json.dumps({"ok": False, "plain": "Name an issue, or a range of commits or pull requests."}))
         return 2
+    if where.setting(a.repo) and (a.commits or a.prs or a.pr or not a.issue):
+        print(json.dumps({"ok": False, "plain": "The code is in repositories of its own, so name the issue alone: its record knows what landed in each."}))
+        return 2
     client = tracker.Tracker(tracker.read_config(os.path.join(a.repo, a.config)), run=run)
     prs, change = parse_prs(a.prs) if a.prs else None, None
     try:
         if a.scope:
-            _, _, _, issues, home = located(a.repo, client, a.issue, a.pr, prs, run, a.commits)
+            _, _, _, issues, home = (None, None, None, [a.issue], a.issue) if where.setting(a.repo) else located(a.repo, client, a.issue, a.pr, prs, run, a.commits)
             result = {"home": home, "issues": issues, **{k: getattr(a, k) for k in ("issue", "pr", "prs", "commits", "unfiled")}}
         else:
             result, change = collect(a.repo, client, a.issue, a.pr, prs, run, a.commits, a.unfiled)
-    except CannotRead as exc:
+    except (CannotRead, where.Stop) as exc:
         print(json.dumps({"ok": False, "plain": "Nothing was collected: %s." % exc}))
         return 2
     issue_dir = a.issue_dir or "%s/%s" % (ISSUES, result["home"])

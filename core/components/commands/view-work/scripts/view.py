@@ -55,7 +55,7 @@ import tasks as tasklist  # noqa: E402
 COMMANDS = ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
             "review-work", "merge-work", "validate-work", "learn-work", "view-work")
 RUN_NAME = re.compile(r"^(%s)-(\d{8}-\d{4,6})\.md$" % "|".join(COMMANDS))
-QA_HEAD = re.compile(r"^##\s+QA verdict for %s:\s*(\w+)" % issue_id.ANY, re.M)
+QA_HEAD = re.compile(r"^##\s+QA verdict for (?:%s|[a-z0-9-]+):\s*(\w+)" % issue_id.ANY, re.M)
 QA_RECORD = re.compile(r"Overall verdict:\s*(\w+)")
 
 
@@ -101,15 +101,6 @@ NEXT = [
 ]
 
 
-def on_apart(command, reason, facts):
-    """With the code in a repository of its own, the next command among those that work there (where.WORKS_APART)."""
-    if command in where.WORKS_APART or command is None:
-        return command, reason
-    if command == "merge-work" and ((facts["pr"] or {}).get("state") != "open" or _review(facts) in (None, "none", "stale", "fixed")):
-        return "review-work", "it is not merged, and this commit has no review yet"
-    return None, "%s; /%s cannot work yet on code outside the home" % (reason, command)
-
-
 def next_command(facts):
     """(command, reason, row) from the first row of NEXT that holds. <ids> in a reason are the findings
     still to fix, when the verdict names them."""
@@ -127,7 +118,7 @@ def parse_tasks(todo_text, plan_text=""):
     done}, and each place todo.md and plan.md disagree, from the shared reader."""
     plan = tasklist.parse_plan(plan_text) if plan_text else None
     joined = tasklist.join(plan, tasklist.parse_todo(todo_text))
-    items = [{k: i[k] for k in ("kind", "id", "title", "done")} for i in joined["items"]]
+    items = [{k: i[k] for k in ("kind", "id", "title", "done", "repository")} for i in joined["items"]]
     return items, joined["mismatches"]
 
 
@@ -288,13 +279,15 @@ class Repo:
         folder = places.path("checkpoint", self.root, issue=issue)
         out = {}
         for name in self.names(folder):
-            if name.endswith(".json") and name[:-5] in COMMANDS:
+            command, repository = where.command_of(name[:-5])
+            if name.endswith(".json") and command in COMMANDS:
+                key = command if not repository or self.place and repository == self.place.repository else "%s in %s" % (command, repository)
                 try:
                     data = json.loads(self.file("%s/%s" % (folder, name)) or "{}")
-                    out[name[:-5]] = "not kept, started %s" % str(data.get("updated") or "")[:16].replace("T", " ") \
+                    out[key] = "not kept, started %s" % str(data.get("updated") or "")[:16].replace("T", " ") \
                         if data.get("evidence") == "off" else data.get("step")
                 except ValueError:
-                    out[name[:-5]] = "unreadable"
+                    out[key] = "unreadable"
         return out
 
 
@@ -325,17 +318,22 @@ def code_lines(home, folder):
     for name, data in where.parts(home, folder).items():
         request = data.get("request") or {}
         said = ["on %s" % data["branch"] if data.get("branch") else "not started"] + (["request %s" % (request.get("url") or "number %s" % request["number"])] if request.get("number") else [])
+        plan, todo = tasklist.of_place(where.Place(home, None, folder, name))
+        left = len(tasklist.open_items(tasklist.parse_todo(todo)["items"])) if todo and len(where.parts(home, folder)) > 1 else 0
+        said += ["%d of its tasks open" % left] if left else []
         out.append("%s: %s, %s" % (name, ", ".join(said), "landed" if data.get("landed") else "not landed yet"))
     return out
 
 
 def place_of(root, issue):
-    """The Place of an issue whose code is in a repository of its own, or None. A folder that is wrong is said, never guessed."""
+    """The Place of an issue whose code is in a repository of its own, or None. A folder that is wrong is said, never guessed. Of several
+    repositories the one this session works in, else the first that has not landed."""
     folder = places.issue_dir(issue, root)
     if not where.setting(root) or not where.parts(root, folder):
         return None
     try:
-        return where.of_run(root, folder)
+        first = (where.waits(root, folder) or list(where.parts(root, folder)))[0]
+        return where.of_run(root, folder, where.repository_here(root, folder) or first)
     except where.Stop as exc:
         raise CannotRead(str(exc)) from exc
 
@@ -350,7 +348,8 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
         plan, todo = None, None
     items, mismatches = parse_tasks(todo or "", plan or "") if (plan or todo) else ([], [])
     problems.extend("Issue %s: %s" % (issue_id.shown(issue), m) for m in mismatches)
-    tasks = [i for i in items if i["kind"] == "task"]
+    here = repo.place.repository if repo.place else None
+    tasks = [i for i in items if i["kind"] == "task" and tasklist.is_of(i, here)]
     folder = places.issue_dir(issue, repo.root)
     evidence = places.path("evidence", repo.root, issue_dir=folder)
     names = repo.names(evidence) + (repo.names(evidence, ref) if ref else [])
@@ -386,8 +385,9 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
                       "comments": raw.get("comments") or []}
                 accepted = rr.acceptances(pr["comments"], text=kept)
                 head = (where.record(repo.place)["branch"] if repo.place else None) or ref or branch or "HEAD"
-                pr["review"] = review_state(pr, repo.answer, accepted, head)
-                pr["to_fix"] = left_to_fix(pr, repo.answer, accepted, head)[0]
+                its = rr.acceptances(pr["comments"], text=kept, repository=repo.place.repository) if repo.place else accepted  # two requests may have one number
+                pr["review"] = review_state(pr, repo.answer, its, head)
+                pr["to_fix"] = left_to_fix(pr, repo.answer, its, head)[0]
             qa, left_out = qa_from_comments(pr), qa_left_out(pr)
             if qa is None and pr and pr["state"] == "merged" and found:
                 # validate-work posts on the issue when no pull request is open
@@ -403,21 +403,20 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     given = approvals.read(text=repo.file("%s/%s" % (folder, approvals.FILE)) or (repo.file("%s/%s" % (folder, approvals.FILE), ref) if ref else None) or "")
     # at evidence off learn-work leaves no run record: the yes a person gave it says that it was done
     signed = any(a["command"].lstrip("/") == "learn-work" for a in given)
-    folder_of_fix = os.path.join(repo.root, places.path("context", repo.root, issue_dir=folder), "fix-work")
+    folder_of_fix = os.path.join(repo.root, where.mine(os.path.join(places.path("context", repo.root, issue_dir=folder), "fix-work"), repo.root, here))
     fix = plan is None and ((where.record(repo.place)["branch"] if repo.place else branch) or "").startswith("fix/") and (
         "fix-work" in runs or os.path.isfile(os.path.join(folder_of_fix, "analysis.json")))
     facts = {"has_plan": plan is not None, "fix": fix, "open_tasks": sum(1 for t in tasks if not t["done"]),
              "pr": None if pr is None else {k: pr.get(k) for k in ("number", "state", "review", "url", "to_fix")},
              "validate": qa, "not_checked": left_out, "learned": "learn-work" in runs or signed}
     command, reason, row = next_command(facts)
-    if repo.place:
-        command, reason = on_apart(command, reason, facts)
+    plan_back = where.mine("%s/%s" % (folder, rollback.FILE), repo.root, here)
     questions = open_questions(repo.file(places.path("context", repo.root, issue_dir=folder) + "/grounding-questions.md") or "", plan or "")
     return {"issue": issue, "title": title, "state": state, "branch": branch, "facts": facts,
             "product": places.remembered(repo.root, folder),
             "items": items, "code": code_lines(repo.root, folder) if repo.place else [], "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
             "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
-            "rollback": "%s/%s" % (folder, rollback.FILE) if os.path.basename(rollback.FILE) in names else None,
+            "rollback": plan_back if os.path.basename(plan_back) in names else None, "in_code": here if len(where.parts(repo.root, folder)) > 1 else None,
             "no_notes": no_notes(repo, issue, folder, ref, branch, pr), "approvals": given, "next": command, "why": reason, "row": row}
 
 
@@ -546,12 +545,12 @@ def _pr_line(facts):
 def render_current(view):
     if view["empty"]:
         return view["plain"] + "\n"
-    f, tasks = view["facts"], [i for i in view["items"] if i["kind"] == "task"]
+    f, tasks = view["facts"], [i for i in view["items"] if i["kind"] == "task" and tasklist.is_of(i, view.get("in_code"))]
     done = [t for t in tasks if t["done"]]
     out = ["Issue %s: %s" % (issue_id.shown(view["issue"]), view["title"] or "(title not read)")]
     out += ["Product: %s" % view["product"], ""] if view.get("product") else [""]
     if view["next"]:
-        out.append("Next: /%s %s, because %s." % (view["next"], issue_id.shown(view["issue"]), view["why"]))
+        out.append("Next: /%s %s%s, because %s." % (view["next"], issue_id.shown(view["issue"]), " --code " + view["in_code"] if view.get("in_code") else "", view["why"]))
     else:
         out.append("Next: nothing, because %s." % view["why"])
     out += ["", "Tasks: %d done, %d open." % (len(done), len(tasks) - len(done)) if f["has_plan"]
@@ -559,7 +558,7 @@ def render_current(view):
     for i in view["items"]:
         mark = "x" if i["done"] else " "
         name = ("Task %s: %s" % (i["id"], i["title"])) if i["kind"] == "task" else "Checkpoint: %s" % i["title"]
-        out.append("  [%s] %s" % (mark, name))
+        out.append("  [%s] %s%s" % (mark, name, " (%s)" % i["repository"] if i.get("repository") else ""))
     out += ["", "Code:"] + ["  - %s" % line for line in view["code"]] if view.get("code") else []
     out += ["", _pr_line(f)]
     if view["rollback"]:

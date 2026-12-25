@@ -212,7 +212,7 @@ def settings(args):
 
 
 def status(args):
-    path = os.path.join(places.path("checkpoint", issue_dir=args.issue_dir), "fix-work.json")
+    path = where.mine(os.path.join(places.path("checkpoint", issue_dir=args.issue_dir), "fix-work.json"))
     data = {}
     if os.path.isfile(path):
         try:

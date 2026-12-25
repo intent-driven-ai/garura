@@ -3,7 +3,7 @@ name: build-work
 description: Build the open tasks of an issue's task list and plan (written by shape-work) into working, tested code, one task at a time - failing tests first, by a test writer whose tests the builder never sees (with checks.test-writer on same, one builder writes both, the tests first), then the code; a script runs the project's tests and build, a floor guard stops any weakening of the quality bar, and each task ends in its own commit with its tick. /build-work does the next open task and stops; /build-work auto checks the tree is clean, gets one approval and does every open task in dependency order. Stops and asks when a task cannot pass, is ambiguous, or cannot be undone with git revert. Step 5 of doneness. Use when someone types /build-work, says "build the next task" or "build it all", or the task list is approved and code comes next.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [auto] [--depth light|standard|deep] [--rc] [#issue]"
+argument-hint: "[<product>] [--code <repository>] [auto] [--depth light|standard|deep] [--rc] [#issue]"
 ---
 # /build-work
 
@@ -20,14 +20,14 @@ hand in. Only you speak to the person. What it must do and never do is in `refer
 
 1. **Mode.** `auto` or `all` in the arguments: auto mode; else one task (S1).
 2. **Start**, in one call (S13): `python3 <S>/run_check.py start --command build-work --mode <auto or one> [--issue <n
-   typed>] [--product <the product typed first>] [--depth <the level typed>] [--rc, when typed]`. It prints the issue's folder as `issue_dir`
+   typed>] [--product <the product typed first>] [--depth <the level typed>] [--code <the repository typed>] [--rc, when typed]`. It prints the issue's folder as `issue_dir`
    (the number typed, else the branch's), `product` (the one typed, else the issue's, else the only one), `stop`, `tries`,
    `models`, the settings with the risky tasks, and in `depth` what they come to: say that line, and never decide a setting
-   yourself (S14). Not `ok` (also a typed #n another issue's branch holds, S19): tell its `plain` line and stop. No gatherer starts (S16).
+   yourself (S14). Not `ok` (also a typed #n another issue's branch holds, S19): tell its `plain` line and stop. No gatherer starts (S16). When it prints `repository`, read `<S>/code-apart.md` first (S20).
 3. `first`, which start printed, is the next open item with its plan block (`section`), `risk_words`, `revert_flags` and
-   `start_head`; in auto mode with every open item in `order`. A run left mid-way goes on from the next open task (S8). Not
-   `ok`: tell the person its `plain` line (no task list yet: `/shape-work` comes first) and stop. `"all_done": true`: say
-   so, and that `/merge-work` comes next. `blocked`: name what it waits on, and stop.
+   `start_head`; in auto mode with every open item in `order`. A run left mid-way goes on from the next open task (S8). Not `ok`: tell
+   the person its `plain` line (no task list yet: `/shape-work` comes first) and stop. `"all_done": true`: say so, and that
+   `/merge-work` comes next. `blocked`: name what it waits on, and stop. `code_committed`: go to 3e at once, and start no agent.
 
 ## Step 1: Auto mode only, one approval (S2)
 
@@ -107,7 +107,7 @@ The message is a conventional commit: `feat(<scope>): <task title>` (or `fix`, `
 criterion the task now meets; no trailer. The script wants the red and green results, runs the floor guard, ticks the
 task, commits its own files alone and begins the next item. Exit 1 with `unplanned`: new files the plan does not name.
 Run it again at once: `--made` names the ones in the `changed` of this task's agents, and `--leave` the others. Never
-guess. Any other exit 1: nothing was ticked or committed; show its `plain` line, stop and ask, and never undo a finding by
+guess. Any other exit 1: show its `plain` line, which says what was committed, stop and ask, and never undo a finding by
 hand. `guard: off`: say in the reply that it stays owed. Keep `outside_plan` and `left_out` for the reply. In one-task
 mode, stop here (S1). In auto mode, go back to 3a with the next task and new agents.
 
@@ -124,23 +124,23 @@ mode, stop here (S1). In auto mode, go back to 3a with the next task and new age
 
 ## Step 4: Stop and ask
 
-When a step above says so, leave the task unticked and uncommitted, write each question to `<I>/context/grounding-questions.md`
-and show, by `_shared/asking-a-person.md`: which task, what happened, what was tried, and each choice with a proposed answer and
+When a step above says so, leave the task unticked and uncommitted, add each question to `<I>/context/grounding-questions.md`,
+below those that stand there, and show, by `_shared/asking-a-person.md`: which task, what happened, what was tried, and each choice with a proposed answer and
 its basis, from what the scripts printed and the agents handed in. They answer, and the agent goes on (Step 2) or they run it again (S8).
 
 ## Step 5: Close the run (S13)
 
-Run the checkpoint check first when tasks were done since the last checkpoint (S10). A run that stopped to ask is not
-closed. Else, as `evidence` says. `off`: write nothing; commit `<evidence>` when it holds a new approval.
+First the checkpoint check, when tasks were done since the last one (S10). A run that stopped to ask is not closed. Else, as `evidence`
+says. `off`: write nothing; commit `<evidence>` when it holds a new approval.
 - `summary`: `python3 <S>/run_check.py check --command build-work --issue-dir <I> --summary "<at most 100 words: the
   tasks, what was decided, what was seen and left alone, what is left open>"` writes the run record and checks the run.
   Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.
-- `full`: the status after each step (`mode`, `task`, `step`, `round`, `start_head`) and the run record, by
-  `_shared/keeping-records.md`: the mode; each task done, with its commit, its tests (count against criteria) and rounds;
-  each stop and why; each doubt, its findings and what was done with them; what the guard found; the builder's "seen,
-  left alone" notes; files staged outside the plan; what is left open.
+- `full`: the status after each step (`mode`, `task`, `step`, `round`, `start_head`) and the run record, by `_shared/keeping-records.md`:
+  the mode; each task done, with its commit, its tests (count against criteria) and rounds; each stop and why; each doubt, its findings and
+  what was done with them; what the guard found; the builder's "seen, left alone" notes; files staged outside the plan; what is left open.
 
-Commit `<evidence>` alone (`docs(runs): build-work run for <named>`, without "for" when `start` printed no `named`), never the status file. Reply: what now works, which
+Commit `<evidence>` alone (`docs(runs): build-work run for <named>`, without "for" when `start` printed no `named`), never the status
+file; with the code apart as `code-apart.md` says. Reply: what now works, which
 tasks are done and left, what waits on them. With none left, `/merge-work` comes next: it reviews and lands the change.
 
 ## Boundaries

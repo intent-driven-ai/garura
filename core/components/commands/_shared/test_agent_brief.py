@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -232,6 +233,16 @@ class Patterns(unittest.TestCase):
         for path in ("tests/a.py", "src/test_a.py", "a/b_test.go", "web/a.test.ts", "a.spec.js", "src/test/java/ATest.java",
                      "src/latest.py", "src/contest/a.py", "docs/testing.md", "src/a.py"):
             self.assertEqual(agent_brief.is_test(path, data), floor_guard.is_test(path), path)
+
+
+class OfOneRepository(unittest.TestCase):
+    def test_the_walls_between_the_roles_hold_in_the_folder_of_each_repository(self):
+        issue = ".garura/project/issues/12/context/"
+        limits = {a: agent_brief.Limits(a, agent_brief.read_limits()) for a in ("code-builder", "test-engineer")}
+        for name in ("fix-work", "fix-work@web-app"):
+            self.assertIsNone(limits["code-builder"].why(issue + name + "/parts/builder.md"))
+            self.assertIsNotNone(limits["code-builder"].why(issue + name + "/parts/tests.md"))
+            self.assertIsNotNone(limits["test-engineer"].why(issue + name + "/parts/builder.md"))
 
 
 if __name__ == "__main__":

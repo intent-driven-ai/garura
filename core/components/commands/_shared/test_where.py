@@ -174,13 +174,16 @@ class NotYet(Apart):
         write(os.path.join(self.home, ".garura/core/config.yaml"), text)
 
     def test_every_command_the_list_does_not_name_is_refused_in_one_plain_line(self):
-        self.assertEqual(where.not_yet("build-work", self.home), "/build-work cannot work yet on code outside the home. Nothing was changed.")
+        self.assertEqual(where.not_yet("new-work", self.home), "/new-work cannot work yet on code outside the home. Nothing was changed.")
         for command in where.WORKS_APART:
             self.assertIsNone(where.not_yet(command, self.home))
         os.remove(os.path.join(self.home, ".garura/core/config.yaml"))
-        self.assertIsNone(where.not_yet("build-work", self.home))
+        self.assertIsNone(where.not_yet("new-work", self.home))
+        built = {c for c in os.listdir(os.path.join(HERE, "..")) if os.path.isfile(os.path.join(HERE, "..", c, "SKILL.md"))}
+        self.assertEqual(built - set(where.WORKS_APART), set())
 
-    def test_the_first_script_of_each_command_refuses_and_writes_nothing(self):
+    def test_with_a_setting_nobody_can_read_the_first_script_of_each_command_stops_and_writes_nothing(self):
+        write(os.path.join(self.home, ".garura/core/config.yaml"), "tracker:\n  platform: local\ncode:\n")
         commands = os.path.join(HERE, "..")
         first = {c: ["_shared/run_check.py", "start", "--command", c, "--issue", "12"] for c in os.listdir(commands)
                  if os.path.isfile(os.path.join(commands, c, "reference", "run.yaml"))}
@@ -192,12 +195,49 @@ class NotYet(Apart):
         every = list(first.items()) + [("fix-work", ["fix-work/scripts/fix_run.py", *more]) for more in (
             ["issue", "--typed", "x"], ["file-issue", "--title", "x", "--body", "y"], ["branch", "--issue", "12", "--title", "x", "--cut"])]
         for command, argv in every:
-            if command in where.WORKS_APART:
-                continue
             ran = subprocess.run([sys.executable, os.path.join(commands, argv[0]), *argv[1:]], cwd=self.home, capture_output=True, text=True)
-            self.assertIn("/%s cannot work yet on code outside the home" % command, ran.stdout, ran.stderr[-300:])
+            self.assertIn("`code:`", ran.stdout, "%s: %s" % (command, ran.stderr[-300:]))
             self.assertNotEqual(ran.returncode, 0, command)
         self.assertEqual([f for _, _, files in os.walk(self.home) for f in files], ["config.yaml"])
+
+
+class Read(Apart):
+    """S3 of /design-tech, S9 of /design-ux, S22 of /specify-product: the design commands read the code where the team keeps it."""
+
+    def setUp(self):
+        super().setUp()
+        write(os.path.join(self.home, ".garura/core/config.yaml"), "tracker:\n  platform: local\ncode:\n" + "".join(
+            "  %s:\n%s" % (n, "".join("    %s: %s\n" % kv for kv in e.items())) for n, e in self.code.items()))
+
+    def test_every_clone_is_checked_and_named_and_none_is_changed(self):
+        before = self.of_the_team()
+        self.assertEqual(where.clones(self.home), {"web-app": "../web-app", "api": "../api"})
+        for command in ("specify-product", "design-ux", "design-tech"):
+            place = where.of_run(self.home, self.folder("PAY-123"), command=command)
+            self.assertEqual((place.whole, place.apart, place.code), (True, False, self.home))
+        self.assertEqual(self.of_the_team(), before)
+        shutil.rmtree(self.team("api"))
+        self.assertIn("api is not at ../api", self.refused(where.clones, self.home))
+
+    def test_the_tech_lead_learns_what_each_repository_uses(self):
+        write(os.path.join(self.team("api"), "requirements.txt"), "flask==3.0\n")
+        write(os.path.join(self.home, ".garura/product/product/shop/README.md"), "# Shop\n")
+        script = os.path.join(HERE, "..", "design-tech", "scripts", "check_tech_design.py")
+        ran = subprocess.run([sys.executable, script, "begin", "--issue-dir", self.folder("PAY-123")], cwd=self.home, capture_output=True, text=True)
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr[-500:])
+        with open(os.path.join(self.home, self.folder("PAY-123"), "context/design-tech/detected.json"), encoding="utf-8") as fh:
+            found = json.load(fh)
+        self.assertEqual((sorted(found), found["api"]["runtime"]), (["api", "web-app"], ["flask"]))
+
+    def test_a_map_names_a_repository_as_the_settings_do(self):
+        folder = os.path.join(self.home, self.folder("PAY-123"), "context/specify-product/map/map.json")
+        head = git(self.team(), "rev-parse", "HEAD")
+        code = "import sys, json; sys.path[:0] = [%r, %r]; import from_code; print(json.dumps(from_code.check_map(%r, '.', 'x')['errors']))" % (
+            HERE, os.path.join(HERE, "..", "specify-product", "scripts"), self.folder("PAY-123"))
+        for name, path, wrong in (("web-app", "../web-app", False), ("web-app", "../web-app/", False), ("shop", "../web-app", True), ("web-app", "../api", True)):
+            write(folder, json.dumps({"repositories": [{"name": name, "path": path, "commit": head}], "capabilities": []}))
+            ran = subprocess.run([sys.executable, "-c", code], cwd=self.home, capture_output=True, text=True)
+            self.assertEqual("is no repository of the home's settings" in ran.stdout, wrong, ran.stdout + ran.stderr[-500:])
 
 
 class WrongFolder(Apart):
@@ -651,6 +691,43 @@ class TheRecord(Apart):
         where.keep(a, commits=[self.commit(a, "b.ts")])
         self.assertEqual(where.waits(self.home, self.folder("PAY-123")), ["web-app"])
 
+    def test_a_repository_an_earlier_plan_named_is_needed_no_more_unless_work_began_there(self):
+        folder = self.folder("PAY-123")
+        where.needs(self.home, folder, self.code, ["web-app", "api"])
+        self.assertEqual(where.waits(self.home, folder), ["api", "web-app"])
+        where.needs(self.home, folder, self.code, ["web-app"])
+        self.assertEqual(where.waits(self.home, folder), ["web-app"])
+        self.open()
+        where.needs(self.home, folder, self.code, ["api"])
+        self.assertEqual(where.waits(self.home, folder), ["api", "web-app"])
+
+    def test_a_commands_own_files_carry_the_repository_of_the_session_and_others_do_not(self):
+        folder = self.folder("PAY-123")
+        with mock.patch.object(where, "setting", return_value=self.code), mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "s1"}):
+            path = folder + "/context/build-work/task-1/red.json"
+            self.assertEqual(where.mine(path, self.home), path)  # nothing says which repository yet
+            where.chosen(self.find())
+            self.assertEqual(where.mine(path, self.home), folder + "/context/build-work@web-app/task-1/red.json")
+            self.assertEqual(where.mine(where.mine(path, self.home), self.home), folder + "/context/build-work@web-app/task-1/red.json")
+            self.assertEqual(where.mine(folder + "/evidence/rollback.md", self.home), folder + "/evidence/rollback@web-app.md")
+            for shared in ("/context/shape-work/run.json", "/context/grounding-questions.md", "/evidence/approvals.md"):
+                self.assertEqual(where.mine(folder + shared, self.home), folder + shared)
+            args = where.own_paths(argparse.Namespace(input=["the cause=" + folder + "/context/fix-work/a.md"], run=folder + "/context/fix-work"), self.home)
+            self.assertEqual((args.input, args.run), (["the cause=" + folder + "/context/fix-work@web-app/a.md"], folder + "/context/fix-work@web-app"))
+        self.assertEqual(where.mine(path, self.home + "/nowhere"), path)
+
+    def test_what_was_written_before_the_repository_was_known_goes_to_its_folder(self):
+        folder = os.path.join(self.home, self.folder("PAY-123"))
+        write(folder + "/context/fix-work/report.md", "new\n")
+        write(folder + "/context/fix-work@web-app/report.md", "old\n")
+        write(folder + "/context/fix-work@web-app/run.json", "{}\n")
+        write(folder + "/checkpoint/fix-work.json", "{}\n")
+        where.settle(self.find(), "fix-work")
+        self.assertEqual(sorted(os.listdir(folder + "/context/fix-work@web-app")), ["report.md", "run.json"])
+        with open(folder + "/context/fix-work@web-app/report.md", encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "new\n")
+        self.assertEqual((os.path.exists(folder + "/context/fix-work"), os.listdir(folder + "/checkpoint")), (False, ["fix-work@web-app.json"]))
+
     def test_the_issue_of_a_session_is_the_one_it_opened_last(self):
         self.open("PAY-123", session="s1")
         self.open("PAY-130", session="s2")
@@ -672,6 +749,26 @@ class Clearing(Apart):
         where.clear(place)
         self.assertFalse(os.path.exists(os.path.join(self.home, ".garura/copies/PAY-123")))
         self.assertNotIn("PAY-123", git(os.path.join(self.top, "web-app"), "worktree", "list"))
+
+    def test_what_landed_is_set_up_only_after_a_yes_to_a_line_that_was_shown(self):
+        import open_copy
+        place = self.open()
+        head = self.commit(place)
+        git(place.code, "push", "-q", "origin", "HEAD:main")
+        where.keep(place, landed={"merge": head, "head": head})
+        where.clear(place)
+        self.code["web-app"]["setup"] = "touch made-by-setup"
+        place = self.find()
+        with mock.patch.object(open_copy, "said_yes", side_effect=lambda typed, ask: where.allow_setup(ask.place) or True) as asked:
+            with self.assertRaises(where.NeedsYes):  # an older yes, before anybody saw the line
+                open_copy.with_yes(lambda: where.lay_out(place), place, "yes")
+            self.assertFalse(asked.called)
+            self.assertTrue(open_copy.with_yes(lambda: where.lay_out(place), place, "yes").code.endswith("web-app@landed"))
+
+    def test_an_old_landing_written_by_hand_is_refused(self):
+        place = self.open()
+        where.keep(place, landed={"merge": "1" * 40, "head": self.commit(place)}, landed_before=[{"request": {"number": "--web"}}])
+        self.assertIn("does not hold what Garura wrote", self.refused(where.record, place))
 
     def test_a_branch_with_commits_that_did_not_land_stays_when_its_copy_goes(self):
         place = self.open()

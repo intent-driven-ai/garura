@@ -37,7 +37,8 @@ def line_of(entry):
 def who(root=".", issue_dir=None, command=None):
     """Who approves in this run: run.json's `approver`; when it has none, the tracker's username, asked once and kept
     there; else "the product owner". Never `git config user.name`."""
-    run = os.path.join(root, places.path("context", root, issue_dir=issue_dir), command, "run.json") if issue_dir and command else None
+    import where
+    run = os.path.join(root, where.mine(os.path.join(places.path("context", root, issue_dir=issue_dir), command, "run.json"), root)) if issue_dir and command else None
     try:
         with open(run, encoding="utf-8") as fh:
             data = json.load(fh)

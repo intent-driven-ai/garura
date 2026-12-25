@@ -69,7 +69,7 @@ MADE = re.compile(r"(^|/)(__pycache__|node_modules|\.pytest_cache|\.mypy_cache|\
 DOCUMENTS = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's
 DOCUMENT_FILES = ("CHANGELOG.md",)
 # a run's own, never committed: the status files, the briefs and each command's working folder
-LOCAL = re.compile(r"^%s/[^/]+/(%s|%s|%s/[a-z]+-(work|product|ux|tech))/" % (
+LOCAL = re.compile(r"^%s/[^/]+/(%s|%s|%s/[a-z]+-(work|product|ux|tech)(@[a-z0-9-]+)?)/" % (
     re.escape(places.path("issues")), re.escape(places.in_issue("checkpoint")), re.escape(places.in_issue("briefs")),
     re.escape(places.in_issue("context"))))
 
@@ -199,13 +199,18 @@ def sort(root, issue_dir, base):
 
 # --- what a person leaves out -----------------------------------------------------------------------
 
+def own(issue_dir, *names):
+    """A file of this run's own, from the home."""
+    return where.mine(os.path.join(issue_dir, "context", "merge-work", *names))
+
+
 def shelf(issue_dir):
-    return os.path.join(issue_dir, "context", "merge-work", "aside")
+    return own(issue_dir, "aside")
 
 
 def left_out_file(issue_dir):
     """The names a person left out in this run."""
-    return os.path.join(issue_dir, "context", "merge-work", "left-out.json")
+    return own(issue_dir, "left-out.json")
 
 
 def read_shelf(root, issue_dir):
@@ -308,7 +313,7 @@ def check(root, issue_dir):
 
 def asked_already(root, issue_dir, kept, now):
     """Did the person already answer about every file this sort is not sure about?"""
-    answer = os.path.join(home_of(root), issue_dir, "context", "merge-work", "files", "answer.json")
+    answer = os.path.join(home_of(root), own(issue_dir, "files", "answer.json"))
     try:
         with open(kept, encoding="utf-8") as fh:
             before = json.load(fh)
@@ -349,7 +354,7 @@ def message(group, issue, kind_of_work, named, team=None):
 
 def commit_work(root, issue_dir, files=(), ignore=()):
     """Commit every group of the work, the files a person put in, and the ignore lines; push nothing."""
-    with open(os.path.join(home_of(root), issue_dir, "context", "merge-work", "left.json"), encoding="utf-8") as fh:
+    with open(os.path.join(home_of(root), own(issue_dir, "left.json")), encoding="utf-8") as fh:
         found = json.load(fh)  # what sort said, read again: sorting once more would put back what a person set aside
     if not found["ok"]:
         return dict(found, commits=[])
@@ -402,7 +407,7 @@ SAY = {"commit": "commit it", "leave out": "leave it out", "ignore": "ignore it"
 
 def ask(root, issue_dir):
     """The question about each file nobody can place, one short paragraph a file, as the person reads it."""
-    with open(os.path.join(home_of(root), issue_dir, "context", "merge-work", "left.json"), encoding="utf-8") as fh:
+    with open(os.path.join(home_of(root), own(issue_dir, "left.json")), encoding="utf-8") as fh:
         left = json.load(fh)
     parts = []
     for u in left.get("unsure") or []:
@@ -414,7 +419,7 @@ def ask(root, issue_dir):
             size = " of %d line%s" % (n, "" if n == 1 else "s")
         parts.append("`%s` is %s%s that no task of this work names. I propose to %s, because %s. Type: commit it, leave it out, or "
                      "ignore it." % (u["file"], WORDS.get(u["state"], "a file"), size, SAY.get(u["answer"], u["answer"]), u["rests_on"]))
-    path = os.path.join(home_of(root), issue_dir, "context", "merge-work", "files", "stop-draft.md")
+    path = os.path.join(home_of(root), own(issue_dir, "files", "stop-draft.md"))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n\n".join(parts) + "\n")

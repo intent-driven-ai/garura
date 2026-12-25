@@ -62,6 +62,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
 import issue_name  # noqa: E402
 import places  # noqa: E402
+import tasks as tasklist  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
 import where  # noqa: E402
@@ -216,6 +217,31 @@ def is_doc_path(path):
     return path in DOC_FILES or path.startswith(DOC_PATHS) or bool(RECORD.match(path))
 
 
+def docs_apart(root, number):
+    """The same with the code in repositories of its own: in the home, on the branch it is on. Other work goes on there, so what is
+    neither the model, the design nor this issue's is left alone."""
+    own = "%s/%s/" % (places.path("issues", root), number)
+    mine = sorted({p for p in uncommitted(root) if is_doc_path(p) and (not RECORD.match(p) or p.startswith(own))})
+    secret = secret_check.refusal(root, mine)
+    if secret:
+        return {"ok": False, "action": "stop", "reason": secret}
+    try:
+        made = where.commit_home(where.Place(root, root), mine, "docs: the product model and the design%s" % issue_name.run_of(number, root))
+    except where.Stop as exc:
+        return {"ok": False, "action": "stop", "reason": str(exc)}
+    return {"ok": True, "action": "committed", "files": mine, "commit": made[:7]} if made else {"ok": True, "action": "none"}
+
+
+def needed(root, number):
+    """Record which repositories the plan needs: the issue is done when each of them has landed."""
+    folder = places.issue_dir(number, root)
+    code = where.setting(root)
+    with open(os.path.join(root, tasklist.plan_of(root, issue_dir=folder)), encoding="utf-8") as fh:
+        names = tasklist.repositories(fh.read()) or sorted(code)[:1]
+    where.needs(root, folder, code, names)
+    return names
+
+
 def git(root, *args):
     p = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True)
     return p.returncode, p.stdout, p.stderr
@@ -311,12 +337,17 @@ def main(argv, client=None):
         print(json.dumps(refused))
         return 1
 
+    apart = where.setting(getattr(args, "root", None) or ".")
+    if args.cmd == "switch" and apart:  # /build-work cuts a branch in each repository, from its newest base, when its work begins
+        result = {"ok": True, "action": "home", "branch": None, "plain": "The plan is kept here, in Garura's home. /build-work cuts the branch in each repository."}
+        print(json.dumps(result))
+        return 0
     if args.cmd == "switch":
         result = switch(args.root, args.branch, args.on_branch, args.default_branch, not args.no_pull)
         print(json.dumps(result))
         return 0 if result["ok"] else 1
     if args.cmd == "commit-docs":
-        result = commit_docs(args.root, args.issue)
+        result = docs_apart(args.root, args.issue) if apart else commit_docs(args.root, args.issue)
         kept(args.out, result)
         print(json.dumps(result))
         return 0 if result["ok"] else 1
@@ -332,7 +363,16 @@ def main(argv, client=None):
                       default_branch=tracker.default_branch(config["root"]))
     else:
         branch = args.branch or git(config.get("root") or ".", "branch", "--show-current")[1].strip()
-        result = mark_plan(client, args.issue, plan_link(config, branch))
+        if apart:
+            try:
+                names = needed(config.get("root") or ".", args.issue)
+            except (where.Stop, OSError) as exc:
+                print(json.dumps({"ok": False, "reason": str(exc), "plain": str(exc)}))
+                return 1
+            result = mark_plan(client, args.issue, "`%s` in Garura's home, for %s" % (places.path("plan", config.get("root") or ".", issue=args.issue), " and ".join(names)))
+            result["repositories"] = names
+        else:
+            result = mark_plan(client, args.issue, plan_link(config, branch))
         kept(args.out, result)
     print(json.dumps(result))
     return 0 if result["ok"] else 1

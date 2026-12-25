@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -331,6 +332,20 @@ class Tasks(unittest.TestCase):
         code, out = self.finish("--auto", task="checkpoint-1", message="chore(tasks): checkpoint 1 passes")
         self.assertEqual((code, out["all_done"], out["plain"]), (0, True, "Every item is done."))
         self.assertEqual(self.git("show", "--name-only", "--format="), ".garura/project/issues/9/specs/todo.md")
+
+
+class SeveralRepositories(unittest.TestCase):
+    def test_S20_a_task_that_waits_names_the_repository_it_waits_for(self):
+        """S20; the whole of it, with two sessions, is in _shared/test_code_apart.py."""
+        with tempfile.TemporaryDirectory() as d:
+            plan, todo = os.path.join(d, "plan.md"), os.path.join(d, "todo.md")
+            with open(plan, "w", encoding="utf-8") as fh:
+                fh.write("# Plan: x\n\n## Task 1: a\n\n**Depends on:** none\n**Repository:** api\n\n## Task 2: b\n\n**Depends on:** 1\n**Repository:** web-app\n")
+            with open(todo, "w", encoding="utf-8") as fh:
+                fh.write("- [ ] Task 1: a\n- [ ] Task 2: b\n")
+            found = task_step.next_task.cmd_next({"todo": todo, "plan": plan, "repository": "web-app"})
+            self.assertEqual((found["next"], found["waits_on_repository"]), (None, {"1": "api"}))
+            self.assertEqual(task_step.next_task.cmd_next({"todo": todo, "plan": plan, "repository": "api"})["open_left"], 1)
 
 
 if __name__ == "__main__":

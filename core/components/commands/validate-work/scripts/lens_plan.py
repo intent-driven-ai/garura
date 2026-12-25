@@ -46,6 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import places  # noqa: E402
+import where  # noqa: E402
 from constraints import COMMAND, enforced_rows  # noqa: E402
 from local_tracker import TEST_COMMAND  # noqa: E402
 import pick_tests  # noqa: E402
@@ -91,18 +92,18 @@ def budget(row):
     return out, missing
 
 
-def own_tests(design):
+def own_tests(design, repository=None):
     """The lens that runs the project's own test suite, when the hidden tests are off."""
     try:
         with open(design, encoding="utf-8") as fh:
-            found = TEST_COMMAND.search(fh.read())
+            found = TEST_COMMAND.search(pick_tests.for_repository(fh.read(), repository))
     except OSError:
         found = None
     out = {"lens": "own-tests", "run": bool(found), "agent": None, "mode": "script, no agent", "command": found.group(1).strip() if found else None,
            "reason": "" if found else "the technical design names no test command, so the project's own tests could not be run",
            "gives": ["the project at the branch head"], "never": []}
     if found:  # whether its test files run apart, by the design's "Test files run apart:" line (#1187)
-        out["apart"], out["apart_why"] = pick_tests.run_apart(".", design, out["command"])
+        out["apart"], out["apart_why"] = pick_tests.run_apart(".", design, out["command"], repository)
     return out
 
 
@@ -132,7 +133,7 @@ def plan(issue_dir, lenses=None, constraints=None, ux=None, address=None, decide
                          never=["the builder's reasoning", "the review findings"])
             out.append(entry)
             if entry.get("turned_off"):
-                out.append(own_tests(design))
+                out.append(own_tests(design, where.repository_here(".", issue_dir)))
             continue
         entry["never"] = never
         tools = [budget(r)[0] for r in by_lens[lens]]
@@ -180,7 +181,7 @@ def main(argv):
     p.add_argument("--address")
     p.add_argument("--depth-file")
     p.add_argument("--out")
-    args = p.parse_args(argv)
+    args = where.own_paths(p.parse_args(argv))
     lenses = [l.strip() for l in args.lens.split(",") if l.strip()]
     unknown = [l for l in lenses if l not in LENSES]
     if unknown:

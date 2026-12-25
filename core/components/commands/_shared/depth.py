@@ -220,14 +220,14 @@ def feature_risks(root):
     return {fid: touches(text) for fid, text in live_features(root).items()}
 
 
-def task_risks(root, issue_dir=None):
+def task_risks(root, issue_dir=None, repository=None):
     """{task id: why it is risky, or None}, from the issue's plan and the features each task covers."""
     plan = read(os.path.join(root, tasklist.plan_of(root, issue_dir=issue_dir)))
     if plan is None:
         return {}
     features, out = feature_risks(root), {}
     for block in tasklist.parse_plan(plan)["blocks"]:
-        if block["kind"] != "task":
+        if block["kind"] != "task" or not tasklist.is_of(block, repository):
             continue
         why = touches(block["section"])
         if not why:
@@ -242,7 +242,7 @@ def task_risks(root, issue_dir=None):
 
 def defect_risk(root, issue_dir, reviewed=False):
     """`reviewed`: the whole fix is judged, so the defect as first reported counts, which a finding's run keeps in defect.md."""
-    work = os.path.join(root, issue_dir, "context", "fix-work")
+    work = own(root, issue_dir, "fix-work")
     report = (read(os.path.join(work, "defect.md")) if reviewed else None) or read(os.path.join(work, "report.md"))
     if report is None:
         return "nothing says what it touches"
@@ -264,10 +264,11 @@ def risks_of(command, issue_dir, root="."):
     if command in FEATURE_COMMANDS:
         return feature_risks(root)
     if command in TASK_COMMANDS:
-        found = task_risks(root, issue_dir)
+        import where
+        found = task_risks(root, issue_dir, where.repository_here(root, issue_dir))
         if found or command != "review-work":
             return found
-        if read(os.path.join(root, issue_dir, "context", "fix-work", "report.md")) is not None:  # a fix has no task list, and its defect says it (#1155)
+        if read(own(root, issue_dir, "fix-work", "report.md")) is not None:  # a fix has no task list, and its defect says it (#1155)
             return {DEFECT: defect_risk(root, issue_dir, reviewed=True)}
         return {WHOLE: "no task list says what it touches"}
     return {DEFECT: defect_risk(root, issue_dir)} if command == "fix-work" else {}
@@ -448,23 +449,29 @@ def say_only(decision):
             "more, read only the parts that name them. Leave out every question about the whole." % ", ".join(decision["risky"]))
 
 
-def file_of(issue_dir, command):
-    return os.path.join(issue_dir, "context", command, "depth.json")
+def own(root, issue_dir, *names):
+    """A command's own file or folder in the issue, from the root (where.mine)."""
+    import where
+    return os.path.join(root, where.mine(os.path.join(issue_dir, "context", *names), root))
+
+
+def file_of(issue_dir, command, root="."):
+    return os.path.relpath(own(root, issue_dir, command, "depth.json"), root)
 
 
 def rc_before(issue_dir, command, root="."):
     """True when run_check.py start kept this run as a release candidate (--rc)."""
-    return bool((read_json(os.path.join(root, issue_dir, "context", command, "run.json")) or {}).get("rc"))
+    return bool((read_json(own(root, issue_dir, command, "run.json")) or {}).get("rc"))
 
 
 def typed_before(issue_dir, command, root="."):
     """The level the person typed for this run, as run_check.py start kept it."""
-    return (read_json(os.path.join(root, issue_dir, "context", command, "run.json")) or {}).get("depth")
+    return (read_json(own(root, issue_dir, command, "run.json")) or {}).get("depth")
 
 
 def write(command, issue_dir, typed=None, root=".", rc=None):
     out = decide(command, issue_dir, typed or typed_before(issue_dir, command, root), root, rc)
-    path = os.path.join(root, file_of(issue_dir, command))
+    path = os.path.join(root, file_of(issue_dir, command, root))
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=1)

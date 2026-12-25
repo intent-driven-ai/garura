@@ -44,6 +44,7 @@ import depth as depths  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where as places_of  # noqa: E402
 
 AGENT, JOB = "fresh-eyes-reviewer", "doubt"
 LOOKS = {"off": 0, "once": 1, "twice": 2}
@@ -128,7 +129,7 @@ def rounds(work, task):
 
 
 def brief(command, issue_dir, task=None, plan=None, root="."):
-    work = os.path.join(places.path("context", root, issue_dir=issue_dir.rstrip("/")), command)
+    work = places_of.mine(os.path.join(places.path("context", root, issue_dir=issue_dir.rstrip("/")), command), root)
     plan = plan or os.path.join(root, tasklist.plan_of(root, issue_dir=issue_dir.rstrip("/")))
     path = os.path.join(folder(work, task), "approach.md")
     text = tasklist.read(path)
@@ -187,7 +188,7 @@ def unanswered(work, words, decided, task=None, why=None):
 
 def keep(command, issue_dir, task=None, root="."):
     """Write the last look's answer, as the reviewer handed it in, where the author and the scripts read it."""
-    work = os.path.join(places.path("context", root, issue_dir=issue_dir.rstrip("/")), command)
+    work = places_of.mine(os.path.join(places.path("context", root, issue_dir=issue_dir.rstrip("/")), command), root)
     looked = rounds(work, task)
     handed = [read_json(p) for p in glob.glob(os.path.join(work, "handed-in", AGENT + "-*.json"))]
     handed = sorted([h for h in handed if h and h.get("job") == JOB], key=lambda h: h.get("at") or 0)

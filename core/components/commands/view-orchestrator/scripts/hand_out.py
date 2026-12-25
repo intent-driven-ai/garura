@@ -45,9 +45,9 @@ APART = """
 # Where the code is
 
 The code is in a repository of its own, so only Garura's commands touch it: they know its copy, its host and what may go there. A step
-below that names a way by hand is not for this work. When a command says that it cannot work on code outside the home yet, stop and say so.
+below that names a way by hand is not for this work. Another repository of this issue is another session's: build only the tasks of yours, and
+say it when one of them waits for a task there.
 """
-ANY = "*"  # a session in any repository
 MOST = wl.IN_A_GROUP
 WORDS = 7  # of a session's name
 
@@ -74,7 +74,7 @@ def sessions_of(root, run, repository=None):
     for s in rows:
         if s.get("sessionId") != os.environ.get("CLAUDE_CODE_SESSION_ID"):
             for n in wl.in_name(s.get("name"), ids):
-                if repository in (None, ANY) or repository_of(root, s, n) in (repository, None):
+                if repository is None or repository_of(root, s, n) in (repository, None):
                     out[n] = s["name"]
             for n in elsewhere(root, s.get("sessionId"), repository) if repository else ():
                 out.setdefault(n, s.get("name") or s["sessionId"])
@@ -92,7 +92,7 @@ def elsewhere(home, session, repository):
     """The issue a session with another name works on in this repository, as its commands kept it."""
     issue = where.issue_of_session(home, session)
     at = where.sessions(home, "%s/%s" % (where.places.path("issues", home), issue)).get(session) if issue else None
-    return [issue] if at and repository in (at, ANY) else []
+    return [issue] if at == repository else []
 
 
 def changed_by_others(root, base, repository=None):
@@ -173,7 +173,6 @@ def place_of(home, a):
         raise wl.Wrong(str(exc)) from exc
     place = where.Place(home, None, folder, name, where.entries(code, home)[name])
     where.remote_of(place)  # a clone that is missing, or another one, stops here and not in the new session
-    where.alone(place)
     return place
 
 
@@ -258,11 +257,10 @@ def hand_out(root, a, run, client):
         raise wl.Wrong("A session's name has at most %d words after its issues, and \"%s\" has %d." % (WORDS, a.words, len(a.words.split())))
     # a brief alone starts nothing, so it can be written where the coding tool lists no sessions
     place = place_of(root, a)
-    # one issue in several repositories is not built yet (where.alone), so any session on it counts
-    taken = {} if a.dry_run else sessions_of(root, run, place and ANY)
+    taken = {} if a.dry_run else sessions_of(root, run, place and place.repository)
     for n in a.issues:
         if str(n) in taken:
-            raise wl.Wrong("%s is already at work in the session \"%s\"." % (wl.shown(n), taken[str(n)]))
+            raise wl.Wrong("%s is already at work%s in the session \"%s\"." % (wl.shown(n), " in %s" % place.repository if place else "", taken[str(n)]))
     issues = []
     for n in a.issues:
         found = client.view_issue(n)

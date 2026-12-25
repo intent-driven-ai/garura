@@ -66,6 +66,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
 import issue_id  # noqa: E402
 import places  # noqa: E402
+import where as code_folders  # noqa: E402  (`where` names a place in the checks below)
 import word_limits  # noqa: E402
 from actions import cells, split_refusals as refusals  # noqa: E402
 
@@ -434,11 +435,11 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
                 err("S2", "stack line with neither a source nor UNVERIFIED: %s" % line[:120])
 
     # S3: what the repository already uses is named
-    if repo:
-        for name in detect(repo)["runtime"]:
+    for at, called in ([(p, n) for n, p in code_folders.clones(repo).items()] or [(".", "the repository")]) if repo else []:
+        for name in detect(os.path.join(repo, at))["runtime"]:
             if not holds(design, name) and not holds(design, name.split("/")[-1]):
-                warnings.append({"scenario": "S3", "problem": "the repository already uses %s; "
-                                 "DESIGN.md does not name it or say why it goes" % name})
+                warnings.append({"scenario": "S3", "problem": "%s already uses %s; "
+                                 "DESIGN.md does not name it or say why it goes" % (called, name)})
 
     # S8: every thing in DATA.md is stored
     data = section(design, "Data")
@@ -451,13 +452,13 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
             err("S8", "the thing %r in DATA.md has no storage entry (a ### heading under ## Data)" % thing)
 
     tests = section(design, "Test")
-    if tests is None or not re.search(r"(?i)test command\W*:?\W*`[^`]+`", tests):
+    if tests is None or not re.search(r"(?i)test command(?:\s*\([a-z0-9-]+\))?\W*:?\W*`[^`]+`", tests):
         err("DESIGN", "## Tests does not name the project's test command (Test command: `...`)")
-    elif not re.search(r"(?im)^\W*build command\W*:?\W*(?:`[^`]+`|none\s*[-\u2014\u2013:]+\s*\S+)", tests):
+    elif not re.search(r"(?im)^\W*build command(?:\s*\([a-z0-9-]+\))?\W*:?\W*(?:`[^`]+`|none\s*[-\u2014\u2013:]+\s*\S+)", tests):
         err("DESIGN", "## Tests does not name the build command (Build command: `...`, or "
                     "Build command: none - <why>)")
     # S24: whether the test files can run apart, and why not when they cannot (#1187)
-    if tests is not None and not re.search(r"(?im)^\W*test files run apart\W*:?\W*(?:yes\b|no[ \t]*[-\u2014\u2013:]+[ \t]*\S+)", tests):
+    if tests is not None and not re.search(r"(?im)^\W*test files run apart(?:\s*\([a-z0-9-]+\))?\W*:?\W*(?:yes\b|no[ \t]*[-\u2014\u2013:]+[ \t]*\S+)", tests):
         err("S24", "## Tests does not say whether the test files can run apart (Test files run apart: yes, or "
                    "Test files run apart: no - <why>)")
 
@@ -569,7 +570,7 @@ def begin(issue_dir):
         return {"ok": False, "plain": "There is no product model yet, so there is nothing to design. /specify-product comes first."}
     prints, work = run_places(issue_dir)
     write(prints, json.dumps(fingerprints(product), indent=1, sort_keys=True))
-    write(os.path.join(work, "detected.json"), json.dumps(detect("."), indent=1))
+    write(os.path.join(work, "detected.json"), json.dumps({n: detect(at) for n, at in code_folders.clones().items()} or detect("."), indent=1))
     return {"ok": True}
 
 

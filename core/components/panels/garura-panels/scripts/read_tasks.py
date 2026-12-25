@@ -132,7 +132,7 @@ def sentence(text, most=90):
 # --- the notes ----------------------------------------------------------------------------------
 
 def notes_file(project, issue):
-    return os.path.join(project, places.path("checkpoint", project, issue=issue), "executor.json")
+    return os.path.join(project, view.where.mine(os.path.join(places.path("checkpoint", project, issue=issue), "executor.json"), project))
 
 
 def keep(path, notes):
@@ -158,7 +158,7 @@ def runs_of(root, session):
         data = read_json(path) or {}
         if session and session in (data.get("sessions") or []) and not data.get("closed"):
             folder, command = os.path.split(os.path.dirname(path))
-            out.append((data.get("started") or 0, os.path.basename(os.path.dirname(folder)), command))
+            out.append((data.get("started") or 0, os.path.basename(os.path.dirname(folder)), command.split("@")[0]))
     return sorted(out, reverse=True)
 
 
@@ -196,7 +196,7 @@ class Part:
         self.has_run = "started" in run.data
         if not self.has_run:  # a run that begins later than anything that is there: nothing of it is done
             typed = work.depth_typed
-            run.data = {"started": time.time() + 3600, "ticked": rc.ticked(work.root, work.folder), **({"depth": typed} if typed else {})}
+            run.data = {"started": time.time() + 3600, "ticked": rc.ticked(work.root, work.folder, work.place and work.place.repository), **({"depth": typed} if typed else {})}
         self.run, self.check = run, rc.Check(run, look=False)
         status = read_json(run.status_file) or {}
         self.is_closed = self.has_run and bool(run.data.get("closed") or status.get("step") == "done")
@@ -554,11 +554,15 @@ class Work:
         try:
             todo, plan = (os.path.join(self.root, f(self.root, issue_dir=self.folder)) for f in (tasklist.todo_of, tasklist.plan_of))
             self.has_plan = os.path.exists(plan)
-            self.items = tasklist.load(todo, plan if self.has_plan else None)["items"]
+            self.items = [i for i in tasklist.load(todo, plan if self.has_plan else None)["items"] if tasklist.is_of(i, self.place and self.place.repository)]
         except OSError:
             self.items = []
         self.kind = "bug" if self.says.get("kind") == "bug" or not self.says and self.branch.startswith("fix/") else "feature"
         self.depth_typed, self.active = None, None
+
+    def own(self, *names):
+        """A command's own file, of this session's repository where the code is in several (_shared/where.py)."""
+        return view.where.mine(os.path.join(places.path("context", self.root, issue_dir=self.folder), *names), self.root)
 
     def answer(self, *args):
         ran = subprocess.run(["git", "-C", self.code] + list(args), capture_output=True, text=True)
@@ -578,7 +582,7 @@ class Work:
 
     def merged(self):
         pr = self.says.get("pr") or {}
-        kept = read_json(os.path.join(self.root, places.path("context", self.root, issue_dir=self.folder), "merge-work", "merge.json")) or {}
+        kept = read_json(os.path.join(self.root, self.own("merge-work", "merge.json"))) or {}
         return self.says.get("at", time.time()) if pr.get("state") == "merged" or kept.get("merged") else 0
 
     # all of it
@@ -627,7 +631,7 @@ class Work:
             keep(self.notes_at, self.notes)
             os.utime(self.notes_at, (self.began, self.began))  # what changes while this look goes on is newer than it
         runs = [t for p in phases for t in p["tasks"] if t["state"] == "doing"] if self.busy or self.agents else []
-        return {"number": self.issue, "id": shown(self.issue), "title": self.says.get("title") or "", "kind": self.kind, "now": now, "named_by": named,
+        return {"number": self.issue, "id": shown(self.issue), "title": self.says.get("title") or "", "kind": self.kind, **({"notes_at": self.notes_at} if self.place else {}), "now": now, "named_by": named,
                 "phases": phases, "running": "/" + self.active.command if self.active else "", "tasks_now": [t["id"] for t in runs],
                 "next": self.next(phases, parts, found.get("next")), "is_clear": bool(self.active or any(p.has_run for p in parts.values()) or self.given or self.items),
                 "asked_tracker": self.says.get("at"), "problem": self.says.get("problem")}
@@ -681,7 +685,7 @@ class Work:
         fixes = [n for n, t in enumerate(out) if t["command"] == "fix-work"]
         if fixes:
             done = all(out[n]["state"] in ("done", "out") for n in fixes)
-            head = (read_json(os.path.join(self.root, places.path("context", self.root, issue_dir=self.folder), "fix-work", "run.json")) or {}).get("head")
+            head = (read_json(os.path.join(self.root, self.own("fix-work", "run.json"))) or {}).get("head")
             span = self.commits[-1:] if self.place else ["%s..HEAD" % head] if head else []
             at = git(self.code, "log", "-1", "--format=%ct", *span).strip() if span and done else ""
             has = bool(at) or done and not head and not self.place
@@ -937,7 +941,9 @@ def main(argv=None):
     a.root = git(a.root, "rev-parse", "--show-toplevel").strip() or os.path.realpath(a.root)
     common = git(a.root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
     a.project = a.project or (common[:-len("/.git")] if common.endswith("/.git") else a.root)
-    out, stood = {"ok": True, "issues": [], "loose": [], "notes": []}, os.getcwd()
+    out, stood, asked = {"ok": True, "issues": [], "loose": [], "notes": []}, os.getcwd(), os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if a.session:  # the repository of a session is known by its id (_shared/where.py)
+        os.environ["CLAUDE_CODE_SESSION_ID"] = a.session
     try:
         os.chdir(a.root)  # the commands' reader takes its paths from the project it stands in
         conf = yaml.safe_load(read_text(PHASES))
@@ -960,6 +966,7 @@ def main(argv=None):
         out = {"ok": False, "plain": str(exc), "issues": [], "loose": [], "notes": []}
     finally:
         os.chdir(stood)
+        os.environ.pop("CLAUDE_CODE_SESSION_ID", None) if asked is None else os.environ.__setitem__("CLAUDE_CODE_SESSION_ID", asked)
     print(json.dumps(out, ensure_ascii=False))
     return 0 if out["ok"] else 1
 

@@ -238,5 +238,15 @@ class Picks(test_depth.Base):
         self.assertEqual((code, out["command"]), (0, "pytest " + shlex.quote("tests/test_prices.py")))
 
 
+
+class SeveralRepositories(unittest.TestCase):
+    def test_each_repository_reads_its_own_command_and_the_plain_one_where_it_has_none(self):
+        design = "Test command: `npm test`\nTest command (api): `pytest -q`\nBuild command: `npm run build`\n"
+        read = lambda repository: pick_tests.TEST_COMMAND.search(pick_tests.for_repository(design, repository)).group(1)  # noqa: E731
+        self.assertEqual((read("api"), read("web-app"), read(None)), ("pytest -q", "npm test", "npm test"))
+        self.assertIn("npm run build", pick_tests.for_repository(design, "api"))
+        self.assertIsNone(pick_tests.TEST_COMMAND.search(pick_tests.for_repository("- Test command (api): `pytest`", "web-app")))
+
+
 if __name__ == "__main__":
     unittest.main()

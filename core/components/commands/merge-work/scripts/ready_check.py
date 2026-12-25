@@ -147,12 +147,16 @@ def verdict_is_fresh(repo, verdict_sha, head_sha, base=None, line=True):
     return rr.is_fresh(read, verdict_sha, head_sha, rr.base_ref(read, base, remote_name(repo)), line)
 
 
-def open_tasks(todo):
+def open_tasks(todo, repo="."):
     """The open tasks and checkpoints of the task list by their label, and each line written in
     another form; None when there is no task list."""
     if not os.path.isfile(todo):
         return None
-    found = tasklist.parse_todo(tasklist.read(todo))
+    text, place = tasklist.read(todo), place_apart(repo)
+    plan = os.path.join(os.path.dirname(todo), tasklist.PLAN)
+    if place and os.path.isfile(plan):  # what lands is of one repository
+        text = tasklist.part_of(tasklist.read(plan), text, place.repository)[1]
+    found = tasklist.parse_todo(text)
     return [tasklist.label(i) for i in tasklist.open_items(found["items"])] + found["mismatches"]
 
 
@@ -216,7 +220,8 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
     if verdict:
         result["verdict"].update(fresh=fresh, why=why)
     result["person"] = pr.get("review", "none")
-    accepted = rr.acceptances(pr.get("comments"), issue_dir)
+    team = place_apart(repo)
+    accepted = rr.acceptances(pr.get("comments"), issue_dir, repository=team and team.repository)
     result["owed"] = [rr.owed_line(r) for r in rr.owed(accepted) if str(r["pr"]) == str(pr["number"])]
     unguarded = rr.guard_off(pr.get("comments"), settings)
     result["owed"] += [unguarded] if unguarded else []
@@ -265,7 +270,7 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
         block({"kind": "pushed", "plain": "The branch here (%s) and on the host (%s) differ: push or pull first."
                % (local[:7], pr["head_sha"][:7])})
 
-    left = open_tasks(os.path.join(home_of(repo), todo))
+    left = open_tasks(os.path.join(home_of(repo), todo), repo)
     if left is None:
         result["notes"].append("There is no %s; no task to tick." % todo)
     elif left:

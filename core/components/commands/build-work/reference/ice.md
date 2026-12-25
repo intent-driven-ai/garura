@@ -13,8 +13,7 @@ Limits:
   never from the tests unless checks.test-writer is `same` for the task, where one builder writes both, the tests first.
 - The quality bar in `<arch>/CONSTRAINTS.md` is never lowered to make a task pass.
 - Each task's commit holds only that task's files and its tick in `<specs>/todo.md`.
-- When a task cannot be finished safely, the work stops and a person decides; it never pushes
-  through.
+- When a task cannot be finished safely, the work stops and a person decides; it never pushes through.
 
 Fails if:
 - a task is ticked while a test fails or the build breaks;
@@ -58,3 +57,4 @@ Fails if:
 - Scenario: S18 — a task is one job of its builder: after each step in the middle of it the builder writes its handoff and hands in mid-job, and is woken for the next step while its own wake setting allows, else a new one starts from the files; only the end of the task is done, an agent that handed in done is never woken, and a new task gets a new builder; one that needs a person's answer writes its handoff first, the command asks, and the answer reaches the agent as data, never the chat
 - Scenario: S17 — with checks.doubt-check on once (standard) or twice (deep) a risky task has its approach written by its builder in three to five sentences with the contract it must meet, and a fresh-eyes reviewer that gets those and never a claim that it is right; on twice a second, new one reads the approach after what the first found was handled, also when nothing changed, and is never told what that was; then one stop, in auto mode too, whose page shows the approach, what each look found and what changed; no code comes before the yes, the task does not end without it, and words that do not mean risk are cleared with a reason; with it off (light) the stop stays and says that nobody doubted the approach
 - Scenario: S19 — a typed #n that differs from the issue number in the branch's name stops the run before anything is read or written, naming both; on the default branch or a branch whose name holds no number, the typed issue is used
+- Scenario: S20 — with the code in repositories of its own, a run builds only the tasks of its own repository, in a copy cut from the newest base; a task that rests on one of another repository waits until that is done; the code is committed in the copy and the tick in Garura's home, and nothing of Garura goes into the team's repository

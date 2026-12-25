@@ -221,7 +221,7 @@ def own_lines(root, ref):
 
 def line(root, issue_dir, client, base, say=None, no_line=None):
     home, team = where.home_of(root), where.place_apart(root)
-    work = os.path.join(home, issue_dir, "context", "merge-work")
+    work = os.path.join(home, where.mine(os.path.join(issue_dir, "context", "merge-work"), home))
     kept, name = os.path.join(work, "changelog.json"), os.path.basename(issue_dir.rstrip("/"))
     issue, here = issue_id.of_folder(name), (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
 

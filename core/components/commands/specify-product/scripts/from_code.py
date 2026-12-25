@@ -90,6 +90,7 @@ import handoff  # noqa: E402
 import places  # noqa: E402
 import run_check  # noqa: E402
 import stop_page  # noqa: E402
+import where  # noqa: E402
 import depth as depths  # noqa: E402
 import features  # noqa: E402  (it imports this module too; each uses the other only inside its functions)
 
@@ -448,9 +449,12 @@ def check_map(issue_dir, root=".", product=None):
     data, errors = read_json(os.path.join(root, map_file(issue_dir, root))), []
     if not isinstance(data, dict):
         return {"ok": False, "errors": ["[map] %s is missing or is not JSON" % map_file(issue_dir, root)], "warnings": []}
-    repos = {}
+    repos, clones = {}, where.clones(root)
     for r in data.get("repositories") or []:
         name, path = str(r.get("name") or ""), str(r.get("path") or "")
+        if clones and os.path.normpath(clones.get(name) or "-") != os.path.normpath(path):
+            errors.append("[map] %s at %s is no repository of the home's settings: they are %s" % (name, path, ", ".join("%s at %s" % c for c in clones.items())))
+            continue
         if not name or not path or name in repos:
             errors.append("[map] a repository needs a name of its own and a path")
             continue

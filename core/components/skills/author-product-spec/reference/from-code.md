@@ -21,6 +21,7 @@ and every repository named, until the product answers or keeps something. Write 
  "left_out": [{"what": "the message bus", "why": "how the services talk; nobody reaches it"}]}
 ```
 
+- When your brief says that the code is in repositories of its own, take each one's name and path from it, as they stand there.
 - `kind` is one of screen, route, interface, event, job, command, function, pipeline.
 - One capability that runs through several services is one entry that cites each of them.
 - A call from one service to another is evidence, under `through`; it is never a capability.

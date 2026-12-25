@@ -159,7 +159,8 @@ async function look($: EngineInterface): Promise<Board> {
     }
     const reviews = await reviewsOf($, one, kept)
     for (const issue of has) {
-      const work = issue === '' ? undefined : parse(await read($, `${at.project}/.garura/project/issues/${issue}/checkpoint/executor.json`))?.summary
+      const own_ = codeOf(called)
+      const work = issue === '' ? undefined : parse(await read($, `${at.project}/.garura/project/issues/${issue}/checkpoint/executor${own_ ? '@' + own_ : ''}.json`))?.summary
       const phase = work?.phase ? `${work.phase}, ${work.done} of ${work.total} done` : undefined
       // of several issues in one session, each is called by its own words
       const own = has.length > 1 ? shownId(issue) : called

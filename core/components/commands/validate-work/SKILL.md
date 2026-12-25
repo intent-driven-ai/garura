@@ -3,7 +3,7 @@ name: validate-work
 description: QA the built work of an issue, on its branch or after it merged, through lenses - functional (the hidden eval that shape-work wrote, run by a script with no agent and no score; it passes only when every scenario passes, a step outside the step library fails, an untestable scenario is listed and never counted as a pass), performance (web pages, API responses, start-up and setup, batch jobs, each measured with the tools CONSTRAINTS.md names against its numbers), accessibility (WCAG 2.2 AA, skipped when the product has no screen) and security. --lens picks lenses; by default it runs functional plus every lens CONSTRAINTS.md enforces. A lens with no number or no tool is skipped with its reason, never invented. The auditors work at once in fresh contexts, each asking the context for what its role must know, and never see each other's findings or the eval. Gives one verdict per lens and overall, posts it as one comment on the pull request or the issue, and points each failure to /fix-work. Step 9 of doneness, QA tested. Changes no code. Use when someone types /validate-work, asks to "QA this", "test the build" or "check performance, accessibility or security".
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [--lens functional,performance,accessibility,security] [--address <running address>]"
+argument-hint: "[<product>] [--code <repository>] [--depth light|standard|deep] [#issue] [--lens functional,performance,accessibility,security] [--address <running address>]"
 ---
 # /validate-work
 
@@ -23,10 +23,12 @@ places are the paths `start` prints in `places`.
 1. **Issue.** The issue typed (#12, or a key such as PAY-123), else the one in the branch name (`feature/<n>-...`), else `_unfiled`. On the default
    branch (merged work) the person must type it; ask for it when they did not.
 2. **Start**, in one call: `python3 <S>/run_check.py start --command validate-work [--issue <n>] [--product <the product
-   typed first>] [--depth <the level typed>]`. It takes the product typed, else the issue's, else the only one, and prints
+   typed first>] [--depth <the level typed>] [--code <the repository typed>]`. It takes the product typed, else the issue's, else the only one, and prints
    it as `product`, the issue's folder as `issue_dir`, `stop`, `models` (the auditors run on `reviewer`) and the
    settings, and in `depth` what they come to: work by these and never decide one yourself. Not `ok`: tell the person
    its `plain` line and stop.
+   When it prints `repository`, read `<S>/code-apart.md` first; then `python3 <C>/scripts/lens_run.py checkout --issue-dir <I>` gives `code`,
+   the folder this run checks: the copy, else what landed (S19).
 3. **Nothing changes (S13).** Run `git rev-parse HEAD` and `git status --porcelain -- . ':!.garura/project/issues'` and
    keep both answers for Step 7. Nothing in this run edits code, tests, the eval, `<product>`, `<ux>` or `<arch>`.
 

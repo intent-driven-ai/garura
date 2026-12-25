@@ -84,6 +84,7 @@ screen, which one: `<ux>/screens/<flow>.md`, <screen>>
 - [ ] Build succeeds: <the project's build command>
 - [ ] By hand: <what a person would look at, if anything; a screen beside its page, `<ux>/screens/<flow>.html`>
 **Depends on:** <task numbers, or none>
+**Repository:** <the one repository of the code it works in>   (only when your brief names several; a checkpoint has this line too)
 **Size:** <XS | S | M>
 **Estimate:** <hours of agent work, at most 2>h
 **Risk:** <high | medium | low>: <why, in one line>
@@ -116,6 +117,9 @@ The rules each task must meet:
   check that cannot fail is not a check.
 - **A task that builds a screen names it** in Delivers: its flow's source and the screen, or its row of
   `<ux>/SCREENS.md`. The builder and the test writer get that source.
+- **Repository.** When your brief says that the code is in several repositories, each task works in one of them, and its files are named
+  as they stand there. Work that needs two is two tasks, and the one that rests on the other says so in Depends on: it waits, also across
+  repositories. Each repository gets checkpoints of its own, after every three of its tasks and after its last one.
 - **Risk** is high when the task rests on something unproven: an outside service, a tool not yet
   set up, a data change that is hard to undo, an interface the design marks UNVERIFIED.
 

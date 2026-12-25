@@ -109,6 +109,9 @@ def to_regex(pattern):
     return re.compile("^%s$" % out)
 
 
+OF_REPOSITORY = re.compile(r"(/context/(?:briefs/)?[a-z]+-[a-z]+)@[a-z0-9-]+(?=/|$)")
+
+
 class Limits:
     """One agent's limits. `denied` holds paths refused for one brief only, `pages` the copies of the
     practice pages that one brief lists."""
@@ -156,7 +159,8 @@ class Limits:
         rel = self.relative(path, cwd)
         if rel in self.denied:
             return "the code written since the tests were asked for"
-        if rel in self.pages or any(p.match(rel) for p in self.may_open):
+        named, rel = rel, OF_REPOSITORY.sub(r"\1", rel)  # a limit names the command's folder, whichever repository it is for
+        if named in self.pages or any(p.match(rel) for p in self.may_open):
             return None
         if rel.startswith(".claude/"):
             return None  # the installed commands, skills and agents are no one's work
@@ -264,7 +268,7 @@ def jobs_in(manifest):
 def read_job(args):
     """The job a brief is for, as the command's manifest holds it, with `reads`: does the manifest have
     a practice page for the agent?"""
-    path = args.manifest or os.path.join(HERE, "..", os.path.basename(os.path.normpath(args.run)), "reference", "run.yaml")
+    path = args.manifest or os.path.join(HERE, "..", where.command_of(os.path.basename(os.path.normpath(args.run)))[0], "reference", "run.yaml")
     try:
         with open(path, encoding="utf-8") as fh:
             manifest = places.fill_all(yaml.safe_load(fh), ".", issue_of(args.run))
@@ -390,21 +394,29 @@ def issue_of(run):
 
 def place_of(run, root="."):
     """The home and the code of the command whose working folder this is (where.py)."""
-    if os.path.basename(os.path.normpath(run)) not in where.WORKS_APART:
+    command, repository = where.command_of(os.path.basename(os.path.normpath(run)))
+    if command not in where.WORKS_APART:
         return where.Place(root, root)
     try:
-        return where.of_run(root, issue_of(run))
+        place = where.of_run(root, issue_of(run), repository, command=command)
+        return where.built(place) if command == "validate-work" else place  # what landed is checked in a folder of its own
     except where.Stop as exc:
         raise BadLimits(str(exc)) from exc
 
 
 def folders_in_words(place):
     """What a brief says when the code is in a repository of its own."""
+    if place.whole:
+        known = where.entries(where.setting(place.home), place.home)
+        return "\n".join(["The code is not in this folder, Garura's home. It is in:"] + ["- %s, at `%s/`" % (n, e["path"]) for n, e in known.items()] + [
+            "Read the code there, and change nothing in it: it is the team's own folder. A file of the code is named as it stands in its repository, "
+            "such as `src/app.ts`, never with that folder before it. `.garura/` and the paths of this brief are here, in the home."])
     said = ["The code is in a repository of its own, %s, and not in this folder." % place.repository]
     if place.code:
         at = where.seen(place)
-        said += ["- Its copy for this work is `%s/`. Read, change and run the code there and nowhere else: `cd %s && <command>`." % (at, at),
-                 "- A file of the code is named as it stands in that repository, such as `src/app.ts`, in what you write and hand in; to open it, "
+        said += ["- What this work reads and checks is in `%s/`. Change nothing there. Run commands in it: `cd %s && <command>`." % (at, at)] if at.endswith(
+            where.AT + "landed") else ["- Its copy for this work is `%s/`. Read, change and run the code there and nowhere else: `cd %s && <command>`." % (at, at)]
+        said += ["- A file of the code is named as it stands in that repository, such as `src/app.ts`, in what you write and hand in; to open it, "
                  "put the copy's folder before it."]
         said += ["- When the cause or the work turns out to be in another repository, change nothing: say which one, as a point a person must decide."]
     said += ["- `.garura/` and the paths of this brief are in this folder, Garura's home. Put no file of Garura into the code."]
@@ -468,11 +480,12 @@ def write_brief(args, root="."):
     if job["collects"]:
         import run_check
         context, command = os.path.split(os.path.normpath(args.run))
-        label["collects"] = handoff.words(run_check.Run(command, os.path.dirname(context), root, args.manifest), args.agent, args.job)
+        command, code = where.command_of(command)
+        label["collects"] = handoff.words(run_check.Run(command, os.path.dirname(context), root, args.manifest, code), args.agent, args.job)
         # its own brief goes into the line it hands in with: two agents of one role at once are told apart by it
         label["collects"] = label["collects"].replace(" --role %s <<'JSON'" % args.agent, " --role %s --brief %s <<'JSON'" % (args.agent, path))
     label["round"] = round_of(folder, args.run, label)
-    if place.apart:
+    if place.apart or place.whole:
         label["where"] = folders_in_words(place)
     text = compose(label, number, limits, words)
     label["hash"] = digest(label, text)
@@ -541,7 +554,7 @@ def main(argv=None):
     p.add_argument("--check")
     p.add_argument("--limits", default=LIMITS)
     p.add_argument("--manifest")
-    args = p.parse_args(argv)
+    args = where.own_paths(p.parse_args(argv))
     try:
         if args.check:
             brief = read_brief(args.check, args.limits)

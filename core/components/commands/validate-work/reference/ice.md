@@ -7,9 +7,8 @@ feature pages ask and meets the numbers the project set for speed, accessibility
 This is step 9 of doneness: QA tested.
 
 Limits:
-- The functional lens is the hidden eval, run by a script with no agent and no score: it passes
-  only when every scenario passes. A step the step library does not hold is a failure, never
-  improvised. An untestable scenario is listed, never counted as a pass.
+- The functional lens is the hidden eval, run by a script with no agent and no score: it passes only when every scenario passes. A step
+  the step library does not hold is a failure, never improvised. An untestable scenario is listed, never counted as a pass.
 - Every other lens checks against what `<arch>/CONSTRAINTS.md` sets. A lens with no number or no tool
   says so and is skipped; no number is invented and no guess is reported as a measurement.
 - Performance covers every kind of work: web pages, API responses, start-up and setup, batch jobs.
@@ -58,3 +57,4 @@ Fails if:
 - Scenario: S16 — one script decides the settings: with checks.hidden-tests off, as at light, also for what is risky, the functional lens is "not run: hidden tests are off at light"; where a person set must-never only the "Must never" scenarios run; the verdict says in plain words what was checked and what was not, and never reads pass for more than was checked
 - Scenario: S17 — no part of the command names a page of the context, no page is copied for it and no gatherer starts: each auditor, and the test engineer who maps the eval's names, asks the context for what its role must know and hands its work in as one thin form, the step library is found by the eval runner's script, and at summary and full the run proves that each asked and handed in
 - Scenario: S18 — with the hidden tests off, whatever other lens runs, the project's own test suite runs once on a fresh copy of the branch or the merged code; a failing suite fails the verdict, and a green one reads "the project's own tests, n passed", never the hidden check; where the design says the test files run apart, they start one at a time and one more is added only while the load is under 70% of the cores and 30% of memory is free, a file that fails only beside others is run again alone and reported, otherwise one call; the hidden eval's scenarios run one after another
+- Scenario: S19 — with the code in repositories of its own, a run checks one of them: its copy, else what landed, laid out for the run and taken away after it; with several, the hidden eval runs for the features that repository's tasks cover; the verdict goes on that repository's open request, else on the issue

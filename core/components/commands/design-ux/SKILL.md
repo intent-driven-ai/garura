@@ -42,6 +42,7 @@ It finds the issue (the number typed, else the branch's, else `_unfiled`) and pr
 settings, and in `depth` what they come to: say that line, work by the settings and never decide one yourself (S12). It
 stops with a plain message when there is no product model yet, and fingerprints the model, so the run can prove it changed
 nothing (S4). Not `ok`: tell the person its `plain` line and stop.
+With `repositories` in its answer, read `<S>/code-apart.md` first: the code is in the team's own folders, and this command only reads it.
 
 ## Step 2: The UX designer designs (S1, S2, S3, S5, S6, S7, S9, S11, S12, S17, S18)
 

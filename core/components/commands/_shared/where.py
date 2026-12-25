@@ -18,7 +18,7 @@ An executor is one issue in one repository. It works in a copy of its own, a git
 its branch are never touched. What is kept for each repository inside an issue, so that two executors never meet:
 
     the copy                <home>/.garura/copies/<issue>/<repository>/        this machine only
-    the working files       <context>/<command>@<repository>/                 Place.work(command); used from step 5 of #1206 on
+    the working files       <context>/<command>@<repository>/                 mine(path) gives it, for any path of a command's own
     branch, base, commits,  <evidence>/code/<repository>.json                 keep() and record(): committed with the notes, and
     request, landing                                                          with no path of this machine in it
     whose session, and the  <checkpoint>/code.json                            this machine only
@@ -51,6 +51,7 @@ Every way a folder can be wrong is a Stop, whose text is the one plain line for 
 
     python3 where.py show  --issue-dir <I> [--code <repository>]    where the home and the code are, and which repositories wait
     python3 where.py clear --issue-dir <I> [--code <repository>]    remove the copy
+    python3 where.py commit --issue-dir <I> [--message "<subject>"] [--files <file> ...]  commit the issue's plan, records and reviews in the home, and nothing else
     python3 where.py allow-setup --issue-dir <I> [--code <repository>]   a person at a terminal says yes to the set-up line
 
 Each prints one line of JSON. Exit 0 ok, 1 stopped. Python 3, standard library only.
@@ -65,6 +66,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -116,6 +118,7 @@ class Place:
         self.home, self.code, self.issue_dir = home, code, issue_dir
         self.repository, self.entry, self.session = repository, entry, session
         self.apart = repository is not None
+        self.whole = False  # the whole issue is worked on, in the home, and its code is elsewhere
         self.issue = os.path.basename(issue_dir.rstrip("/")) if issue_dir else None
 
     def work(self, command):
@@ -261,24 +264,87 @@ def _is_no_code(at):
         raise Stop("This folder holds code of the team and is not Garura's home. Run this from %s." % found.split(inside)[0])
 
 
-WORKS_APART = ("fix-work", "review-work", "view-work", "merge-work", "view-orchestrator")  # the commands built for code outside the home; #1206 adds each with its step
+WORKS_APART = ("fix-work", "review-work", "view-work", "merge-work", "view-orchestrator", "shape-work", "build-work", "validate-work", "learn-work",
+               "specify-product", "design-ux", "design-tech")  # the commands built for code outside the home
 
 
-def of_run(home, issue_dir, typed=None, session=None):
-    """The Place of a command's run: the issue's own repository, with its copy when that is made. One issue works in one repository
-    until /shape-work can split it (#1206, step 5): a second one beside work that has not landed is refused."""
+OF_THE_ISSUE = ("shape-work", "learn-work", "specify-product", "design-ux", "design-tech")  # these work on the whole issue, in the home, whichever repositories it needs
+IN_ONE = ("fix-work", "build-work", "review-work", "merge-work", "validate-work")  # these work in one of them: each has its own files
+
+
+def of_run(home, issue_dir, typed=None, session=None, command=None):
+    """The Place of a command's run: the issue in one repository, with its copy when that is made; for a command on the whole issue the home."""
     session = session or os.environ.get("CLAUDE_CODE_SESSION_ID")
-    place = find(home, issue_dir, setting(home), typed, session)
-    alone(place)
-    return place
+    if command in OF_THE_ISSUE:
+        place = Place(home, home, issue_dir, session=session)
+        place.whole = bool(setting(home))
+        return place
+    return find(home, issue_dir, setting(home), typed, session)
 
 
-def alone(place):
-    """Stop when the issue is at work in another repository too."""
-    others = [n for n in waits(place.home, place.issue_dir) if n != place.repository] if place.apart else []
-    if others:
-        raise Stop("%s is at work in %s, and one issue in several repositories is not built yet. File an issue of its own for %s." % (
-            shown(place.issue), ", ".join(others), place.repository))
+_OWN = re.compile(r"/(?:(?:%s|%s)/(?:%s)(?=/|$|\.json$|-task\.json$)|%s/rollback(?=\.md$))" % (
+    re.escape(places.in_issue("context")), re.escape(places.in_issue("checkpoint")), "|".join(IN_ONE + ("executor",)), re.escape(places.in_issue("evidence"))))
+
+
+def mine(path, home=".", typed=None):
+    """A command's own file or folder inside an issue, as this session's repository has it: <context>/build-work@api, <checkpoint>/build-work@api.json,
+    <evidence>/rollback@api.md, so that two sessions on one issue never meet. As it stands in one folder, and while nothing says which repository."""
+    path = str(path)
+    m = _OWN.search(path)
+    if not m:
+        return path
+    try:
+        code = setting(home)
+        if not code:
+            return path
+        issue_dir = path[:m.start()]
+        issue_dir = os.path.relpath(issue_dir, os.path.abspath(home)) if os.path.isabs(issue_dir) else issue_dir
+        name = which(home, issue_dir, entries(code, home), typed, os.environ.get("CLAUDE_CODE_SESSION_ID"))
+    except (Stop, settings.BadSetting):
+        return path
+    return path[:m.end()] + AT + name + path[m.end():]
+
+
+def repository_here(home, issue_dir):
+    """The repository this session works in on the issue, or None: in one folder, and while nothing says which."""
+    try:
+        code = setting(home)
+        return which(home, issue_dir, entries(code, home), None, os.environ.get("CLAUDE_CODE_SESSION_ID")) if code else None
+    except (Stop, settings.BadSetting):
+        return None
+
+
+def own_paths(args, home="."):
+    """The same for each path somebody typed as it is called in one folder, <I>/context/build-work/..., also behind a label and "="."""
+    def one(value):
+        label, sep, path = value.rpartition("=") if "=" in value and _OWN.search(value) else ("", "", value)
+        return label + sep + mine(path, home)
+    for name, value in vars(args).items():
+        if isinstance(value, str) and _OWN.search(value):
+            setattr(args, name, one(value))
+        elif isinstance(value, list) and any(isinstance(v, str) for v in value):
+            setattr(args, name, [one(v) if isinstance(v, str) else v for v in value])
+    return args
+
+
+def settle(place, command):
+    """What a command wrote before it knew the repository, or an older Garura kept without its name, goes to the repository's own folder."""
+    if not place.apart or command not in IN_ONE:
+        return
+    for word, end in (("context", ""), ("checkpoint", ".json")):
+        old = os.path.join(place.home, places.path(word, place.home, issue_dir=place.issue_dir), command + end)
+        new = os.path.join(place.home, places.path(word, place.home, issue_dir=place.issue_dir), command + AT + place.repository + end)
+        if end or not os.path.isdir(old):
+            if end and os.path.isfile(old):
+                os.replace(old, new)
+            continue
+        os.makedirs(new, exist_ok=True)
+        for name in os.listdir(old):
+            there = os.path.join(new, name)
+            if os.path.isdir(there) and not os.path.islink(there):
+                shutil.rmtree(there)
+            os.replace(os.path.join(old, name), there)
+        os.rmdir(old)
 
 
 def seen(place):
@@ -564,10 +630,13 @@ def _print_of(place, path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-def begin(place):
-    """Refuse a copy with a change this work did not make. One folder for both is judged by each command, as always."""
+def begin(place, going=False):
+    """Refuse a copy with a change this work did not make. One folder for both is judged by each command, as always. `going`: a task of
+    this copy was begun and never ended, so what stands here is its half-done work, also when the session closed before it was remembered."""
     if not place.apart:
         return
+    if going:
+        leave(place)
     ours = (read_json(_local_file(place.home, place.issue_dir)).get("left") or {}).get(place.repository) or {}
     strange = [p for p in changed(place) if ours.get(p) != _print_of(place, p)]
     if strange:
@@ -590,7 +659,7 @@ def _remember(place, **more):
 
 def chosen(place):
     """This session works on this issue in this repository from now on, also before its copy is made."""
-    if place.session:
+    if place.session and (place.apart or place.whole):
         _remember(place)
 
 
@@ -622,8 +691,12 @@ def record(place):
     data = {"repository": place.repository, "branch": None, "base": None, "start": None, "commits": [], "request": None, "landed": None}
     data.update({k: v for k, v in found.items() if k in data or k == "landed_before"})
     request, base = data["request"], data["base"]
-    ids = [data["start"], (data["landed"] or {}).get("head"), (data["landed"] or {}).get("merge"), *data["commits"]]
-    odd = request is not None and not (isinstance(request, dict) and type(request.get("number")) is int) or \
+    before = data.get("landed_before") or []
+    if not isinstance(before, list) or not all(isinstance(b, dict) for b in before):
+        before = data["landed_before"] = [{"request": "not a record"}]
+    landings, requests = [data["landed"] or {}] + before, [request] + [b.get("request") for b in before]
+    ids = [data["start"], *[at.get(key) for at in landings for key in ("head", "merge")], *data["commits"]]
+    odd = any(r is not None and not (isinstance(r, dict) and type(r.get("number")) is int) for r in requests) or \
         base is not None and (not re.match(r"[A-Za-z0-9][\w./-]*\Z", str(base)) or base == "HEAD")
     if odd or any(i is not None and not FULL.match(str(i)) for i in ids) or data["branch"] and _wrong_branch(place, data["branch"], data["base"]):
         raise Stop("The record of %s for %s does not hold what Garura wrote there: %s. Put it back from git." % (
@@ -686,11 +759,15 @@ def landings_here(home, issue_dir):
 
 
 def needs(home, issue_dir, code, names):
-    """Record that the issue needs these repositories, so that it waits for each of them."""
+    """Record that the issue needs these repositories, so that it waits for each of them. One an earlier plan named, where no work began,
+    is needed no more."""
     known = entries(code, home)
     for name in names:
         if name not in known:
             raise Stop(_not_set(name, known))
+    for name, data in _of_issue(home, issue_dir).items():
+        if name not in names and not (data.get("branch") or data.get("commits") or data.get("landed")):
+            os.remove(_record_file(home, issue_dir, name))
     for name in names:
         keep(Place(home, None, issue_dir, name, known[name]))
 
@@ -704,9 +781,17 @@ def waits(home, issue_dir):
     return [name for name, data in _of_issue(home, issue_dir).items() if not data.get("landed")]
 
 
+def clones(home="."):
+    """{repository: the team's own clone, from the home} of every repository set, each one checked; {} in one folder. They are read, never changed."""
+    known = entries(setting(home), home)
+    for name in known:
+        _check_team(Place(home, None, None, name, known[name]))
+    return {name: known[name]["path"] for name in known}
+
+
 def sessions(home, issue_dir):
     """{session: the repository it works in} of the issue, on this machine."""
-    return {s: at.get("repository") for s, at in (read_json(_local_file(home, issue_dir)).get("sessions") or {}).items()}
+    return {s: at["repository"] for s, at in (read_json(_local_file(home, issue_dir)).get("sessions") or {}).items() if at.get("repository")}
 
 
 def copies(home, issue="*", repository="*"):
@@ -810,6 +895,14 @@ def _add(place, branch, remote):
             place.repository, shown(place.issue), (err or no_login(out.strip()) or "git, or a hook of the repository, failed and gave no reason")[-300:]))
 
 
+def _wait_for_yes(place):
+    """Stop until the person said yes to the set-up line on this machine. A yes counts from the first time the line was shown."""
+    if not _yes(place).get("yes"):
+        if not asked_at(place):
+            _say(place, asked=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+        raise NeedsYes(place)
+
+
 def open_copy(place, branch):
     """The Place with its copy, on the issue's branch. A copy that is there already is used as it is."""
     if not place.apart:
@@ -818,10 +911,8 @@ def open_copy(place, branch):
         raise Stop("Work on %s needs an issue first, so that it gets a copy of its own." % place.repository)
     line = place.entry.get("setup")
     ready = os.path.isdir(place.copy) and (read_json(_local_file(place.home, place.issue_dir)).get("ready") or {}).get(place.repository)
-    if line and not ready and not _yes(place).get("yes"):
-        if not asked_at(place):  # the first time it was shown: a yes counts from then on
-            _say(place, asked=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"))
-        raise NeedsYes(place)
+    if line and not ready:
+        _wait_for_yes(place)
     with held(place.home, "copies"):
         remote = _check_team(place)
         if os.path.lexists(place.copy):
@@ -835,6 +926,47 @@ def open_copy(place, branch):
             _set_up(out)
     _remember(out)
     return out
+
+
+def built(place):
+    """The Place as it is checked: its copy, else the folder lay_out() made of what landed."""
+    if place.apart and not place.code and os.path.isdir(place.copy + AT + "landed"):
+        place.code = place.copy + AT + "landed"
+    return place
+
+
+def lay_out(place):
+    """What landed, in a folder of its own beside the copies and on no branch, so that it can be checked after its copy is gone. gather_in() takes it away."""
+    merge = (record(place)["landed"] or {}).get("merge")
+    if place.code or not merge:
+        code_of(place) if not merge else None
+        return place
+    if place.entry.get("setup"):
+        _wait_for_yes(place)
+    folder = place.copy + AT + "landed"
+    with held(place.home, "copies"):
+        remote = _check_team(place)
+        gather_in(place)
+        if remote and not _has(place.team, merge):
+            _fetch(place, remote, record(place)["base"])
+        os.makedirs(os.path.dirname(folder), exist_ok=True)
+        _within(os.path.dirname(folder), os.path.join(place.home, COPIES))
+        must("What landed in %s could not be laid out" % place.repository, place.team, "worktree", "add", "--quiet", "--detach", folder, merge)
+    place.code = folder
+    if place.entry.get("setup") and run(place.entry["setup"], folder, SET_UP)[0] != 0:
+        gather_in(place)
+        raise Stop("Setting up what landed in %s failed, so it cannot be checked." % place.repository)
+    return place
+
+
+def gather_in(place):
+    """Take the folder of lay_out() away: nobody works in it, so nothing in it can be lost."""
+    folder = place.copy + AT + "landed" if place.apart else ""
+    if folder and os.path.isdir(folder):
+        git(place.team, "worktree", "remove", "--force", folder)
+        with contextlib.suppress(OSError):
+            os.rmdir(os.path.dirname(folder))
+        place.code = None if place.code == folder else place.code
 
 
 def _yes_file():
@@ -956,8 +1088,9 @@ def _issue_dir(args, home, session):
     return given or "%s/%s" % (places.path("issues", home), mine)
 
 
-def of(args, code=None, session=None):
-    """The Place a script works in. Apart, the code is the issue's own copy, and any other folder is refused."""
+def of(args, code=None, session=None, landed=False):
+    """The Place a script works in. Apart, the code is the issue's own copy, and any other folder is refused. With `landed`, for a script
+    that only checks, also what lay_out() laid."""
     code = code if code is not None else setting(args.home or ".")
     if not code:
         given = args.home or args.code or "."
@@ -966,15 +1099,16 @@ def of(args, code=None, session=None):
     session = session or os.environ.get("CLAUDE_CODE_SESSION_ID")
     place = find(home, _issue_dir(args, home, session), code, args.code if args.code in known else None, session)
     typed = args.code in known
-    code_of(place)
+    code_of(built(place) if landed else place)
+    own_paths(args, home)
     if args.code and not typed and os.path.realpath(args.code) != os.path.realpath(place.code):
         raise Stop(_not_set(args.code, known))
     return place
 
 
-def folders(args, code=None):
+def folders(args, code=None, landed=False):
     """`of`, for a script whose functions take `args`: args.home and args.repo (the code) are the folders, args.place both."""
-    args.place = of(args, code)
+    args.place = of(args, code, landed=landed)
     args.home, args.repo = args.place.home, as_code(args.place)
     return args.place
 
@@ -1014,12 +1148,27 @@ def says_yes(words):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Where the home and the code of an issue are.")
-    p.add_argument("do", choices=("show", "clear", "allow-setup"))
+    p.add_argument("do", choices=("show", "clear", "allow-setup", "commit"))
     arguments(p)
+    p.add_argument("--message", default="docs(runs): the notes of the work")
+    p.add_argument("--files", nargs="+", default=[], help="for commit: other files of Garura this run wrote, such as pages of the model")
     a = p.parse_args(argv)
     try:
         home, session = a.home or ".", os.environ.get("CLAUDE_CODE_SESSION_ID")
         code = setting(home)
+        if a.do == "commit" and code:
+            given = _inside(home, _issue_dir(a, home, session))
+            folders_ = [f for f in (places.path(w, home, issue_dir=given) for w in ("specs", "evidence", "review")) if os.path.isdir(os.path.join(home, f))]
+            files = [os.path.relpath(os.path.join(d, f), home) for folder in folders_ for d, _, names in os.walk(os.path.join(home, folder)) for f in names] + a.files
+            strange = [f for f in a.files if not os.path.normpath(f).startswith(".garura" + os.sep)]
+            if strange:
+                raise Stop("%s is no file of Garura, so nothing was committed." % ", ".join(strange))
+            secret = secret_check.refusal(home, files)
+            if secret:
+                raise Stop(secret)
+            made = commit_home(Place(home, home, given), folders_ + a.files, a.message)
+            print(json.dumps({"ok": True, "committed": made, "plain": "Garura's files of %s are committed in the home." % shown(os.path.basename(given)) if made else "Nothing was left to commit."}))
+            return 0
         place = find(home, _issue_dir(a, home, session) if code else a.issue_dir, code, a.code, session)
         if a.do == "allow-setup":  # for a person at a terminal; an agent has none, and asks the person instead
             if not sys.stdin.isatty():

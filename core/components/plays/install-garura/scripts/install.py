@@ -242,6 +242,8 @@ STATUS_GITIGNORE = (
     "# Each command's working folder under an issue's context/: what one run needs while it runs,\n"
     "# never part of a change. context/grounding-questions.md and context/lessons/ are kept.\n"
     + "".join("%s/*/%s/%s/\n" % (ISSUES, IN_ISSUE["context"], name) for name in WORKING_FOLDERS)
+    + "# The same for each repository, where the code is in repositories of its own.\n"
+    "%s/*/%s/*-work@*/\n" % (ISSUES, IN_ISSUE["context"])
     + "# What each agent of a run was given to start from (_shared/agent_brief.py).\n"
     "%s/*/%s/%s/\n" % (ISSUES, IN_ISSUE["context"], places.INSIDE["briefs"][1])
     + "# The decisions of a run and the lines they rest on; the run record, which is committed, lists them.\n"

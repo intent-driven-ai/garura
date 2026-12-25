@@ -39,6 +39,7 @@ It finds the issue (the number typed, else the branch's, else `_unfiled` until `
 as `issue_dir`, the settings, and in `depth` what they come to: say that line, work by the settings and never decide one
 yourself (S14). It fingerprints the product model, so the run can prove it changed nothing (S6), and reads what the
 repository already uses, which the tech lead follows (S3). Not `ok`: tell the person its `plain` line and stop.
+With `repositories` in its answer, read `<S>/code-apart.md` first: the code is in the team's own folders, and this command only reads it.
 
 ## Step 2: The tech lead collects, asks, and writes
 

@@ -369,7 +369,8 @@ def standing(work):
 
 def folder_of(command, issue_dir, task=None, files=False, beside=None):
     """Where a page is kept: the command's working folder, or the one of a task, of left files or of choices in it."""
-    work = os.path.join(places.path("context", issue_dir=issue_dir), command)
+    import where
+    work = where.mine(os.path.join(places.path("context", issue_dir=issue_dir), command))
     if beside:
         return os.path.join(work, beside)
     return os.path.join(work, "task-%s" % task if task else "files") if task or files else work
@@ -424,7 +425,8 @@ def main(argv=None):
     p.add_argument("--doubt", action="store_true")
     p.add_argument("--task")
     p.add_argument("--files", action="store_true")
-    a = p.parse_args(argv)
+    import where
+    a = where.own_paths(p.parse_args(argv))
     try:
         result = keep(a.command, a.issue_dir.rstrip("/"), a.draft, a.questions, doubt=a.doubt, task=a.task, files=a.files)
     except (OSError, ValueError, KeyError, TypeError) as exc:
