@@ -452,7 +452,7 @@ def check_map(issue_dir, root=".", product=None):
     repos, clones = {}, where.clones(root)
     for r in data.get("repositories") or []:
         name, path = str(r.get("name") or ""), str(r.get("path") or "")
-        if clones and clones.get(name) != path:
+        if clones and os.path.normpath(clones.get(name) or "-") != os.path.normpath(path):
             errors.append("[map] %s at %s is no repository of the home's settings: they are %s" % (name, path, ", ".join("%s at %s" % c for c in clones.items())))
             continue
         if not name or not path or name in repos:

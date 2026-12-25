@@ -234,8 +234,8 @@ class Read(Apart):
         head = git(self.team(), "rev-parse", "HEAD")
         code = "import sys, json; sys.path[:0] = [%r, %r]; import from_code; print(json.dumps(from_code.check_map(%r, '.', 'x')['errors']))" % (
             HERE, os.path.join(HERE, "..", "specify-product", "scripts"), self.folder("PAY-123"))
-        for name, wrong in (("web-app", False), ("shop", True)):
-            write(folder, json.dumps({"repositories": [{"name": name, "path": "../web-app", "commit": head}], "capabilities": []}))
+        for name, path, wrong in (("web-app", "../web-app", False), ("web-app", "../web-app/", False), ("shop", "../web-app", True), ("web-app", "../api", True)):
+            write(folder, json.dumps({"repositories": [{"name": name, "path": path, "commit": head}], "capabilities": []}))
             ran = subprocess.run([sys.executable, "-c", code], cwd=self.home, capture_output=True, text=True)
             self.assertEqual("is no repository of the home's settings" in ran.stdout, wrong, ran.stdout + ran.stderr[-500:])
 

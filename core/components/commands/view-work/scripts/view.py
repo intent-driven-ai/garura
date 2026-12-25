@@ -385,8 +385,9 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
                       "comments": raw.get("comments") or []}
                 accepted = rr.acceptances(pr["comments"], text=kept)
                 head = (where.record(repo.place)["branch"] if repo.place else None) or ref or branch or "HEAD"
-                pr["review"] = review_state(pr, repo.answer, accepted, head)
-                pr["to_fix"] = left_to_fix(pr, repo.answer, accepted, head)[0]
+                its = rr.acceptances(pr["comments"], text=kept, repository=repo.place.repository) if repo.place else accepted  # two requests may have one number
+                pr["review"] = review_state(pr, repo.answer, its, head)
+                pr["to_fix"] = left_to_fix(pr, repo.answer, its, head)[0]
             qa, left_out = qa_from_comments(pr), qa_left_out(pr)
             if qa is None and pr and pr["state"] == "merged" and found:
                 # validate-work posts on the issue when no pull request is open

@@ -513,7 +513,8 @@ class Several(Team):
         with open(os.path.join(self.home, self.folder, "specs/todo.md"), encoding="utf-8") as fh:
             self.assertEqual(fh.read(), TODO)
         os.remove(hook)
-        self.assertEqual(self.step("a", "begin")["next"]["id"], "1")
+        again = self.step("a", "begin")
+        self.assertEqual((again["next"]["id"], again["code_committed"]), ("1", True))
         self.assertTrue(self.step("a", *finish)["ok"])
         self.assertEqual(self.git(copy, "rev-list", "--count", "main..HEAD"), "1")
         # a run of the second repository answers for its own tick alone

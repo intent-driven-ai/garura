@@ -27,7 +27,7 @@ hand in. Only you speak to the person. What it must do and never do is in `refer
 3. `first`, which start printed, is the next open item with its plan block (`section`), `risk_words`, `revert_flags` and
    `start_head`; in auto mode with every open item in `order`. A run left mid-way goes on from the next open task (S8). Not `ok`: tell
    the person its `plain` line (no task list yet: `/shape-work` comes first) and stop. `"all_done": true`: say so, and that
-   `/merge-work` comes next. `blocked`: name what it waits on, and stop.
+   `/merge-work` comes next. `blocked`: name what it waits on, and stop. `code_committed`: go to 3e at once, and start no agent.
 
 ## Step 1: Auto mode only, one approval (S2)
 
@@ -107,7 +107,7 @@ The message is a conventional commit: `feat(<scope>): <task title>` (or `fix`, `
 criterion the task now meets; no trailer. The script wants the red and green results, runs the floor guard, ticks the
 task, commits its own files alone and begins the next item. Exit 1 with `unplanned`: new files the plan does not name.
 Run it again at once: `--made` names the ones in the `changed` of this task's agents, and `--leave` the others. Never
-guess. Any other exit 1: nothing was ticked or committed; show its `plain` line, stop and ask, and never undo a finding by
+guess. Any other exit 1: show its `plain` line, which says what was committed, stop and ask, and never undo a finding by
 hand. `guard: off`: say in the reply that it stays owed. Keep `outside_plan` and `left_out` for the reply. In one-task
 mode, stop here (S1). In auto mode, go back to 3a with the next task and new agents.
 

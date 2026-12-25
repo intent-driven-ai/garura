@@ -136,6 +136,8 @@ class Step:
         block = next((b for b in plan["blocks"] if b["id"] == item["id"]), None)
         out["resumed"] = self.start_of(item["id"])
         began = read_json(self.start_file)
+        if out["resumed"] and self.landed_code():
+            out.update(code_committed=True, plain="The code of task %s is committed already, and only its tick is missing: finish it, and start no agent." % item["id"])
         out["dirty_at_start"] = sorted(began["dirty_at_start"])
         out.update(section=block["section"] if block else "", start_head=began["head"],
                    revert_flags=rollback.flag_lines(rollback.flags_in(block["files"])) if block else [])
