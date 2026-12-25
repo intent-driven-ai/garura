@@ -18,6 +18,8 @@ project/issues/*/context/review-work/
 project/issues/*/context/validate-work/
 project/issues/*/context/learn-work/
 project/issues/*/context/merge-work/
+# The same for each repository, where the code is in repositories of its own.
+project/issues/*/context/*-work@*/
 # What each agent of a run was given to start from (_shared/agent_brief.py).
 project/issues/*/context/briefs/
 # The decisions of a run and the lines they rest on; the run record, which is committed, lists them.
