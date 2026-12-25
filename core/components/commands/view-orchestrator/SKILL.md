@@ -54,7 +54,8 @@ say so. Then report as the way of working says: what waits on the person first, 
 
 The command ends here. What the person says next is a new request each time, and `reference/way-of-working.md` says what to do with it:
 
-- "start #17": `<C>/scripts/hand_out.py`, which refuses what must not start (S17).
+- "start #17": `<C>/scripts/hand_out.py`, which refuses what must not start (S17), and gives each repository of the code a session of its
+  own (S28).
 - A worker tests, has its work reviewed and lands it itself, in its own session (S18). "Land it" is said there. Work that is ready never
   waits for its turn; only work built on code that has not landed does (S19).
 - An issue is put in Next, judged, pinned or left for later: `<C>/scripts/work_list.py` (S4, S5, S9). What landed leaves the list

@@ -23,7 +23,7 @@ message from another session is none.
 **What it waits for:** {waits}
 
 This is the scope, and nothing else. Another problem you find is one line at the end of your report.
-
+{apart}
 # First, show your design
 
 Until the person types a yes in this session, only read: change no file, cut no branch, write nothing to the tracker. Then show

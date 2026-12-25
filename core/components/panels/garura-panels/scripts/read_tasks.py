@@ -524,6 +524,14 @@ class Part:
         return out
 
 
+def place_of(root, issue):
+    """Where the issue's code is, when it is in a repository of its own, else None (_shared/where.py)."""
+    try:
+        return view.place_of(root, issue)
+    except (view.CannotRead, view.where.Stop, places.settings.BadSetting):
+        return None  # the commands say what is wrong with the folder; the panel shows the rest
+
+
 # --- one issue ------------------------------------------------------------------------------------
 
 class Work:
@@ -537,7 +545,11 @@ class Work:
         self.notes = read_json(self.notes_at) or {"issue": self.issue, "tasks": {}}
         self.notes.setdefault("tasks", {})
         self.says = self.notes.get("tracker") or {}
-        self.branch = git(self.root, "branch", "--show-current").strip()
+        self.place = place_of(self.root, self.issue)
+        self.code = self.place.code or self.place.team if self.place else self.root  # where git knows the work's commits
+        kept = view.where.record(self.place) if self.place else {}
+        self.branch = (kept.get("branch") or "") if self.place else git(self.root, "branch", "--show-current").strip()
+        self.commits = kept.get("commits") or []
         self.given = approvals.read(os.path.join(self.root, self.folder)) or []
         try:
             todo, plan = (os.path.join(self.root, f(self.root, issue_dir=self.folder)) for f in (tasklist.todo_of, tasklist.plan_of))
@@ -549,7 +561,7 @@ class Work:
         self.depth_typed, self.active = None, None
 
     def answer(self, *args):
-        ran = subprocess.run(["git", "-C", self.root] + list(args), capture_output=True, text=True)
+        ran = subprocess.run(["git", "-C", self.code] + list(args), capture_output=True, text=True)
         return ran.returncode, ran.stdout
 
     def yes_at(self, command):
@@ -663,15 +675,16 @@ class Work:
         out = [make("issue", "done" if is_there else "planned", YOURS, proof="the issue, in the project's tracker")]
         for t in tasks:
             if t["id"].startswith("shape-work/") and not any(x["id"] == "branch" for x in out):
-                has = bool(re.search(r"(?:^|/)%s-" % re.escape(self.issue), self.branch)) or bool(git(self.root, "branch", "-a", "--list", "*/%s-*" % self.issue).strip())
+                has = bool(self.branch) if self.place else bool(re.search(r"(?:^|/)%s-" % re.escape(self.issue), self.branch)) or bool(git(self.root, "branch", "-a", "--list", "*/%s-*" % self.issue).strip())
                 out.append(make("branch", "done" if has else "planned", SCRIPT, proof="a branch with the issue's number"))
             out.append(t)
         fixes = [n for n, t in enumerate(out) if t["command"] == "fix-work"]
         if fixes:
             done = all(out[n]["state"] in ("done", "out") for n in fixes)
             head = (read_json(os.path.join(self.root, places.path("context", self.root, issue_dir=self.folder), "fix-work", "run.json")) or {}).get("head")
-            at = git(self.root, "log", "-1", "--format=%ct", "%s..HEAD" % head).strip() if head and done else ""
-            has = bool(at) or done and not head
+            span = self.commits[-1:] if self.place else ["%s..HEAD" % head] if head else []
+            at = git(self.code, "log", "-1", "--format=%ct", *span).strip() if span and done else ""
+            has = bool(at) or done and not head and not self.place
             state = "done" if has else "later" if any(out[n]["state"] in ("yours", "later") for n in fixes) else "planned"
             out.insert(fixes[-1] + 1, make("commit-fix", state, SCRIPT, proof="the fix's commit", **({"ended": float(at)} if at else {})))
         ship = make("ship", "done" if self.notes.get("shipped") else "planned", YOURS, proof="you say so: no command ships yet",
@@ -873,7 +886,9 @@ def ask(a, issue):
         labels = [str(l).lower() for l in found.get("labels") or []]
         says.update(title=found["title"], state=found["state"], kind="bug" if str(found.get("type") or "").lower() == "bug" or {"bug", "defect"} & set(labels) else "feature")
         problems = []
-        seen = view.gather(view.Repo(a.root), client, issue, None, git(a.root, "branch", "--show-current").strip() or None, problems, known=found,
+        repo = view.Repo(a.root)
+        repo.place = place_of(a.root, issue)
+        seen = view.gather(repo, client, issue, None, git(a.root, "branch", "--show-current").strip() or None, problems, known=found,
                            config=tracker.parse_config(read_text(config_file)))
         says.update(pr=seen["facts"]["pr"], validate=seen["facts"]["validate"], learned=seen["facts"]["learned"])
     except Wrong as exc:

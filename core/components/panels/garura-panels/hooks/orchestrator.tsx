@@ -24,7 +24,7 @@ const open = atom({ plugin: 'garura-panels', key: 'open' } as const, '', { shape
 type Session = { id?: string; pid?: number; sessionId: string; cwd?: string; name?: string; status?: string; state?: string; startedAt?: number }
 type Issue = { number: number | string; title: string; hurts: string | null; serves: string[]; says: string[] }
 /** What the script found in the tracker and the model, once a minute. */
-type Minute = { ok: boolean; open: Issue[]; done: { number: number | string; title: string; is_part?: boolean }[]; drift: string[]; notes: string[] }
+type Minute = { ok: boolean; open: Issue[]; done: { number: number | string; title: string; is_part?: boolean }[]; drift: string[]; notes: string[]; code?: string[] }
 
 let place: Place | undefined
 let minute: Minute | undefined
@@ -96,10 +96,14 @@ async function look($: EngineInterface): Promise<Board> {
   /** The person's words, or the title of the model's intent that says the same: one intent, and never two of it. */
   const titled = (words: string | undefined) => words && (intentBy(parts, words)?.title ?? words)
 
+  /** Where the code is in repositories of its own, the one a session's name says: "#17 web-app: reset link". */
+  const codeOf = (called: string) => (minute?.code ?? []).find(name => withoutIds(called).startsWith(name + ': '))
+
   /** A piece of work with what its issue serves. A short name kept in the list stands for an issue's long title. */
   const piece = (issue: string, called: string, rest: Partial<Piece>): Piece => {
     const known = issues.get(issue)
-    const words = list.names?.[issue] || withoutIds(called) || known?.title || ''
+    const at_ = codeOf(called)
+    const words = (at_ ? at_ + ': ' : '') + (list.names?.[issue] || withoutIds(called).slice(at_ ? at_.length + 2 : 0) || known?.title || '')
     const one: Piece = { key: issue || called, name: issue ? `${shownId(issue)} ${short(words, 60)}`.trim() : called, stands: 'listed', detail: '', children: [], ...rest }
     // the person's own words for what the work is part of: they stand where the intent would, whatever the model holds
     const home = String(list.home?.[issue]?.[0] ?? '')
@@ -117,13 +121,20 @@ async function look($: EngineInterface): Promise<Board> {
     return one
   }
 
+  /** One issue in two repositories names both: "#17 web-app, api: reset link". */
+  const bothOf = (first: Piece, second: Piece): Partial<Piece> => {
+    const codes = [first, second].map(one => codeOf(one.session ?? ''))
+    if (!codes[0] || !codes[1] || codes[0] === codes[1]) return {}
+    return { name: first.name.replace(`${codes[0]}: `, `${codes[0]}, ${codes[1]}: `) }
+  }
+
   /** Two sessions on one issue are one piece of work: it stands as the more urgent of the two. */
   const add = (one: Piece) => {
     const urgent = ['waiting', 'working', 'stopped']
     const at_ = got.now.findIndex(other => other.key === one.key)
     const other = got.now[at_]
     if (!other) got.now.push(one)
-    else got.now[at_] = { ...(urgent.indexOf(one.stands) < urgent.indexOf(other.stands) ? one : other), session: `${other.session}" and "${one.session}`, reviews: [...(other.reviews ?? []), ...(one.reviews ?? [])] }
+    else got.now[at_] = { ...(urgent.indexOf(one.stands) < urgent.indexOf(other.stands) ? one : other), ...bothOf(other, one), session: `${other.session}" and "${one.session}`, reviews: [...(other.reviews ?? []), ...(one.reviews ?? [])] }
   }
 
   const finished: string[] = []

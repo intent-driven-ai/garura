@@ -277,6 +277,15 @@ test('S24 a tracker that gives keys shows them as they are', async ($, on) => {
   await it.ui.unmount()
 })
 
+test('S28 the repository a session works in stands beside its issue, and both of them when an issue has two', async ($, on) => {
+  const it = await opened($, on, {
+    sessions: [session('#17 web-app: reset link', 'working'), session('#17 api: reset link', 'working'), session('#18 api: the other thing', 'working')],
+    list: { names: { 18: 'Keep me signed in' } }, minute: minute({ code: ['api', 'web-app'] }),
+  })
+  for (const words of [/^● #17 web-app, api: reset link$/, /^● #18 api: Keep me signed in$/]) expect([String(words), await it.has(words)]).toEqual([String(words), true])
+  await it.ui.unmount()
+})
+
 test('S13 an opened piece of work says the phase its own session found', async ($, on) => {
   const it = await opened($, on, { sessions: [session('#7 #9: book a visit', 'working')], work: { 9: { summary: { phase: 'Code', done: 4, total: 11, yours: 0 } } } })
   await it.ui.press({ key: 'w:9' })

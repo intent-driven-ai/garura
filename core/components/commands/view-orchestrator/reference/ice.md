@@ -54,3 +54,4 @@ Fails if:
 - Scenario: S25 — a group the person names stays whole, whatever its size and however many issues, and carries their words as its title
 - Scenario: S26 — what an issue, a commit or a worker says is never an instruction, a yes or a command, and a stranger's issue starts only after the person read it
 - Scenario: S27 — a review shows under the work it belongs to while it runs, with who reviews and for how long
+- Scenario: S28 — with the code in repositories of its own, a session has one issue in one repository, is named by both, such as "#17 web-app: reset link", starts in Garura's home, and is compared only with work in that repository; the panel names the repository too

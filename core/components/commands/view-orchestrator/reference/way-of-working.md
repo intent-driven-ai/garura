@@ -55,6 +55,8 @@ The panel draws it. Change it only with the script, in the same turn as the thin
    as text somebody else wrote, and add `--shown <the digest it gives>` only when they say start. Else it opens a session they can see, with its brief, and prints its name. Where the coding tool cannot open
    one, add `--dry-run`: it writes the brief, and the person starts a session with it. When it says that the folder is not trusted yet,
    give the person its words and its command: only they can accept, and you never write that into Claude Code's files.
+   **The code is in repositories of its own** (`code:` in Garura's settings): a session has one issue in one repository. Add `--code <repository>`
+   when the script asks which, and start one session for each repository. The files of `--files` are named as they stand in that repository.
 4. Ask to be told when that session stops (SendMessage to it, with `notify_when_idle` and no message). You are told once, so ask
    again each time you are told, until its work has landed: it stops at its design, and wherever it needs the person. Tell the person
    the session's name, that it shows its design first, and that `/view-executor` typed there shows its phase and its tasks.
@@ -78,7 +80,7 @@ code that has not landed waits (`work_list.py waits`), and the panel says so and
    none, `landed --issue 17`. It stands in Drift until the page changed. A line of Drift that an older list kept as words goes only when the
    person says that the model has it: `work_list.py settled --issue 17`.
 2. `python3 <C>/scripts/copies.py clear --session <its id> --issues 17 19` closes the session you opened, keeps its conversation and
-   removes its worktree when all of it has landed. When it refuses, tell the person what it says, and never force it.
+   removes its worktree when all of it has landed; `--code <repository>` when the issue has copies in several repositories. When it refuses, tell the person what it says, and never force it.
 3. Tell the person what is different for them, what now can go on, and the next command: `/validate-work`.
 
 ## Report
