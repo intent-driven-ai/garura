@@ -45,6 +45,15 @@
 - Example: PAY-123 landed on Monday. On Friday the reset link fails again, and /fix-work PAY-123 starts a new branch.
 - Blocking: no
 
+## Q47 — Hidden text inside an agent's own file
+- Question: An agent saves the output of a script, and that output shows lines of a test it may not see. It reads its file back. Is that still a leak?
+- Feature: fn-find-agent-leaks
+- Proposed answer: Yes. Its own file is free to read, but hidden text shown from it is still named.
+- Rests on: statement-2026-12-25-own-files.md:5
+- Why it matters: Otherwise a builder can see the hidden tests through a saved file, and nothing names it.
+- Example: A builder saves a test run's output and reads it. The result alone is fine; the test's own lines are a leak.
+- Blocking: no
+
 ## Settled
 - Q41 — When the check starts: the session that runs the project's work checks nothing; the session that has the work tests it and has it reviewed before it says it is ready. Decided 2026-12-25
 - Q30 — A standing yes at the merge's own page: it does not skip the page of /merge-work, which has its own setting; it counts where work lands without /merge-work. Decided 2026-12-25

@@ -63,7 +63,8 @@ What check proves, for each step of the manifest that applies to this run:
     inputs are checked again), and an agent was started from it with no other words. A brief is matched
     to its step by its label (<brief>.json: agent, job, task), never by its words;
   - no such agent read what its limits forbid (agent_limits.yaml), as the Claude Code session record
-    shows it. One that only listed the names there (ls, find, wc) is named as a warning;
+    shows it. One that only listed the names there (ls, find, wc) is named as a warning. A file it made
+    itself in this run is its own to read, and what that file shows is held to its limits;
   - the person's stop was answered, in words the session record holds, or skipped by its setting;
   - an answered stop has its page (stop_page.py), unchanged since the answer, and the session record
     shows that the page was shown as it is;
@@ -159,6 +160,8 @@ import where  # noqa: E402
 
 WORDS, WORDS_OF_MINE = 150, 100  # of a short run record: the whole, and what the command writes of it
 SLACK = 1.0  # seconds: two files this close together have no order
+# what Garura's scripts keep among a run's files: never an agent's own, whoever wrote it
+KEPT_BY_SCRIPTS = re.compile(r"(?:approvals\.md|run\.json|depth\.json|gather\.json|handoffs\.json|to-.*\.json|handoff\.md)$")
 DECIDES_NOTHING = {"sounds good", "whatever you think", "looks reasonable", "looks good", "i guess", "maybe",
                    "sure", "fine", "up to you", "your call", "you decide", "if you think so"}
 
@@ -972,12 +975,25 @@ class Check:
         own, folders = self.own_files([b for b in self.briefs if self.told_of(agent, b)])
         data = gather.read_list(self.run.work, self.run.root) or {"pages": []}
         shared = {os.path.realpath(os.path.join(self.run.root, gather.copy_of(self.run.work, p["page"]))) for p in data["pages"]}
-        for path, cwd, tool, listed in agent.opened:
+
+        def place(path, cwd):
+            return os.path.realpath(os.path.join(cwd or self.run.root, os.path.expanduser(path)))
+
+        def its_own(files):
+            """Did it make one of these files itself, and may it open each of the others?"""
+            files = [os.path.realpath(f) for f in files]
+            made = {f for f in files if self.made_itself(agent, f)}
+            return bool(made) and all(f in made or f in own or f.startswith(folders) or not limits.why(f) for f in files)
+        shown = [(p, cwd, "Read", False) for path, cwd, paths in agent.read_back if paths and self.made_itself(agent, place(path, cwd))
+                 for p in paths]  # what a file of its own shows is no more its own than what a search shows
+        for path, cwd, tool, listed in agent.opened + shown:
             if "$" in path:
-                self.held_by_a_variable(agent, limits, path, cwd, tool, listed, leak, note, shared)
+                self.held_by_a_variable(agent, limits, path, cwd, tool, listed, leak, note, shared, its_own)
                 continue
-            full = os.path.realpath(os.path.join(cwd or self.run.root, os.path.expanduser(path)))
+            full = place(path, cwd)
             reason = None if full in own or full.startswith(folders) else limits.why(path, cwd)
+            if reason and its_own(glob.glob(full, recursive=True) or [full]):
+                continue
             if reason and listed:
                 note(self.warnings, "it listed names, and read no text, in %s (%s)" % (reason, tool), limits.relative(path, cwd))
             elif reason and full in shared:  # general practice, the same for every project: it holds nothing of this work
@@ -1016,7 +1032,30 @@ class Check:
                             add(path)
         return files, tuple(folders)
 
-    def held_by_a_variable(self, agent, limits, path, cwd, tool, listed, leak, note, shared):
+    def made_itself(self, agent, full):
+        """Is this file the agent's own: a proof, a log or a note of this run that it made before it first opened it, that nobody else
+        wrote to, and whose time of change fits (no upper limit when its last write went on in the background)? What the record does not show is no yes."""
+        root, issue = self.run.root, self.run.dir
+
+        def under(word):
+            return full.startswith(os.path.realpath(os.path.join(root, places.path(word, root, issue_dir=issue))) + os.sep)
+        if not (under("context") or under("evidence")) or any(under(w) for w in ("eval", "checkpoint", "review", "briefs")):
+            return False
+        *folders, name = os.path.relpath(full, os.path.realpath(os.path.join(root, issue))).split(os.sep)
+        if KEPT_BY_SCRIPTS.match(name) or "handed-in" in folders or "pages" in folders:
+            return False
+        acts = agent.acts_on(full)
+        if not acts or acts[0].how not in session_reads.MAKES:
+            return False
+        if any(act.how != "open" for other in self.session.main + self.session.agents if other is not agent for act in other.acts_on(full)):
+            return False
+        if not os.path.exists(full):
+            return True
+        last = [act for act in acts if act.how != "open"][-1]
+        first, last, changed = acts[0].began, last.ended or last.began, os.path.getmtime(full)
+        return bool(first and last) and first - SLACK <= changed <= last + SLACK
+
+    def held_by_a_variable(self, agent, limits, path, cwd, tool, listed, leak, note, shared, its_own):
         """A path that still holds a shell variable names no file, so it cannot be judged by its name. Every
         file it can stand for that the agent may not open is judged by its words: shown, it is a leak; not
         shown, the path is a warning. In the hidden eval's folder the folder alone is enough."""
@@ -1024,9 +1063,12 @@ class Check:
         if reason and reason == limits.says.get("eval") and not listed:
             return leak("it opened %s (%s)" % (reason, tool), limits.relative(path, cwd))
         pattern = re.sub(r"\$\{[^}]*\}|\$\([^)]*\)|\$\w+", "*", path)
+        files = glob.glob(os.path.join(cwd or self.run.root, pattern)) if "/" in pattern and not pattern.startswith("*") else []
+        if its_own(files):
+            return None
         shown, closed = "\n".join(agent.shown), []
-        for full in glob.glob(os.path.join(cwd or self.run.root, pattern)) if "/" in pattern and not pattern.startswith("*") else []:
-            why = limits.why(full) if os.path.isfile(full) else None
+        for full in files:
+            why = limits.why(full) if os.path.isfile(full) and not its_own([full]) else None
             if not why or os.path.realpath(full) in shared:  # a practice page holds nothing of this work
                 continue
             closed.append(full)

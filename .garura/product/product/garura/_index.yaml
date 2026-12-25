@@ -2189,7 +2189,7 @@ features:
   - bi-33
   - bi-10
   - bi-11
-  stage: confirmed
+  stage: proposed
   page: proving-work/prove-run/find-agent-leaks.md
 - id: fn-prove-stop-answered
   capability: cap-prove-run

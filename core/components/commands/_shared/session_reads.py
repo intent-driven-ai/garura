@@ -15,14 +15,21 @@ Glob, and the shell's ls, find, wc, tree, du, stat, cd, mkdir, touch and git ls-
 only while nothing reads what it names: `find x -exec cat`, `find x | xargs cat`, `cat $(ls x)` and
 `ls x | while read` open the files. A path after `cd x` is read from x.
 
+What an agent did to a file is kept in order too, in `acts`: it opened it, or wrote it, and how. A write is
+a Write or an Edit, a shell redirect, `tee`, a script's --out or --log, or being the target of `cp`, `mv` or
+`sed -i`. `read_back` holds what the answer of a Read shows of other files, as a search result would.
+
 Not seen: a file a script opens by itself, a path held in a shell variable, and what a test run
 prints without a file and line. `shown` keeps the text each call gave back, so a caller that holds
 a file can see whether its words reached the reader, however the path was written.
 
 Python 3, standard library only.
 """
+import collections
+import datetime
 import glob
 import json
+import math
 import os
 import re
 import shlex
@@ -43,6 +50,24 @@ LIST_TOOLS = {"Glob", "LS"}
 FOR_EACH_FOUND = ("-exec", "-execdir", "-ok", "-okdir")
 LEAVES_OUT = re.compile(r"^--?(?:exclude|ignore|not-path|deselect|skip)[\w-]*(=|$)|^:\(exclude\)|^:!|^!")
 TAKES_NEXT = {"--exclude", "--exclude-dir", "--ignore", "--ignore-glob", "--deselect", "-not", "!", "-prune"}
+
+# what an agent did to a file: these three make it, whole; "open" only reads it, "other" is any other write
+MAKES = ("new file", "script", "shell")
+Act = collections.namedtuple("Act", "how began ended")  # the times of the call and of its answer; None when not known
+# `ended` is math.inf for a command that went on in the background: its answer came before its end, which nothing shows
+MOVED = re.compile(r"was moved to the background \(ID: ")  # Claude Code's answer when it moves a long command there itself
+GARURA_SCRIPT = re.compile(r"(?:^|/)(?:\.claude/skills|\.garura/core/tools)/.+\.py$")
+SAVES_TO = ("--out", "--log")
+RAN = re.compile(r"\s*(?:Exit code \d+|Command timed out)")  # how the answer of a failed command that did run begins
+READ_NUMBER = re.compile(r"^[ ]*\d+(?:\t|\u2192)", re.M)  # what Read puts before each line of a file
+# what `marked` puts for a mark of the shell: a file written whole, added to, read, no file at all, and a `||`
+WHOLE, ADDS, READS, NO_FILE, OR_ELSE = "\ue001", "\ue002", "\ue003", "\ue004", "\ue005"
+HIDE = {ord(c): 0xE010 + i for i, c in enumerate("<>|;&()\n")}  # a mark inside quotes, so that nothing takes it for one
+SHOW = {v: k for k, v in HIDE.items()}
+SHELL_MARK = re.compile(r"""'[^']*'|"(?:[^"\\]|\\.)*"|\\.|(?<!\S)\#[^\n]*
+    |(?<!\S)[{}](?![^\s;|&)])|(?:(?<![^\s;|&()])\d+)?(?:[<>]&\s*[\d-]+|<<<|<<-?|&>>|>>|&>|>\||>&|>|<)|\|\|""", re.S | re.X)
+NAME = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+WILD = re.compile(r"(\$\{[^}]*\}|\$\w*|\*+|\?|\[[^\]]*\])")  # a variable, or a mark of a glob
 
 
 def projects_dir():
@@ -189,20 +214,40 @@ def in_script(text):
     return [p for p in SCRIPT_PATH.findall(text) if "/" in p or re.search(r"\w\.[A-Za-z]\w*$", p)]
 
 
+def without_scripts(command, instead):
+    """The command without the text of its heredocs; `instead` gives the words to put for the paths such a text names, which
+    are none when the text is written into a file."""
+    def body(m):
+        writes = ">" in m.group(3) or re.search(r">\s*\S+\s*$", command[:m.start()].splitlines()[-1] if command[:m.start()] else "")
+        return instead([] if writes else in_script(m.group(4))) + m.group(3) + "\n"
+    return HEREDOC.sub(body, command)
+
+
 def shell_paths(command):
     """(path, is it only listed) for each path a shell command names. The text it writes into a file is
     not a path, and neither is a path it leaves out of a search."""
     found = []
 
-    def body(m):
-        writes = ">" in m.group(3) or re.search(r">\s*\S+\s*$", command[:m.start()].splitlines()[-1] if command[:m.start()] else "")
-        if not writes:
-            found.extend((p, False) for p in in_script(m.group(4)))
-        return m.group(3) + "\n"
-    command = HEREDOC.sub(body, command)
+    def body(paths):
+        found.extend((p, False) for p in paths)
+        return ""
+    command = without_scripts(command, body)
     parts = segments(command)
     if parts is None:
         parts = [command.split()]
+    for words, base, listed in simple_commands(parts):
+        if words and words[0] not in SAYS_ONLY:
+            found.extend((inside(base, path), listed) for path in named_paths(words))
+    return found
+
+
+def inside(base, path):
+    """The path as seen from the folder `cd` went to."""
+    return os.path.join(base, path) if base and not path.startswith(("/", "~", "$")) else path
+
+
+def simple_commands(parts):
+    """(its words from the program on, the folder `cd` went to, does it only list) for each simple command."""
     base, outer, around = "", None, []  # the folder `cd` went to, and what a "(" came after
     for at, words in enumerate(parts):
         if words == "(":
@@ -217,16 +262,91 @@ def shell_paths(command):
             continue
         while words and (re.match(r"^\w+=", words[0]) or words[0] in ("sudo", "time", "env", "xargs", "command", "do", "then", "{")):
             words = words[1:]
-        if not words or words[0] in SAYS_ONLY:
+        if not words:
             continue
-        listed = is_listing(words, parts[at + 1:], outer)
-        for path in named_paths(words):
-            inside = base and not path.startswith(("/", "~", "$"))
-            found.append((os.path.join(base, path) if inside else path, listed))
+        yield words, base, is_listing(words, parts[at + 1:], outer)
         if words[0] in ("cd", "pushd"):
             to = next((w for w in words[1:] if not w.startswith("-")), "$")
             base = "" if "$" in to or "`" in to else os.path.join(base, os.path.expanduser(to))
+
+
+def marked(m):
+    """A mark of the shell as a word of its own, which `segments` keeps; one inside quotes hidden, a comment left out."""
+    text = m.group(0)
+    if text[0] in "'\"":
+        return text.translate(HIDE)
+    if text[0] == "\\":
+        return " " if text[1] == "\n" else text[1].translate(HIDE) if ord(text[1]) in HIDE else text
+    if text[0] == "#" or re.search(r"&\s*[\d-]+$", text):  # 2>&1 names no file
+        return ""
+    return {"||": " ; %s " % OR_ELSE, "{": " ( ", "}": " ) "}.get(text) or " %s " % (
+        NO_FILE if "<<" in text else READS if "<" in text else ADDS if ">>" in text else WHOLE)
+
+
+def made_known(parts):
+    """Put its value for each variable the command itself set before, and mark at its end each command behind a `||`."""
+    values, maybe, around = {}, False, []  # `maybe` as it was before each "("
+    for part in parts:
+        if part == "(":
+            around.append(maybe)
+        elif part == ")":
+            maybe = around.pop() if around else False
+        elif part == ";":
+            maybe = around[-1] if around else False
+        elif part != "|":
+            maybe = maybe or part[0] == OR_ELSE
+            words = [NAME.sub(lambda m: values.get(m[1] or m[2]) or m[0], w).translate(SHOW) for w in part if w != OR_ELSE]
+            given = words[1:] if words[:1] == ["export"] else words
+            if all(re.match(r"^\w+=", w) for w in given):
+                for name, _, value in (w.partition("=") for w in given):
+                    values[name] = None if maybe or "$" in value or "`" in value else value
+            elif "for" in words[:2]:
+                values = {k: v for k, v in values.items() if k not in words[:3]}
+            part[:] = words + [OR_ELSE] * maybe or [NO_FILE]
+    return parts
+
+
+def shell_acts(command):
+    """(path, how) of each file a shell command opens or writes, in the order of its parts; how is "open" or a write, as in Act."""
+    text = without_scripts(command, lambda paths: "".join(" %s %s" % (READS, shlex.quote(p)) for p in paths))
+    parts, found = segments(SHELL_MARK.sub(marked, text)), []
+    if parts is None:
+        return [(p, "open") for p, listed in shell_paths(command) if not listed]
+    for words, base, listed in simple_commands(made_known(parts)):
+        kinds = {WHOLE: "shell", ADDS: "other", READS: "open", NO_FILE: None}
+        if words[0] not in SEARCHES | SAYS_ONLY:
+            garura = any(GARURA_SCRIPT.search(inside(base, w)) for w in words)
+            kinds.update(dict.fromkeys(SAVES_TO, "script" if garura else "other"))
+        rest, acts, after = [], [], None  # the words that name no write; the mark or the option before the word
+        for word in words:
+            option, _, value = word.partition("=")
+            if after or value and option in kinds:
+                acts.append((word if after else value, kinds[after or option]))
+                after = None
+            elif word in kinds:
+                after = word
+            elif word != OR_ELSE:
+                rest.append(word)
+        rest, writes = written_by(rest)
+        reads = named_paths(rest) if rest and rest[0] not in SAYS_ONLY and not listed else []
+        acts += writes + [(p, "open") for p in reads]
+        acts.sort(key=lambda act: act[1] != "open")  # one command opens before it writes: `sort x > x`
+        found += [(inside(base, p), how) for p, how in acts if how == "open" or how and words[-1] != OR_ELSE]
     return found
+
+
+def written_by(words):
+    """(the words that write nothing, (path, how) of each file the program writes) of tee, cp, mv and sed -i."""
+    program, names = os.path.basename(words[0]) if words else "", [w for w in words[1:] if not w.startswith("-")]
+    options = " ".join(w for w in words[1:] if w.startswith("-"))
+    if program == "tee":
+        return [], [(w, "other" if re.search(r"(?:^| )-(?:\w*a|-append)", options) else "shell") for w in names]
+    if program in ("cp", "mv") and len(names) > 1:
+        to = names.pop()
+        return [program] + names, [(p, "other") for p in [to] + [os.path.join(to, os.path.basename(n)) for n in names]]
+    if program == "sed" and re.search(r"(?:^| )-(?:[nErsuz]*i|-in-place)", options):
+        return [], [(p, "other") for p in named_paths(words)]
+    return words, []
 
 
 def named_paths(words):
@@ -265,9 +385,51 @@ def named_paths(words):
     return found
 
 
+def paths_shown(text):
+    """The files whose text an answer shows: each path before a line number, and each file of a diff."""
+    return list(dict.fromkeys(RESULT_LINE.findall(text) + DIFF_LINE.findall(text)))
+
+
+def seconds(timestamp):
+    """The time of a record, as a file's time of change is counted; None when it holds none."""
+    try:
+        return datetime.datetime.fromisoformat(str(timestamp).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def acts_of(call):
+    """(path, how) of each file one call opened or wrote, in order. A call that failed did nothing, but a command that ran and
+    ended with failures did. What a call with no answer wrote is an "other" write: nothing shows that it made the file."""
+    tool, given, answer = call["tool"], call["given"], call["answer"]
+    if tool in LIST_TOOLS or call["failed"] and not (tool == "Bash" and RAN.match(answer)):
+        return []
+    if tool == "Bash":
+        acts = [(p, how if answer is not None or how == "open" else "other") for p, how in shell_acts(str(given.get("command") or ""))]
+    else:
+        created = tool == "Write" and (answer or "").startswith("File created successfully at:")
+        how = "new file" if created else "other" if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit") else "open"
+        acts = [(given[k], how) for k in PATH_KEYS if isinstance(given.get(k), str)]
+    return acts + [(p, "open") for p in call["shows"]]
+
+
+def stands_for(path, folder):
+    """The whole path of a file, or for one with a variable or a glob a pattern of the files it may stand for; None when
+    nothing but a variable or a glob is known of it."""
+    path = os.path.expanduser(path)
+    if not WILD.search(path):
+        return os.path.realpath(os.path.join(folder, path))
+    if not re.search(r"\w", WILD.sub("", path)):
+        return None
+    start = "" if path.startswith(("/", "$")) else os.path.realpath(folder) + "/"
+    pieces = [re.escape(piece) if not i % 2 else ".*" if piece[0] == "$" else "[^/]*" for i, piece in enumerate(WILD.split(os.path.normpath(path)))]
+    return re.compile(re.escape(start) + "".join(pieces) + r"\Z")
+
+
 class Agent:
     """One sub-agent of a session, or with `since` the main conversation from then on. `opened` holds
-    (path, folder, tool, is it only listed)."""
+    (path, folder, tool, is it only listed), `acts` (path, folder, Act) of each file it opened or wrote, in order, and
+    `read_back` (path, folder, the paths its text shows with a line number) of each file a Read gave back."""
 
     def __init__(self, path, root, since=None):
         self.path, self.root = path, root
@@ -280,6 +442,7 @@ class Agent:
         self.told_at = []
         self.told, self.opened, self.commands, self.shown, self.started = [], [], [], [], None
         self.wrote = []  # (path, folder) of each file it wrote or edited with a tool; a write inside a script is not seen
+        self.read_back, self.placed = [], None
         by_id = {}
         for rec in records(path):
             if since and rec.get("timestamp") and rec["timestamp"] < since or copied(rec):
@@ -292,7 +455,8 @@ class Agent:
             cwd = rec.get("cwd")
             for call in calls(rec):
                 tool, given = call.get("name"), call.get("input") or {}
-                by_id[call.get("id")] = (tool, cwd)
+                by_id[call.get("id")] = {"tool": tool, "given": given, "cwd": cwd, "began": seconds(rec.get("timestamp")),
+                                         "ended": None, "answer": None, "failed": False, "shows": []}
                 if tool == "Bash":
                     command = str(given.get("command") or "")
                     self.commands.append(command)
@@ -306,12 +470,26 @@ class Agent:
                     if isinstance(glob_path, str) and "/" in glob_path and not glob_path.startswith(("!", "*")):
                         self.opened.append((os.path.join(given.get("path") or "", glob_path), cwd, tool, tool in LIST_TOOLS))
             for call_id, text in results(rec):
-                tool, cwd2 = by_id.get(call_id, (None, None))
+                call = by_id.get(call_id, {})
+                tool, cwd2 = call.get("tool"), call.get("cwd")
+                call.update(answer=text, ended=seconds(rec.get("timestamp")), shows=paths_shown(text) if tool in ("Bash", "Grep") else [],
+                            failed=any(p.get("is_error") and p.get("tool_use_id") == call_id for p in rec["message"]["content"] if isinstance(p, dict)))
+                if tool == "Bash" and (call["given"].get("run_in_background") or MOVED.search(text)):
+                    call["ended"] = math.inf
                 if tool in ("Bash", "Read"):
                     self.shown.append(text)
-                if tool in ("Bash", "Grep"):
-                    shown = RESULT_LINE.findall(text) + DIFF_LINE.findall(text)
-                    self.opened += [(p, cwd2, tool, False) for p in dict.fromkeys(shown)]
+                self.opened += [(p, cwd2, tool, False) for p in call["shows"]]
+                if tool == "Read":
+                    self.read_back.append((str(call["given"].get("file_path") or ""), cwd2, paths_shown(READ_NUMBER.sub("", text))))
+        self.acts = [(path, call["cwd"], Act(how, call["began"], call["ended"])) for call in by_id.values() for path, how in acts_of(call)]
+
+    def acts_on(self, full):
+        """What it did to the file with this whole path, in order. A path that still holds a variable or a glob counts for each
+        file it may stand for; it cannot show that the file was made, so its write is an "other" one."""
+        if self.placed is None:
+            self.placed = [(stands_for(path, cwd or self.root), act) for path, cwd, act in self.acts]
+        return [act if isinstance(place, str) or act.how == "open" else act._replace(how="other") for place, act in self.placed
+                if place == full or not isinstance(place, str) and place and place.match(full)]
 
 
 class Session:
