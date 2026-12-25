@@ -238,12 +238,14 @@ def line(root, issue_dir, client, base, say=None, no_line=None):
         raise Refused("there is no branch %s to compare with" % base)
     mine = own_lines(root, ref)
     style, whose, notes = project_style(home)
+    if team and not os.path.isfile(os.path.join(root, FILE)):
+        return answer("none", why="%s keeps no changelog" % team.repository)
+    if os.path.islink(os.path.join(root, FILE)):
+        raise Refused("%s is a link to another file" % FILE)
     if say or no_line:
         return changed(root, issue, mine, style, here, say, no_line, lambda state, **more: answer(state, style=whose, notes=notes, **more))
     if mine:
         return answer("there", line=mine[0], why="the work wrote its own line", style=whose, notes=notes)
-    if team and not os.path.isfile(os.path.join(root, FILE)):
-        return answer("none", why="%s keeps no changelog" % team.repository)
     names = set(filter(None, (git(root, "diff", "--name-only", "--no-renames", "-z", ref + "...HEAD") or "").split("\0")))
     names |= {e[3:] for e in (git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames") or "").split("\0") if len(e) > 3}
     if all(is_quiet(n, style["quiet"]) for n in names):

@@ -85,14 +85,15 @@ class Apart(base.Project):
 
     def test_an_issue_that_has_a_session_there_starts_nothing(self):
         self.sessions = [{"sessionId": "w1", "cwd": self.root, "name": "#17 web-app: Reset link"}]
-        self.assertEqual(self.call(17)["plain"], '#17 is already at work in web-app in the session "#17 web-app: Reset link".')
+        self.assertEqual(self.call(17)["plain"], '#17 is already at work in the session "#17 web-app: Reset link".')
         self.assertTrue(self.call(19)["ok"])
-        self.assertTrue(self.call(17, code="api")["ok"])  # another repository is another session
-        self.sessions = [{"sessionId": "w1", "cwd": self.root, "name": "#17"}]
-        self.assertIn("already at work", self.call(17, code="api")["plain"])  # it does not say where it works
+        self.assertIn("already at work", self.call(17, code="api")["plain"])
+        self.sessions = []
+        self.copy(17, "web-app", "w1")
+        self.assertIn("one issue in several repositories is not built yet", self.call(17, code="api")["plain"])
         self.copy(19, "web-app", "w2")
         self.sessions = [{"sessionId": "w2", "cwd": self.root, "name": "my own words"}]
-        self.assertIn('already at work in web-app in the session "my own words"', self.call(19)["plain"])
+        self.assertIn('already at work in the session "my own words"', self.call(19)["plain"])
 
     def test_only_work_in_the_same_repository_is_named(self):
         self.commit(self.copy(19, "web-app"), "x = 2\n")
@@ -111,6 +112,18 @@ class Apart(base.Project):
         self.assertTrue(self.said(copies, "clear", "--session", "ab12", "--issues", "17")["ok"])
         self.assertFalse(os.path.exists(place.copy))
         self.assertNotIn("fix/", subprocess.run(["git", "-C", place.team, "branch"], capture_output=True, text=True).stdout)
+
+    def test_work_is_compared_with_the_base_the_host_holds(self):
+        place = where.Place(self.root, "/x", ".garura/project/issues/17", "web-app", {"path": "../web-app", "platform": "github", "base": "main"})
+        with base.mock.patch.object(where, "remote_of", return_value="upstream"), base.mock.patch.object(copies, "git", side_effect=lambda at, *a: "x" if a[-1] == "upstream/main" else None):
+            self.assertEqual(copies.base_apart(place, "/x"), "upstream/main")
+            place.entry["base"] = "main;ls"
+            with self.assertRaises(where.Stop):
+                copies.base_apart(place, "/x")
+
+    def test_a_folder_that_is_no_copy_garura_made_is_named_and_left(self):
+        os.makedirs(os.path.join(self.root, ".garura/copies/17/web-app"))
+        self.assertIn("still has a folder in .garura/copies/17: web-app", self.said(copies, "clear", "--session", "ab12", "--issues", "17")["plain"])
 
     def test_the_panel_is_told_the_repositories(self):
         self.assertEqual(self.minute()["code"], ["api", "web-app"])

@@ -364,6 +364,8 @@ def commit_work(root, issue_dir, files=(), ignore=()):
     wrong = team and where.not_the_teams(team, codes)
     if wrong:
         return {"ok": False, "commits": [], "plain": wrong}
+    if ignore and os.path.islink(os.path.join(root, ".gitignore")):
+        return {"ok": False, "commits": [], "plain": "Nothing was committed. .gitignore is a link to another file, so no line is added to it."}
     began = git(root, "rev-parse", "HEAD").strip()
     kind, named, made = "fix" if here.startswith("fix/") else "feat", titles(root, issue_dir), []
     for group in groups:

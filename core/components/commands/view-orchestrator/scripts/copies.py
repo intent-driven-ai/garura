@@ -125,7 +125,9 @@ def work_apart(home, repository="*", issue="*"):
 
 def base_apart(place, at):
     """The branch work in a repository of its own is cut from and lands on, as git names it in `at`."""
-    base = where.record(place)["base"] or place.entry.get("base") or base_branch(place.team).split("/")[-1]
+    base = where.record(place)["base"] or place.entry.get("base") or base_branch(place.team).split("/", 1)[-1]
+    if not re.match(r"[A-Za-z0-9][\w./-]*\Z", base):  # it goes into a command of the brief
+        raise where.Stop("The branch %s of %s has a name Garura does not use. Set `base` under `code:`." % (base, place.repository))
     remote = "%s/%s" % (where.remote_of(place), base)
     return remote if git(at, "rev-parse", "--verify", "-q", remote) else base
 
@@ -145,6 +147,11 @@ def clear_apart(session, home, issues, repository=None):
             if not where.record(place)["landed"]:
                 raise Kept("The session is closed. The copy of %s for %s stays, because its work has not landed." % (place.repository, issue_id.shown(n)))
             gone += where.clear(place)
+        left = os.path.join(home, where.COPIES, str(n))
+        left = sorted(d for d in os.listdir(left) if os.path.isdir(os.path.join(left, d)) and (not mine or d in mine)) if os.path.isdir(left) else []
+        if left:  # one that is on another branch, or that Garura did not make
+            raise Kept("The session is closed. %s still has a folder in %s: %s. Look at what it holds before you remove it." % (
+                issue_id.shown(n), "%s/%s" % (where.COPIES, n), ", ".join(left)))
     return gone
 
 

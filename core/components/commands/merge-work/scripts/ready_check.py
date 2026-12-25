@@ -198,6 +198,8 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
     result = {"pr": pr["number"], "url": pr.get("url"), "head": pr["head"], "base": pr["base"],
               "head_sha": pr["head_sha"], "blockers": [], "notes": [], "behind": False,
               "already_merged": pr["state"] == "merged", "go_on": False, "needs_acceptance": False}
+    if not lands_this(repo, pr):
+        raise CannotRun(OLD_REQUEST % pr["number"])
     if pr["state"] == "merged":
         result.update(ready=False, merge_id=pr.get("merge_id"))
         return result
@@ -281,6 +283,8 @@ def need(client, ref, repo=".", issue_dir=None):
     place = place_apart(repo)
     pr = (where.request_of(place, client) if place and not ref else None) or client.view_pr(ref or must(repo, "rev-parse", "--abbrev-ref", "HEAD"))
     issue = os.path.basename((issue_dir or "").rstrip("/"))
+    if pr and not lands_this(repo, pr):
+        pr = None
     if not pr and not ref and not place and issue_id.of_folder(issue) is not None:  # the branch is gone: a run that only tidies up after a merge
         merged = [p for p in client.find_prs(issue=issue_id.of_folder(issue)) if p["state"] == "merged"]
         pr = client.view_pr(merged[0]["number"]) if merged else None
@@ -302,6 +306,25 @@ def need(client, ref, repo=".", issue_dir=None):
         return dict(out, review=False, why="A person approved this exact commit on the host, so it is not reviewed again.")
     left_out = rr.not_counted(pr.get("comments")) + (["%s." % pr["review_note"]] if pr.get("review_note") else [])
     return dict(out, why=" ".join(["Its last review is out of date: %s." % why if verdict else "Nobody has reviewed it yet."] + left_out))
+
+
+def lands_this(repo, pr):
+    """Is this merged request the landing of what stands here? An issue may go on after a landing, on a branch of the same name, and the
+    host then still shows the old request. One folder is always on the branch of its own request."""
+    place = place_apart(repo)
+    if not place or not pr or pr["state"] != "merged":
+        return True
+    kept = where.record(place)
+    if any(((before or {}).get("request") or {}).get("number") == pr["number"] for before in kept.get("landed_before") or []) or pr.get("head") != kept["branch"]:
+        return False
+    if not pr.get("head_sha"):
+        return False
+    if git(repo, "cat-file", "-e", "%s^{commit}" % pr["head_sha"])[0] != 0:
+        git(repo, "fetch", "--quiet", remote_name(repo), pr["head_sha"])
+    return git(repo, "merge-base", "--is-ancestor", "HEAD", pr["head_sha"])[0] == 0
+
+
+OLD_REQUEST = "request %s landed other work than what stands in the copy now, so it says nothing about this work. Review this work first"
 
 
 def update(client, ref, repo="."):

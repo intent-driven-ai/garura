@@ -175,6 +175,8 @@ def changelog_said(kept):
     if not kept or not kept.get("ok"):
         return None
     said = "\"%s\"%s" % (kept["line"][2:], ", under %s" % kept["section"] if kept.get("section") else "") if kept.get("line") else "no line, because %s" % kept["why"]
+    if (kept.get("why") or "").endswith("keeps no changelog"):
+        return "The changelog: %s." % said
     return "The changelog: %s. To word it another way, type \"changelog: <your words>\"%s." % (
         said, ", or \"no changelog line, because <why>\"" if kept.get("line") else "")
 
@@ -345,6 +347,8 @@ def save_rollback(client, repo, issue_dir, pr, facts, how):
         pass
     text = plans.render(facts, how, pr["title"], pr["number"], day)
     write(path, text)
+    if place_apart(repo):  # the team reads it, and it quotes the home's design
+        text = places.shown(secret_check.blank("the rollback plan", text), os.path.realpath(home_of(repo)))
     mark = plans.MARK % (how["merge_id"] or "unknown")
     if any(mark in (c.get("body") or "") for c in pr.get("comments") or []):
         return None
@@ -424,6 +428,10 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
     out = {"pr": pr["number"], "head": head, "base": base, "style": style, "already_merged": False,
            "recovered": False, "host_error": None, "problems": [],
            "notes": ([note] if note else []) + ([] if origin else [NO_REMOTE])}
+    if place_apart(repo) and pr["head"] != where.record(place_apart(repo))["branch"]:
+        raise CannotRun("request %s is not of the branch of this work" % pr["number"])
+    if not ready_check.lands_this(repo, pr):
+        raise CannotRun(ready_check.OLD_REQUEST % pr["number"])
     if pr["state"] == "merged":
         out["already_merged"] = True                                  # S9: never merged twice
     elif pr["state"] != "open":
@@ -566,7 +574,8 @@ def record_apart(place, record_path, issue):
     if secret:
         return {"ok": False, "committed": False, "plain": "The record was not committed. %s." % secret}
     made = where.commit_home(place, paths, "docs(runs): merge-work run%s" % issue_name.run_of(issue, place.home))
-    return {"ok": True, "committed": bool(made), "pushed": False, "plain": None if made else "The record was already committed."}
+    return {"ok": True, "committed": bool(made), "pushed": False,
+            "plain": "The record is committed in Garura's home, and nothing was pushed there." if made else "The record was already committed."}
 
 
 def record(repo, record_path, issue):

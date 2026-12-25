@@ -949,6 +949,19 @@ class ApartTest(unittest.TestCase):
             self.assertIsNone(merge_run.stays_open(code, merge_run.other_repositories(code)))
         self.assertEqual(merge_run.other_repositories("/one/folder"), [])
 
+    def test_S21_the_merge_itself_closes_nothing_while_another_repository_waits(self):
+        code = merge_run.where.Code("/copies/12/web-app")
+        code.home, code.place = "/home", merge_run.where.Place("/home", code, ".garura/project/issues/12", "web-app", {"platform": "github"})
+        pr = {"number": 7, "state": "merged", "head": "feature/12-x", "base": "main", "title": "x", "head_sha": "a" * 40, "merge_id": "b" * 40, "body": ""}
+        client = mock.Mock(**{"view_pr.return_value": pr}, spec=["view_pr", "close_issue", "view_issue"])
+        for waits, closes in ((["api"], False), ([], True)):
+            client.reset_mock()
+            client.view_issue.return_value = {"state": "open"}
+            with mock.patch.object(ready_check, "git", return_value=(0, "origin", "")), mock.patch.object(merge_run.where, "waits", return_value=waits), \
+                    mock.patch.object(merge_run.where, "record", return_value={"branch": "feature/12-x"}), mock.patch.object(merge_run, "how_of", return_value={}):
+                out = merge_run.merge(client, "7", "squash", "12", code)
+            self.assertEqual((client.close_issue.called, bool(out["stays_open"])), (closes, not closes))
+
 
 class RecordTest(Repo):
     def test_S8_the_status_and_the_run_record(self):

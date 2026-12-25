@@ -387,6 +387,14 @@ class Merge(Review):
         now = self.script("s1", "_shared/where.py", "show", "--issue-dir", folder)
         self.assertEqual((now["landed"], now["request"], now["waits"], now["start"]), (None, None, ["web-app"], done["merge_id"]))
         self.assertEqual((now["landed_before"][0]["merge"], now["landed_before"][0]["request"]["number"]), (done["merge_id"], done["pr"]))
+        # the host still shows the old request for a branch of that name: it is no landing of the new work
+        self.write(copy, "src/link.py", "def lasts():\n    return 3\n")
+        self.git(copy, "commit", "-qam", "fix: again")
+        need = self.script("s1", "merge-work/scripts/ready_check.py", "need", "--issue-dir", folder)
+        self.assertEqual((need["already_merged"], need["review"], need["pr"]), (False, True, None))
+        for call in (["merge-work/scripts/ready_check.py", "check"], ["merge-work/scripts/merge_run.py", "merge"]):
+            self.assertIn("landed other work", self.script("s1", *call, "--pr", str(done["pr"]), "--issue-dir", folder, want=2)["cannot_run"])
+        self.assertEqual(self.script("s1", "_shared/where.py", "show", "--issue-dir", folder)["waits"], ["web-app"])
 
 
 class Landing(Team):
@@ -427,6 +435,11 @@ class Landing(Team):
         kept = self.script("s1", "_shared/where.py", "show", "--issue-dir", self.folder)
         self.assertEqual((len(kept["commits"]), self.git(self.home, "status", "--porcelain")), (3, ""))
         self.assertIn(self.git(self.copy, "rev-parse", "HEAD"), kept["commits"])
+
+    def test_a_changelog_that_leads_elsewhere_is_never_written(self):
+        os.remove(os.path.join(self.copy, "CHANGELOG.md"))
+        os.symlink("../../../core/config.yaml", os.path.join(self.copy, "CHANGELOG.md"))
+        self.assertIn("a link to another file", self.script("s1", "merge-work/scripts/changelog.py", "line", "--issue-dir", self.folder, "--base", "main", want=1)["plain"])
 
     def test_a_secret_in_the_copy_stops_and_a_change_nobody_here_made_does_too(self):
         self.write(self.copy, ".env", "TOKEN=abc\n")

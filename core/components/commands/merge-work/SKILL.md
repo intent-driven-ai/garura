@@ -17,7 +17,6 @@ folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/merge-work/`. `
 the other places are the paths `start` prints in `places`.
 
 ## Step 1: Start (S8, S9)
-
 One call: `python3 <S>/run_check.py start --command merge-work [--issue <n typed>] [--product <the product typed first>]
 [--depth <the level typed>] [--code <the repository typed>]` (S12). It finds the issue (the number typed, else the branch's) and the product (the one
 typed, else the issue's, else the only one), and prints the folder as `issue_dir`, `product`, `stop` (on unless the
@@ -68,7 +67,6 @@ names a verdict, an acceptance or an approval that does not count, and why)
 - Exit 2: stop; the check could not run. Never read it as ready.
 
 ## Step 5: One page, one yes (S3, S13, S16)
-
 `python3 <C>/scripts/merge_run.py plan --pr <pr> --issue-dir <I> > <W>/plan.json`. Show any line in its `notes`, and with
 `stop` off its `no_notes` (the issue has no notes; it stops nothing).
 
@@ -135,7 +133,9 @@ What `evidence` says decides what is written:
 
 At `summary` and `full`, commit the record on the base and push it, never with force: `python3 <C>/scripts/merge_run.py
 record --issue-dir <I> --record <file> --issue <n>`. A refused push, or no remote, leaves it committed here; say so.
-Last, `python3 <C>/scripts/merge_run.py clear --issue-dir <I>` removes the copy, where there is one (S21). Not `ok`: say its `plain` line.
+
+Last, at every value of `evidence`: `python3 <C>/scripts/merge_run.py clear --issue-dir <I>` removes the copy, where there is one (S21).
+Not `ok`: say its `plain` line.
 
 Reply in plain words first: what landed and where, that the branch is gone and the issue is closed, what is still owed,
 the command that rolls it back and where the plan is, and that `/validate-work` comes next. Paths and ids go after.
