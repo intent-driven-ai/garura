@@ -237,6 +237,10 @@ class TheYes(unittest.TestCase):
         p.approach(APPROACH.replace("cancels their own visit.", "cancels their own visit, " + "and is told so in a message, " * 8 + "each time.")
                    .replace("a visit row is never removed", "a visit row is deleted"), "2")
         self.assertTrue(says_what_changed(doubt.changed(p.work, "2"), "never removed", "a visit row is deleted"))
+        for old, new in (("A cancelled visit is marked as cancelled and", "A cancelled call is noted as cancelled, " + "with its reason, " * 12 + "and"),
+                         ("A cancelled visit", "A log is written first. A cancelled visit")):
+            p.approach(APPROACH.replace(old, new).replace("its row stays", "its row is deleted"), "2")
+            self.assertTrue(says_what_changed(doubt.changed(p.work, "2"), "its row stays", "its row is deleted"))
 
     def test_the_same_computer_is_known_whatever_is_plugged_in(self):
         self.assertEqual(doubt.computer(), doubt.computer())

@@ -402,7 +402,11 @@ class RiskyTaskRun(unittest.TestCase):
             write(p.session, "".join(json.dumps(r) + "\n" for r in p.records))
             by_hand(p, words="go")
 
-        for what, spoil in (("the record of the session is gone", no_record), ("it names no session", lambda p: by_hand(p, sessions=[])),
+        def answers_another(p):
+            p.records.insert(-1, dict(p.records[-1], message={"role": "user", "content": "no, not yet"}))
+            write(p.session, "".join(json.dumps(r) + "\n" for r in p.records))
+
+        for what, spoil in (("the words answer something asked later", answers_another), ("the record of the session is gone", no_record), ("it names no session", lambda p: by_hand(p, sessions=[])),
                             ("nobody typed it", lambda p: by_hand(p, words="yes, do it all")),
                             ("they typed more than it", lambda p: by_hand(p, words="approved")),
                             ("they typed it before the page", typed_before),
@@ -424,6 +428,27 @@ class RiskyTaskRun(unittest.TestCase):
         p.approach(DELETES, "2")
         self.assertNotIn(APPROVED, p.again("--new"))
         self.assertFalse(finish_task(p)["ok"])
+
+    def test_S17_a_changed_approach_ends_nothing_on_another_computer_and_quotes_nothing_of_the_file(self):
+        """fn-doubt-risky-approach never-4, with the check off"""
+        p = risky_task(self, "light")
+        with another_computer():
+            self.assertTrue(p.approve("2")["ok"])
+        p.approach(DELETES, "2")
+        out = finish_task(p)
+        self.assertFalse(out["ok"])
+        self.assertIn("cannot be confirmed here", out["plain"])
+        self.assertNotIn("row stays", out["plain"])
+
+    def test_S17_the_look_at_an_unchanged_approach_still_holds_when_its_yes_cannot_be_proven(self):
+        p = risky_task(self)
+        self.assertTrue(p.approve("2")["ok"])
+        os.remove(p.session)
+        p.again("--new")
+        p.show_page("2")
+        out = p.say_yes("2")
+        self.assertTrue(out["ok"], out)
+        self.assertTrue(finish_task(p)["ok"])
 
     def test_S17_a_yes_counts_in_its_own_run_where_nothing_names_the_computer(self):
         p = risky_task(self)

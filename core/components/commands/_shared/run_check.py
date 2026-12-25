@@ -634,10 +634,11 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
 
 def yes_problem(yes, root, projects=None):
     """What is missing of a yes that an earlier run was given, or None: the records of its sessions must hold the page as it was shown, and
-    after it those words as all that the person typed. Where no record is found nobody can tell, and the person is asked."""
+    those words as the whole of the person's first reply to it. Where no record is found nobody can tell, and the person is asked."""
     try:
         session = session_reads.Session([s for s in yes["sessions"] if re.fullmatch(r"[\w-]+", s)], root, projects, stamp(yes["started"]))
         words, page = words_of(yes["words"]), words_of(yes["shown"])
+        until = stamp(yes["at"] + SLACK)
         whole = bool(words and page) and stop_page.digest(yes["shown"]) == yes["page"]
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError):
         return "the earlier yes does not say where it was given; ask them again"
@@ -645,7 +646,7 @@ def yes_problem(yes, root, projects=None):
         return "no record shows that the person gave the earlier yes; ask them again"
     if not session.showed(page, words_of):
         return "the person was not shown the page of the earlier yes as it was; ask them again"
-    return None if session.answered(page, words, words_of) else "the person typed no such words as the earlier yes after its page; ask them again"
+    return None if session.answered(page, words, words_of, until) else "the person typed no such words as the earlier yes in reply to its page; ask them again"
 
 
 def record_beside(run, answer, task=None, files=False, projects=None):

@@ -39,7 +39,6 @@ Python 3 with PyYAML.
 import argparse
 import difflib
 import glob
-import itertools
 import json
 import os
 import re
@@ -66,7 +65,6 @@ CLAIM = re.compile(r"(?i)\b(?:i|we) (?:think|believe|am sure|are sure|checked|kn
 EARLIER = re.compile(r"(?i)\b(?:first|last|earlier|previous|second) (?:look|doubt)\b|"
                      r"\bdoubt check\b|\breviewers? found\b")
 SENTENCE = r"(?<=[.!?])\s+(?=[A-Z`\"'(])"
-SAID = 30  # words of a sentence or line that changed, on the page for a person
 PART_NAMES = {"work": "the task or the scope", "pages": "the feature page", "undo": "what cannot be undone"}
 
 
@@ -225,16 +223,10 @@ def units(text):
     return [s for b in blocks for s in re.split(SENTENCE, " ".join(b.split())) if s]
 
 
-def shown(unit, other=""):
-    """One sentence or line for a person, at most SAID words of it: from where it begins to differ from `other`, when that is far in."""
-    a, b = [re.sub(r"^(?:[-*|]|#+|\d+[.)])\s+", "", u or "").replace("**", "").split() for u in (unit, other)]
-    alike = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
-    start = max(alike - 8, 0) if alike >= SAID - 8 else 0
-    return ("… " if start else "") + " ".join(a[start:start + SAID]) + ("…" if len(a) > start + SAID else "")
-
-
-def line_of(units_shown):
-    return " ".join(u if u[-1] in ".!?…" else u + "." for u in units_shown if u).rstrip(".") or "nothing"
+def line_of(some):
+    """Sentences and lines in one line for a person, each whole, so that no changed word is left out."""
+    plain = [re.sub(r"^(?:[-*|]|#+|\d+[.)])\s+", "", u).replace("**", "") for u in some]
+    return " ".join(p if p[-1:] in ".!?" else p + "." for p in plain).rstrip(".") or "nothing"
 
 
 def named(kept):
@@ -248,17 +240,16 @@ def named(kept):
 
 def difference(then, now):
     """(what was, what is now) of two `covers`, only where they differ, or None when they say the same. Each sentence or line that
-    changed is there, with its own room, and with several parts each has its name: no change hides another one."""
+    changed is there, whole, and with several parts each has its name: no change hides another one."""
     if all(units(then.get(part)) == units(now.get(part)) for part in {**then, **now}):
         return None
     before, after, found = named(then), named(now), []
     for name in {**before, **after}:
         a, b, old, new = units(before.get(name)), units(after.get(name)), [], []
         for how, i, j, k, m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-            for was, comes in itertools.zip_longest(a[i:j], b[k:m]) if how != "equal" else ():
-                old.append(shown(was, comes))
-                new.append(shown(comes, was))
-        if old:
+            if how != "equal":
+                old, new = old + a[i:j], new + b[k:m]
+        if old or new:
             found.append((name, line_of(old), line_of(new)))
     found = found or [("the order of its parts", line_of(units(then.get("approach"))), line_of(units(now.get("approach"))))]
     label = "(%s) %s" if len(found) > 1 else "%.0s%s"
@@ -266,21 +257,21 @@ def difference(then, now):
 
 
 def yes_of(work, task=None, root="."):
-    """The person's yes to this risk, from this run or an earlier one, or None: what answer.json keeps, with `counts`, the `day`, and
-    `then` and `now` when what it was given to changed since."""
+    """The person's yes to this risk, from this run or an earlier one, or None: what answer.json keeps, with `counts`, the `day`,
+    `proven` (given on this computer, and no record speaks against it), and `differs`: (what was, what is now) when what it was given
+    to changed since, else None."""
     kept = read_json(os.path.join(folder(work, task), "answer.json"))
     try:
         if not kept["words"] or kept["risk"] != risk(work, task) or None in [*kept["risk"].values(), *kept["covers"].values()]:
             return None
         at, now = time.localtime(kept["at"]), covers(work, task, root)
         differs = difference(kept["covers"], now)
-        same_place = kept["computer"] == computer()  # where nothing names it, the session records alone say that it was here (run_check.py)
-    except (KeyError, TypeError, ValueError, AttributeError):
-        return None
-    if not same_place or differs is None and (kept.get("unproven") or None in now.values()):
+        # where nothing names the computer, the session records alone say that it was here (run_check.py)
+        proven = kept["computer"] == computer() and not kept.get("unproven")
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
         return None
     day = "%d %s" % (at.tm_mday, time.strftime("%b" if at.tm_year == time.localtime().tm_year else "%b %Y", at))
-    return dict(kept, counts=differs is None, day=day, **(dict(zip(("then", "now"), differs)) if differs else {}))
+    return dict(kept, counts=proven and differs is None and None not in now.values(), day=day, proven=proven, differs=differs)
 
 
 def approved(work, task=None, root="."):
@@ -290,15 +281,20 @@ def approved(work, task=None, root="."):
 
 
 def changed(work, task=None, root="."):
-    """When the person said yes, what it was then and what it is now, when that yes counts no longer, or None."""
+    """When the person said yes, what it was then and what it is now, when what it was given to changed, or None. Nothing is quoted
+    from a yes that is not proven: its file may be anybody's."""
     yes = yes_of(work, task, root)
-    return "You said yes on %s. Then: %s. Now: %s." % (yes["day"], yes["then"], yes["now"]) if yes and not yes["counts"] else None
+    if not yes or not yes["differs"]:
+        return None
+    if not yes["proven"]:
+        return "An earlier yes to this cannot be confirmed here, and what it was given to changed since."
+    return "You said yes on %s. Then: %s. Now: %s." % (yes["day"], *yes["differs"])
 
 
 def asked_anew(work, task=None, root="."):
-    """The time of a yes that counts no longer: what was looked at before it was another approach. 0 when there is none."""
+    """The time of a yes to something else than is asked about now: what was looked at before it was another approach. Else 0."""
     kept, yes = read_json(os.path.join(folder(work, task), "answer.json")) or {}, yes_of(work, task, root)
-    return 0 if yes and yes["counts"] else kept.get("at") or 0
+    return 0 if yes and not yes["differs"] else kept.get("at") or 0
 
 
 def is_found(work, name, task=None, root="."):
