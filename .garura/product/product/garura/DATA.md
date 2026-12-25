@@ -115,8 +115,12 @@
 ## The guard's answer
 - Facts: each finding with its move, kind, file, line and text; how many of Garura's own files it did not read [52].
 
-## The approach to a risky task
-- Facts: the approach in three to five sentences and its contract; the findings of each look; the person's yes as typed, or why the task's words do not mean risk [53] [54].
+## The approach to risky work
+- Facts: the approach in three to five sentences and its contract; the findings of each look; the person's yes as typed, or why the risky words of the task or the fix do not mean risk here [53] [54]. With the yes: when and on which computer it was given [323] [324], and word for word what was approved: the approach, its contract, the task or the defect's scope, the feature pages it covers, and what cannot be undone [323].
+- One risk: the same issue, the same command, and the same task of /build-work or reported defect of /fix-work. The same risk in two tasks, or in /build-work and then in /fix-work, is asked for each; the yes to a plan is no yes to an approach [325].
+- States: approved -> still approved in every later run of that command on the issue, whether the run before broke off or closed, while all of what was approved is word for word the same; approved -> asked again, on any difference or any doubt, or on another computer. A later run goes on with the approach kept here and does not write it again (A75). A script compares them, never the page: a page in other words is no reason to ask [323].
+- With the doubt check off, who is asked stays as today (Q52): /build-work shows its page, which says that nobody doubted the approach; /fix-work asks only when its own stop is on [327]. A yes given then is recorded with no findings to wait for; the work may end with no yes, but never on one whose approach changed after it; a run that is not broken off stays as it was at standard and deep [326].
+- Who may use it: the runs on the computer where the yes was given; on another the person is asked once more [324].
 
 ## The commit of a task
 - Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56]. The line names the issue only as fn-name-issue-where-id-means says [313].
@@ -938,6 +942,11 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [320] person: statement-2026-12-25.md:17
 - [321] person: statement-2026-12-25.md:12
 - [322] person: statement-2026-12-25.md:10
+- [323] person: statement-2026-12-25-approved-risk.md:6, 13-17
+- [324] person: statement-2026-12-25-approved-risk.md:19
+- [325] person: statement-2026-12-25-approved-risk.md:9, 12, 20
+- [326] person: statement-2026-12-25-approved-risk.md:17-18, 21
+- [327] code: garura:core/components/commands/build-work/SKILL.md:75-78, garura:core/components/commands/fix-work/SKILL.md:69-75
 - [278] document: view-executor-definition-and-design.md:275-278
 - [279] document: view-executor-definition-and-design.md:72-73
 - [280] document: view-executor-definition-and-design.md:102-115

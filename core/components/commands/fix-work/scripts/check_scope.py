@@ -26,7 +26,8 @@ With --none (a run that stopped: cannot reproduce, a new need, a decision or a d
 only the issue's own folder may have changed.
 
 With --work, a fix whose analysis is risky (checks/analysis.json) is ok only when the person said yes to its
-approach (doubt.py), while checks.doubt-check is on; --not-risky says why its words do not mean it.
+approach (doubt.py), while checks.doubt-check is on; --not-risky says why its words do not mean it. A yes whose approach, scope,
+feature page or revert flags changed since is refused, also with the check off.
 
 It prints one line of JSON and exits 0 when ok, 1 when not, 2 when it cannot run.
 
@@ -132,7 +133,7 @@ def check(args):
         work = os.path.join(args.home, args.work)
         decided = os.path.join(work, "depth.json")
         open_still = doubt.unanswered(work, (doubt.read_json(os.path.join(work, "checks", "analysis.json")) or {}).get("risk_words"),
-                                      depths.load(decided) if os.path.exists(decided) else None, why=args.not_risky)
+                                      depths.load(decided) if os.path.exists(decided) else None, why=args.not_risky, root=args.home)
         if open_still:
             problems.append(open_still + ".")
     out = {"ok": not problems, "mode": "fix", "changed": sorted(changed), "scope": sorted(scope), "tests": sorted(snap), "problems": problems}

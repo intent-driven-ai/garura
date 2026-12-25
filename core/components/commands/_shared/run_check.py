@@ -40,7 +40,10 @@ stop    records the person's answer at the command's stop, in their own words as
         no question. Every other answer also goes into <evidence>/approvals.md (approvals.py); the yes to a merge is written
         there by merge_run.py. At `off` and `summary` a stop whose setting is off needs no call. With --doubt it is
         the yes to the approach of risky work (doubt-check.md), which no setting skips: it is also kept in
-        answer.json, in <W> or, with --task, in <W>/task-<id>, and a new run starts without it. With --files it is the
+        answer.json, in <W> or, with --task, in <W>/task-<id>, with what it was given to (doubt.py), the page and the sessions of
+        the run. It is refused when what the page is about changed after the page was made. A new run keeps that yes only when the
+        session records show that the person typed it after that page (else it is marked `unproven`), and the start of a fix says `approved` while it still counts.
+        With --files it is the
         answer about uncommitted files nobody can place, which merge-work asks for before its review (<W>/files).
         With --choices it is the answer to the page on which a person settles what the work rests on, before the work:
         --change Q2="<what they want instead>" for each one they change, --refuse Q4 for an answer from outside they
@@ -122,6 +125,8 @@ A step holds one or more of:
   after     the id of the one step it must follow (of a list, the one this run did); without it,
             the step before it in the list
   order     "free": later steps may change its outputs, so they are only checked to be of this run
+  approved  true: a yes to the approach of risky work, given in an earlier run, meets the step while it still counts (doubt.py). Its
+            words and its page are then looked for in the sessions of the run it was given in
   counts    "last": the next step must follow this step's last brief, not its first; "first": the step's time is its
             earliest output of this run, so a file added to its outputs later (a correction) moves nothing out of order
 {for_each: task, steps: [...]} repeats its steps for each task this run ticked, wrote a brief for, or
@@ -303,7 +308,7 @@ class Run:
 
 COUNTS = ("first", "last")
 STEP_KEYS = {"id", "says", "outputs", "agent", "text", "stop", "default", "when", "unless", "optional", "order", "counts", "after",
-             "page", "briefs", "job"}
+             "page", "briefs", "job", "approved"}
 
 
 def as_list(value):
@@ -455,7 +460,14 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_
             os.remove(old_page)  # a page of an earlier run was approved then, never now
         for place in ("", "task-*", "files"):
             for old in glob.glob(os.path.join(run.root, run.work, place, "answer.json")):
-                os.remove(old)
+                kept = read_json(old) or {}
+                if "covers" not in kept:
+                    os.remove(old)
+                    continue
+                at, problem = os.path.getmtime(old), yes_problem(kept, run.root, projects)  # a yes to a risky approach may still count (doubt.py)
+                if problem != kept.pop("unproven", None):
+                    write_json(old, dict(kept, unproven=problem) if problem else kept)
+                    os.utime(old, (at, at))  # it is still of the run it was given in
     if run.place.apart and run.command == "fix-work" and "home_pages" not in run.data:
         run.data["home_pages"] = handoff.home_pages(run.root)  # a fix changes none of them, and git in the code cannot say so
     if not run.data.get("approver"):  # who approves in this run, kept once (approvals.who)
@@ -487,6 +499,10 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_
     elif run.place.whole:
         out.update(repositories=sorted(where.setting(run.root)), where="Home: here. The code is in %s." % " and ".join(sorted(where.setting(run.root))))
     out.update(said_by_config(run, projects, session))
+    import doubt
+    approved = doubt.approved(os.path.join(run.root, run.work), root=run.root) if run.command == "fix-work" else None
+    if approved:  # /build-work says it with each task (task_step.py)
+        out["approved"] = approved
     if waiting and draft_of(run):
         out["waiting"] = "The last run stopped at the person's page, %s, and has no answer yet." % os.path.relpath(draft_of(run), run.root)
     pages = gather.gather_must(run, fresh=not resumed)
@@ -616,7 +632,24 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
     return {"ok": True, "stop": entry}
 
 
-def record_beside(run, answer, task=None, files=False):
+def yes_problem(yes, root, projects=None):
+    """What is missing of a yes that an earlier run was given, or None: the records of its sessions must hold the page as it was shown, and
+    those words as the whole of the person's first reply to it. Where no record is found nobody can tell, and the person is asked."""
+    try:
+        session = session_reads.Session([s for s in yes["sessions"] if re.fullmatch(r"[\w-]+", s)], root, projects, stamp(yes["started"]))
+        words, page = words_of(yes["words"]), words_of(yes["shown"])
+        until = stamp(yes["at"] + SLACK)
+        whole = bool(words and page) and stop_page.digest(yes["shown"]) == yes["page"]
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError):
+        return "the earlier yes does not say where it was given; ask them again"
+    if not session.found or not whole:
+        return "no record shows that the person gave the earlier yes; ask them again"
+    if not session.showed(page, words_of):
+        return "the person was not shown the page of the earlier yes as it was; ask them again"
+    return None if session.answered(page, words, words_of, until) else "the person typed no such words as the earlier yes in reply to its page; ask them again"
+
+
+def record_beside(run, answer, task=None, files=False, projects=None):
     """An answer beside the command's own stop: the yes to the approach of risky work after the doubt check,
     which no setting skips, or what to do with uncommitted files nobody can place."""
     if not run.data.get("started"):
@@ -624,17 +657,31 @@ def record_beside(run, answer, task=None, files=False):
     if not words_of(answer) or words_of(answer) in DECIDES_NOTHING:
         return {"ok": False, "plain": "That reply decides nothing; ask again with what each choice changes."}
     place = stop_page.folder_of(run.command, run.dir, task, files)
-    decided = agent_brief.decision_of(os.path.join(run.root, run.work))
+    work = os.path.join(run.root, run.work)
+    decided = agent_brief.decision_of(work)
+    import doubt
     wanted = [] if files else [(n, "what the doubt check answered") for n in stop_page.answers_of(decided)]
     for name, what in wanted + [("stop.md", "the page the person approves")]:
         if not os.path.isfile(os.path.join(run.root, place, name)):
             return {"ok": False, "plain": "No answer was recorded: %s/%s, %s, is not there." % (place, name, what)}
+        if name != "stop.md" and not doubt.is_found(work, name, task, run.root):
+            return {"ok": False, "plain": "No answer was recorded: %s/%s is about the approach as it was at the last yes. Have the changed "
+                    "approach doubted, show the new page and ask again." % (place, name)}
     problem, text = stop_page.standing(os.path.join(run.root, place))
     if problem:
         return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
+    covers = None if files else doubt.covers(work, task, run.root)
+    about = None if files else (read_json(os.path.join(run.root, place, "stop.json")) or {}).get("covers")
+    if not files and (not about or doubt.difference(about, covers)):
+        return {"ok": False, "plain": "No answer was recorded: what the page is about changed after the page was made. Make the page again, "
+                "show it and ask again."}
     at = time.time()
     entry = {"words": answer, "at": at, "on": stamp(at)[:19] + "Z", "by": approvals.who(run.root, run.dir, run.command), "task": task,
              "page": stop_page.digest(text)}
+    if not files:
+        sessions = [*run.data["sessions"], session_reads.current_session(projects, run.root)]
+        entry.update(risk=doubt.risk(work, task), covers=covers, computer=doubt.computer(), shown=text,
+                     started=run.data["started"], sessions=[s for s in dict.fromkeys(sessions) if s])
     approvals.add(os.path.join(run.root, run.dir), {"at": entry["on"], "command": run.command, "words": answer,
                                                     "by": "%s, for %s" % (entry["by"], "task %s" % task if task else "files left uncommitted" if files else "a risky fix")})
     write_json(os.path.join(run.root, place, "answer.json"), entry)
@@ -642,7 +689,9 @@ def record_beside(run, answer, task=None, files=False):
         run.data["stops"].append({"stop": "human." + run.command, "setting": run.setting(run.command, "off"), "at": at, "answer": answer,
                                   "by": entry["by"], "on": entry["on"], "page": entry["page"]})
         run.save()
-    return {"ok": True, "stop": entry}
+    unread = not files and None in [*entry["covers"].values(), *entry["risk"].values()]
+    return {"ok": True, "stop": entry, **({"plain": "The yes was recorded, and it counts for nothing: the approach, or what it is for, could not "
+                                                    "be read. Put that right and ask again."} if unread else {})}
 
 
 def record_choices(run, answer, changes=None, refused=(), remark=None):
@@ -687,7 +736,7 @@ def record_skip(run, step_id, why):
 
 class Check:
     def __init__(self, run, projects=None, limits=agent_brief.LIMITS, look=True):
-        self.run, self.limits = run, limits
+        self.run, self.limits, self.projects, self.yeses = run, limits, projects, {}
         data = run.manifest()
         self.steps, self.before = data["steps"], as_list(data.get("before"))
         self.started = run.data["started"]
@@ -1081,6 +1130,22 @@ class Check:
                  "none of those it may not see was shown to it", path)
         return None
 
+    # a yes of an earlier run
+
+    def earlier_yes(self, task=None):
+        """The yes to this risky approach that an earlier run was given and that still counts, or None. It must stand in that run's
+        sessions, as typed and under the page as it was shown then."""
+        if task not in self.yeses:
+            import doubt
+            yes = doubt.yes_of(os.path.join(self.run.root, self.run.work), task, self.run.root)
+            yes = self.yeses[task] = yes if yes and yes["counts"] and yes.get("started") not in (None, self.started) else None
+            problem = yes_problem(yes, self.run.root, self.projects) if yes else None
+            if problem:
+                step = next(s for s in all_steps({"steps": self.steps}) if s.get("approved") and any(
+                    isinstance(o, dict) and o.get("typed") for o in s.get("outputs") or []))  # the step of the yes itself
+                self.lack(step, problem, task)
+        return self.yeses[task]
+
     # the stop
 
     def check_stop(self, step):
@@ -1173,6 +1238,12 @@ class Check:
 
     def step(self, step, task=None):
         if not self.applies(step, task):
+            return
+        yes = self.earlier_yes(task) if step.get("approved") else None
+        if yes:
+            if step.get("stop"):
+                self.stops.append({"stop": step["stop"], "setting": self.run.setting(step["stop"].replace("human.", "", 1), step.get("default", "on")),
+                                   "ok": True, "answer": yes["words"], "approved": yes["day"]})
             return
         if any(s["step"] == step["id"] for s in self.run.data.get("skips") or []) and step.get("optional"):
             self.skipped.append(next(s for s in self.run.data["skips"] if s["step"] == step["id"]))
@@ -1426,7 +1497,7 @@ def main(argv=None):
             out = start(run, a.projects_dir, a.new, a.depth, a.mode, a.rc, a.setup_yes)
             return emit(dict(out, **{k: v for k, v in chosen.items() if k != "ok"}))
         if a.do == "stop" and (a.doubt or a.files):
-            return emit(record_beside(run, a.answer, a.task, a.files))
+            return emit(record_beside(run, a.answer, a.task, a.files, a.projects_dir))
         if a.do == "stop" and a.choices:
             return emit(record_choices(run, a.answer, dict(c.split("=", 1) for c in a.change if "=" in c), a.refuse, a.remark))
         if a.do == "stop":

@@ -17,7 +17,8 @@ finish  ends the task that was begun, in this order, and stops at the first thin
              the code, the tests did not change between; with checks.quality-bar on every-task,
              <T>/outside.json is ok too (a set-up task and a checkpoint have none);
              A task whose words mark it as risky also needs the person's yes to its approach, when
-             checks.doubt-check is on (doubt.py); --not-risky says why its words do not mean it;
+             checks.doubt-check is on (doubt.py); --not-risky says why its words do not mean it. A yes whose
+             approach, task, pages or revert flags changed since is refused, also with the check off;
           2. the floor guard reads what the task changed and keeps its answer in <T>/floor.json, unless
              checks.quality-guard is off: then `guard` is "off", and it stays owed;
           3. the files to stage: the task's own (stage_task.py files). A file that was changed before the
@@ -39,6 +40,7 @@ finish  ends the task that was begun, in this order, and stops at the first thin
 It prints one line of JSON: {"ok", "committed": {"commit", "files"}, "guard", "outside_plan": [...], "left_out": [...], "start_head",
 "next": {"id", "kind", "title"}, "section": the plan's block of the next item, "risk_words", "revert_flags" (what a revert of its files would
 leave behind, rollback.py), "setup",
+"approved" ("You approved this on <date>": an earlier yes to the approach of the next item that still counts),
 "setup_checks", "open_left", "all_done", "plain"}. Exit 0 done, 1 something to stop on, 2 a file or git
 cannot be read.
 
@@ -141,6 +143,9 @@ class Step:
         out["dirty_at_start"] = sorted(began["dirty_at_start"])
         out.update(section=block["section"] if block else "", start_head=began["head"],
                    revert_flags=rollback.flag_lines(rollback.flags_in(block["files"])) if block else [])
+        approved = doubt.approved(self.work, item["id"]) if item["kind"] == "task" else None
+        if approved:
+            out["approved"] = approved
         return out
 
     def start_of(self, task):

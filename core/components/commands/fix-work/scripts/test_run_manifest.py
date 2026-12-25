@@ -13,7 +13,8 @@ import unittest.mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import run_check  # noqa: E402
-from test_manifest_support import ManifestCase, call, write  # noqa: E402
+import stop_page
+from test_manifest_support import ANALYSIS, REPORT, RISKY_FIX, ManifestCase, call, write
 
 TEST_STEPS = ("guard-analysis", "guard")
 RISKY_STEPS = ("approach", "doubt", "second-doubt", "risky-yes")  # only a fix that touches something risky has them: RiskyFixRun
@@ -153,7 +154,7 @@ class RiskyFixRun(FixWorkRun):
     """S21: a fix that touches something risky has its doubt and one yes before its first test; that yes
     answers human.fix-work too, so there is one stop."""
 
-    files = {"analysis.json": {"risky": True}}
+    files = {"analysis.json": dict(ANALYSIS, **RISKY_FIX)}
     not_here = ("finding", "restore", "stop", "doubt", "second-doubt") + TEST_STEPS  # with no doubt the yes is refused; below
 
     def test_S21_no_yes_is_recorded_before_the_doubt(self):
@@ -179,6 +180,40 @@ class RiskyFixRun(FixWorkRun):
             self.assertEqual([m["step"] for m in out["missing"]], [left_out] if left_out else [], out)
             self.assertTrue(out["stops"][0]["ok"])
             p.close()
+
+    def later(self, evidence="full", session=None, typed=None):
+        """A run that got as far as the yes, and a later one for the same defect that fixed it and went on to the end."""
+        p = self.project(config="evidence: %s\n" % evidence)
+        steps = p.run.manifest()["steps"]
+        asked = ("report", "analysis", "approach", "doubt", "second-doubt", "risky-yes")
+        for step in steps:
+            if step["id"] in asked[:-1]:
+                p.do_step(step)
+            if step["id"] == "report":
+                p.put(p.work + "/report.md", REPORT, p.now())
+        p.doubt_answer(words="yes, that way", typed=typed)
+        p.later_run(session)
+        p.put(p.work + "/report.md", REPORT, p.now())  # each run copies the issue again, word for word
+        for step in steps:
+            if step["id"] not in asked + ("stop",):
+                p.do_step(step)
+        return p, lambda: p.check(*(["--summary", "The defect is fixed."] if evidence == "summary" else []))
+
+    def test_S21_a_later_run_that_goes_on_with_the_yes_wants_no_new_analysis_and_closes_as_done(self):
+        """fn-doubt-risky-fix criterion-4"""
+        for evidence, session in (("summary", None), ("full", "0001-session")):  # in the same session of Claude Code, and in another one
+            with self.subTest(evidence=evidence, session=session):
+                p, check = self.later(evidence, session)
+                p.show_page()
+                p.change(p.work + "/stop-draft.md", "by themselves", "on their own")
+                call(stop_page.main, ["--command", "fix-work", "--issue-dir", p.issue, "--draft", p.work + "/stop-draft.md", "--doubt"])
+                code, out = check()
+                self.assertEqual((code, out["missing"], out["out_of_order"]), (0, [], []), out["plain"])
+                p.close()
+        p, check = self.later(typed="no, not yet")
+        code, out = check()
+        self.assertEqual(code, 1)
+        self.assertIn("analysis", [m["step"] for m in out["missing"]])  # they never typed that yes, so the run starts over
 
 
 if __name__ == "__main__":

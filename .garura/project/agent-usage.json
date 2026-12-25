@@ -8,6 +8,22 @@
    "average_written": 6767,
    "average_largest": 70323
   },
+  "code-builder": {
+   "times": 2,
+   "compacted": 0,
+   "average_read": 133258,
+   "average_from_cache": 2150382,
+   "average_written": 25597,
+   "average_largest": 266027
+  },
+  "defect-analyst": {
+   "times": 1,
+   "compacted": 0,
+   "average_read": 234055,
+   "average_from_cache": 2265770,
+   "average_written": 25070,
+   "average_largest": 237931
+  },
   "fresh-eyes-reviewer": {
    "times": 3,
    "compacted": 0,
@@ -40,6 +56,14 @@
    "average_written": 34711,
    "average_largest": 155048
   },
+  "test-engineer": {
+   "times": 1,
+   "compacted": 0,
+   "average_read": 842514,
+   "average_from_cache": 4130771,
+   "average_written": 55931,
+   "average_largest": 290745
+  },
   "web-fetch": {
    "times": 1,
    "compacted": 0,
@@ -50,6 +74,14 @@
   }
  },
  "commands": {
+  "fix-work": {
+   "times": 1,
+   "compacted": 0,
+   "average_read": 1419230,
+   "average_from_cache": 18443106,
+   "average_written": 142606,
+   "average_largest": 350397
+  },
   "learn-work": {
    "times": 1,
    "compacted": 0,
@@ -856,6 +888,53 @@
     "from_cache": 1564653,
     "written": 17261,
     "largest": 163054,
+    "compacted": 0
+   }
+  ],
+  "fix-work 2026-12-25T13:40:29": [
+   {
+    "who": "the command itself",
+    "job": null,
+    "read": 76146,
+    "from_cache": 7745801,
+    "written": 10411,
+    "largest": 350397,
+    "compacted": 0
+   },
+   {
+    "who": "defect-analyst",
+    "job": "analysis",
+    "read": 234055,
+    "from_cache": 2265770,
+    "written": 25070,
+    "largest": 237931,
+    "compacted": 0
+   },
+   {
+    "who": "test-engineer",
+    "job": "test",
+    "read": 842514,
+    "from_cache": 4130771,
+    "written": 55931,
+    "largest": 290745,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "fix",
+    "read": 257807,
+    "from_cache": 2974561,
+    "written": 46160,
+    "largest": 261679,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "fix",
+    "read": 8708,
+    "from_cache": 1326203,
+    "written": 5034,
+    "largest": 270375,
     "compacted": 0
    }
   ]

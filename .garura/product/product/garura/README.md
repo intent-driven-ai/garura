@@ -16,7 +16,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-10 A pass is judged by checks no builder saw. Proof: every planned line has a scenario or a reason, kept outside the plan.
 - bi-11 Code is built to what was asked, not to its tests. Proof: every committed task has a red result before its code and a green one after.
 - bi-12 Each task can be taken back on its own. Proof: no task's commit holds a file changed before it or one nobody placed.
-- bi-13 Work git cannot undo waits for a person's yes. Proof: no risky task is committed without a yes or a reason on record.
+- bi-13 Work git cannot undo waits for a person's yes. Proof: no risky task is committed without a yes or a reason on record, and an approved risk is asked again only when it changed or on another computer.
 - bi-14 A defect is fixed at its cause, proved by a test that failed first. Proof: every fix commit holds a test red before it and green after, and no file outside its scope.
 - bi-15 A review finding is fixed where it was found. Proof: every finding's commit names it, and the next review counts it fixed.
 - bi-16 A change is judged by reviewers who did not write it. Proof: no verdict approves while a must-fix finding, a weakened bar or an untested promise stands unaccepted.
@@ -137,7 +137,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - Q5 — A missing architecture choice: nothing stops; the design is made from what the context tool gives back, and needs the person's approval only when it rests on Phoenix context or beyond. Decided 2026-12-16 [38]
 - 2026-12-17: C5 builds the tasks /shape-work made for the issue of the current branch, one at a time, committing each, with no stop for the person between tasks; it never builds all open tasks [47] [48].
 - Q7 — Whether a build stops for the person: it never builds all open tasks; it builds the tasks /shape-work made for the current branch's issue, one at a time, committing each, with no stop after each task. Decided 2026-12-17 [48]
-- 2026-12-17: the doubt check off, as at light, is a setting, not a defect: a risky task then ends with no yes asked [47] [44] [45] [46].
+- 2026-12-17: the doubt check off, as at light, is a setting, not a defect: a risky task may then end with no yes; who is asked stays as today (Q52) [47] [44] [45] [46].
 - 2026-12-17: the recommendation R15 is approved and written as a proposed feature of C4: an execution unit is a task that passes every test at once, and /shape-work splits every task until it is one [52].
 - 2026-12-17: the recommendations R11, R12, R13 and R14 are approved and written as proposed features of C5; R12 as the owner words it: once the build has started a feature never changes, and the design can change, with the tests and the eval updated [47].
 - 2026-12-17: the recommendations R16, R17 and R18 are approved and written as proposed features of C6; a fix's tests go to another service through the same setting as a task's [63] [64].
@@ -204,6 +204,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-25: one issue may be built in several repositories: planned once, one session for each, closed when the last has landed (Q44) [204]. Later work on it gets a request, a review and a yes of its own (Q45) [205], in the landed copy while that is there, else in a new one (A69, Q49). The test and build commands, the verdict and an accepted finding belong to one repository [206].
 - 2026-12-25: the session that has the work tests it, has it reviewed by fresh reviewers it starts, and lands it; the session that runs the project's work only orchestrates (Q41). The order is a recommendation: only work built on code that has not landed waits (Q36), and a standing yes does not skip /merge-work's page (Q30) [193].
 - 2026-12-25: an agent may read back a file it made itself in the same run, and that is no leak [207].
+- 2026-12-25: a risk the person approved is not asked about again in the same issue, command and task or defect while what they approved is word for word the same; when it changed, the page says when they said yes and what is different. The yes counts only on the computer where it was given [208].
 
 ## Not asked for, may be needed
 
@@ -255,6 +256,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - A team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included (R79, open) [174]. Open work.
 - Working on code outside the home (R85 to R90) and one issue in several repositories (R92) are approved and built [204]; the six features of C26 were confirmed on 2026-12-24 [198] [201]. What the reviews settled changed four of them, and the one who builds it proposes two more, which the product owner did not ask for [203]. These wait for a yes, as do the review of a fix with no plan (R91, C7) [202] and three pages it changed: the next command and the pull request's state (C11), and the yeses no setting turns off (C18) [203]; also C27, reading the code while designing (C26), a session for each repository (C25), and the pages it changed in C3, C4, C7, C8, C10, C11 and C24.
 - An issue is named in the code only where its id means something, and with home and code apart the branch may hold none [199]; where another command's page takes the issue from the branch, closes it at the merge or writes "#<n>", C26 and C27 win when code repositories are set (A44).
+- A risk approved once is not asked about again while it is unchanged (C5, C6), with what the start and the check of a run then count (C19) [208]. Open work.
 
 ## Suspected defects
 
@@ -287,7 +289,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42 and Q47 to Q51 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42 and Q47 to Q52 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -488,3 +490,4 @@ Q28, Q38, Q42 and Q47 to Q51 are open in QUESTIONS.md; the others are settled th
 - [192] person: statement-2026-12-24-parts.md:1
 - [193] person: statement-2026-12-25-who-does-what.md:3-15
 - [207] person: statement-2026-12-25-own-files.md:3-8
+- [208] person: statement-2026-12-25-approved-risk.md:5-23

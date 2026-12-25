@@ -16,7 +16,9 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import task_step  # noqa: E402
+from test_manifest_support import APPROVED, DELETES, Project, another_computer, call, says_what_changed, write
 
 PLAN = """# The plan
 Issue: #9
@@ -283,17 +285,21 @@ class Tasks(unittest.TestCase):
         self.assertEqual((code, out["not_risky"]), (0, "it removes a button, and no data"), out)
 
     def test_S17_with_the_yes_on_record_or_the_check_off_the_task_ends(self):
-        for prepare in (lambda: self.write(self.issue + "/context/build-work/task-3/answer.json", {"words": "yes, go"}),
-                        lambda: self.settings(checks__doubt_check="off")):
-            self.write(".garura/project/issues/9/specs/todo.md", TODO.replace("[ ] Task 2", "[x] Task 2"))
-            self.git("commit", "-qam", "chore: tick", "--allow-empty")
-            self.step("begin")
-            self.write("src/book.py", "x = %s\n" % self.git("rev-list", "--count", "HEAD"))
-            self.built("3")
-            prepare()
-            self.assertEqual(self.finish("--made", "src/book.py", task="3")[0], 0)
-            for place in ("context", "checkpoint", "evidence"):  # what the issue's folder held before the plan moved into it
-                shutil.rmtree(os.path.join(self.issue, place), ignore_errors=True)
+        p = risky_task(self)
+        write(p.place_of("2") + "/answer.json", {"words": "yes, go"})
+        self.assertFalse(finish_task(p)["ok"], "a yes that does not say what it was given for let the task end")
+        os.remove(p.place_of("2") + "/answer.json")
+        self.assertTrue(p.approve("2")["ok"])
+        out = finish_task(p)
+        self.assertTrue(out["ok"], out)
+        os.chdir(self.root)
+        self.settings(checks__doubt_check="off")
+        self.write(".garura/project/issues/9/specs/todo.md", TODO.replace("[ ] Task 2", "[x] Task 2"))
+        self.git("commit", "-qam", "chore: tick")
+        self.step("begin")
+        self.write("src/book.py", "x = 1\n")
+        self.built("3")
+        self.assertEqual(self.finish("--made", "src/book.py", task="3")[0], 0)
 
     def test_S17_the_next_task_says_what_a_revert_of_its_files_would_leave_behind(self):
         self.write(".garura/project/issues/9/specs/plan.md", PLAN.replace("src/book.py", "src/book.py, db/migrations/2_visits.sql"))
@@ -332,6 +338,129 @@ class Tasks(unittest.TestCase):
         code, out = self.finish("--auto", task="checkpoint-1", message="chore(tasks): checkpoint 1 passes")
         self.assertEqual((code, out["all_done"], out["plain"]), (0, True, "Every item is done."))
         self.assertEqual(self.git("show", "--name-only", "--format="), ".garura/project/issues/9/specs/todo.md")
+
+
+def risky_task(case, level="standard", config="evidence: off\n"):
+    """A run of /build-work whose next task, 2, deletes something."""
+    p = Project("build-work", level=level, config=config)
+    case.addCleanup(p.close)
+    p.make_risky().start()
+    return p
+
+
+def finish_task(p):
+    """What the script answers when task 2 is built and its tests pass."""
+    write("src/book.py", "x = 2\n")
+    for name in ("red", "green"):
+        write("%s/%s.json" % (p.place_of("2"), name), {"ok": True, "tests_unchanged": True})
+    return call(task_step.main, ["finish", "--issue-dir", p.issue, "--task", "2", "--message", "feat(booking): delete a visit"])[1]
+
+
+class TheYesToARiskyTask(unittest.TestCase):
+    """S17: a yes lets a task end only while what was approved is word for word the same, on the computer where it was given."""
+
+    def refused(self, p):
+        """The task did not end: nothing is ticked and nothing is committed. Returns the words."""
+        head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+        out = finish_task(p)
+        self.assertFalse(out["ok"], "the task ended on a yes that no longer counts")
+        self.assertEqual(subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout, head)
+        with open(p.issue + "/specs/todo.md", encoding="utf-8") as fh:
+            self.assertIn("- [ ] Task 2", fh.read())
+        return out["plain"]
+
+    def test_S17_an_approach_that_changed_after_the_yes_ends_no_task_until_they_say_yes_again(self):
+        """fn-doubt-risky-approach never-4"""
+        for level in ("standard", "light"):  # with the check on, and off
+            with self.subTest(level=level):
+                p = risky_task(self, level)
+                p.approach(task="2")
+                if level == "standard":
+                    p.ask_doubt("2")
+                    p.answer_doubt("2")
+                p.show_page("2")
+                p.say_yes("2")
+                p.approach(DELETES, "2")
+                plain = self.refused(p)
+                self.assertTrue(says_what_changed(plain, "row stays", "deleted for good"), plain)
+                if level == "standard":
+                    p.ask_doubt("2")
+                    p.answer_doubt("2")
+                p.show_page("2")
+                self.assertTrue(p.say_yes("2")["ok"])
+                out = finish_task(p)
+                self.assertTrue(out["ok"], out)
+                p.close()
+
+    def test_S17_any_other_change_of_what_was_approved_ends_no_task_either(self):
+        """fn-doubt-risky-approach never-4: the contract, the task, a feature page it covers, what cannot be undone."""
+        p = risky_task(self)
+        self.assertTrue(p.approve("2")["ok"])
+        plan, page = p.issue + "/specs/plan.md", ".garura/product/product/fn-book.md"
+        for what, path, old, new, then, now in (
+                ("the contract", p.place_of("2") + "/approach.md", "is never removed", "is removed after a year", "never removed", "after a year"),
+                ("the task", plan, "One visit at a time.", "Every visit at once.", "One visit", "Every visit"),
+                ("the feature page", page, "the free times", "the taken times", "free times", "taken times"),
+                ("what cannot be undone", plan, "src/book.py, tests", "src/book.py, db/migrations/2_visits.sql, tests", "", "2_visits.sql")):
+            with self.subTest(changed=what):
+                p.change(path, old, new)
+                try:
+                    plain = self.refused(p)
+                finally:
+                    p.change(path, new, old)
+                self.assertTrue(says_what_changed(plain, then, now), plain)
+        self.assertTrue(finish_task(p)["ok"], "all of it is again what they approved")
+
+    def test_S17_a_yes_given_on_another_computer_ends_no_task_and_the_person_is_asked_here(self):
+        """fn-doubt-risky-approach never-3"""
+        p = risky_task(self)
+        with another_computer():
+            self.assertTrue(p.approve("2")["ok"])
+        self.refused(p)
+        if p.ask_doubt("2")["ok"]:  # a new look may be asked for here, and need not be: the approach is the same
+            p.answer_doubt("2")
+        p.show_page("2")
+        p.say_yes("2")
+        out = finish_task(p)
+        self.assertTrue(out["ok"], out)
+
+
+    def test_S17_the_yes_to_one_task_ends_no_other_and_none_of_build_work_counts_in_fix_work(self):
+        """fn-doubt-risky-approach never-3"""
+        p = risky_task(self)
+        plan, todo = p.issue + "/specs/plan.md", p.issue + "/specs/todo.md"
+        with open(plan, encoding="utf-8") as fh:
+            text = fh.read()
+        block = text[text.index("## Task 2"):]
+        write(plan, text.rstrip() + "\n\n" + block.replace("Task 2", "Task 3").replace("**Depends on:** 1", "**Depends on:** 2"))
+        with open(todo, encoding="utf-8") as fh:
+            write(todo, fh.read().rstrip() + "\n- [ ] Task 3: Delete a visit\n")
+        p.commit("chore: a third task", p.began)
+        p.again("--new")
+        self.assertTrue(p.approve("2")["ok"])
+        self.assertTrue(finish_task(p)["ok"])
+        shutil.copy(p.place_of("2") + "/answer.json", "the-yes.json")
+        self.assertNotIn(APPROVED, p.again())
+        p.approach(task="3")
+        write("src/book.py", "x = 3\n")
+        for name in ("red", "green"):
+            write("%s/%s.json" % (p.place_of("3"), name), {"ok": True, "tests_unchanged": True})
+        argv = ["finish", "--issue-dir", p.issue, "--task", "3", "--message", "feat(booking): delete a visit"]
+        out = call(task_step.main, argv)[1]
+        self.assertFalse(out["ok"])
+        self.assertIn("no one said yes to its approach", out["plain"])
+        shutil.copy("the-yes.json", p.place_of("3") + "/answer.json")  # nor when its file is laid beside the other
+        self.assertIn("no one said yes to its approach", call(task_step.main, argv)[1]["plain"])
+        fix = p.issue + "/context/fix-work"
+        write(fix + "/report.md", "A deleted visit comes back.\n")
+        shutil.copy("the-yes.json", fix + "/answer.json")
+        self.assertIsNone(task_step.doubt.yes_of(fix))
+
+    def test_S17_the_same_words_on_other_lines_are_the_same_approach(self):
+        p = risky_task(self)
+        self.assertTrue(p.approve("2")["ok"])
+        p.change(p.place_of("2") + "/approach.md", "off the queue in the\nsame", "off the\nqueue in the same")
+        self.assertTrue(finish_task(p)["ok"])
 
 
 class SeveralRepositories(unittest.TestCase):

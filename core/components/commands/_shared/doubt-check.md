@@ -6,6 +6,14 @@ code is written before the person's yes. `<T>` is `<W>/task-<id>/` for a task an
 `--task <id>` out. The author is the role that does the work: the `code-builder` of the task, the `defect-analyst` of the fix.
 The command writes none of it: it starts the agents, runs the scripts and shows the page.
 
+**First, is there a yes already?** When `start`, or the task's `begin`, printed `approved` ("You approved this on <date>"), the
+person said yes in an earlier run and nothing it was given to changed. Say that line, do none of the steps below, write no
+approach, and go straight to the tests; the approach stands in `<T>/approach.md`. Only when the person wants another
+approach do the steps follow. Without that line they all follow, also when an older yes is there: a changed approach is
+doubted anew, `checks.doubt-check` times, before the person is asked. A later run takes a yes only when the session records on this
+computer show it as the person's first whole reply to that page; else the person is asked again, and of a yes nobody can prove
+the page quotes nothing.
+
 1. **The author writes the approach**, or says the work is not risky. Its brief asks for `<T>/approach.md` with two parts
    and nothing else. `## Approach`: what it means to do, in three to five sentences. `## Contract`: what it must meet, a
    bullet each, word for word: the criteria and "Must never" lines with their ids, what the design says about this part,
@@ -26,10 +34,13 @@ The command writes none of it: it starts the agents, runs the scripts and shows 
 5. **The page.** The author writes `<T>/stop-draft.md` by `_shared/asking-a-person.md`: "What you approve" says the
    approach as it is now, and what cannot be undone; a part `## What the doubt check found` holds each finding in a line,
    with its class and what changed because of it, or that it found no fault; after two looks, what "the first look" and
-   "the second look" found. With the check `off`, the page says that nobody doubted the approach. The command checks it
+   "the second look" found. With the check `off`, steps 2 to 4 are left out, and that part says that nobody doubted the
+   approach. When an older yes counts no longer, the script itself writes on the page when it was given, what the approach was
+   then and what it is now: the author writes nothing of it, and the command shows it as it stands. The command checks the page
    with `python3 <S>/stop_page.py --command <command> --issue-dir <I> --doubt --task <id> --draft <T>/stop-draft.md`,
    shows `<T>/stop.md` exactly as it is, and waits. This is the one stop, in auto mode too. Refused: the author puts it
    right.
 6. **Record their yes**: `python3 <S>/run_check.py stop --command <command> --issue-dir <I> --doubt --task <id> --answer
-   "<their words, as typed>"`. Only then is the first test written. They want it another way: the author changes the
-   approach and the page, and the command shows the new page.
+   "<their words, as typed>"`, also with the check `off`, where it waits for no findings. Only then is the first test written.
+   They want it another way: the author changes the approach and the page, and the command shows the new page. An approach
+   that changes after the yes lets nothing end: go through the steps again.

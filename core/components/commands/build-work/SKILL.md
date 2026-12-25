@@ -72,10 +72,10 @@ each (the refusal messages), `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`, and fo
 
 **3a. Ask before starting (S9, S17).** A task whose section covers no criterion id (Covers `setup` is accepted) or names no
 feature page: stop and ask (Step 4). An agent that finds the pages contradict each other or the design, or the design gives
-no test command, hands it back as a question. A task with `risk_words`: before any test, `<S>/doubt-check.md` says what
-follows, at every value of `checks.doubt-check`: the builder (job `approach`) writes the approach and the page, or says
-"Not risky:" with why, which you pass on as `--not-risky "<why>"` in 3e, with no stop. With the check `off` the page says
-that nobody doubted the approach (S9). The yes comes before any test, in auto mode too.
+no test command, hands it back as a question. A task that came with `approved`: say that line ("You approved this on <date>") and go to
+3b, with `--input "the approved approach"=<T>/approach.md` for the builder of the code. Else, with `risk_words`: before any test,
+`<S>/doubt-check.md` says what follows, at every value of `checks.doubt-check`: the builder (job `approach`) writes the approach and the page, or says "Not risky:"
+with why, which you pass on as `--not-risky "<why>"` in 3e, with no stop. The yes comes before any test, in auto mode too (S9).
 
 **A set-up task** (`"setup": true`) skips 3b to 3d. The builder (job `setup`) does it, you run each `setup_checks` line, then 3e (S12).
 

@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,8 @@ import check_scope  # noqa: E402
 import fix_common  # noqa: E402
 import fix_run  # noqa: E402
 import run_tests  # noqa: E402
+from test_manifest_support import (ANALYSIS, APPROVED, DELETES, REPORT as DELETED, Project, another_computer,
+                                   call, says_what_changed, write as put)
 
 CODE = '''def total(basket, codes):
     taken = 0
@@ -307,7 +310,111 @@ class RiskyFixTest(Repo):
         self.assertTrue(self.scope("--not-risky", "it only counts the code once")["ok"])
         self.assertIn("no one said yes", " ".join(self.scope()["problems"]))
         write(self.work, "answer.json", '{"words": "yes, go"}')
-        self.assertTrue(self.scope()["ok"])
+        self.assertFalse(self.scope()["ok"], "a yes that does not say what it was given for let the fix pass")
+        p = risky_fix(self)
+        self.assertIn("no one said yes to its approach", " ".join(check_fix(p)["problems"]))
+        self.assertTrue(p.approve()["ok"])
+        self.assertEqual(check_fix(p)["problems"], [])
+
+
+def risky_fix(case, level="standard", config="evidence: off\n"):
+    """A run of /fix-work whose defect names a deletion, analysed, and fixed in the one file of its scope."""
+    p = Project("fix-work", level=level, config=config)
+    case.addCleanup(p.close)
+    p.make_risky().start()
+    put("src/book.py", "x = 2\n")
+    return p
+
+
+def check_fix(p):
+    """What the scope check answers for the fix as it is."""
+    return call(check_scope.main, ["check", "--analysis", p.work + "/analysis.json", "--start-head", sh(".", "git", "rev-parse", "HEAD").strip(),
+                                   "--issue", "9", "--work", p.work])[1]
+
+
+class TheYesToARiskyFix(unittest.TestCase):
+    """S21: a yes lets a fix pass only while what was approved is word for word the same, for the same defect and on the
+    computer where it was given."""
+
+    def refused(self, p):
+        out = check_fix(p)
+        self.assertFalse(out["ok"], "the fix passed on a yes that does not count")
+        said = [x for x in out["problems"] if re.search(r"\byes\b", x)]
+        self.assertTrue(said, "nothing says that the person's yes is missing: %s" % out["problems"])
+        return " ".join(said)
+
+    def test_S21_a_run_started_again_says_when_they_approved_it_and_asks_nothing_again(self):
+        """fn-doubt-risky-fix criterion-4"""
+        for before, config, more in (("broke off", "evidence: summary\n", []), ("closed", "evidence: summary\n", []),
+                                     ("broke off", "evidence: summary\n", ["--new"]), ("broke off", "evidence: off\n", [])):
+            with self.subTest(before=before, evidence=config.split()[1], more=more):
+                p = risky_fix(self, config=config)
+                self.assertTrue(p.approve()["ok"])
+                if before == "closed":
+                    p.run.data["closed"] = p.began + 79000
+                    p.run.save()
+                put(p.work + "/report.md", DELETED)  # the command copies the issue again before each start
+                self.assertRegex(p.again(*more), APPROVED + r"[^.\"]*\d")
+                self.assertEqual(check_fix(p)["problems"], [])
+                p.close()
+
+    def test_S21_what_changed_after_the_yes_stops_the_fix_and_says_what_is_different(self):
+        """fn-doubt-risky-fix never-4: the approach, its contract, the scope with what cannot be undone, the feature page."""
+        page = ".garura/product/product/fn-book.md"
+        for level in ("standard", "light"):  # with the check on, and off
+            p = risky_fix(self, level)
+            if level == "light":
+                self.assertEqual(check_fix(p)["problems"], [], "with the check off and no yes given, the fix still passes")
+            p.approach()
+            if level == "standard":
+                p.ask_doubt()
+                p.answer_doubt()
+            p.show_page()
+            p.say_yes()
+            for what, path, old, new, then, now in (
+                    ("the approach", p.work + "/approach.md", "its row stays", "its row is deleted for good", "row stays", "deleted for good"),
+                    ("the contract", p.work + "/approach.md", "is never removed", "is removed after a year", "never removed", "after a year"),
+                    ("the scope", p.work + "/analysis.json", '"scope": [', '"scope": [{"file": "db/migrations/2_visits.sql", "change": "the rows go"}, ', "", "2_visits.sql"),
+                    ("the feature page", page, "the free times", "the taken times", "free times", "taken times")):
+                with self.subTest(level=level, changed=what):
+                    p.change(path, old, new)
+                    try:
+                        plain = self.refused(p)
+                    finally:
+                        p.change(path, new, old)
+                    self.assertTrue(says_what_changed(plain, then, now), plain)
+            self.assertEqual(check_fix(p)["problems"], [], "all of it is again what they approved")
+            p.close()
+
+    def test_S21_the_yes_to_one_defect_is_none_to_another_defect_or_finding_of_the_issue(self):
+        """fn-doubt-risky-fix never-3"""
+        other = dict(ANALYSIS, summary="A bill of a deleted visit is sent.", cause={"what": "the bill is made first", "why": "nothing looks at the visit"},
+                     scope=[{"file": "src/book.py", "change": "no bill is made for a deleted visit"}])
+        finding = "# %s (Required), from the review of pull request #4\n\n%s\n"
+        for first, then in ((DELETED, "The bill of a deleted visit is sent.\n"),
+                            (finding % ("F1", "A deleted visit comes back."), finding % ("F2", "The bill of a deleted visit is sent."))):
+            with self.subTest(then=then):
+                p = risky_fix(self, config="evidence: summary\n")
+                p.report(first)
+                self.assertTrue(p.approve()["ok"])
+                p.report(then)  # the command writes it before it starts the run; the analysis is still the old one
+                self.assertNotIn(APPROVED, p.again())
+                p.report(then, other)
+                self.refused(p)
+                p.close()
+
+    def test_S21_a_yes_given_on_another_computer_does_not_count_here(self):
+        """fn-doubt-risky-fix never-3"""
+        p = risky_fix(self, config="evidence: summary\n")
+        with another_computer():
+            self.assertTrue(p.approve()["ok"])
+        self.assertNotIn(APPROVED, p.again())
+        self.refused(p)
+        if p.ask_doubt()["ok"]:  # a new look may be asked for here, and need not be: the approach is the same
+            p.answer_doubt()
+        p.show_page()
+        p.say_yes()
+        self.assertEqual(check_fix(p)["problems"], [])
 
 
 class ProveItTest(Repo):

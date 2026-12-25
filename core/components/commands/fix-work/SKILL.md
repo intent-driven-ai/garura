@@ -53,10 +53,10 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
 
 ## Step 2: Understand (S8)
 
-Start the `defect-analyst`, job `analysis`, with `<W>/report.md` (and `<W>/finding.json`), `<product>`, `<arch>/DESIGN.md`
-and `<arch>/CONSTRAINTS.md` when they exist, `--text <C>/reference/analysis-request.md`, and in `--say` the round (the next
-one when an earlier run ran out of tries), "write the page of the stop" when `stop` is on, and the check: `python3
-<C>/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --issue-dir <I>
+`start` printed `approved`: say that line ("You approved this on <date>"), start no analyst and go to step 3 (S21), unless the tries
+ran out or they want another approach. Else start the `defect-analyst`, job `analysis`, with `<W>/report.md` (and `<W>/finding.json`), `<product>`, `<arch>/DESIGN.md`
+and `<arch>/CONSTRAINTS.md` when they exist, `--text <C>/reference/analysis-request.md`, and in `--say` the round (the next one when an earlier
+run ran out of tries), "write the page of the stop" when `stop` is on, and the check: `python3 <C>/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --issue-dir <I>
 --out <W>/checks/analysis.json`. When it ended, run that check yourself. Not `ok`: one new analyst, with `--plain
 <W>/checks/analysis.json`, puts every error right at once; still not `ok`, stop (step 7). `fix` goes on.
 - `new_need` (S4): nothing is fixed. Stop and point the person to `/specify-product` with the need in their own words.
@@ -69,9 +69,9 @@ or identity records get more than the rest). Say it in one line.
 **A risky fix (S21).** The check says `risky`. With `checks.doubt-check` on `once` or `twice`, do what `<S>/doubt-check.md`
 says, with the analyst as the author (job `approach` after the doubt), also with `stop` off. Its page holds the cause and the
 scope too, and is the only stop. An analyst whose `says` starts "Not risky:" gives you the `--not-risky "<why>"` of step 5's
-scope check. Else, with `stop` on: run `python3 <S>/stop_page.py --command fix-work --issue-dir <I> --draft <W>/stop-draft.md`
-on the analyst's page (refused: the analyst puts it right), show `<W>/stop.md` exactly as it is, and wait for their yes (S16).
-Record it: `python3 <S>/run_check.py stop --command fix-work --issue-dir <I> --answer "<their words, as typed>"`.
+scope check. Else, with `stop` on: run `python3 <S>/stop_page.py --command fix-work --issue-dir <I> --draft <W>/stop-draft.md` on the
+analyst's page (refused: the analyst puts it right), show `<W>/stop.md` exactly as it is, and wait for their yes (S16). Record it: `python3
+<S>/run_check.py stop --command fix-work --issue-dir <I> --answer "<their words, as typed>"`. Risky, with the check `off`: both calls with `--doubt`.
 
 ## Step 3: Show the bug first (S1, S2)
 

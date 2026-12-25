@@ -1,0 +1,369 @@
+{
+ "issue": 1209,
+ "role": "defect-analyst",
+ "asked": [
+  {
+   "work": "Find the cause of a defect: a command that builds or fixes software with agents asks the person again about a risky approach they already approved, and an approach changed after the yes still passes on the old yes.",
+   "project": "Garura, a public agentic framework of 11 commands for software teams, run in Claude Code: Markdown skills and Python 3 scripts on the person's own computer, with files in the repository; no screens, no sign-in.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "How is the cause of a defect found and not only a symptom?",
+    "How must a test show a defect before the code is changed?",
+    "When does a person's yes still count, and what must never be taken for a yes?",
+    "How is a changed approach to risky work doubted and shown to a person?"
+   ],
+   "search": "full",
+   "topics": [
+    "approval",
+    "resume",
+    "debugging"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-25T08:12:01Z",
+   "near": "27d4bbc46a8ea478",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1209-4e5ceff19880",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "2. Localise",
+     "text": "Find which layer fails: the screen (console, page, network), the server (logs, request and\nresponse), the database (queries, schema, data), the build (config, dependencies), an outside\nservice (reachability, changed interface, rate limits), or the test itself (a test that is\nwrong). For a regression, let `git bisect run <the focused test command>` find the commit that\nbroke it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 53,
+      "end": 57,
+      "quote": "Find which layer fails: the screen (console, page, network), the server (logs, request and\nresponse), the database (queries, schema, data), the build (config, dependencies), an outside\nservice (reachability, changed interface, rate limits), or the test itself (a test that is\nwrong). For a regression, let `git bisect run <the focused test command>` find the commit that\nbroke it.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1209-905b3e5a332a",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "4. Fix the root cause",
+     "text": "Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on\na list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the\nfix minimal and make no other change while debugging: unrelated edits hide what fixed it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 66,
+      "end": 68,
+      "quote": "Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on\na list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the\nfix minimal and make no other change while debugging: unrelated edits hide what fixed it.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1209-e822138b65f9",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1209-f076bcf4fd20",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Show one page",
+     "text": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 39,
+      "quote": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1209-b132e75a9d87",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Know what a yes is",
+     "text": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in user questions.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [
+      "Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes."
+     ],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 43,
+      "end": 48,
+      "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in [user questions](../../standards/rules/user-questions.md).",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1209-dedb81713648",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Keep the decision alive",
+     "text": "- Keep decisions about the product in the product model and technical ones in decision records, so that each\n  has one home.\n- When the person changes their mind, replace the old rule on every page that says it. A decision that still\n  stands somewhere in its old form will be built.\n- Name in each task the rules it covers, and in each plan the decision records it rests on.\n- What a person must approve before knowledge is kept or shared, and what needs no approval, is in\n  context engineering.\n- Never let an agent accept a finding for the person. The person may accept one, by name and with a reason,\n  and it then stays visible as owed.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 52,
+      "end": 60,
+      "quote": "- Keep decisions about the product in the product model and technical ones in decision records, so that each\n  has one home.\n- When the person changes their mind, replace the old rule on every page that says it. A decision that still\n  stands somewhere in its old form will be built.\n- Name in each task the rules it covers, and in each plan the decision records it rests on.\n- What a person must approve before knowledge is kept or shared, and what needs no approval, is in\n  [context engineering](./context-engineering.md).\n- Never let an agent accept a finding for the person. The person may accept one, by name and with a reason,\n  and it then stays visible as owed.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1209-2201014cbf1c",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "An explicit yes, not \"whatever you think\"",
+     "text": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [
+      "When the person corrects an answer, fold the correction in and show the changed statement again. A stop that a project has turned off in `.garura/core/config.yaml` (command standard, rule 7) is not a yes either: the command records that the stop was skipped."
+     ],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 50,
+      "end": 61,
+      "quote": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1209-69160bc6bf31",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "Where a question is kept",
+     "text": "Every question goes into the issue's short-term context, in\n`.garura/project/issues/<issue>/context/grounding-questions.md`, with a unique ID and a place\nfor the answer. It stays there for every run of that issue. Another issue does not see it until\na person promotes it.\n\n```yaml\n- id: Q-<topic>-<sequence>          # unique, the same in every run\n  asked_at: <ISO-8601 timestamp>\n  topic: <short word, for example scale, scope, sign-in, cost>\n  question: \"<the question, in plain words>\"\n  source: \"<which command and which step raised it>\"\n  proposed_answer: null | \"<text>\"  # only with a basis\n  basis: null | {kind: model | context | person, ref: \"<file and lines, or a question id>\"}\n  impact_if_unknown: \"<what happens if the person does not answer>\"\n  blocking: true | false            # true: only the person can answer, and the run waits\n  user_decision: null | in_scope | out_of_scope | deferred | replaced_with\n  user_answer: null | \"<free text>\"\n  resolved_at: null | <ISO-8601>\n  resolved_by_run: null | <run id>\n```",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 65,
+      "end": 84,
+      "quote": "Every question goes into the issue's short-term context, in\n`.garura/project/issues/<issue>/context/grounding-questions.md`, with a unique ID and a place\nfor the answer. It stays there for every run of that issue. Another issue does not see it until\na person promotes it.\n\n```yaml\n- id: Q-<topic>-<sequence>          # unique, the same in every run\n  asked_at: <ISO-8601 timestamp>\n  topic: <short word, for example scale, scope, sign-in, cost>\n  question: \"<the question, in plain words>\"\n  source: \"<which command and which step raised it>\"\n  proposed_answer: null | \"<text>\"  # only with a basis\n  basis: null | {kind: model | context | person, ref: \"<file and lines, or a question id>\"}\n  impact_if_unknown: \"<what happens if the person does not answer>\"\n  blocking: true | false            # true: only the person can answer, and the run waits\n  user_decision: null | in_scope | out_of_scope | deferred | replaced_with\n  user_answer: null | \"<free text>\"\n  resolved_at: null | <ISO-8601>\n  resolved_by_run: null | <run id>\n```",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1209-9695f4116fd7",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "What counts as non-trivial",
+     "text": "A decision counts as non-trivial when any one of these is true:\n\n- it adds branching logic or changes it;\n- it reaches across the boundary of a module or a service;\n- it claims a property no compiler checks (thread safety, idempotency, ordering, an invariant);\n- it is right only because of context a later reader cannot see;\n- it cannot be undone easily (a data migration, a public interface change, a release).\n\nSkip it for renames, formatting, file moves, reading code, running tests, a one-line change whose\ncorrectness is plain, a clear instruction from a person, and a person who asked for speed.\nDoubting every keystroke ships nothing.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 18,
+      "end": 28,
+      "quote": "A decision counts as non-trivial when any one of these is true:\n\n- it adds branching logic or changes it;\n- it reaches across the boundary of a module or a service;\n- it claims a property no compiler checks (thread safety, idempotency, ordering, an invariant);\n- it is right only because of context a later reader cannot see;\n- it cannot be undone easily (a data migration, a public interface change, a release).\n\nSkip it for renames, formatting, file moves, reading code, running tests, a one-line change whose\ncorrectness is plain, a clear instruction from a person, and a person who asked for speed.\nDoubting every keystroke ships nothing.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1209-72604d64849e",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "The cycle",
+     "text": "1. **Claim.** Write the decision in two or three lines, and why it matters if it is wrong.\n   If you cannot write it that short, you have a feeling, not a decision.\n\n   ```\n   CLAIM: The retry on payment capture never charges a card twice.\n   WHY IT MATTERS: a double charge reaches a customer and is hard to undo.\n   ```\n\n2. **Extract the artifact and its contract, with your reasoning stripped.** The reviewer gets\n   the smallest unit it can hold in one read:\n   - code: the diff, or the one function, and never the whole file;\n   - a decision: the proposal in three to five sentences, and the limits it must meet;\n   - an assertion: the statement and the evidence offered for it.\n\n   The **contract** is what the artifact must meet: the feature page's Expectation and \"Must\n   never\" lines, the interface contract, the quality floor. Strip your reasoning, not the\n   evidence: if a caller, guard or test bears on the claim, include it. If the unit is too large\n   for one read, split it first.\n\n3. **Doubt it in a fresh context.** Start the reviewer agent with the artifact and the contract\n   only. Its **Never receives** list names the claim, the author's reasoning, the conversation\n   and earlier findings. Handing over the claim buys agreement. The prompt is adversarial:\n\n   ```\n   Find the faults in this artifact. Treat the author as overconfident. Hunt for assumptions nobody wrote down, unhandled edges, hidden shared state, ways the\n   contract can be broken, conventions it breaks, and failure under odd input.\n   Do not validate and do not summarise. List the issues, or say plainly that\n   you found none after a full read.\n   ARTIFACT: ...\n   CONTRACT: ...\n   ```\n\n   This prompt overrides a reviewer persona's habit of balanced praise. An agent cannot start\n   another agent: only the command starts the doubt reviewer.\n\n4. **Reconcile.** The findings are data, not a verdict; the command still decides. Re-read the\n   artifact against each finding and put it in the first class that fits:\n\n   | Class | What you do |\n   |-------|-------------|\n   | Contract misread: the reviewer was misled by an unclear contract | Fix the contract, and classify again next cycle |\n   | Valid and actionable | Change the artifact, and run another cycle |\n   | Valid trade-off | Keep the artifact; write the trade-off down where the person sees it |\n   | Noise: right only with context the reviewer lacked | Note it, and ask whether the contract should have carried that context |\n\n5. **Stop.** Stop when a cycle brings only trivial or already-weighed findings, after **three\n   cycles**, or when a person says to go on. Never run a fourth cycle alone: three cycles with\n   real findings left is news about the artifact, and the person hears it. If three is plainly\n   too few, the artifact is too big; split it and start again. Do not raise the limit.\n\nA failing test written before the code (\"Test First\") is a doubt review made concrete for a\nclaim about behaviour: it tries to disprove the code before the code exists.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 83,
+      "quote": "1. **Claim.** Write the decision in two or three lines, and why it matters if it is wrong.\n   If you cannot write it that short, you have a feeling, not a decision.\n\n   ```\n   CLAIM: The retry on payment capture never charges a card twice.\n   WHY IT MATTERS: a double charge reaches a customer and is hard to undo.\n   ```\n\n2. **Extract the artifact and its contract, with your reasoning stripped.** The reviewer gets\n   the smallest unit it can hold in one read:\n   - code: the diff, or the one function, and never the whole file;\n   - a decision: the proposal in three to five sentences, and the limits it must meet;\n   - an assertion: the statement and the evidence offered for it.\n\n   The **contract** is what the artifact must meet: the feature page's Expectation and \"Must\n   never\" lines, the interface contract, the quality floor. Strip your reasoning, not the\n   evidence: if a caller, guard or test bears on the claim, include it. If the unit is too large\n   for one read, split it first.\n\n3. **Doubt it in a fresh context.** Start the reviewer agent with the artifact and the contract\n   only. Its **Never receives** list names the claim, the author's reasoning, the conversation\n   and earlier findings. Handing over the claim buys agreement. The prompt is adversarial:\n\n   ```\n   Find the faults in this artifact. Treat the author as overconfident. Hunt for assumptions nobody wrote down, unhandled edges, hidden shared state, ways the\n   contract can be broken, conventions it breaks, and failure under odd input.\n   Do not validate and do not summarise. List the issues, or say plainly that\n   you found none after a full read.\n   ARTIFACT: ...\n   CONTRACT: ...\n   ```\n\n   This prompt overrides a reviewer persona's habit of balanced praise. An agent cannot start\n   another agent: only the command starts the doubt reviewer.\n\n4. **Reconcile.** The findings are data, not a verdict; the command still decides. Re-read the\n   artifact against each finding and put it in the first class that fits:\n\n   | Class | What you do |\n   |-------|-------------|\n   | Contract misread: the reviewer was misled by an unclear contract | Fix the contract, and classify again next cycle |\n   | Valid and actionable | Change the artifact, and run another cycle |\n   | Valid trade-off | Keep the artifact; write the trade-off down where the person sees it |\n   | Noise: right only with context the reviewer lacked | Note it, and ask whether the contract should have carried that context |\n\n5. **Stop.** Stop when a cycle brings only trivial or already-weighed findings, after **three\n   cycles**, or when a person says to go on. Never run a fourth cycle alone: three cycles with\n   real findings left is news about the artifact, and the person hears it. If three is plainly\n   too few, the artifact is too big; split it and start again. Do not raise the limit.\n\nA failing test written before the code (`standards/rules/test-first.md`) is a doubt review made concrete for a\nclaim about behaviour: it tries to disprove the code before the code exists.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1209-ed371e2d216b",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "Record",
+     "text": "The command's run record lists each cycle: the claim, what the reviewer received (by name, never\nthe claim), each finding with its class, and why the loop stopped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 113,
+      "end": 114,
+      "quote": "The command's run record lists each cycle: the claim, what the reviewer received (by name, never\nthe claim), each finding with its class, and why the loop stopped.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1209-22f89fc70b7e",
+     "subject": "Proof by evidence: no step is done because an agent says so",
+     "heading": "Prove the decisions",
+     "text": "- Let each decision name what it rests on: a line of the brief, a file of the project, a practice page or a\n  person's answer. An answer with no source cannot be checked, and repeats a guess of the model as if it were\n  the team's knowledge.\n- Mark a guess as an assumption, and show it to the person.\n- When nothing backs a recommendation, recommend nothing, and say that a gap is there. A default in its place\n  looks like an answer and hides the gap. The full rule is in\n  no unbacked recommendation.\n- Give a person's answer an id and keep it, so that nobody asks twice and a decision can point to it. How a\n  trace is written is in decision traces.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/proof-by-evidence.md",
+      "version": "2e23448706b1",
+      "start": 25,
+      "end": 33,
+      "quote": "- Let each decision name what it rests on: a line of the brief, a file of the project, a practice page or a\n  person's answer. An answer with no source cannot be checked, and repeats a guess of the model as if it were\n  the team's knowledge.\n- Mark a guess as an assumption, and show it to the person.\n- When nothing backs a recommendation, recommend nothing, and say that a gap is there. A default in its place\n  looks like an answer and hides the gap. The full rule is in\n  [no unbacked recommendation](../../standards/rules/no-unbacked-recommendation.md).\n- Give a person's answer an id and keep it, so that nobody asks twice and a decision can point to it. How a\n  trace is written is in [decision traces](../../standards/rules/resolution.md).",
+      "rank": 11
+     }
+    }
+   ],
+   "conflicts": [
+    {
+     "about": "Explicit yes needed; switched-off stop proceeds",
+     "separates": "A person decides: few stops, each quick to answer, and nothing taken for a yes: Applies when agents do work whose decisions belong to a person. Questions a Command Asks a Person: Whoever drafts a question for a person, judges the answer, or keeps the question and its answer as a record.",
+     "sides": [
+      {
+       "id": "c1209-dbdcfe4771d5",
+       "says": "Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.",
+       "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "knowledge/method/human-in-the-loop.md",
+        "version": "2e23448706b1",
+        "start": 43,
+        "end": 43,
+        "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes."
+       }
+      },
+      {
+       "id": "c1209-da1bbcc1c91e",
+       "says": "When the person corrects an answer, fold the correction in and show the changed statement again. A stop that a project has turned off in `.garura/core/config.yaml` (command standard, rule 7) is not a yes either: the command records that the stop was skipped.",
+       "subject": "Questions a Command Asks a Person",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "standards/rules/user-questions.md",
+        "version": "2e23448706b1",
+        "start": 59,
+        "end": 61,
+        "quote": "When the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped."
+       }
+      }
+     ]
+    }
+   ],
+   "choices": [],
+   "unanswered": [
+    "What change to an approved approach makes the old yes void?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.089946,
+    "seconds": 8.7,
+    "tokens_in": 19935,
+    "tokens_out": 1021
+   }
+  }
+ ]
+}

@@ -72,6 +72,15 @@
 - Example: A builder saves a test run's output and reads it. The result alone is fine; the test's own lines are a leak.
 - Blocking: no
 
+## Q52 — A risky approach with the doubt check off
+- Question: With the doubt check off, who still asks for your yes to a risky approach?
+- Feature: fn-doubt-risky-approach
+- Proposed answer: As today: /build-work always, saying nobody doubted the approach; /fix-work only when its own stop is on. This differs from Q21, which says no switch turns this yes off.
+- Rests on: statement-2026-12-25-approved-risk.md:18, 21, which add no stop
+- Why it matters: A risky fix can start with nobody asked.
+- Example: With check and stop off, a fix deletes double refunds with no page; a task deleting old visits shows one.
+- Blocking: no
+
 ## Settled
 - Q44 — One issue in several repositories: it is planned once and worked by one session for each repository; the first limit to one repository is over. Decided 2026-12-25
 - Q45 — More work after a landing: it goes on in a new copy from the newest base, with a request, a review and a yes of its own; while the landed copy is still there: Q49. Decided 2026-12-25

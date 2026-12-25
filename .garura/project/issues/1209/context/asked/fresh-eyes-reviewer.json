@@ -1,0 +1,365 @@
+{
+ "issue": 1209,
+ "role": "fresh-eyes-reviewer",
+ "asked": [
+  {
+   "work": "Review the product model pages that say a risk a person approved is not asked about again while it is unchanged.",
+   "project": "Garura gives a coding agent commands that take software from a written need to merged code; developers type them in a coding tool, with no sign-in and no screens of its own.",
+   "want": [
+    "engineering-practices"
+   ],
+   "questions": [
+    "What makes a feature page complete enough for a builder to start without asking?",
+    "What makes a person's approval count, and when must it be asked again?"
+   ],
+   "search": "full",
+   "topics": [
+    "feature page",
+    "approval"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-25T08:02:52Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1209-048cee3dbd0f",
+     "subject": "Managing Work on Garura",
+     "heading": "Is it ready to work?",
+     "text": "- **A task issue** is ready when it says what must be true when it is done, and what it will not\n  touch.\n- **A bug** is ready when it holds the steps that show it, what happened, and what should have\n  happened.\n\nAn issue that fails this is not blocked on effort; it is blocked on being written. Finish\nwriting it first.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 45,
+      "end": 51,
+      "quote": "- **A task issue** is ready when it says what must be true when it is done, and what it will not\n  touch.\n- **A bug** is ready when it holds the steps that show it, what happened, and what should have\n  happened.\n\nAn issue that fails this is not blocked on effort; it is blocked on being written. Finish\nwriting it first.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1209-fe88855218bd",
+     "subject": "Managing Work on Garura",
+     "heading": "Who decides",
+     "text": "- The builder never judges its own work. The verdict comes from reviewers and a hidden eval the\n  builder never saw.\n- Merging is a person's decision, made with the change in front of them.\n- Accepting an ADR, approving a context update and signing off UAT are a person's acts too.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 62,
+      "end": 65,
+      "quote": "- The builder never judges its own work. The verdict comes from reviewers and a hidden eval the\n  builder never saw.\n- Merging is a person's decision, made with the change in front of them.\n- Accepting an ADR, approving a context update and signing off UAT are a person's acts too.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1209-bcc12832f4d2",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1209-335c2f40cdca",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1209-f68a7fc9248d",
+     "subject": "Feature Page",
+     "heading": "Trace or label",
+     "text": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 61,
+      "end": 63,
+      "quote": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1209-edf08cd04c46",
+     "subject": "Feature Page",
+     "heading": "What goes wrong",
+     "text": "- **Two goals in one Intent.** \"A patient can book and pay\" is two features unless paying is part\n  of booking.\n- **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs\n  in `design-tech`'s output, never on a feature page.\n- **\"Done means: all acceptance criteria pass.\"** It adds nothing; leave it out.\n- **A refusal worded on the page.** Then the same refusal has two messages the day one of them\n  changes. Name the Actions row.\n- **A rule for the whole product copied onto the page.** It is written once, in the model's README.\n- **A feature nobody asked for.** It goes in the README under \"Not asked for, may be needed\".\n- **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a\n  stub of at most five lines naming what replaced it and why, and every page that still states the\n  old rule is rewritten.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 67,
+      "end": 78,
+      "quote": "- **Two goals in one Intent.** \"A patient can book and pay\" is two features unless paying is part\n  of booking.\n- **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs\n  in `design-tech`'s output, never on a feature page.\n- **\"Done means: all acceptance criteria pass.\"** It adds nothing; leave it out.\n- **A refusal worded on the page.** Then the same refusal has two messages the day one of them\n  changes. Name the Actions row.\n- **A rule for the whole product copied onto the page.** It is written once, in the model's README.\n- **A feature nobody asked for.** It goes in the README under \"Not asked for, may be needed\".\n- **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a\n  stub of at most five lines naming what replaced it and why, and every page that still states the\n  old rule is rewritten.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1209-b132e75a9d87",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Know what a yes is",
+     "text": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in user questions.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [
+      "Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes."
+     ],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 43,
+      "end": 48,
+      "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in [user questions](../../standards/rules/user-questions.md).",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1209-dedb81713648",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Keep the decision alive",
+     "text": "- Keep decisions about the product in the product model and technical ones in decision records, so that each\n  has one home.\n- When the person changes their mind, replace the old rule on every page that says it. A decision that still\n  stands somewhere in its old form will be built.\n- Name in each task the rules it covers, and in each plan the decision records it rests on.\n- What a person must approve before knowledge is kept or shared, and what needs no approval, is in\n  context engineering.\n- Never let an agent accept a finding for the person. The person may accept one, by name and with a reason,\n  and it then stays visible as owed.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 52,
+      "end": 60,
+      "quote": "- Keep decisions about the product in the product model and technical ones in decision records, so that each\n  has one home.\n- When the person changes their mind, replace the old rule on every page that says it. A decision that still\n  stands somewhere in its old form will be built.\n- Name in each task the rules it covers, and in each plan the decision records it rests on.\n- What a person must approve before knowledge is kept or shared, and what needs no approval, is in\n  [context engineering](./context-engineering.md).\n- Never let an agent accept a finding for the person. The person may accept one, by name and with a reason,\n  and it then stays visible as owed.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1209-2201014cbf1c",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "An explicit yes, not \"whatever you think\"",
+     "text": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [
+      "When the person corrects an answer, fold the correction in and show the changed statement again. A stop that a project has turned off in `.garura/core/config.yaml` (command standard, rule 7) is not a yes either: the command records that the stop was skipped."
+     ],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 50,
+      "end": 61,
+      "quote": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1209-69160bc6bf31",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "Where a question is kept",
+     "text": "Every question goes into the issue's short-term context, in\n`.garura/project/issues/<issue>/context/grounding-questions.md`, with a unique ID and a place\nfor the answer. It stays there for every run of that issue. Another issue does not see it until\na person promotes it.\n\n```yaml\n- id: Q-<topic>-<sequence>          # unique, the same in every run\n  asked_at: <ISO-8601 timestamp>\n  topic: <short word, for example scale, scope, sign-in, cost>\n  question: \"<the question, in plain words>\"\n  source: \"<which command and which step raised it>\"\n  proposed_answer: null | \"<text>\"  # only with a basis\n  basis: null | {kind: model | context | person, ref: \"<file and lines, or a question id>\"}\n  impact_if_unknown: \"<what happens if the person does not answer>\"\n  blocking: true | false            # true: only the person can answer, and the run waits\n  user_decision: null | in_scope | out_of_scope | deferred | replaced_with\n  user_answer: null | \"<free text>\"\n  resolved_at: null | <ISO-8601>\n  resolved_by_run: null | <run id>\n```",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 65,
+      "end": 84,
+      "quote": "Every question goes into the issue's short-term context, in\n`.garura/project/issues/<issue>/context/grounding-questions.md`, with a unique ID and a place\nfor the answer. It stays there for every run of that issue. Another issue does not see it until\na person promotes it.\n\n```yaml\n- id: Q-<topic>-<sequence>          # unique, the same in every run\n  asked_at: <ISO-8601 timestamp>\n  topic: <short word, for example scale, scope, sign-in, cost>\n  question: \"<the question, in plain words>\"\n  source: \"<which command and which step raised it>\"\n  proposed_answer: null | \"<text>\"  # only with a basis\n  basis: null | {kind: model | context | person, ref: \"<file and lines, or a question id>\"}\n  impact_if_unknown: \"<what happens if the person does not answer>\"\n  blocking: true | false            # true: only the person can answer, and the run waits\n  user_decision: null | in_scope | out_of_scope | deferred | replaced_with\n  user_answer: null | \"<free text>\"\n  resolved_at: null | <ISO-8601>\n  resolved_by_run: null | <run id>\n```",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1209-f7d6e1b0f097",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "Staleness",
+     "text": "A knowledge file with a `last_validated` date older than its `staleness_window` is still usable.\nThe trace step that cites it carries `stale: true`, so a reader can weigh it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 74,
+      "end": 75,
+      "quote": "A knowledge file with a `last_validated` date older than its `staleness_window` is still usable.\nThe trace step that cites it carries `stale: true`, so a reader can weigh it.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1209-8a95e7da20e1",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "What the reviewer does",
+     "text": "You are the fresh reader. You were not told why the work is as it is, and you do not guess.\n\n- Read the contract first, every rule and every source line. Then read the work from its start to its end.\n- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an\n  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and\n  something in the work that no line of the contract asks for.\n- Open every citation. A line that only sounds like the claim does not back it.\n- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you\n  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.\n- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 87,
+      "end": 96,
+      "quote": "You are the fresh reader. You were not told why the work is as it is, and you do not guess.\n\n- Read the contract first, every rule and every source line. Then read the work from its start to its end.\n- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an\n  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and\n  something in the work that no line of the contract asks for.\n- Open every citation. A line that only sounds like the claim does not back it.\n- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you\n  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.\n- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.",
+      "rank": 11
+     }
+    }
+   ],
+   "conflicts": [
+    {
+     "about": "Explicit yes needed; switched-off stop proceeds",
+     "separates": "A person decides: few stops, each quick to answer, and nothing taken for a yes: Applies when agents do work whose decisions belong to a person. Questions a Command Asks a Person: Whoever drafts a question for a person, judges the answer, or keeps the question and its answer as a record.",
+     "sides": [
+      {
+       "id": "c1209-dbdcfe4771d5",
+       "says": "Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.",
+       "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "knowledge/method/human-in-the-loop.md",
+        "version": "2e23448706b1",
+        "start": 43,
+        "end": 43,
+        "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes."
+       }
+      },
+      {
+       "id": "c1209-da1bbcc1c91e",
+       "says": "When the person corrects an answer, fold the correction in and show the changed statement again. A stop that a project has turned off in `.garura/core/config.yaml` (command standard, rule 7) is not a yes either: the command records that the stop was skipped.",
+       "subject": "Questions a Command Asks a Person",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "standards/rules/user-questions.md",
+        "version": "2e23448706b1",
+        "start": 59,
+        "end": 61,
+        "quote": "When the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped."
+       }
+      }
+     ]
+    }
+   ],
+   "choices": [],
+   "unanswered": [],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.048928,
+    "seconds": 8.7,
+    "tokens_in": 10433,
+    "tokens_out": 720
+   }
+  }
+ ]
+}

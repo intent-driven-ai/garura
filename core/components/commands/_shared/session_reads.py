@@ -522,6 +522,21 @@ class Session:
                     out.append(words)
         return out
 
+    def answered(self, page, words, words_of, until):
+        """Did the person type exactly these words, and nothing beside them, as the first thing after Claude had shown them this page, and
+        no later than `until`? What they typed after that may answer something else."""
+        waits = False
+        for f in self.files:
+            for rec in records(f):
+                content = (rec.get("message") or {}).get("content") if rec.get("type") == "assistant" else None
+                parts = [content] if isinstance(content, str) else [p.get("text", "") for p in content or [] if isinstance(p, dict) and p.get("type") == "text"]
+                waits = waits or bool(parts) and " %s " % page in " %s " % words_of("\n".join(parts))
+                typed = said(rec, people_only=True)
+                if waits and typed and words_of(typed) == words and (rec.get("timestamp") or "") <= until:
+                    return True
+                waits = waits and not typed
+        return False
+
     def showed(self, wanted, words_of):
         """Did Claude show the person these words, in one message of the main conversation?"""
         for f in self.files:
