@@ -14,7 +14,7 @@ An issue that needs several repositories is planned once, worked in one session 
 
 - A session has one issue in one repository [3].
 - A repository's own test and build command run for it, when the design gives them [8]; else the design's one (A67).
-- A review and a landing of one repository, and the next command there, look only at its own tasks (A65).
+- A review and a landing of one repository, and the next command there, look only at its own tasks (A73).
 - Where home and code are one folder, nothing of this changes anything [9].
 - Where code repositories are set, these rules win over another command's page (A44).
 

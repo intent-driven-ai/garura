@@ -203,6 +203,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-25: after three reviews, the one who builds C26 settled what stands in A52 to A63; each is an assumption until the product owner's yes [202] [203].
 - 2026-12-25: one issue may be built in several repositories: planned once, one session for each, closed when the last has landed (Q44) [204]. Later work on it gets a request, a review and a yes of its own (Q45) [205], in the landed copy while that is there, else in a new one (A69, Q49). The test and build commands, the verdict and an accepted finding belong to one repository [206].
 - 2026-12-25: the session that has the work tests it, has it reviewed by fresh reviewers it starts, and lands it; the session that runs the project's work only orchestrates (Q41). The order is a recommendation: only work built on code that has not landed waits (Q36), and a standing yes does not skip /merge-work's page (Q30) [193].
+- 2026-12-25: an agent may read back a file it made itself in the same run, and that is no leak [207].
 
 ## Not asked for, may be needed
 
@@ -286,7 +287,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42 and Q47 to Q50 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42 and Q47 to Q51 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -486,3 +487,4 @@ Q28, Q38, Q42 and Q47 to Q50 are open in QUESTIONS.md; the others are settled th
 - [191] person: statement-2026-12-24-review.md:1
 - [192] person: statement-2026-12-24-parts.md:1
 - [193] person: statement-2026-12-25-who-does-what.md:3-15
+- [207] person: statement-2026-12-25-own-files.md:3-8

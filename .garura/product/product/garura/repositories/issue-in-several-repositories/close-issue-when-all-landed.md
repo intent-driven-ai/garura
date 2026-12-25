@@ -9,7 +9,7 @@ An issue counts as done only when every repository it needs has landed, and each
 
 ## Context
 - Who: the product, when a developer's /merge-work lands one repository (A10) [2].
-- Depends on: A10, A42, A65.
+- Depends on: A10, A42, A73.
 - Read first: the capability's rules; fn-tidy-up-after-merge; fn-find-issue-commits.
 - Out of scope: how a request is merged (C8).
 
@@ -21,7 +21,7 @@ An issue counts as done only when every repository it needs has landed, and each
 - What it sends: the close of the issue, at the last landing [2].
 - Rules:
   - A request says that it closes the issue only when no other repository waits [2]; else it names the issue, where the id means something (A42).
-  - Each repository lands by itself; none waits for the other to land (A65).
+  - Each repository lands by itself; none waits for the other to land (A73).
 - Acceptance criteria:
   - Given PAY-140 in web-app and api, when web-app lands first, then the issue stays open and the person reads that api has not landed [2]
   - Given api then lands, when its merge ends, then the issue is closed [1] [2]

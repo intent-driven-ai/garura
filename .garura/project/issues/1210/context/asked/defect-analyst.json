@@ -1,0 +1,255 @@
+{
+ "issue": 1210,
+ "role": "defect-analyst",
+ "asked": [
+  {
+   "work": "Find the root cause of a defect: the close of a run marks a good run incomplete because an agent read back a file it wrote itself in the same run.",
+   "project": "Garura is a framework of commands for Claude Code, written as Markdown skills and Python scripts, that software teams install in a repository; it has no screens and runs on a person's machine from a terminal.",
+   "want": [
+    "engineering-practices"
+   ],
+   "questions": [
+    "How is the root cause of a defect found, and not only its symptom?",
+    "How is a test that shows a defect written before the fix?",
+    "How are agents that must work apart (test writer, builder, hidden eval) kept from seeing each other's work, and how is that checked?"
+   ],
+   "search": "full",
+   "topics": [
+    "debugging",
+    "builder isolation",
+    "test first"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-25T03:41:58Z",
+   "near": "2059bad01ce76d95",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1210-647dc67e2d2a",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "2. Localise",
+     "text": "Find which layer fails: the screen (console, page, network), the server (logs, request and\nresponse), the database (queries, schema, data), the build (config, dependencies), an outside\nservice (reachability, changed interface, rate limits), or the test itself (a test that is\nwrong). For a regression, let `git bisect run <the focused test command>` find the commit that\nbroke it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 53,
+      "end": 57,
+      "quote": "Find which layer fails: the screen (console, page, network), the server (logs, request and\nresponse), the database (queries, schema, data), the build (config, dependencies), an outside\nservice (reachability, changed interface, rate limits), or the test itself (a test that is\nwrong). For a regression, let `git bisect run <the focused test command>` find the commit that\nbroke it.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1210-8439fcb636b9",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "4. Fix the root cause",
+     "text": "Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on\na list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the\nfix minimal and make no other change while debugging: unrelated edits hide what fixed it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 66,
+      "end": 68,
+      "quote": "Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on\na list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the\nfix minimal and make no other change while debugging: unrelated edits hide what fixed it.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1210-773eac6deb7d",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1210-82c537fec909",
+     "subject": "Builder Isolation",
+     "heading": "",
+     "text": "Who may see what while work is built and checked. The rule is short: **the builder cannot teach to\na test it cannot see.** A builder that sees the scenarios it will be judged by writes toward the\ntest, not toward the goal. Command standard rule 3 sets which agents work apart; this file says\nwhat each one is given and why.\n\nConsumers: `build-work`, `fix-work`, `review-work`, `validate-work`, and every agent with a \"Never\nreceives\" list.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 3,
+      "end": 9,
+      "quote": "Who may see what while work is built and checked. The rule is short: **the builder cannot teach to\na test it cannot see.** A builder that sees the scenarios it will be judged by writes toward the\ntest, not toward the goal. Command standard rule 3 sets which agents work apart; this file says\nwhat each one is given and why.\n\nConsumers: `build-work`, `fix-work`, `review-work`, `validate-work`, and every agent with a \"Never\nreceives\" list.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1210-ac4fe7bfc7a3",
+     "subject": "Builder Isolation",
+     "heading": "Who receives what",
+     "text": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (\"Interface Contracts\") | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 35,
+      "end": 44,
+      "quote": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (`interface-contracts.md`) | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1210-5f4e3835a7d9",
+     "subject": "Builder Isolation",
+     "heading": "The hidden eval",
+     "text": "A hidden eval is written from a feature page's acceptance criteria and \"Must never\" lines\n(\"Feature Page\"), and kept where no builder reads it. It runs with no agent: each step is an\nexact action or check (\"Eval format rules\"). It is the check by someone other than the doer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 48,
+      "end": 50,
+      "quote": "A hidden eval is written from a feature page's acceptance criteria and \"Must never\" lines\n(`feature-page.md`), and kept where no builder reads it. It runs with no agent: each step is an\nexact action or check (`eval-format.md`). It is the check by someone other than the doer.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1210-48df9123bb84",
+     "subject": "Checks that an agent cannot game",
+     "heading": "Keep the answers out of sight",
+     "text": "- Write the checks before the code exists, from what the feature must do. A check written afterwards\n  describes what was built.\n- Make one check for each acceptance criterion and each \"must never\" line. Nothing\n  in normal use shows that a \"must never\" was broken, so only a check will.\n- Keep these checks where no builder is sent to look. Give a builder the feature, the design and the list of\n  what still fails in plain words, never the test or its path.\n- Tell the builder what still goes wrong, such as \"a cancelled slot stays blocked\", and never how the check\n  looks. It then mends the product and not the check.\n- Run the hidden checks with a script, with no agent and no score. A score invites \"good enough\"; here the\n  work passes when every check passes.\n- List what cannot be checked yet, with the reason. Never count it as passed.\n\nThe exact form is in eval format, and who may see what is in\nbuilder isolation.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/checks-an-agent-cannot-game.md",
+      "version": "2e23448706b1",
+      "start": 13,
+      "end": 26,
+      "quote": "- Write the checks before the code exists, from what the feature must do. A check written afterwards\n  describes what was built.\n- Make one check for each acceptance criterion and each \"must never\" line. Nothing\n  in normal use shows that a \"must never\" was broken, so only a check will.\n- Keep these checks where no builder is sent to look. Give a builder the feature, the design and the list of\n  what still fails in plain words, never the test or its path.\n- Tell the builder what still goes wrong, such as \"a cancelled slot stays blocked\", and never how the check\n  looks. It then mends the product and not the check.\n- Run the hidden checks with a script, with no agent and no score. A score invites \"good enough\"; here the\n  work passes when every check passes.\n- List what cannot be checked yet, with the reason. Never count it as passed.\n\nThe exact form is in [eval format](../../standards/rules/eval-format.md), and who may see what is in\n[builder isolation](../../standards/rules/builder-isolation.md).",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1210-8f7c76463410",
+     "subject": "Checks that an agent cannot game",
+     "heading": "Know how strong your fence is",
+     "text": "- Write down for each agent what it must never receive, and let a script write its instructions and refuse\n  anything on that list. Prose that asks an agent not to look is not a fence.\n- Read the record of the session afterwards, and fail the run when an agent opened a closed file.\n- Say what this does not do. In Garura the fence is the script that writes the brief and the check at the end;\n  the file system does not stop an agent. When the check is turned off, nobody can tell later whether an agent\n  looked.\n- When the fence is down by choice, say so in the verdict. Garura's light depth has one session write both\n  tests and code and has no hidden checks, and the verdict says so in those words.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/checks-an-agent-cannot-game.md",
+      "version": "2e23448706b1",
+      "start": 51,
+      "end": 58,
+      "quote": "- Write down for each agent what it must never receive, and let a script write its instructions and refuse\n  anything on that list. Prose that asks an agent not to look is not a fence.\n- Read the record of the session afterwards, and fail the run when an agent opened a closed file.\n- Say what this does not do. In Garura the fence is the script that writes the brief and the check at the end;\n  the file system does not stop an agent. When the check is turned off, nobody can tell later whether an agent\n  looked.\n- When the fence is down by choice, say so in the verdict. Garura's light depth has one session write both\n  tests and code and has no hidden checks, and the verdict says so in those words.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1210-877faaf3c53f",
+     "subject": "Proof by evidence: no step is done because an agent says so",
+     "heading": "Prove the steps",
+     "text": "- List each step of a command in a file, with the output it must leave. \"Done\" then means that the file is\n  there, was made in this run, and is not older than the step before it.\n- Let a script close the run, and never the agent that did the work. When an output is missing, the run closes\n  as **incomplete** and names what is missing.\n- Check the agents too: that each started from the instructions the script wrote, and opened nothing it may\n  not see. Read that from the session's own record, not from the agent's answer.\n- Keep \"not checked\", \"not installed\" and \"did not run\" apart from \"passed\". A record that cannot be read is\n  \"not checked\".\n- Test the check itself: a run with every step must close as done, and a run with any one step left out must not.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/proof-by-evidence.md",
+      "version": "2e23448706b1",
+      "start": 13,
+      "end": 21,
+      "quote": "- List each step of a command in a file, with the output it must leave. \"Done\" then means that the file is\n  there, was made in this run, and is not older than the step before it.\n- Let a script close the run, and never the agent that did the work. When an output is missing, the run closes\n  as **incomplete** and names what is missing.\n- Check the agents too: that each started from the instructions the script wrote, and opened nothing it may\n  not see. Read that from the session's own record, not from the agent's answer.\n- Keep \"not checked\", \"not installed\" and \"did not run\" apart from \"passed\". A record that cannot be read is\n  \"not checked\".\n- Test the check itself: a run with every step must close as done, and a run with any one step left out must not.",
+      "rank": 8
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "Does reading back a file the agent wrote itself break isolation?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.014892,
+    "seconds": 8.7,
+    "tokens_in": 10534,
+    "tokens_out": 967
+   }
+  }
+ ]
+}

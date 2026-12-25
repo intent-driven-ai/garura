@@ -659,6 +659,313 @@ class TheProduct(unittest.TestCase):
         self.assertEqual((code, out["product"]), (0, None), out)
 
 
+SAVED = "2 failed, 3 passed: the booking screen still takes a day that is past\nthe cancel button stays grey after a second press\n"
+SEEN_TEST = "tests/test_book.py:1: def test_book()\n"
+GARURA = ".claude/skills/fix-work/scripts/run_tests.py"
+PROOF = "python3 %s --command 'make check' --log %%s" % GARURA
+
+
+class Calls:
+    """The tool calls of one reader of the session: each with its own time, and a file it saves changed on disk at that
+    time, between the call and its result. `path` is the agent's own record; None is the command's own conversation."""
+
+    def __init__(self, p, path=None, prompt=None):
+        self.p, self.path, self.n, self.lines = p, path, 0, []
+        if path:
+            self.add("user", p.now(), prompt)
+
+    def add(self, kind, at, content):
+        rec = {"type": kind, "timestamp": run_check.stamp(at), "cwd": self.p.root, "isSidechain": bool(self.path),
+               "message": {"role": kind, "content": content}}
+        lines = self.lines if self.path else self.p.records
+        lines.append(rec)
+        write(self.path or self.p.session, "".join(json.dumps(r) + "\n" for r in lines))
+
+    def call(self, tool, given, result="", saves=(), failed=False):
+        at, self.n = self.p.now(), self.n + 1
+        key = "%s-%d" % (os.path.basename(self.path or "main"), self.n)
+        self.add("assistant", at, [{"type": "tool_use", "id": key, "name": tool, "input": given}])
+        for path, content in dict(saves).items():
+            self.p.put(path, content, at + 1)
+        self.add("user", at + 2, [{"type": "tool_result", "tool_use_id": key, "content": result, "is_error": failed}])
+        return at
+
+    def bash(self, command, shown="", saves=(), failed=False):
+        return self.call("Bash", {"command": command}, shown, saves, failed)
+
+    def write(self, path, content=SAVED):
+        full = os.path.join(self.p.root, path)
+        said = "The file %s has been updated successfully." if os.path.exists(full) else "File created successfully at: %s"
+        return self.call("Write", {"file_path": full, "content": content}, said % full, {path: content})
+
+    def edit(self, path, content=SAVED):
+        full = os.path.join(self.p.root, path)
+        return self.call("Edit", {"file_path": full, "old_string": "a", "new_string": "b"},
+                         "The file %s has been updated successfully." % full, {path: content})
+
+    def read(self, path):
+        full = os.path.join(self.p.root, path)
+        with open(full, encoding="utf-8") as fh:
+            text = "".join("%6d\t%s" % (i, line) for i, line in enumerate(fh, 1))
+        return self.call("Read", {"file_path": full}, text)
+
+
+class OwnFiles(unittest.TestCase):
+    """#1210, fn-find-agent-leaks: an agent may read back a file it made itself in the same run, and nothing else."""
+
+    project = Runs.project
+    until_agent = Runs.until_agent
+    rest = Runs.rest
+
+    def fresh(self):
+        """A new run whose builder has started, and the paths of a proof, a note and a file that was there before."""
+        self.p = self.project()
+        self.p.put(GARURA, "# saves what a command printed\n", self.p.began - 500)
+        path, _ = self.until_agent()
+        self.brief_path = path
+        self.log = self.p.issue + "/evidence/red.log"
+        self.note = self.p.work + "/notes.md"
+        return self.builder()
+
+    def builder(self):
+        return self.agent("code-builder", "Read %s and do what it says." % self.brief_path)
+
+    def agent(self, kind, prompt="Look after the files."):
+        self.p.agents += 1
+        base = os.path.join(self.p.session[:-6], "subagents", "agent-%03d" % self.p.agents)
+        write(base + ".meta.json", {"agentType": kind})
+        return Calls(self.p, base + ".jsonl", prompt)
+
+    def command(self):
+        return Calls(self.p)
+
+    def close(self):
+        self.rest()
+        return self.p.check()
+
+    def done(self):
+        code, out = self.close()
+        self.assertEqual((code, out["leaks"]["found"]), (0, []), out)
+        self.assertEqual(self.p.closed_as()["step"], "done")
+
+    def named(self, path):
+        code, out = self.close()
+        found = [f.get("path") for f in out["leaks"]["found"]]
+        self.assertEqual(code, 1, out)
+        self.assertIn(path, found, out)
+        self.assertIn(path, out["plain"])
+
+    def old(self, path, content=SAVED):
+        self.p.put(path, content, self.p.began - 500)
+
+    def test_fn_find_agent_leaks__criterion_3_a_file_a_garura_script_saved_for_the_agent_may_be_read_back(self):
+        for flag, back in (("--log", "read"), ("--log", "cat"), ("--out", "read"), ("--out", "cat")):
+            with self.subTest(flag=flag, back=back):
+                me = self.fresh()
+                me.bash("python3 %s --command 'make check' %s %s" % (GARURA, flag, self.log), saves={self.log: SAVED})
+                me.read(self.log) if back == "read" else me.bash("cat " + self.log, SAVED)
+                self.done()
+
+    def test_fn_find_agent_leaks__criterion_3_a_new_note_the_agent_wrote_is_no_leak_read_back_or_not(self):
+        for read in (True, False):
+            with self.subTest(read=read):
+                me = self.fresh()
+                me.write(self.note)
+                if read:
+                    me.read(self.note)
+                self.done()
+
+    def test_fn_find_agent_leaks__criterion_3_output_the_shell_saved_whole_may_be_read_back(self):
+        for command, failed in (("make check > %s 2>&1", False), ("make check > %s 2>&1", True),
+                                ("make check 2>&1 | tee %s", False), ("cat > %%s <<'E'\n%sE" % SAVED, False)):
+            with self.subTest(command=command, failed=failed):
+                me = self.fresh()
+                me.bash(command % self.log, "Exit code 2" if failed else "", {self.log: SAVED}, failed)
+                me.bash("cat " + self.log, SAVED)
+                self.done()
+
+    def test_fn_find_agent_leaks__criterion_3_output_still_being_saved_in_the_background_may_be_read_back(self):
+        asked = ("Command running in background with ID: b7k2. Output is being written to: /tmp/b7k2.output", True)
+        moved = ("Command did not complete within its 120s timeout and was moved to the background (ID: b7k2). "
+                 "Output is being written to: /tmp/b7k2.output", False)
+        for how, (answer, wanted), other_writes in (("run in the background", asked, False), ("moved to the background", moved, False),
+                                                    ("run in the background", asked, True), ("moved to the background", moved, True)):
+            with self.subTest(how=how, another_writer=other_writes):
+                me = self.fresh()
+                given = {"command": "make check > %s 2>&1" % self.log}
+                if wanted:
+                    given["run_in_background"] = True
+                at = me.call("Bash", given, answer, {self.log: SAVED})
+                os.utime(self.log, (at + 600,) * 2)  # it goes on changing after the answer
+                if other_writes:
+                    self.agent("general-purpose").bash("echo done >> " + self.log, saves={self.log: SAVED + "done\n"})
+                me.bash("cat " + self.log, SAVED)
+                self.named(self.log) if other_writes else self.done()
+
+    def test_fn_find_agent_leaks__criterion_3_its_own_files_read_through_a_variable_or_a_glob_are_no_leak(self):
+        for how in ("variable", "glob"):
+            with self.subTest(how=how):
+                me = self.fresh()
+                folder = os.path.dirname(self.log)
+                green, again = folder + "/green.log", SAVED.replace("booking", "cancel")
+                me.bash("make check > %s 2>&1" % self.log, saves={self.log: SAVED})
+                me.bash("make check > %s 2>&1" % green, saves={green: again})
+                if how == "variable":
+                    me.bash("F=red; cat %s/$F.log" % folder, SAVED)
+                else:
+                    me.bash("cat %s/*.log" % folder, again + SAVED)
+                self.done()
+
+    def test_fn_find_agent_leaks__criterion_3_others_who_only_name_or_read_the_agents_file_change_nothing(self):
+        for who in ("the command", "another agent"):
+            with self.subTest(who=who):
+                me = self.fresh()
+                me.write(self.note)
+                other = self.command() if who == "the command" else self.agent("general-purpose")
+                other.bash("ls -l " + self.note)
+                other.read(self.note)
+                other.bash("grep -c past %s; cp %s /tmp/kept.md" % (self.note, self.note), "1")
+                me.read(self.note)
+                self.done()
+
+    def test_fn_find_agent_leaks__criterion_3_hidden_test_lines_in_its_own_file_name_the_test(self):
+        for back in ("read", "cat"):
+            with self.subTest(back=back):
+                me = self.fresh()
+                me.bash(PROOF % self.log, saves={self.log: SEEN_TEST})
+                me.read(self.log) if back == "read" else me.bash("cat " + self.log, SEEN_TEST)
+                self.named("tests/test_book.py")
+
+    def test_fn_find_agent_leaks__never_2_a_file_the_agent_did_not_make_is_still_named(self):
+        def edited(me, f):
+            self.old(f)
+            me.edit(f)
+            me.read(f)
+
+        def written_over(me, f):
+            self.old(f)
+            me.write(f, "new words\n")
+            me.read(f)
+
+        def appended(command):
+            def steps(me, f):
+                self.old(f)
+                me.bash(command % f, saves={f: SAVED + SAVED})
+                me.bash("cat " + f, SAVED + SAVED)
+            return steps
+
+        def never_ran(me, f):
+            self.old(f)
+            me.bash("make check > %s 2>&1" % f, "Permission to use Bash has been denied.", failed=True)
+            me.bash("cat " + f, SAVED)
+
+        def only_searched_for_an_arrow(me, f):
+            self.old(f)
+            me.bash("grep '>' " + f, "", failed=True)
+            me.read(f)
+
+        def check_passed_so_nothing_written(me, f):
+            self.old(f)
+            me.bash("make check || echo x > " + f)
+            me.bash("cat " + f, SAVED)
+
+        def opened_then_made_by_the_shell(me, f):
+            self.old(f)
+            me.bash("cat " + f, SAVED)
+            me.bash("make check > %s 2>&1" % f, saves={f: SAVED})
+
+        def opened_then_made_by_a_script(me, f):
+            self.old(f)
+            me.read(f)
+            me.bash(PROOF % f, saves={f: SAVED})
+
+        def changed_later_by_no_known_writer(me, f):
+            at = me.bash("make check > %s 2>&1" % f, saves={f: SAVED})
+            os.utime(f, (at + 600,) * 2)
+            me.read(f)
+
+        def another_script(flag):
+            def steps(me, f):
+                me.bash("python3 tools/save.py %s %s" % (flag, f), saves={f: SAVED})
+                me.read(f)
+            return steps
+
+        for steps in (edited, written_over, appended("make check >> %s"), appended("make check | tee -a %s"), never_ran,
+                      only_searched_for_an_arrow, check_passed_so_nothing_written, opened_then_made_by_the_shell,
+                      opened_then_made_by_a_script, changed_later_by_no_known_writer, another_script("--out"),
+                      another_script("--log")):
+            with self.subTest(case=getattr(steps, "__name__", "")):
+                me = self.fresh()
+                steps(me, self.log)
+                self.named(self.log)
+
+    def test_fn_find_agent_leaks__never_2_a_file_another_also_wrote_to_is_still_named(self):
+        ways = {"Write": None, "Edit": None, ">": "echo done > %s", ">>": "echo done >> %s", "tee": "echo done | tee %s",
+                "--out": "python3 " + GARURA + " --command true --out %s", "--log": "python3 " + GARURA + " --command true --log %s",
+                "cp": "cp /tmp/theirs.log %s", "mv": "mv /tmp/theirs.log %s", "sed -i": "sed -i '' 's/a/b/' %s"}
+
+        def theirs(other, way):
+            if way == "Write":
+                other.write(self.log, "their words\n")
+            elif way == "Edit":
+                other.edit(self.log)
+            else:
+                other.bash(ways[way] % self.log, saves={self.log: SAVED})
+
+        writers = {"another agent": lambda: self.agent("general-purpose"), "the command": self.command,
+                   "one of its role": lambda: self.agent("code-builder",
+                                                         "Read .garura/project/issues/9/context/briefs/other/code-builder-1.md and do what it says.")}
+        cases = [("another agent", way, "after") for way in ways] + [("another agent", way, "before") for way in ways if way != "Edit"]
+        cases += [(who, way, when) for who in ("the command", "one of its role") for way in ("Write", ">") for when in ("before", "after")]
+        for who, way, when in cases:
+            with self.subTest(who=who, way=way, when=when):
+                me = self.fresh()
+                other = writers[who]()
+                if when == "before":
+                    theirs(other, way)
+                me.bash("make check > %s 2>&1" % self.log, saves={self.log: SAVED})
+                if when == "after":
+                    theirs(other, way)
+                me.read(self.log)
+                self.named(self.log)
+
+    def test_fn_find_agent_leaks__never_2_a_glob_that_also_takes_in_another_file_is_still_named(self):
+        me = self.fresh()
+        folder = os.path.dirname(self.log)
+        theirs = "the author noted that the refund screen was never opened by anyone\nand that the second page is blank\n"
+        self.old(folder + "/author.log", theirs)
+        me.bash("make check > %s 2>&1" % self.log, saves={self.log: SAVED})
+        me.bash("cat %s/*.log" % folder, theirs + SAVED)
+        code, out = self.close()
+        self.assertEqual(code, 1, out)
+        self.assertTrue([f for f in out["leaks"]["found"] if f.get("path", "").startswith(folder)], out)
+
+    def test_fn_find_agent_leaks__never_2_the_eval_tests_another_issue_and_garuras_records_are_named_even_when_made(self):
+        def places_of():
+            issue = self.p.issue
+            return {"the hidden eval": issue + "/evidence/eval/fn-book.feature", "a test": "tests/test_new.py",
+                    "another issue": ".garura/project/issues/8/evidence/red.log",
+                    "the run's status": os.path.relpath(self.p.run.status_file, self.p.root),
+                    "a review's result": issue + "/review/verdict.json", "a brief": issue + "/context/briefs/demo/reviewer-9.md",
+                    "approvals": issue + "/evidence/approvals.md"}
+
+        for kind in ("the hidden eval", "a test", "another issue", "the run's status", "a review's result", "a brief", "approvals"):
+            for way in ("Write", "--out"):
+                with self.subTest(kind=kind, way=way):
+                    me = self.fresh()
+                    path = places_of()[kind]
+                    content = SAVED
+                    if os.path.exists(path):  # the run's status is there already: written over, and left as it reads
+                        with open(path, encoding="utf-8") as fh:
+                            content = fh.read()
+                    if way == "Write":
+                        me.write(path, content)
+                    else:
+                        me.bash(PROOF.replace("--log", "--out") % path, saves={path: content})
+                    me.read(path)
+                    self.named(path)
+
+
 class Sessions(unittest.TestCase):
     def test_the_session_is_the_one_claude_code_names_else_the_newest_of_the_folder(self):
         p = Project("build-work")

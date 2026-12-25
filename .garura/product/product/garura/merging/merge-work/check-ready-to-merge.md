@@ -7,7 +7,7 @@ A script, never a judgment, lists all that stands in the way of the merge.
 
 ## Context
 - Who: the product, a script [1].
-- Depends on: A65.
+- Depends on: A73.
 - Read first: bi-18.
 - Out of scope: fixing what it finds.
 
@@ -30,7 +30,7 @@ A script, never a judgment, lists all that stands in the way of the merge.
 - Rules:
   - Only a marked comment from someone who may write to the repository is a verdict; it counts for the commit it names, and for later commits that only add run records or merge the base [4] (proven by [5] [6]).
   - A person's approval on the host counts only for the head [4] (proven by [7]).
-  - With code repositories set, only an open task of the repository that lands blocks (A65).
+  - With code repositories set, only an open task of the repository that lands blocks (A73).
   - No checks at all, and no task list, block nothing [1].
 - Acceptance criteria:
   - Given an approving verdict on the head and passing checks, when checked, then it is ready [1] (proven by [8])

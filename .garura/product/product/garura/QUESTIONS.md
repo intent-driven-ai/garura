@@ -27,7 +27,7 @@
 - Example: #22 landed. Its session names the page that still says two reminders are sent, and Drift shows it.
 - Blocking: no
 
-## Q47 — When a landed copy stays
+## Q51 — When a landed copy stays
 - Question: An issue needs two repositories and one has landed. Does the copy of the landed one stay until the issue is closed?
 - Feature: fn-clear-landed-copy
 - Proposed answer: No. It goes at once when its work landed. It stays only when it holds something unsaved, or when this was the last repository and its issue could not be closed yet.
@@ -61,6 +61,15 @@
 - Rests on: statement-2026-12-25.md:13, each repository gets its own verdict. Today the view shows one, of the repository it looks at
 - Why it matters: One pass could hide the fail of another repository.
 - Example: PAY-140 shows "web-app: pass" and "api: fail".
+- Blocking: no
+
+## Q47 — Hidden text inside an agent's own file
+- Question: An agent saves the output of a script, and that output shows lines of a test it may not see. It reads its file back. Is that still a leak?
+- Feature: fn-find-agent-leaks
+- Proposed answer: Yes. Its own file is free to read, but hidden text shown from it is still named.
+- Rests on: statement-2026-12-25-own-files.md:5
+- Why it matters: Otherwise a builder can see the hidden tests through a saved file, and nothing names it.
+- Example: A builder saves a test run's output and reads it. The result alone is fine; the test's own lines are a leak.
 - Blocking: no
 
 ## Settled

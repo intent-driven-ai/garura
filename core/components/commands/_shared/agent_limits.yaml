@@ -12,7 +12,8 @@
 # The practice pages of a run are working files too: an agent opens only the ones its own brief lists.
 # Every agent may open the files this run wrote for it alone, <context>/<command>/to-<agent>-*.json, the handoff its own role
 # left, <context>/<command>/<agent>/handoff.md (handoff.py), and each file its own brief, or a `to-<agent>-*.json` it was
-# handed, names.
+# handed, names. It may also read back its own file: a proof, a log or a note of this run that the session record shows it made
+# before it first opened it, and that nobody else wrote to (run_check.py). What such a file shows of others is still held to its limits.
 #
 # A path names Garura's places by the words of places.py: <issues> is the folder of the issues, and an issue's word after
 # <issues>/*/ is its folder inside the issue (<eval> is evidence/eval). agent_brief.py fills them in from the config.
