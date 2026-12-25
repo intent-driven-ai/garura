@@ -37,6 +37,7 @@
 - A62 — A copy is cleared once the issue's work in that one repository has landed; its other repositories do not hold it back. Basis: document: clarifications-2026-12-25.md:15.
 - A63 — /view-work sends a committed fix with no plan to its review, by the row that holds for other finished work, never to planning. Basis: document: clarifications-2026-12-25.md:16.
 - A64 — That the first version refuses a second repository is a step of the build, not a rule, so no page or action holds it; Q44 asks. Basis: document: clarifications-2026-12-25.md:13-14.
+- A65 — A promise is what the close of a run already checks: every step done in order, no leak, every stop answered, every agent checked. Basis: statement-2026-12-25-own-files.md:6, 8, which changes no other page.
 - A14 — The person types both panels' commands in the coding tool at the project, with no sign-in; the tracker is read with that machine's own access. Basis: A2, A7.
 - A16 — A session in which either panel's command was typed keeps that part, its panel open or closed; typing the other command there says so and opens nothing. Basis: view-executor-definition-and-design.md:546-547.
 - A17 — The design gives the words for "No issue yet" alone; the other messages of the two panels, and of running a project's work, are this model's. Basis: view-executor-definition-and-design.md:128-132.

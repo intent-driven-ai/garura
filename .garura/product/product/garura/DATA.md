@@ -484,6 +484,10 @@
 - States: refused and kept for its correction, or taken; one handed in again from the same brief before anything came of it replaces the one before [240] [241].
 - Who may see it: the command and the next step; no other agent [242].
 
+## A file of a run
+- Facts: a working file of the run (a brief, a handed-in form, a note, a draft, a saved output) in the issue's short-term context, or a run record (a proof, a log, the run's status, a review's result) in the issue's folder; never the hidden eval, though it lies among them [317] [318].
+- States: made by one agent and written to by nobody else, so it is that agent's own; or not its own, once anyone else wrote to it [318].
+
 ## The run check's result (sent, and written into the status and the run record)
 - Facts: done or incomplete; each step missing or out of order; each leak and whether leaks were checked, and why not; the warnings; each stop; each step left out; the depth; what each role was told; the evidence setting; what was turned off; and all of it in plain words [243].
 
@@ -951,3 +955,5 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [306] code: garura:core/components/commands/view-orchestrator/scripts/work_list.py:28-36
 - [307] person: statement-2026-12-25-who-does-what.md:14
 - [308] person: statement-2026-12-25-who-does-what.md:15
+- [317] code: garura:core/components/commands/_shared/agent_limits.yaml:24-47
+- [318] person: statement-2026-12-25-own-files.md:4-5
