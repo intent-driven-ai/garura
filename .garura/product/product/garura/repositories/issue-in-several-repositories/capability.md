@@ -25,7 +25,7 @@ An issue that needs several repositories is planned once, worked in one session 
 |Split the work by repository|the product|a plan's tasks and checkpoints|the repository of each; the list the issue needs|one names none, where several are set: "<task> has no repository; name the one it works in: <repositories>"|
 |Build a repository's tasks|developer|an issue, a repository|its tasks, one commit each|only waiting tasks are left: "Nothing can start: <task> waits on <task> of <repository>."|
 |Close the issue|the product|a landing|the issue, closed|another repository waits: "<issue> stays open: its work in <repositories> has not landed yet."|
-|Go on after a landing|developer|an issue that landed|a new copy, branch and request|none|
+|Go on after a landing|developer|an issue that landed|a new request; a new copy and branch, when the landed copy is gone|none|
 |Check a repository's work|tester, tech lead, developer|an issue, a repository|that repository's QA verdict|nothing was built there: "There is no copy of <repository> for <issue> yet: the command that starts the work makes it."; the set-up line has no yes: no message, because the line is shown and asked, as before a new copy; its set-up failed: "Setting up what landed in <repository> failed, so it cannot be checked."|
 |Rest the sign-off on every repository|the product|each repository's QA verdict|the worst of them, and those nobody checked|verdict not a pass: as in Record the sign-off|
 

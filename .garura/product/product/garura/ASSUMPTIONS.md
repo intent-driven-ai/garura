@@ -18,7 +18,7 @@
 - A43 — With home and code in one folder the branch keeps the issue's number; with no git host at all, commits keep it too. Basis: document: clarifications-2026-12-24.md:8.
 - A44 — Where code repositories are set, C26 and C27 win over what another command's page says of branch, copy, closing, tasks, tests and verdict. Basis: person: statement-2026-12-25.md:5; document: clarifications-2026-12-24.md:9.
 - A45 — With home and code apart, an issue's request is found from the home's record, never by a branch's number. Basis: document: clarifications-2026-12-24.md:10.
-- A46 — Each executor has working files and a record of its own, named by its repository. Basis: document: clarifications-2026-12-24.md:11.
+- A46 — Each executor has working files and a record of its own, named by its repository; what an issue shares is only added to or ticked, by one writer at a time. Basis: document: clarifications-2026-12-24.md:11.
 - A47 — With the code apart the home gets no branch for an issue: each run commits only its own records, on the branch the home is on; with no git they stay files. Basis: document: clarifications-2026-12-24.md:12.
 - A48 — An issue keeps the list of repositories it needs, from the yes to its plan, or from the cause of a defect. Basis: person: statement-2026-12-25.md:7; document: clarifications-2026-12-24.md:13.
 - A49 — A product's repositories are the ones its model lists; with several and nothing that says which, the person is asked once. Basis: document: clarifications-2026-12-24.md:14.
@@ -39,9 +39,11 @@
 - A65 — A review and a landing of one repository, and the next command there, look only at its tasks; an open task elsewhere holds none up. Basis: code: garura:core/components/commands/_shared/tasks.py:320-335.
 - A66 — The worst verdict: a fail, then an incomplete one or a repository nobody checked, then a pass. Basis: code: garura:core/components/commands/learn-work/scripts/record_uat.py:87-95.
 - A67 — A repository the design gives no command of its own uses the design's one. Basis: code: garura:core/components/commands/_shared/pick_tests.py:79-93.
-- A68 — With several code repositories, the next command is that of the repository the session works in, else of the first that has not landed. Basis: code: garura:core/components/commands/view-work/scripts/view.py:329-336.
-- A69 — When the landed copy was kept, more work gets a new copy beside it, and the kept one is neither used nor changed (Q49). Basis: person: statement-2026-12-25.md:11-12, both rules held.
+- A68 — With several code repositories, the next command and the QA verdict shown are those of the repository the session works in, else of the first that has not landed. Basis: code: garura:core/components/commands/view-work/scripts/view.py:329-336.
+- A69 — More work goes on in the landed copy while that is there; once it is gone, in a new one from the newest base (Q49). Basis: the builder's word, 2026-12-25; code: garura:core/components/commands/_shared/where.py:906-920.
 - A70 — When a defect must also be fixed elsewhere, the run names that repository, and the person starts its executor. Basis: code: garura:core/components/commands/_shared/code-apart.md:34-35.
+- A71 — A landed copy goes at once, also while another repository waits; it stays with something unsaved, or when the last one landed and the issue stayed open (Q47). Basis: the builder's word, 2026-12-25; clarifications-2026-12-25.md:15.
+- A72 — Each session has its own working files; the issue's one task list is shared, ticked by one session at a time, each its own tasks (Q48). Basis: the builder's word, 2026-12-25; clarifications-2026-12-24.md:11.
 - A14 — The person types both panels' commands in the coding tool at the project, with no sign-in; the tracker is read with that machine's own access. Basis: A2, A7.
 - A16 — A session in which either panel's command was typed keeps that part, its panel open or closed; typing the other command there says so and opens nothing. Basis: view-executor-definition-and-design.md:546-547.
 - A17 — The design gives the words for "No issue yet" alone; the other messages of the two panels, and of running a project's work, are this model's. Basis: view-executor-definition-and-design.md:128-132.

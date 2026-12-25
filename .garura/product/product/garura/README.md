@@ -1,6 +1,6 @@
 # Garura: the product model
 
-Garura gives a coding agent commands that take software from a written need to merged, checked and accepted code [1]. This model is written from Garura's code, tests and documents, one capability of the approved map at a time [2]. Asked for and not built yet: two side panels that only show the work in progress, one the phases and tasks of the issue a session works on, the other a project's work across its sessions [176] [177] [178]; and the session with the second panel, which runs that project's work on the person's word [191].
+Garura gives a coding agent commands that take software from a written need to merged, checked and accepted code [1]. This model is written from Garura's code, tests and documents, one capability of the approved map at a time [2]. Also built: two side panels that only show the work in progress, one the phases and tasks of the issue a session works on, the other a project's work across its sessions [176] [177] [178]; and the session with the second panel, which runs that project's work on the person's word [191].
 
 ## Intents
 
@@ -201,7 +201,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-24: the session with the orchestrator panel reads the pages of the features a landed work names, and notes the wrong ones in its list [191].
 - 2026-12-24: the person's local panel is retired once Garura's orchestrator works; the local command that runs the work, only when C25 does its work too [191].
 - 2026-12-25: after three reviews, the one who builds C26 settled what stands in A52 to A63; each is an assumption until the product owner's yes [202] [203].
-- 2026-12-25: one issue may be built in several repositories: planned once, one session for each, closed when the last has landed (Q44) [204]. Later work on it gets a new copy, a request, a review and a yes of its own (Q45) [205]. The test and build commands, the verdict and an accepted finding belong to one repository [206].
+- 2026-12-25: one issue may be built in several repositories: planned once, one session for each, closed when the last has landed (Q44) [204]. Later work on it gets a request, a review and a yes of its own (Q45) [205], in the landed copy while that is there, else in a new one (A69, Q49). The test and build commands, the verdict and an accepted finding belong to one repository [206].
 - 2026-12-25: the session that has the work tests it, has it reviewed by fresh reviewers it starts, and lands it; the session that runs the project's work only orchestrates (Q41). The order is a recommendation: only work built on code that has not landed waits (Q36), and a standing yes does not skip /merge-work's page (Q30) [193].
 
 ## Not asked for, may be needed

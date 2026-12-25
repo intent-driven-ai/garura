@@ -30,28 +30,28 @@
 ## Q47 — When a landed copy stays
 - Question: An issue needs two repositories and one has landed. Does the copy of the landed one stay until the issue is closed?
 - Feature: fn-clear-landed-copy
-- Proposed answer: Yes. It stays until the last repository has landed and the issue is closed.
-- Rests on: statement-2026-12-25.md:12. The builder's own answer, clarifications-2026-12-25.md:15, and the product today let it go at once
-- Why it matters: A yes changes what the product does today; a no clears your machine sooner.
-- Example: PAY-140 landed in web-app and not in api: web-app's copy waits for api.
+- Proposed answer: No. It goes at once when its work landed. It stays only when it holds something unsaved, or when this was the last repository and its issue could not be closed yet.
+- Rests on: A71, the builder's word on what is built. Against it: statement-2026-12-25.md:12 says that a copy stays while its issue is not closed
+- Why it matters: A no clears your machine sooner; a yes changes what the product does today.
+- Example: PAY-140 landed in web-app and not in api: web-app's copy goes now.
 - Blocking: no
 
 ## Q48 — The one list two sessions share
 - Question: Two sessions on one issue never write in one file. Does that hold for the shared task list too, where each ticks its own tasks?
 - Feature: fn-build-own-repositorys-tasks
-- Proposed answer: Yes, with no exception: each session keeps its ticks in a file of its own, and the one task list shows them all.
-- Rests on: statement-2026-12-25.md:8. Today both tick the same list, one at a time, as clarifications-2026-12-24.md:11 says
-- Why it matters: A yes changes what the product does today; a no makes the task list the one exception.
-- Example: Mia ends task 3 in web-app while Ravi ends task 2 in api, and neither writes in the other's file.
+- Proposed answer: No, the task list is the one exception. Each session keeps its own working files, and they tick the one list one at a time, each only its own tasks.
+- Rests on: A72, the builder's word. Against it: statement-2026-12-25.md:8 names no exception
+- Why it matters: A yes changes what the product does today.
+- Example: Mia ends task 3 in web-app, Ravi task 2 in api: both ticks land in the one list, one after the other.
 - Blocking: no
 
 ## Q49 — More work while the landed copy is still there
 - Question: The copy of landed work was kept, and more work starts on the same issue. Does it get a new copy beside the kept one?
 - Feature: fn-go-on-after-landing
-- Proposed answer: Yes. The new work gets a new copy from the newest base, and the kept one stays as it is.
-- Rests on: statement-2026-12-25.md:11-12. Today the work goes on in the kept copy
-- Why it matters: Work in the old copy would not start from the newest code.
-- Example: PAY-123's copy was kept for a local database. On Friday Mia goes on in a new copy, and the database is still there.
+- Proposed answer: No. It goes on in the kept copy; only when that is gone does it get a new one, from the newest base. Either way it gets its own request, review and yes.
+- Rests on: A69, the builder's word. Against it: statement-2026-12-25.md:11 gives later work a new copy
+- Why it matters: Work in the kept copy does not start from the newest code.
+- Example: PAY-123's copy was kept for a local database. On Friday Mia goes on in that copy.
 - Blocking: no
 
 ## Q50 — The verdicts the view shows
@@ -65,7 +65,7 @@
 
 ## Settled
 - Q44 — One issue in several repositories: it is planned once and worked by one session for each repository; the first limit to one repository is over. Decided 2026-12-25
-- Q45 — More work after a landing: it goes on in a new copy from the newest base, with a request, a review and a yes of its own. Decided 2026-12-25
+- Q45 — More work after a landing: it goes on in a new copy from the newest base, with a request, a review and a yes of its own; while the landed copy is still there: Q49. Decided 2026-12-25
 - Q41 — When the check starts: the session that runs the project's work checks nothing; the session that has the work tests it and has it reviewed before it says it is ready. Decided 2026-12-25
 - Q30 — A standing yes at the merge's own page: it does not skip the page of /merge-work, which has its own setting; it counts where work lands without /merge-work. Decided 2026-12-25
 - Q46 — Two runs that change the same product model at once: It stops at once, says which run is changing the model, and changes nothing; the person starts it again later. Decided 2026-12-24

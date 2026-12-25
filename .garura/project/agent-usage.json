@@ -9,12 +9,12 @@
    "average_largest": 70323
   },
   "fresh-eyes-reviewer": {
-   "times": 2,
+   "times": 3,
    "compacted": 0,
-   "average_read": 96048,
-   "average_from_cache": 1290518,
-   "average_written": 14004,
-   "average_largest": 96010
+   "average_read": 112854,
+   "average_from_cache": 1298861,
+   "average_written": 15072,
+   "average_largest": 113718
   },
   "general-purpose": {
    "times": 9,
@@ -33,12 +33,12 @@
    "average_largest": 66289
   },
   "product-manager": {
-   "times": 65,
+   "times": 68,
    "compacted": 0,
-   "average_read": 149965,
-   "average_from_cache": 5351610,
-   "average_written": 35006,
-   "average_largest": 152455
+   "average_read": 152573,
+   "average_from_cache": 5217635,
+   "average_written": 34711,
+   "average_largest": 155048
   },
   "web-fetch": {
    "times": 1,
@@ -59,12 +59,12 @@
    "average_largest": 112383
   },
   "specify-product": {
-   "times": 2,
+   "times": 3,
    "compacted": 0,
-   "average_read": 10966940,
-   "average_from_cache": 352864877,
-   "average_written": 1468858,
-   "average_largest": 596910
+   "average_read": 7576450,
+   "average_from_cache": 241157998,
+   "average_written": 1015395,
+   "average_largest": 613096
   }
  },
  "runs": {
@@ -809,6 +809,53 @@
     "from_cache": 265415,
     "written": 4142,
     "largest": 66289,
+    "compacted": 0
+   }
+  ],
+  "specify-product 2026-12-25T09:44:51": [
+   {
+    "who": "the command itself",
+    "job": null,
+    "read": 21734,
+    "from_cache": 9484181,
+    "written": 6295,
+    "largest": 645466,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "write",
+    "read": 295816,
+    "from_cache": 3678812,
+    "written": 45566,
+    "largest": 295774,
+    "compacted": 0
+   },
+   {
+    "who": "fresh-eyes-reviewer",
+    "job": "review",
+    "read": 146467,
+    "from_cache": 1315546,
+    "written": 17209,
+    "largest": 149136,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 168373,
+    "from_cache": 1701049,
+    "written": 22137,
+    "largest": 174828,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": null,
+    "read": 163080,
+    "from_cache": 1564653,
+    "written": 17261,
+    "largest": 163054,
     "compacted": 0
    }
   ]

@@ -331,7 +331,7 @@
 - Who may change it: only a person; nothing works a status out from the work under it [152] [155].
 
 ## The view of one issue (printed, never kept)
-- Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, each note [144], and, where code repositories are set, for each one the issue needs its branch, its request, whether it landed (A60) and its QA verdict (Q50).
+- Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, each note [144], and, where code repositories are set, for each one the issue needs its branch, its request and whether it landed (A60); the QA verdict is that of the one repository the view looks at (A68, Q50).
 - Who may change it: nobody; it is printed and never kept [145].
 
 ## The view of all open work (printed, never kept)
@@ -554,7 +554,7 @@
 
 ## The copy of an executor (recommended, R87)
 - Facts: the issue, the repository, its branch, the files of the code, whether its set-up command ended well, and what the set-up made, so that a later change to it shows (A53, A55); kept on this machine and out of the home's history [308].
-- States: made at the executor's start -> removed with its branch once its work landed and its issue is closed [321] (Q47), unless it holds unsaved or unpushed work [309], or a file nobody can make again (A55).
+- States: made at the executor's start -> removed with its branch at once when its work landed, also while another repository of the issue waits (A71, Q47); kept when it holds unsaved or unpushed work [309] or a file nobody can make again (A55), or when the last repository landed and the issue could not be closed yet [321].
 
 ## What landed, laid out to be checked (recommended, R92)
 - Facts: the issue, the repository and the files as they landed; on this machine only [319].

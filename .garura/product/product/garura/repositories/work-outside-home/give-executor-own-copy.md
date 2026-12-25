@@ -34,7 +34,7 @@ Each executor works in its own copy; none touches another's files [1].
   - Given an approved plan, when api's first task begins, then its branch is cut then, from the newest base [6]
   - Given two repositories and nothing that says which, then the person is asked once [2]
   - Given a lost branch with unlanded work, then its executor stops and makes no new one [4]
-  - Given PAY-123 landed, when more work starts, then in a new copy and branch from the newest base [7]
+  - Given PAY-123's landed copy is gone, then more work starts in a new one, from the newest base [7]
   - Must never: two executors share a copy [1]
   - Must never: a branch this work did not make is used [4]
 - Example: PAY-123: web-app; PAY-130: api.
