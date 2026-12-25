@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMAND = os.path.dirname(HERE)
@@ -145,6 +146,7 @@ class Repo(unittest.TestCase):
         sh(self.root, "git", "clone", "-q", self.origin, self.repo)
         sh(self.repo, "git", "checkout", "-q", "-b", "main")
         commit(self.repo, "README.md", "clinic\n", "start")
+        commit(self.repo, ".garura/core/config.yaml", "tracker:\n  platform: github\ngithub:\n  owner: acme\n  name: clinic\n", "settings")
         sh(self.repo, "git", "push", "-q", "-u", "origin", "main")
         sh(self.repo, "git", "checkout", "-q", "-b", BRANCH)
         commit(self.repo, "src/book.py", "def book():\n    return 1\n", "feat: book (#12)")
@@ -654,6 +656,11 @@ class MergeTest(Repo):
         self.assertFalse(out["ok"])
         self.assertIsNone(out["merge_id"])
         self.assertIn("no merge commit id", " ".join(out["problems"]))
+
+    def test_S6_where_commits_name_no_issue_the_home_keeps_which_commit_it_landed_as(self):
+        with unittest.mock.patch.object(merge_run.where, "landed_here") as kept:
+            out = merge_run.merge(self.host, BRANCH, "squash", None, self.repo, ".garura/project/issues/12", checked=self.checked(), yes=True)
+        kept.assert_called_once_with(self.repo, ".garura/project/issues/12", 12, out["merge_id"])
 
     def test_S9_an_already_merged_pull_request_is_not_merged_again(self):
         """S9: a re-run after the merge does no second merge and finishes the tidy-up."""

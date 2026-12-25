@@ -31,7 +31,7 @@ import os
 import re
 import sys
 
-from fix_common import BadInput, bad, emit, git, git_plain, read_json
+from fix_common import BadInput, bad, emit, folders, git, git_plain, read_json, where
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
@@ -195,9 +195,10 @@ def main(argv=None):
     p.add_argument("--finding", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--check", action="store_true")
-    p.add_argument("--repo", default=".")
+    where.arguments(p)
     args = p.parse_args(argv)
     try:
+        folders(args)
         return emit(run(args), args.out)
     except (BadInput, fg.CannotRead, OSError) as exc:
         return bad("restore_bar.py", exc)

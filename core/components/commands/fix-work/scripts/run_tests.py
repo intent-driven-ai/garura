@@ -37,8 +37,9 @@ import re
 import subprocess
 import sys
 
-from fix_common import bad, emit
+from fix_common import BadInput, bad, emit, folders
 import ramp_tests  # noqa: E402  (fix_common puts _shared on the path)
+import where  # noqa: E402
 
 NO_TESTS = re.compile(
     r"\bno tests ran\b|\bcollected 0 items\b|\bRan 0 tests\b|\bno tests? (?:found|to run)\b"
@@ -129,12 +130,13 @@ def main(argv=None):
     p.add_argument("--out")
     p.add_argument("--says")
     p.add_argument("--scope-file")
-    p.add_argument("--repo", default=".")
+    where.arguments(p)
     p.add_argument("--timeout", type=int, default=900)
     args = p.parse_args(argv)
     try:
+        folders(args)
         return emit(run(args), args.out)
-    except (OSError, ValueError) as exc:
+    except (BadInput, OSError, ValueError) as exc:
         return bad("run_tests.py", exc)
 
 

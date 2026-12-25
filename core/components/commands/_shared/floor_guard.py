@@ -54,6 +54,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import garura_install  # noqa: E402
 import places  # noqa: E402
+import where  # noqa: E402
 from git_plain import PLAIN, names  # noqa: E402
 
 NAMES = {1: "threshold", 2: "test", 3: "silence", 4: "unfinished", 5: "exception"}
@@ -309,12 +310,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Look for the five weakening moves in a change.")
     ap.add_argument("--base", "--start-head", dest="base")
     ap.add_argument("--diff-file")
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap)
     ap.add_argument("--bar", choices=("guarded", "fixed"), default="guarded",
                     help="fixed: any change to CONSTRAINTS.md is a finding (fix-work)")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
     try:
+        where.folders(a)
         if a.diff_file:
             with open(a.diff_file, encoding="utf-8") as fh:
                 text = fh.read()
@@ -334,7 +336,7 @@ def main(argv=None):
             raise CannotRead("give --base <commit> or --diff-file <file>")
         files, laid = own(parse_diff(text), a.repo, a.base)
         findings = scan(files, read_new, a.bar)
-    except (CannotRead, OSError) as exc:
+    except (CannotRead, where.Stop, places.settings.BadSetting, OSError) as exc:
         emit({"ok": False, "cannot_run": str(exc), "findings": []}, a.out)
         return 2
     result = {"ok": not findings, "findings": findings, "files": len(files)}

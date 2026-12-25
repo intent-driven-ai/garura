@@ -70,7 +70,7 @@ the code as it is, and fails when the line it guards is broken.
 ## The commit, and what comes next
 
 One commit for each finding, as in step 6 of `SKILL.md`, with no tick: its type is `fix`, its subject says
-what now holds and ends with the finding and the issue, `fix(refunds): pay a refund once (F3, #12)`, or `(F3, PAY-123)`. Its
+what now holds and ends with the finding and the issue, `fix(refunds): pay a refund once (F3, #12)`, or `(F3, PAY-123)`, and `(F3)` alone when `start` printed no `named`. Its
 body says how it was proved: "the test failed before the fix and passes after it", "the test fails when the
 line it guards is broken", or "the quality bar stands as it did before the change". Confirm it with
 `fix_run.py check-commit --start-head <start_head> --issue <n> --finding <F-id>`, with `--tests` and `--scope`

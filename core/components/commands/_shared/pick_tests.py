@@ -50,6 +50,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import places  # noqa: E402
+import where  # noqa: E402
 
 NAME = "checks.test-scope"
 CHECKPOINT = "^chore(tasks): checkpoint"  # the message a ticked checkpoint is committed with
@@ -175,12 +176,14 @@ def start_of(repo, base, asked, at):
     return base, None
 
 
-def pick(repo, base, decision=None, design=None, command=None, at="end"):
-    asked, source = asked_of(decision, repo)
-    cmd = test_command(repo, design or places.path("design", repo), command)
+def pick(repo, base, decision=None, design=None, command=None, at="end", home=None):
+    """`home` holds the design, where it is another folder than the code's."""
+    home = home or repo
+    asked, source = asked_of(decision, home)
+    cmd = test_command(home, design or places.path("design", home), command)
     out = {"ok": True, "asked": asked, "decided_by": source, "at": at, "scope": "full", "command": cmd, "tests": [], "changed": [],
            "untested": [], "base_command": cmd, "files": []}
-    out["apart"], out["apart_why"] = run_apart(repo, design, cmd)
+    out["apart"], out["apart_why"] = run_apart(home, design, cmd)
     if asked == "full":
         out["why"] = "this is a release candidate (--rc)" if source == depths.RC else "checks.test-scope is full"
         return said(out, repo)
@@ -238,12 +241,13 @@ def main(argv=None):
                    help="a checkpoint in the middle of a run, or the run's end (the default)")
     p.add_argument("--test-command")
     p.add_argument("--design")
-    p.add_argument("--repo", default=".")
+    where.arguments(p)
     p.add_argument("--out")
     a = p.parse_args(argv)
     try:
-        out, code = pick(a.repo, a.base, depths.load(a.depth_file), a.design, a.test_command, a.at), 0
-    except (CannotPick, depths.BadDepth) as exc:
+        where.folders(a)
+        out, code = pick(a.repo, a.base, depths.load(a.depth_file), a.design, a.test_command, a.at, a.home), 0
+    except (CannotPick, depths.BadDepth, where.Stop, places.settings.BadSetting) as exc:
         out, code = {"ok": False, "plain": "The tests cannot be picked: %s." % exc}, 2
     if a.out:
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

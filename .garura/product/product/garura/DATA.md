@@ -51,7 +51,7 @@
 - Facts: the person's words as typed, who and when [18].
 
 ## The technical design
-- Facts: the stack, each part with its version and an official source or UNVERIFIED; the structure; one storage entry for each thing the model keeps; one table of interfaces for each capability, each action with its retry; the one error list, each refusal under one code; the test and build commands; what someone running it watches; the decisions; the risks [20]; where each part came from: the issue's own context, the project's, Phoenix context, or beyond it (the web, the model) [44].
+- Facts: the stack, each part with its version and an official source or UNVERIFIED; the structure; one storage entry for each thing the model keeps; one table of interfaces for each capability, each action with its retry; the one error list, each refusal under one code; the test and build commands, one test command for each code repository where they are set (A51); what someone running it watches; the decisions; the risks [20]; where each part came from: the issue's own context, the project's, Phoenix context, or beyond it (the web, the model) [44].
 - States: draft -> approved, by the person's explicit yes, with the date, when it rests on Phoenix context or beyond it (the web, the model); a design that comes only from the issue's or the project's context needs no approval [21] [44].
 
 ## The quality bar
@@ -67,14 +67,14 @@
 - Facts: one line for each record that stands, with its number, title and status, and one line for each retired record, with what replaced it [29].
 
 ## The issue of the work
-- Facts: its number, its title, and a short body: one paragraph of what the work delivers, where its plan is kept, and, once the plan is approved, one line that links to it; the product the work is on [30] [31] [32].
+- Facts: its number, its title, and a short body: one paragraph of what the work delivers, where its plan is kept, and, once the plan is approved, one line that links to it; the product the work is on [30] [31] [32]; where code repositories are set, the repositories it needs (A48) (recommended, R87).
 - States: found or created -> linked to its plan, on the person's yes [31] [32].
 
 ## The plan
 - Facts: the product model it rests on, the issue, the features it plans, an overview, the decisions, a dependency graph, the risks, the open questions, and a block for each task and checkpoint in build order [33] [34].
 
 ## A task
-- Facts: its number and title, what it delivers, the criterion and "Must never" ids it covers or "setup", the files it likely touches, its check, the tasks it depends on, its size (XS, S, M or L) and its risk with why [33] [35].
+- Facts: its number and title, what it delivers, the criterion and "Must never" ids it covers or "setup", the files it likely touches, its check, the tasks it depends on, its size (XS, S, M or L) and its risk with why [33] [35]; where code repositories are set, the one it works in [314] (recommended, R87).
 - States: open -> ticked in the task list, by the later command that finishes it [33].
 
 ## A checkpoint
@@ -119,7 +119,7 @@
 - Facts: the approach in three to five sentences and its contract; the findings of each look; the person's yes as typed, or why the task's words do not mean risk [53] [54].
 
 ## The commit of a task
-- Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56].
+- Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56]. The line names the issue only as fn-name-issue-where-id-means says [313].
 
 ## The approval of a build's start
 - Facts: the person's words as typed, who and when, when the stop of /build-work is on [57].
@@ -144,7 +144,7 @@
 - Facts: a short title, a body saying what the person did, saw and expected, in their words, and the type Bug or the label bug [64]; recommended, R71: the story whose work brought it in, as its parent, and its severity [277].
 
 ## A defect analysis
-- Facts: the outcome (fix, test, new need, cannot reproduce, needs a decision, needs a design), a one-sentence summary, the steps and what was seen and expected, the place, the cause (what and why), the feature and criterion it breaks, the scope (each file and what changes in it), for a missing test the one line that gives the behaviour and how it reads broken, the sources, what was tried, and the question for the person [65].
+- Facts: the outcome (fix, test, new need, cannot reproduce, needs a decision, needs a design), a one-sentence summary, the steps and what was seen and expected, the place, the cause (what and why), the feature and criterion it breaks, the scope (each file and what changes in it), for a missing test the one line that gives the behaviour and how it reads broken, the sources, what was tried, and the question for the person [65]; where code repositories are set, the one that holds the cause [314] (recommended, R87).
 - Who may see it: the analyst; the test writer sees only its part (the steps, the wrong and the right result), the builder only its part (the cause and the scope) [65] [66].
 
 ## The tests a defect already has (recommended, R16)
@@ -168,10 +168,10 @@
 - Facts: the files the finding may change, what was put back, the places left for a hand, whether the guard is clean, and what it still finds [70].
 
 ## The commit of a fix
-- Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72].
+- Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-name-issue-where-id-means says [313].
 
 ## The pull request of the work
-- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77].
+- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77]. It names the issue only as fn-name-issue-where-id-means says [313]. For a fix with no plan, its title is what the commit says now works, and its text says what the commits say and, when one is named, the promise that was broken (A61).
 - States: opened -> updated by a later review; merged only by /merge-work, on a person's yes unless the project turned that stop off [76] [78] [113] (Q9).
 
 ## The self-review
@@ -179,7 +179,7 @@
 - Who may see it: the readers of the pull request; never a reviewer [79].
 
 ## What a reviewer receives
-- Facts: the diff with no commit message, the files it touches, the feature pages and their capability pages, the design and the quality bar, the criteria, the scan's matches, and in a second review the last findings and the lines changed since [80].
+- Facts: the diff with no commit message, the files it touches, the feature pages and their capability pages, the design and the quality bar, the criteria, the scan's matches, and in a second review the last findings and the lines changed since [80]. For a fix with no plan, the one criterion it broke, when one is named, and beside it the defect as it was reported (A61).
 
 ## A reviewer's report
 - Facts: its findings, each with a label, a place, what is wrong and the fix; the coverage reviewer's criteria, covered or not; its answer on each scan match and each earlier finding [81] [82].
@@ -331,7 +331,7 @@
 - Who may change it: only a person; nothing works a status out from the work under it [152] [155].
 
 ## The view of one issue (printed, never kept)
-- Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, and each note [144].
+- Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, each note [144], and, where code repositories are set, for each one the issue needs its branch, its request and whether it landed (A60).
 - Who may change it: nobody; it is printed and never kept [145].
 
 ## The view of all open work (printed, never kept)
@@ -540,6 +540,32 @@
 - Facts: the tracker that holds the business intents, and the tracker that holds the work, which may differ [276].
 - Who may change it: a team lead, in the project's settings (A9) [276].
 
+## The repositories of the code (recommended, R85)
+- Facts: for each, its name, its folder as seen from the home, its address, where its requests open, its base branch, and what to run once in a new copy; the last two may be left out [307]. With no base, its host is asked (A52). Its address holds no login (A56).
+- Who may change it: a team lead, in the project's settings (A9) [307].
+
+## The yes to a set-up command (recommended, R87)
+- Facts: the repository and which line the person said yes to; kept on that machine only [316].
+- States: given -> asked again, when the line changes [316].
+- Who may change it: a developer, by their yes (A54).
+
+## The repositories of a product (recommended, R85)
+- Facts: the names its model lists, each the same as in the settings; no folder and no host [315] (A49).
+
+## The copy of an executor (recommended, R87)
+- Facts: the issue, the repository, its branch, the files of the code, whether its set-up command ended well, and what the set-up made, so that a later change to it shows (A53, A55); kept on this machine and out of the home's history [308].
+- States: made at the executor's start -> removed once its work landed in its repository (A62), unless it holds unsaved or unpushed work [309], or a file nobody can make again (A55).
+
+## An issue's part in one repository (recommended, R87, R90)
+- Facts: the repository, the branch, its base, where the work started, its commits, its request and its landing; no folder of anyone's machine [310].
+- States: needed -> landed, by the merge; landed -> open again, by a later commit, on a new branch from the base when the old one is gone (A57). The issue is done when every part has landed [311].
+- Who may change it: only the commands' scripts, in the home (A39).
+
+## The session of an executor (recommended, R87, R88)
+- Facts: which session works on which issue and repository, and the changes a run left uncommitted; kept on this machine only [312].
+
+## The records of an executor (recommended, R88)
+- Facts: the working files and the record of its run, named by its repository, committed in the home (A46, A47).
 ## The phases and their tasks (asked for, R80)
 - Facts: the six phases in their order, the commands of each, its usual tasks, and what else the work may bring up; the short name of each command's steps, and which steps are housekeeping [292] [293].
 - Who may change it: the people who build Garura, in one file of the panel; each command's own steps are read each time, so a step added there shows in the command's own words [292] [294].
@@ -888,6 +914,16 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [275] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:35
 - [276] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:6
 - [277] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:32
+- [307] document: design-2026-12-24-code-apart.md:14-23
+- [308] document: design-2026-12-24-code-apart.md:33
+- [309] document: design-2026-12-24-code-apart.md:12
+- [310] document: design-2026-12-24-code-apart.md:35
+- [311] document: design-2026-12-24-code-apart.md:44
+- [312] document: design-2026-12-24-code-apart.md:36
+- [313] document: design-2026-12-24-code-apart.md:80-83
+- [314] document: design-2026-12-24-code-apart.md:38-40
+- [315] document: design-2026-12-24-code-apart.md:24-25
+- [316] document: statement-2026-12-25-what-the-reviews-settled.md:6-7
 - [278] document: view-executor-definition-and-design.md:275-278
 - [279] document: view-executor-definition-and-design.md:72-73
 - [280] document: view-executor-definition-and-design.md:102-115

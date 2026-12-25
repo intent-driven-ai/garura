@@ -3,7 +3,7 @@ name: fix-work
 description: Fix one reported defect the show-the-bug-first way - read or file its issue, work on fix/<n>-<slug>, have a defect analyst find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong) and name the feature and criterion of the product model it breaks, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (with checks.test-writer on same, one builder writes both, the test first), then prove the test and the tests of what it touched pass (the whole suite at a release candidate, --rc) and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. With --finding, or words that name a finding of the open review, it fixes that finding on the pull request's own branch, one commit each - wrong behaviour as above, a missing test proved by breaking the line it guards in a throwaway copy, a lowered quality bar put back from git. Use when someone types /fix-work, reports a bug, says "fix this defect", or says "fix it" or "fix F3" after a review.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [--depth light|standard|deep] [--rc] [#issue] [the defect in words] | [--finding <F1,F3|all>]"
+argument-hint: "[<product>] [--code <repository>] [--depth light|standard|deep] [--rc] [#issue] [the defect in words] | [--finding <F1,F3|all>]"
 ---
 # /fix-work
 
@@ -46,9 +46,9 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
    what the person did, saw and expected, in their words. It answers with `waits`: follow `_shared/sending-to-the-tracker.md`.
 3. Copy the issue's title and text, or the typed words, into `<W>/report.md` word for word. Then start the run, in one
    call: `python3 <S>/run_check.py start --command fix-work --issue-dir <I> --first-word <the first word typed> [--depth
-   <the level typed>] [--rc, when typed]` (S14): `product` (that word when it names one, else the issue's, else the only one), `stop`,
-   `tries`, `models`, the settings, and in `depth` what they come to. Not `ok`: tell the person its `plain` line and stop.
-4. Stop and name the files when the tree has uncommitted changes outside `<I>`. Keep `git rev-parse HEAD` as `<start_head>`.
+   <the level typed>] [--rc] [--code <the repository typed>]` (S14): `product` (that word when it names one, else the issue's, else the only one), `stop`,
+   `tries`, `models`, the settings, and in `depth` what they come to. Not `ok`: tell the person its `plain` line and stop. `repository`, or `needs: code`: the code is not here, so first read `<S>/code-apart.md`.
+4. Code apart: skip this, step 5 does it and prints `start_head`. Else stop and name the files when the tree has uncommitted changes outside `<I>`, and keep `git rev-parse HEAD` as `<start_head>`.
 5. Unless the branch is already `fix/<n>-...`: `python3 <C>/scripts/fix_run.py branch --issue <n> --title "<title>" --cut`.
 
 ## Step 2: Understand (S8)
@@ -56,7 +56,7 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
 Start the `defect-analyst`, job `analysis`, with `<W>/report.md` (and `<W>/finding.json`), `<product>`, `<arch>/DESIGN.md`
 and `<arch>/CONSTRAINTS.md` when they exist, `--text <C>/reference/analysis-request.md`, and in `--say` the round (the next
 one when an earlier run ran out of tries), "write the page of the stop" when `stop` is on, and the check: `python3
-<C>/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --repo . --issue-dir <I>
+<C>/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --issue-dir <I>
 --out <W>/checks/analysis.json`. When it ended, run that check yourself. Not `ok`: one new analyst, with `--plain
 <W>/checks/analysis.json`, puts every error right at once; still not `ok`, stop (step 7). `fix` goes on.
 - `new_need` (S4): nothing is fixed. Stop and point the person to `/specify-product` with the need in their own words.

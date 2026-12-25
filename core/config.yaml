@@ -37,6 +37,20 @@ github:
 #  project: PAY            # the word before the dash of its issues
 #  done: Done              # the state a finished issue moves to; Done when nothing is set
 
+# For code that is not in this folder: name each repository that holds it, and Garura keeps its own files here, in its home,
+# and works on the code there. Leave the block out when home and code are one folder. The tracker above then says only where
+# the issues are. Each issue gets its own copy of the code, in .garura/copies/, and the team's own folder is left as it is.
+# After you fill it, run the install again: it lets several background sessions write in this folder, and says so.
+# The names are those the product model uses for its repositories. Built so far: /fix-work, /review-work and /view-work; every other command
+# says that it cannot do it yet, and changes nothing.
+#code:
+#  web-app:
+#    path: ../web-app      # the team's clone, seen from here
+#    remote: https://gitlab.example.com/shop/web-app.git
+#    platform: gitlab      # where its pull or merge requests open: github, gitlab or local (then remote may be left out)
+#    base: main            # the branch work starts from; the host's own default when left out
+#    setup: npm ci         # run once in each new copy; may be left out
+
 # --- Where Garura keeps its work ---------------------------------------------------------------
 # Everything Garura writes sits under .garura/. At the project's root it adds only .claude/, .garura/ and
 # its own marked part of CLAUDE.md, which only an install writes; what a command adds goes into .garura/CLAUDE.md.

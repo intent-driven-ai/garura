@@ -279,6 +279,7 @@ class Agent:
             self.type = None
         self.told_at = []
         self.told, self.opened, self.commands, self.shown, self.started = [], [], [], [], None
+        self.wrote = []  # (path, folder) of each file it wrote or edited with a tool; a write inside a script is not seen
         by_id = {}
         for rec in records(path):
             if since and rec.get("timestamp") and rec["timestamp"] < since or copied(rec):
@@ -297,6 +298,8 @@ class Agent:
                     self.commands.append(command)
                     self.opened += [(p, cwd, tool, listed) for p, listed in shell_paths(command)]
                     continue
+                if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+                    self.wrote += [(given[k], cwd) for k in ("file_path", "notebook_path") if isinstance(given.get(k), str)]
                 self.opened += [(given[k], cwd, tool, tool in LIST_TOOLS) for k in PATH_KEYS if isinstance(given.get(k), str)]
                 if tool in ("Grep", "Glob"):
                     glob_path = given.get("glob") if tool == "Grep" else given.get("pattern")

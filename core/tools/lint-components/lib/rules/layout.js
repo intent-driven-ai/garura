@@ -6,6 +6,7 @@
 //   .garura/core/                          config, tools, context
 //   .garura/product/{product,ux,arch}/     the product model, the screens, the design and its records
 //   .garura/project/issues/<n>/{specs,evidence,checkpoint,context,review}/
+//   .garura/copies/<n>/<repository>/      each executor's copy of the team's code (#1206); no work of Garura's
 //
 // Commands, skills and agents name these places by the words of _shared/places.py (<product>, <ux>,
 // <arch>, <specs>, <evidence>, <checkpoint>, <context>, <review>), and scripts ask places.py. This rule
@@ -25,7 +26,7 @@ const installedPaths = require('./installed-paths');
 
 const RULE_ID = 'layout/outside-the-layout';
 
-const TOP = new Set(['core', 'product', 'project']);
+const TOP = new Set(['core', 'product', 'project', 'copies']);
 const PRODUCT = new Set(['product', 'ux', 'arch']);
 const PROJECT = new Set(['issues']);
 const ISSUE = new Set(['specs', 'evidence', 'checkpoint', 'context', 'review']);

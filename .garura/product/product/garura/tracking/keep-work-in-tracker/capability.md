@@ -2,7 +2,7 @@
 
 Serves: bi-35
 
-One setting says where issues and pull requests live: local, GitHub or GitLab; a second one keeps only the issues in Jira; ADO and Linear stop [1] [2]. Every command goes through one client [3]. Local keeps them as files and merges with git here [4]. One helper names Garura's places [5].
+One setting says where issues and pull requests live: local, GitHub or GitLab; a second one keeps only the issues in Jira; ADO and Linear stop [1] [2]. With code repositories set, see fn-say-where-code-is (A50). Every command goes through one client [3]. Local keeps them as files and merges with git here [4]. One helper names Garura's places [5].
 
 **For:** a team lead (A9); a developer whose commands use it (A10).
 **Out:** what commands write (C4 to C11); merge style (C20); product name (C1); host guessed at install (C12).
@@ -28,7 +28,7 @@ One setting says where issues and pull requests live: local, GitHub or GitLab; a
 |Merge a pull request|the product|number, style, the checked head|the merge commit|a style it does not know: "merge style must be one of squash, merge, rebase"; the head moved: "<branch> moved to <commit> after <commit> was checked"; not open: "pull request #<n> is <a draft, merged or closed>"; it conflicts: "<branch> does not merge into <base>"; nothing new: "<branch> holds nothing that <base> lacks"; the base cannot move: "<base> could not move to the merge, so nothing landed"|
 |Read the checks|the product|number|pass, fail, pending or none|none|
 |Rename a place|team lead|a place, a folder|its path|a place it does not know: "<the settings file> names the place <word>, which Garura does not know. The places are <the places>."; outside its part: "<the settings file> says the place <word> is <value>, and it must be <where>: the layout of .garura/ is fixed."; two alike: "<the settings file> gives two places of an issue's folder the same name."|
-|Find the issue's folder|the product|a number or none|the folder|none|
+|Find the issue's folder|the product|a number, a key or none|the folder|none|
 |Read changed files|the product|a change|each name|none|
 
 ## Sources

@@ -30,11 +30,16 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
+import places  # noqa: E402
+import reviewer_inputs  # noqa: E402
+import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 TITLE = re.compile(r"^#\s+Plan:\s*(.+?)\s*$", re.M)
@@ -59,7 +64,69 @@ def covers_by_task(plan):
     return {b["id"]: b["covers"] for b in tasklist.parse_plan(plan)["blocks"] if b["kind"] == "task"}
 
 
-def build(plan, todo, issue, only=None, self_review=None):
+def ending(issue, home=".", place=None):
+    closing = issue_name.closing(issue, home, place)
+    return ["", closing, ""] if closing else [""]
+
+
+def of_review(self_review):
+    if not self_review or not self_review.strip():
+        return []
+    return ["", "## Self-review", "", "This checklist informs the reviewers' readers; the verdict "
+            "comes from the review comment.", "", self_review.strip()]
+
+
+def claimed(product, broken):
+    """The id of the criterion the defect broke, as the plan of a feature names one: fn-reset/criterion-2. [] when the pages hold no such line."""
+    flat = lambda t: " ".join(re.findall(r"\w+", re.sub(r"\[\d+\]|\(proven by.*?\)", " ", str(t or "")).lower()))  # noqa: E731
+    pages, _ = reviewer_inputs.feature_pages(product, [str(broken.get("id") or "")]) if broken.get("id") else ([], [])
+    said = flat(broken.get("criterion"))
+    if not pages or not said:
+        return []
+    lines, count, under = read(pages[0]).splitlines(), {"criterion": 0, "never": 0}, False
+    for line in lines:
+        if re.match(r"^- ", line):
+            under = bool(re.match(r"^- \**Acceptance criteria", line))
+        elif under and re.match(r"^\s+[-*] ", line):
+            kind = "never" if re.match(r"^\s+[-*] \**Must never", line) else "criterion"
+            count[kind] += 1
+            here = flat(line)
+            if said in here or here and here in said:
+                return ["%s/%s-%d" % (broken["id"], kind, count[kind])]
+    return []
+
+
+def of_a_fix(home, repo, base, issue, issue_dir, self_review=None, place=None):
+    """The title and the body for a fix, which has no plan (#1155): its commits say what now works and why it was wrong, and the
+    analysis of /fix-work, where it is on this machine, names the line of the product model that the defect broke."""
+    done = subprocess.run(["git", "-C", repo, "log", "--reverse", "--no-merges", "--format=%s%x1f%b%x1e", "%s..HEAD" % base], capture_output=True, text=True)
+    made = [rec.strip("\n").split("\x1f", 1) for rec in done.stdout.split("\x1e") if rec.strip("\n")]
+    fixes = [(re.sub(r"\s*\((?:F\d+(?:,\s*F\d+)*(?:,\s*%s)?|%s)\)$" % (issue_id.ANY, issue_id.ANY), "", s), b) for s, b in made if re.match(r"fix(?:\([^)]*\))?!?: \S", s)]
+    if not fixes:
+        raise Refused("the branch holds no commit of a fix")
+    says = [re.sub(r"^fix(?:\([^)]*\))?!?:\s*", "", s) for s, _ in fixes]
+    says = [s[:1].upper() + s[1:] for s in says]
+    lines = ["## What this fixes", ""]
+    for said, body in zip(says, (b for _, b in fixes)):
+        why = " ".join(l for l in body.splitlines() if l.strip() and not re.match(r"\s*(?:Issue|Closes)\b", l))
+        lines += [("- %s. " % said.rstrip(".") + why).rstrip()]
+    broken = {}
+    for name in ("defect-analysis.json", "analysis.json"):
+        try:
+            with open(os.path.join(home, places.path("context", home, issue_dir=issue_dir), "fix-work", name), encoding="utf-8") as fh:
+                broken = json.load(fh).get("feature") or {}
+            break
+        except (OSError, ValueError, AttributeError):
+            continue
+    claims = claimed(os.path.join(home, places.path("product", home, issue_dir=issue_dir)), broken)
+    if broken.get("id") and broken.get("criterion"):
+        lines += ["", "## What the product promises", "", "- `%s`: %s" % (broken["id"], broken["criterion"])]
+    lines += of_review(self_review) + ending(issue, home, place)
+    return {"title": says[0] + issue_name.tail(issue, home, place), "body_text": "\n".join(lines), "tasks": [], "criteria": claims, "criteria_by_task": {},
+            "fix": True, "features": [broken["id"]] if broken.get("id") else []}
+
+
+def build(plan, todo, issue, only=None, self_review=None, home=".", place=None):
     tm = TITLE.search(plan)
     if not tm:
         raise Refused("the plan (plan.md) has no '# Plan: <what it delivers>' title")
@@ -91,11 +158,8 @@ def build(plan, todo, issue, only=None, self_review=None):
             lines.append("- `%s` (task %s)" % (c, ", ".join(tasks)))
     else:
         lines.append("No task in this review names a criterion it covers.")
-    if self_review and self_review.strip():
-        lines += ["", "## Self-review", "", "This checklist informs the reviewers' readers; the verdict "
-                  "comes from the review comment.", "", self_review.strip()]
-    lines += ["", issue_id.closing(issue), ""]
-    return {"title": "%s (%s)" % (tm.group(1), issue_id.shown(issue)), "body_text": "\n".join(lines),
+    lines += of_review(self_review) + ending(issue, home, place)
+    return {"title": tm.group(1) + issue_name.tail(issue, home, place), "body_text": "\n".join(lines),
             "tasks": [i["id"] for i in reviewed], "criteria": criteria,
             "criteria_by_task": {t: by_task.get(t, []) for t in (i["id"] for i in reviewed)}}
 
@@ -113,16 +177,22 @@ def main(argv=None):
     ap.add_argument("--only")
     ap.add_argument("--self-review")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--merge-base", help="where the branch began; needed for a fix, which has no plan")
+    where.arguments(ap)
     ns = ap.parse_args(argv)
     try:
-        plan = read(ns.plan or tasklist.plan_of(issue=ns.issue))
-        todo = read(ns.todo or tasklist.todo_of(issue=ns.issue))
+        where.folders(ns)
+        folder = ns.issue_dir or places.issue_dir(ns.issue, ns.home)
+        plan_file, todo_file = ns.plan or os.path.join(ns.home, tasklist.plan_of(ns.home, issue_dir=folder)), ns.todo or os.path.join(ns.home, tasklist.todo_of(ns.home, issue_dir=folder))
+        fix = ns.merge_base and not os.path.exists(plan_file) and not os.path.exists(todo_file)
+        plan, todo = (None, None) if fix else (read(plan_file), read(todo_file))
         review = read(ns.self_review) if ns.self_review else None
-    except OSError as exc:
+    except (OSError, where.Stop, places.settings.BadSetting) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
     try:
-        result = build(plan, todo, ns.issue, ns.only, review)
+        result = of_a_fix(ns.home, ns.repo, ns.merge_base, ns.issue, folder, review, ns.place) if fix else \
+            build(plan, todo, ns.issue, ns.only, review, ns.home, ns.place)
     except Refused as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 1

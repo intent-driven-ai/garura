@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -82,6 +83,12 @@ class Accept(unittest.TestCase):
         self.assertIn("no git remote", out["notes"][0])
         one = rr.acceptances(self.host.comments, self.dir)
         self.assertEqual(len(one), 1)  # the comment and the record hold the same acceptance
+
+    def test_with_the_code_apart_the_record_is_committed_in_the_home_alone(self):
+        place = af.where.Place(self.repo, "/copy", ".garura/project/issues/12", "web", {})
+        with unittest.mock.patch.object(af.where, "commit_home") as kept:
+            self.assertIsNone(af.commit_apart(af.argparse.Namespace(home=self.repo, place=place, issue="12"), os.path.join(self.dir, "review", "accepted.md"), ["F1"]))
+        self.assertEqual(kept.call_args.args[1], [".garura/project/issues/12/review/accepted.md"])
 
     def test_accepting_again_records_nothing_new(self):
         self.run_it("--accept", "F1", "--reason", "the report is gone next week")

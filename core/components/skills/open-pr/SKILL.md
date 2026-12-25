@@ -16,7 +16,7 @@ and hand back what it wrote. You never write the title or the body: the caller b
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `title` | yes | The pull request's title |
-| `body_file` | yes | The file holding the body; it ends with the line that names the issue, `Closes #12` or `Issue: PAY-123` |
+| `body_file` | yes | The file holding the body; it ends with the line that names the issue, `Closes #12` or `Issue: PAY-123`, unless its id means nothing on that host |
 | `base` | yes | The branch the change lands on |
 | `out` | yes | Where to write `pr.json` |
 | `draft` | no | Open it as a draft |

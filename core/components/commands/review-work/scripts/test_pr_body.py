@@ -47,6 +47,12 @@ TODO = """# Tasks
 
 
 class PrBody(unittest.TestCase):
+    def setUp(self):  # a project with no git host, where a number points at nothing else (#1207)
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(folder)
+
     def test_S2_body_holds_delivery_tasks_criteria_and_closes(self):
         """S2: what it delivers, every task, every criterion covered, and Closes #n."""
         r = pr_body.build(PLAN, TODO, "42")

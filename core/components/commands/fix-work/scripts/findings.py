@@ -33,15 +33,18 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 
-from fix_common import ISSUES_DIR, BadInput, bad, changes, emit, git
+from fix_common import ISSUES_DIR, BadInput, bad, changes, emit, folders, git, open_copy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
+import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 KINDS = ("behaviour", "test", "bar")
 ID = re.compile(r"\bF\d+\b", re.I)
@@ -84,8 +87,40 @@ def in_branch(branch, repo="."):
     return None if found is None else str(found)
 
 
-def open_pr(client, branch, issue):
-    """The open pull request of this branch, else of the issue, or None."""
+NOTHING = {"ok": True, "pr": None, "branch": None, "on_branch": False, "issue": None, "findings": [], "refused": [],
+           "candidates": [], "nothing_left": False, "plain": "The words name no finding of an open review; this is a defect of its own."}
+
+
+def nothing_yet(args):
+    """With the code apart: True when the issue the words or the session name has no copy, so no request of it is under review."""
+    home = args.home or "."
+    if not where.setting(home):
+        return False
+    typed = args.typed or ""
+    explicit = "--finding" in typed or bool(ID.search(typed)) and named(typed, None)[2]
+    said = issue_id.of(home).typed(typed) or next(iter(issue_id.of(home).named(typed, whole=True)), None)
+    args.issue = args.issue or (str(said) if said is not None else None)
+    folder = places.issue_dir(args.issue, home)
+    if folder.endswith("/_unfiled"):
+        if explicit:
+            raise BadInput("this session works on no issue yet, so nothing says whose finding that is: type the issue before it")
+        return True
+    args.issue_dir = folder
+    if not where.waits(home, folder):
+        if explicit:
+            raise BadInput("%s has no work under review here" % issue_id.shown(args.issue or folder.rsplit("/", 1)[1]))
+        return True
+    place = where.of_run(home, folder, args.code)
+    if not place.code:  # cleared, or on another machine, while its request may be open: the copy is made again on the same branch
+        open_copy(place, where.record(place)["branch"], args.setup_yes)
+    return False
+
+
+def open_pr(client, branch, issue, place=None):
+    """The open pull request of this branch, else of the issue, or None. With the code apart the home's record names it."""
+    if place is not None and place.apart:
+        pr = where.request_of(place, client) or client.view_pr(branch)
+        return pr if pr and pr["state"] == "open" else None
     here = in_branch(branch)
     pr = client.view_pr(branch) if here and issue in (None, here) else None
     if not pr or pr["state"] != "open":
@@ -151,21 +186,20 @@ def row(f):
 
 def pick(args, client):
     typed = args.typed or ""
-    ids = issue_id.of(args.repo)
+    ids = issue_id.of(args.home)
     said = ids.typed(typed) or next(iter(ids.named(typed, whole=True)), None)
     issue = args.issue or (str(said) if said else None)
-    out = {"ok": True, "pr": None, "branch": None, "on_branch": False, "issue": issue, "findings": [], "refused": [],
-           "candidates": [], "nothing_left": False, "plain": "The words name no finding of an open review; this is a defect of its own."}
+    out = dict(NOTHING, issue=issue)
     branch = branch_of(args.repo)
     explicit = "--finding" in typed or bool(ID.search(typed)) and named(typed, None)[2]
     try:
-        pr = open_pr(client, branch, issue)
+        pr = open_pr(client, branch, issue, args.place)
     except (tracker.HostError, tracker.Unsupported) as exc:
         if explicit:
             raise
         return dict(out, plain=out["plain"] + " The pull request could not be read: %s." % str(exc)[:160])
-    here = in_branch((pr or {}).get("head") or branch, args.repo)
-    folder = os.path.join(args.repo, ".garura/project/issues", str(issue or here or "_unfiled"))
+    here = args.place.issue if args.place.apart else in_branch((pr or {}).get("head") or branch, args.repo)
+    folder = os.path.join(args.home, ".garura/project/issues", str(issue or here or "_unfiled"))
     review = Review(pr, args.repo, folder) if pr else None
     if not review or not review.last or not review.last["data"]:
         if explicit:
@@ -195,8 +229,8 @@ def pick(args, client):
     return out
 
 
-def merge_base(repo, base):
-    for ref in ("refs/remotes/origin/%s" % base, base):
+def merge_base(repo, base, remote="origin"):
+    for ref in ("refs/remotes/%s/%s" % (remote, base), base):
         try:
             return git(repo, "merge-base", ref, "HEAD").strip()
         except BadInput:
@@ -204,9 +238,25 @@ def merge_base(repo, base):
     raise BadInput("the base branch %s cannot be found, here or on the remote" % base)
 
 
+OF_A_REVIEW = re.compile(r"# F\d+ \(.*\), from the review of pull request ")
+
+
+def keep_the_defect(work):
+    """The defect as it was reported and its analysis, before a finding takes their place: the next review still holds the fix to them."""
+    try:
+        with open(os.path.join(work, "report.md"), encoding="utf-8") as fh:
+            if OF_A_REVIEW.match(fh.read()):
+                return
+    except OSError:
+        return
+    for name, kept in (("report.md", "defect.md"), ("analysis.json", "defect-analysis.json")):
+        if os.path.isfile(os.path.join(work, name)):
+            shutil.copyfile(os.path.join(work, name), os.path.join(work, kept))
+
+
 def take(args, client):
     fid, branch = args.finding.strip().upper(), branch_of(args.repo)
-    pr = open_pr(client, branch, None)
+    pr = open_pr(client, branch, None, args.place)
     if not pr or pr["head"] != branch:
         raise BadInput("the checkout is on %s, which has no open pull request; switch to the pull request's own branch" % branch)
     dirty = [p for p in changes(args.repo, "HEAD") if not p.startswith(ISSUES_DIR)]
@@ -219,9 +269,10 @@ def take(args, client):
     f = review.findings[fid]
     data = {k: f.get(k) for k in ("id", "severity", "file", "line", "what", "fix", "criterion", "move", "sources")}
     data.update(kind=args.kind or kind_of(f), pr=pr["number"], branch=branch, reviewed=review.last["sha"],
-                start_head=git(args.repo, "rev-parse", "HEAD").strip(), base=merge_base(args.repo, pr["base"]))
+                start_head=git(args.repo, "rev-parse", "HEAD").strip(), base=merge_base(args.repo, pr["base"], where.remote_of(args.place)))
     work = os.path.join(args.issue_dir, "context", "fix-work")
     os.makedirs(work, exist_ok=True)
+    keep_the_defect(work)
     with open(os.path.join(work, "report.md"), "w", encoding="utf-8") as fh:
         fh.write("# %s (%s), from the review of pull request #%s\n\n%s\n%s" % (
             fid, f.get("severity"), pr["number"], f.get("what"), "\nIt is about: %s\n" % f["criterion"] if f.get("criterion") else ""))
@@ -237,18 +288,27 @@ def main(argv=None, client=None):
     s = sub.add_parser("pick")
     s.add_argument("--typed", default="")
     s.add_argument("--issue", type=issue_id.typed_text)
+    s.add_argument("--setup-yes", default="")
     t = sub.add_parser("take")
     t.add_argument("--finding", required=True)
     t.add_argument("--issue-dir", required=True)
     t.add_argument("--kind", choices=KINDS)
     for s in (s, t):
-        s.add_argument("--repo", default=".")
+        where.arguments(s, issue=s is not t)
         s.add_argument("--config", default=".garura/core/config.yaml")
     args = p.parse_args(argv)
+    refused = where.refuse("fix-work", args.home or ".")
+    if refused:
+        return emit(refused)
     try:
-        client = client or tracker.Tracker(tracker.read_config(args.config, root=args.repo))
+        if args.cmd == "pick" and nothing_yet(args):
+            return emit(dict(NOTHING, issue=args.issue or None))
+        folders(args)
+        client = client or tracker.Tracker(where.tracker_config(args.place, args.config if not args.place.apart else None))
         return emit((pick if args.cmd == "pick" else take)(args, client))
-    except (BadInput, tracker.HostError, tracker.Unsupported) as exc:
+    except where.NeedsYes as ask:
+        return emit({"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)})
+    except (BadInput, where.Stop, tracker.HostError, tracker.Unsupported) as exc:
         return bad("findings.py", exc)
 
 

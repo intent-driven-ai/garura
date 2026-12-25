@@ -84,6 +84,7 @@ import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 # the product model, the screens and the technical design are reviewed; the rest of .garura/ is not
 REVIEWED = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's
@@ -252,12 +253,12 @@ TAXONOMY = "standards/rules/pr.md"  # the data the scan reads: its patterns and 
 SCANNER = os.path.join(HERE, "scan_taxonomy.py")
 
 
-def scan(issue_dir, out_dir, repo="."):
+def scan(issue_dir, out_dir, repo=".", home=None):
     """The mechanical scan of the change, then its matches as hints for the reviewers (S14)."""
-    name = os.path.basename(issue_dir.rstrip("/"))
+    name, home = os.path.basename(issue_dir.rstrip("/")), home or repo
     asked = {"for_command": "review-work", "pages": [{"page": TAXONOMY, "for": ["review-work"], "why": "the patterns of the mechanical scan", "must": True}]}
     try:
-        got = gather.ask(repo, "gather", dict(asked, **({"issue": issue_id.of_folder(name)} if issue_id.of_folder(name) else {})))
+        got = gather.ask(home, "gather", dict(asked, **({"issue": issue_id.of_folder(name)} if issue_id.of_folder(name) else {})))
     except gather.BadGather as exc:
         raise RuntimeError(str(exc)) from exc
     if not got.get("complete", True) or got.get("missing"):
@@ -267,7 +268,7 @@ def scan(issue_dir, out_dir, repo="."):
     os.makedirs(found, exist_ok=True)
     p = subprocess.run([sys.executable, SCANNER, "--taxonomy", taxonomy, "--diff", os.path.join(out_dir, "change.diff"), "--paths",
                         os.path.join(out_dir, "touched.txt"), "--repo", repo, "--out", os.path.join(found, "findings.yaml"),
-                        "--json-out", os.path.join(found, "findings.json")], capture_output=True, text=True, cwd=repo)
+                        "--json-out", os.path.join(found, "findings.json")], capture_output=True, text=True, cwd=home)
     if p.returncode != 0:
         raise RuntimeError("the scan could not run: %s" % (p.stderr.strip() or p.stdout.strip())[-300:])
     return dict(write_hints(os.path.join(found, "findings.json"), out_dir), scan=os.path.join(found, "findings.json"))
@@ -280,23 +281,24 @@ def in_task(path, named):
                for n in named)
 
 
-def for_the_risky(tasks, inputs, files, start, out_dir, product, repo="."):
+def for_the_risky(tasks, inputs, files, start, out_dir, product, repo=".", home=None):
     """Write <out-dir>/risky/: what the reviewers of the risky tasks read, and nothing else of the change.
     When the plan names no file of theirs in the change, what they touched is not known, and they get
     every file."""
-    plan = tasklist.parse_plan(tasklist.read(os.path.join(repo, tasklist.plan_of(repo))))
+    home = home or repo
+    plan = tasklist.parse_plan(tasklist.read(os.path.join(home, tasklist.plan_of(home))))
     mine = [b for b in plan["blocks"] if b["id"] in tasks]
     files = [f for f in files if any(in_task(f, b["files"]) for b in mine)] or files
     criteria = [c for c in inputs["criteria"] if any(c in b["covers"] for b in mine)]
     code, diff, err = git(["--literal-pathspecs", "diff", "--no-color", "%s..HEAD" % start, "--"] + files, repo)
     if code != 0:
         raise RuntimeError("git diff failed: %s" % err.strip())
-    pages = [p for p in feature_pages(os.path.join(repo, product), feature_ids([c for b in mine for c in b["covers"]]))[0]]
+    pages = [p for p in feature_pages(os.path.join(home, product), feature_ids([c for b in mine for c in b["covers"]]))[0]]
     folder = os.path.join(out_dir, "risky")
     os.makedirs(folder, exist_ok=True)
     own = dict(inputs, diff=os.path.join(folder, "change.diff"), touched=[t for t in inputs["touched"] if t in files],
-               criteria=criteria, feature_pages=[os.path.relpath(p, repo) for p in pages],
-               actions_tables=[os.path.relpath(p, repo) for p in capability_pages(pages)], only_tasks=tasks)
+               criteria=criteria, feature_pages=[os.path.relpath(p, home) for p in pages],
+               actions_tables=[os.path.relpath(p, home) for p in capability_pages(pages)], only_tasks=tasks)
     for name, text in (("change.diff", diff), ("touched.txt", "".join(p + "\n" for p in own["touched"])),
                        ("inputs.json", json.dumps(own, indent=2))):
         with open(os.path.join(folder, name), "w", encoding="utf-8") as fh:
@@ -306,7 +308,8 @@ def for_the_risky(tasks, inputs, files, start, out_dir, product, repo="."):
 
 # --- what every reviewer receives -------------------------------------------------------------------
 
-def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=None, risky=(), tests=None):
+def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=None, risky=(), tests=None, home=None, defect=None):
+    home = home or repo
     laid = garura_install.read(repo, merge_base)
     exclude = EXCLUDE + [":(exclude,literal)" + p for p in sorted(laid) if not left_out(p)]
 
@@ -327,10 +330,10 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
         if code != 0:
             raise RuntimeError("git diff failed: %s" % err.strip())
     touched = [n for n in names("--diff-filter=d") if n in files]
-    pages, missing = feature_pages(os.path.join(repo, product), feature_ids(criteria))
-    actions = [os.path.relpath(p, repo) for p in capability_pages(pages)]
-    pages = [os.path.relpath(p, repo) for p in pages]
-    extra = [p for p in (places.path("design", repo), places.path("constraints", repo)) if os.path.isfile(os.path.join(repo, p))]
+    pages, missing = feature_pages(os.path.join(home, product), feature_ids(criteria))
+    actions = [os.path.relpath(p, home) for p in capability_pages(pages)]
+    pages = [os.path.relpath(p, home) for p in pages]
+    extra = [p for p in (places.path("design", home), places.path("constraints", home)) if os.path.isfile(os.path.join(home, p))]
     refused = [p for p in touched + pages + extra if FORBIDDEN.search(p)]
     touched = [p for p in touched if p not in refused]
     os.makedirs(out_dir, exist_ok=True)
@@ -346,11 +349,15 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
               "merge_base": merge_base, "not_reviewed": not_reviewed, "never_receives": NEVER_RECEIVES}
     if tests is not None:
         inputs["tests"] = tests
+    if defect:
+        inputs["defect"] = os.path.join(out_dir, "defect.md")
+        with open(inputs["defect"], "w", encoding="utf-8") as fh:
+            fh.write(defect)
     with open(os.path.join(out_dir, "inputs.json"), "w", encoding="utf-8") as fh:
         json.dump(inputs, fh, indent=2)
     ok = bool(diff.strip())
     shutil.rmtree(os.path.join(out_dir, "risky"), ignore_errors=True)
-    apart = for_the_risky(list(risky), inputs, files, start, out_dir, product, repo) if risky and ok else None
+    apart = for_the_risky(list(risky), inputs, files, start, out_dir, product, repo, home) if risky and ok and not defect else None
     error = None if ok else "the change has no diff outside Garura's own files" + ("; " + not_reviewed if not_reviewed else "")
     if last and not ok:
         error = ("nothing changed since the last verdict, on commit %s. Fix a finding, or accept it: "
@@ -361,10 +368,26 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
             "nothing_new": bool(last) and not ok, "error": error, "tests": (tests or {}).get("plain")}
 
 
-def tests_of(repo, merge_base, decided):
+def defect_of(ns, client=None):
+    """The defect as it was reported, when the work is a fix with no plan (#1155): it is what the change must meet. From the run of
+    /fix-work where that is on this machine, else the issue's own text."""
+    if not ns.issue_dir or os.path.exists(os.path.join(ns.home, tasklist.plan_of(ns.home, issue_dir=ns.issue_dir))):
+        return None
+    for name in ("defect.md", "report.md"):  # the first is there once a finding of a review took the second's place
+        try:
+            with open(os.path.join(ns.home, places.path("context", ns.home, issue_dir=ns.issue_dir), "fix-work", name), encoding="utf-8") as fh:
+                return fh.read()
+        except OSError:
+            continue
+    issue = issue_id.of_folder(os.path.basename(ns.issue_dir.rstrip("/")))
+    found = client.view_issue(issue) if client and issue is not None else None
+    return "# %s\n\n%s\n" % (found["title"], found["body"]) if found else None
+
+
+def tests_of(repo, merge_base, decided, home=None):
     """The tests the reviewers run (S12), or why none can be picked."""
     try:
-        return pick_tests.pick(repo, merge_base, decided)
+        return pick_tests.pick(repo, merge_base, decided, home=home)
     except pick_tests.CannotPick as exc:
         return {"ok": False, "plain": "The tests cannot be picked: %s; run the project's own test command." % exc}
 
@@ -375,7 +398,7 @@ def main(argv=None, client=None):
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--criteria", default="")
     ap.add_argument("--product")
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap, issue=False)
     ap.add_argument("--pr")
     ap.add_argument("--issue-dir")
     ap.add_argument("--depth-file")
@@ -384,12 +407,13 @@ def main(argv=None, client=None):
     ap.add_argument("--scan", action="store_true")
     ns = ap.parse_args(argv)
     criteria = [c.strip() for c in ns.criteria.split(",") if c.strip()]
-    ns.product = ns.product or places.path("product", ns.repo)
     try:
+        where.folders(ns)
+        ns.product = ns.product or places.path("product", ns.home, issue_dir=ns.issue_dir)
         if ns.scan:
             if not ns.issue_dir:
                 raise RuntimeError("--scan needs --issue-dir")
-            result = scan(ns.issue_dir, ns.out_dir, ns.repo)
+            result = scan(ns.issue_dir, ns.out_dir, ns.repo, ns.home)
         elif ns.hints:
             result = write_hints(ns.hints, ns.out_dir)
         elif not ns.merge_base:
@@ -397,13 +421,13 @@ def main(argv=None, client=None):
         else:
             last = None
             if ns.pr:
-                client = client or tracker.Tracker(tracker.read_config(ns.config, root=ns.repo))
+                client = client or tracker.Tracker(where.tracker_config(ns.place) if ns.place.apart else tracker.read_config(ns.config, root=ns.repo))
                 last = last_review(client, ns.pr, ns.issue_dir)
             decided = depths.load(ns.depth_file)
             level = depths.reviewed_at(decided) if decided else None
             result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level, depths.risky_parts(decided),
-                             tests_of(ns.repo, ns.merge_base, decided) if decided else None)
-    except (RuntimeError, depths.BadDepth, OSError, ValueError, tracker.Unsupported) as exc:
+                             tests_of(ns.repo, ns.merge_base, decided, ns.home) if decided else None, ns.home, defect_of(ns, client))
+    except (RuntimeError, depths.BadDepth, OSError, ValueError, tracker.Unsupported, where.Stop, places.settings.BadSetting) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
     print(json.dumps(result))

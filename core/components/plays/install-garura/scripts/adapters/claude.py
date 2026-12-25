@@ -21,6 +21,7 @@ Everything else in the frontmatter (tools, allowed-tools, user-invocable, …) i
 left byte-for-byte; this is a faithful copy with one resolved field.
 """
 
+import json
 import os
 import re
 import shutil
@@ -146,6 +147,35 @@ def lay_components(components, target, info):
 def write_instruction_surface(md_text, project_name, target, info):
     """Claude reads CLAUDE.md. Garura's part goes in between two marker lines; what a person wrote stays as it is (#1196)."""
     return project_instructions.lay(target, md_text, info)
+
+
+LOCAL_SETTINGS = os.path.join(".claude", "settings.local.json")
+
+
+def let_executors_write(target, info):
+    """Where the home's config names repositories of the code, several background sessions work from this one folder, and Claude Code
+    refuses them its files unless worktree.bgIsolation is none (#1206, agreed by the product owner). Said in one line, never asked; a value
+    a person set stays; it goes into the settings of this machine alone. Returns the path written, or None."""
+    for name in ("settings.json", "settings.local.json"):
+        path = os.path.join(target, ".claude", name)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except FileNotFoundError:
+            data = {}
+        except (OSError, ValueError):
+            info("  background sessions: .claude/%s cannot be read, so set worktree.bgIsolation to none there yourself; without it they cannot write here" % name)
+            return None
+        if not isinstance(data, dict) or (data.get("worktree") or {}).get("bgIsolation"):
+            return None
+    data.setdefault("worktree", {})["bgIsolation"] = "none"
+    if os.path.islink(path):
+        info("  background sessions: .claude/settings.local.json is a link, so it was left alone; set worktree.bgIsolation to none there yourself")
+        return None
+    common.write_text(path, json.dumps(data, indent=2) + "\n")
+    info("  background sessions: they may now write in this folder, because your code is in repositories of its own "
+         "(worktree.bgIsolation is none in .claude/settings.local.json, on this machine only)")
+    return LOCAL_SETTINGS
 
 
 def write_global_config(info):

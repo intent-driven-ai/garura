@@ -59,6 +59,7 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [080](080-a-command-never-calls-another-command.md) | A Command Never Calls Another Command | Accepted |
 | [081](081-two-side-panels-stand-beside-the-commands-and-one-session-runs-a-projects-work.md) | Two Side Panels Stand Beside the Commands, and One Session Runs a Project's Work | Accepted; amended in part by 084 |
 | [082](082-issues-may-live-on-another-tracker-and-each-write-there-is-seen-first.md) | Issues May Live on Another Tracker Than the Pull Requests, and Each Write There Is Seen First | Proposed |
+| [083](083-garuras-home-and-the-teams-code-may-be-apart-and-an-executor-is-one-issue-in-one-repository.md) | Garura's Home and the Team's Code May Be Apart, and an Executor Is One Issue in One Repository | Accepted |
 | [084](084-an-executor-finishes-its-own-work-and-the-orchestrator-only-orchestrates.md) | An Executor Finishes Its Own Work, and the Orchestrator Only Orchestrates | Accepted |
 
 ## Retired

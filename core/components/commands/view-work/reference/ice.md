@@ -40,7 +40,7 @@ Fails if:
 - Scenario: S2 — the next command comes from the fixed table, top row first
 - Scenario: S3 — all mode lists every open issue with an open branch or plan: number, title, open tasks, last command run, next command
 - Scenario: S4 — a run with nothing to show says so plainly
-- Scenario: S5 — the current view shows tasks done and open, the checkpoints, the last run of each command (or that evidence is off, so no run record is kept), what the person approved, the open questions and the pull request's state
+- Scenario: S5 — the current view shows, when the code is in repositories of its own, the branch and the request in each and whether it landed; tasks done and open, the checkpoints, the last run of each command (or that evidence is off, so no run record is kept), what the person approved, the open questions and the pull request's state
 - Scenario: S6 — a script prints the view; the same inputs print the same text
 - Scenario: S7 — a tracker that cannot be reached is named, and the rest of the view still prints from the files
 - Scenario: S8 — each review finding a person accepted is listed as owed, with who, why and until when, and once every must-fix finding is accepted the next command is merge-work; a quality guard that is or was off is listed as not checked, and owed

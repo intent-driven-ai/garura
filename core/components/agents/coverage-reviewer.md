@@ -22,7 +22,8 @@ really checks, and where the tests leave a hole. You write no test and change no
 
 - **The change:** its diff (no commit message), the files it touches, and the commit.
 - **The promises:** the criteria ids the change claims to cover (for example
-  `fn-book-visit/criterion-2`, `fn-book-visit/never-1`) and the feature pages that hold them.
+  `fn-book-visit/criterion-2`, `fn-book-visit/never-1`) and the feature pages that hold them. For a fix with no plan, `inputs.json`
+  names the reported `defect`: a test must fail without the fix and pass with it.
 - **The design:** `<arch>/DESIGN.md` (the test command, where tests live) and `<arch>/CONSTRAINTS.md`.
 - **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint: answer in
   `scan` only for those about tests.

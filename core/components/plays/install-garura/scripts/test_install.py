@@ -221,6 +221,41 @@ class TheInstructionsInAnInstalledProject(Installed):
             self.assertIn("the words of " + option, kept)
 
 
+class LetsExecutorsWrite(unittest.TestCase):
+    """#1206: only the adapter's own step, with no install."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.said = []
+
+    def step(self, **files):
+        os.makedirs(os.path.join(self.root, ".claude"), exist_ok=True)
+        for name, text in files.items():
+            with open(os.path.join(self.root, ".claude", {"shared": "settings.json", "mine": "settings.local.json"}[name]), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        from adapters import claude
+        return claude.let_executors_write(self.root, self.said.append)
+
+    def mine(self):
+        with open(os.path.join(self.root, ".claude/settings.local.json"), encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def test_it_adds_one_line_beside_what_is_there_says_so_and_does_it_once(self):
+        self.assertEqual(self.step(mine='{"model": "x"}'), ".claude/settings.local.json")
+        self.assertEqual(self.mine(), {"model": "x", "worktree": {"bgIsolation": "none"}})
+        self.assertIn("on this machine only", self.said[0])
+        self.assertIsNone(self.step())
+        self.assertEqual(len(self.said), 1)
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".claude/settings.json")))
+
+    def test_what_a_person_set_stays_and_a_file_it_cannot_read_is_left_alone(self):
+        self.assertIsNone(self.step(shared='{"worktree": {"bgIsolation": "worktree"}}'))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".claude/settings.local.json")))
+        self.assertIsNone(self.step(shared="{}", mine="{not json"))
+        self.assertIn("yourself", self.said[0])
+
+
 class KeepsThePersonsClaudeMd(unittest.TestCase):
     """Garura's part of CLAUDE.md goes in, is replaced and comes out, and no byte a person wrote changes (#1196)."""
 

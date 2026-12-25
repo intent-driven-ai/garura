@@ -49,6 +49,7 @@ import places  # noqa: E402
 import rollback  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 COMMANDS = ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
@@ -69,7 +70,7 @@ def _review(f):
 
 
 NEXT = [
-    ("no plan", lambda f: not f["has_plan"], "shape-work",
+    ("no plan", lambda f: not f["has_plan"] and not f.get("fix"), "shape-work",
      "there is no task plan for this issue yet"),
     ("open tasks", lambda f: f["open_tasks"] > 0, "build-work",
      "tasks in the task list are still open"),
@@ -98,6 +99,15 @@ NEXT = [
      "the work is merged and validated; its lessons and sign-off are not recorded yet"),
     ("learned", lambda f: True, None, "the work is merged, validated and learned from; nothing is left"),
 ]
+
+
+def on_apart(command, reason, facts):
+    """With the code in a repository of its own, the next command among those that work there (where.WORKS_APART)."""
+    if command in where.WORKS_APART or command is None:
+        return command, reason
+    if command == "merge-work" and ((facts["pr"] or {}).get("state") != "open" or _review(facts) in (None, "none", "stale", "fixed")):
+        return "review-work", "it is not merged, and this commit has no review yet"
+    return None, "%s; /%s cannot work yet on code outside the home" % (reason, command)
 
 
 def next_command(facts):
@@ -212,6 +222,8 @@ def qa_from_comments(pr):
 # --- the repository, read only --------------------------------------------------------------
 
 class Repo:
+    place = None  # where the code of the issue shown is, when it is in a repository of its own
+
     def __init__(self, root, run=tracker.default_run):
         self.root, self.run = root, run
         self.ids = issue_id.of(root)
@@ -221,7 +233,10 @@ class Repo:
         return out if code == 0 else None
 
     def answer(self, *args):
-        """(exit code, text), as review_record asks git."""
+        """(exit code, text), as review_record asks git: about the code."""
+        if self.place:
+            code, out, _err = self.run(["git", "-C", self.place.code or self.place.team] + list(args))
+            return (0, out) if code == 0 else (1, "")
         out = self.git(*args)
         return (1, "") if out is None else (0, out)
 
@@ -297,6 +312,34 @@ def find_pr(client, issue, branch, ids):
     return client.view_pr(pick["number"]) or pick if pick else None
 
 
+def request_of(repo):
+    """The request the home remembers for the issue, read on the host of its repository, or None."""
+    if not where.record(repo.place)["request"]:
+        return None
+    return where.request_of(repo.place, tracker.Tracker(where.tracker_config(repo.place), repo.run))
+
+
+def code_lines(home, folder):
+    """One line for each repository the issue needs."""
+    out = []
+    for name, data in where.parts(home, folder).items():
+        request = data.get("request") or {}
+        said = ["on %s" % data["branch"] if data.get("branch") else "not started"] + (["request %s" % (request.get("url") or "number %s" % request["number"])] if request.get("number") else [])
+        out.append("%s: %s, %s" % (name, ", ".join(said), "landed" if data.get("landed") else "not landed yet"))
+    return out
+
+
+def place_of(root, issue):
+    """The Place of an issue whose code is in a repository of its own, or None. A folder that is wrong is said, never guessed."""
+    folder = places.issue_dir(issue, root)
+    if not where.setting(root) or not where.parts(root, folder):
+        return None
+    try:
+        return where.of_run(root, folder)
+    except where.Stop as exc:
+        raise CannotRead(str(exc)) from exc
+
+
 def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None, config=None):
     """Everything the view prints for one issue. `ref` is the branch to read the plan from (None:
     the working tree). `known` is the issue as the all view's list already read it."""
@@ -318,18 +361,31 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     title, state, pr, qa, left_out = None, None, None, None, None
     kept = repo.file("%s/%s" % (folder, rr.ACCEPTED)) or (repo.file("%s/%s" % (folder, rr.ACCEPTED), ref) if ref else None)
     accepted = rr.acceptances(text=kept)
+    asked = None
+    if repo.place and client is not None:  # the request's host is another than the issues' tracker, so each may fail alone
+        try:
+            asked = request_of(repo)
+        except (tracker.HostError, tracker.Unsupported, where.Stop, ValueError, OSError) as exc:
+            problems.append("The request of %s could not be read: %s" % (repo.place.repository, exc))
     if client is not None:
         try:
-            found = known or client.view_issue(issue)
+            found = None
+            if repo.place:
+                try:
+                    found = known or client.view_issue(issue)
+                except (tracker.HostError, tracker.Unsupported) as exc:
+                    problems.append("The tracker could not be reached: %s" % exc)
+            else:
+                found = known or client.view_issue(issue)
             title = found["title"] if found else None
             state = found["state"] if found else None
-            raw = find_pr(client, issue, branch, repo.ids)
+            raw = find_pr(client, issue, branch, repo.ids) if not repo.place else asked
             if raw:
                 pr = {"number": raw["number"], "state": raw["state"], "url": raw.get("url"),
                       "head_sha": raw.get("head_sha"), "review": raw.get("review"),
                       "comments": raw.get("comments") or []}
                 accepted = rr.acceptances(pr["comments"], text=kept)
-                head = ref or branch or "HEAD"
+                head = (where.record(repo.place)["branch"] if repo.place else None) or ref or branch or "HEAD"
                 pr["review"] = review_state(pr, repo.answer, accepted, head)
                 pr["to_fix"] = left_to_fix(pr, repo.answer, accepted, head)[0]
             qa, left_out = qa_from_comments(pr), qa_left_out(pr)
@@ -347,14 +403,19 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     given = approvals.read(text=repo.file("%s/%s" % (folder, approvals.FILE)) or (repo.file("%s/%s" % (folder, approvals.FILE), ref) if ref else None) or "")
     # at evidence off learn-work leaves no run record: the yes a person gave it says that it was done
     signed = any(a["command"].lstrip("/") == "learn-work" for a in given)
-    facts = {"has_plan": plan is not None, "open_tasks": sum(1 for t in tasks if not t["done"]),
+    folder_of_fix = os.path.join(repo.root, places.path("context", repo.root, issue_dir=folder), "fix-work")
+    fix = plan is None and ((where.record(repo.place)["branch"] if repo.place else branch) or "").startswith("fix/") and (
+        "fix-work" in runs or os.path.isfile(os.path.join(folder_of_fix, "analysis.json")))
+    facts = {"has_plan": plan is not None, "fix": fix, "open_tasks": sum(1 for t in tasks if not t["done"]),
              "pr": None if pr is None else {k: pr.get(k) for k in ("number", "state", "review", "url", "to_fix")},
              "validate": qa, "not_checked": left_out, "learned": "learn-work" in runs or signed}
     command, reason, row = next_command(facts)
+    if repo.place:
+        command, reason = on_apart(command, reason, facts)
     questions = open_questions(repo.file(places.path("context", repo.root, issue_dir=folder) + "/grounding-questions.md") or "", plan or "")
     return {"issue": issue, "title": title, "state": state, "branch": branch, "facts": facts,
             "product": places.remembered(repo.root, folder),
-            "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
+            "items": items, "code": code_lines(repo.root, folder) if repo.place else [], "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
             "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
             "rollback": "%s/%s" % (folder, rollback.FILE) if os.path.basename(rollback.FILE) in names else None,
             "no_notes": no_notes(repo, issue, folder, ref, branch, pr), "approvals": given, "next": command, "why": reason, "row": row}
@@ -377,8 +438,49 @@ def no_notes(repo, issue, folder, ref, branch, pr):
 
 # --- the two views --------------------------------------------------------------------------
 
+def current_apart(repo, client, issue=None, config=None):
+    """The issue typed, else the one this session works on; the home's branch says nothing about it."""
+    problems = []
+    if issue is None:
+        issue = issue_id.of_folder(places.issue_dir(None, repo.root).rsplit("/", 1)[1])
+    if issue is None:
+        return {"empty": True, "problems": problems, "plain": "This session works on no issue yet. Type /view-work <issue> for one issue, or /view-work all."}
+    repo.place = place_of(repo.root, issue)
+    view = gather(repo, client, issue, None, None, problems, config=config)
+    view.update(empty=False, problems=problems)
+    return view
+
+
+def all_apart(repo, client, config=None, product=None):
+    """Every open issue the home has a plan or a record of code for."""
+    problems, rows, open_now = [], [], None
+    try:
+        open_now = {i["number"]: i for i in client.list_issues()}
+    except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
+        problems.append("The tracker could not be reached: %s" % exc)
+    issues = places.path("issues", repo.root)
+    kept = [i for i in map(issue_id.of_folder, repo.names(issues)) if i is not None and (
+        where.parts(repo.root, "%s/%s" % (issues, i)) or repo.file(places.path("plan", repo.root, issue=i)) is not None)]
+    for issue in sorted(kept, key=issue_id.order):
+        if open_now is not None and issue not in open_now:
+            continue
+        try:
+            repo.place = place_of(repo.root, issue)
+        except CannotRead as exc:
+            problems.append("Issue %s: %s" % (issue_id.shown(issue), exc))
+            continue
+        row = gather(repo, client if open_now is not None else None, issue, None, None, problems, known=(open_now or {}).get(issue), config=config)
+        if product is None or row["product"] == product:
+            rows.append(row)
+    if not rows:
+        return {"empty": True, "rows": [], "problems": problems, "plain": "No open issue%s has code or a plan yet." % (" of the product %s" % product if product else "")}
+    return {"empty": False, "rows": rows, "problems": sorted(set(problems))}
+
+
 def current(repo, client, issue=None, config=None):
     problems = []
+    if where.setting(repo.root):
+        return current_apart(repo, client, issue, config)
     branch = repo.branch()
     if issue is None:
         issue = repo.ids.in_branch(branch, loose=True)
@@ -399,6 +501,8 @@ def current(repo, client, issue=None, config=None):
 
 
 def all_issues(repo, client, config=None, product=None):
+    if where.setting(repo.root):
+        return all_apart(repo, client, config, product)
     problems = []
     refs = repo.issue_refs()
     here = repo.ids.on_line(repo.file(places.path("plan", repo.root)))
@@ -451,11 +555,12 @@ def render_current(view):
     else:
         out.append("Next: nothing, because %s." % view["why"])
     out += ["", "Tasks: %d done, %d open." % (len(done), len(tasks) - len(done)) if f["has_plan"]
-            else "Tasks: no plan yet."]
+            else "Tasks: none, because a fix has no plan." if f.get("fix") else "Tasks: no plan yet."]
     for i in view["items"]:
         mark = "x" if i["done"] else " "
         name = ("Task %s: %s" % (i["id"], i["title"])) if i["kind"] == "task" else "Checkpoint: %s" % i["title"]
         out.append("  [%s] %s" % (mark, name))
+    out += ["", "Code:"] + ["  - %s" % line for line in view["code"]] if view.get("code") else []
     out += ["", _pr_line(f)]
     if view["rollback"]:
         out.append("Rollback plan: %s%s." % (view["rollback"], ", and on the pull request" if f["pr"] else ""))
@@ -506,10 +611,14 @@ def main(argv, run=tracker.default_run):
     p.add_argument("mode", choices=("current", "all"))
     p.add_argument("--issue", type=issue_id.argument)
     p.add_argument("--product")
-    p.add_argument("--repo", default=".")
+    p.add_argument("--repo", "--home", default=".")
     p.add_argument("--config", default=".garura/core/config.yaml")
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
+    refused = where.refuse("view-work", a.repo)
+    if refused:
+        print(json.dumps(refused))
+        return 1
     repo = Repo(a.repo, run)
     client = tracker.Tracker(tracker.read_config(os.path.join(a.repo, a.config)), run=run)
     try:

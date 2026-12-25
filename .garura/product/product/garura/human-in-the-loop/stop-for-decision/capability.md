@@ -2,7 +2,7 @@
 
 Serves: bi-32
 
-You want Garura to do the work, and to decide yourself only at the points that matter [9]. At each one you read one short page in a few minutes and answer it in your own words; Garura keeps your answer [2] [4]. Switches let your team choose which commands stop: a team doing small, low-risk work can turn a command's stop off [3] [9]. Some yeses are always asked, whatever the switches say: the approach to risky work, and an answer from the web or a model (Q21) [8] [9].
+You want Garura to do the work, and to decide yourself only at the points that matter [9]. At each one you read one short page in a few minutes and answer it in your own words; Garura keeps your answer [2] [4]. Switches let your team choose which commands stop: a team doing small, low-risk work can turn a command's stop off [3] [9]. Some yeses are always asked, whatever the switches say: the approach to risky work, an answer from the web or a model (Q21) [8] [9], and a repository's set-up command (A54).
 
 **For:** a person who approves, in the coding agent at the project; a team that sets the switches [1] [3].
 **Out:** what each command's page holds and what its yes confirms (C1 to C13); proving at the end of a run that the page was shown and the words typed (C19); depth and evidence (C20).

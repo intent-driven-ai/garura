@@ -78,6 +78,7 @@ import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 ISSUES = places.path("issues")
@@ -177,8 +178,9 @@ class Collector:
         """The issue's commits on the main branch, by their titles, what they close and the merges of its branch."""
         log = self.log(*self.main_refs())
         by_sha, mine = {c["sha"]: c for c in log}, []
+        kept = where.landings_here(self.repo, places.issue_dir(issue, self.repo))  # where a number in a title may be another issue's
         for c in log:
-            if issue in named(c, self.ids)[0]:
+            if c["sha"] in kept if kept else issue in named(c, self.ids)[0]:
                 mine += self.log("%s^1..%s" % (c["sha"], c["sha"])) if len(c["parents"]) > 1 else [by_sha[c["sha"]]]
         return [dict(c, issue=issue) for c in mine if len(c["parents"]) < 2]
 
@@ -725,6 +727,10 @@ def main(argv, run=tracker.default_run):
     p.add_argument("--issue-dir")
     p.add_argument("--out")
     a = p.parse_args(argv)
+    refused = where.refuse("learn-work", a.repo)
+    if refused:
+        print(json.dumps(refused))
+        return 1
     if a.from_scope:
         try:
             with open(os.path.join(a.repo, a.from_scope), encoding="utf-8") as fh:

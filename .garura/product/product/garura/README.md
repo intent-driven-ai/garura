@@ -39,6 +39,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
 - bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 - bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
+- bi-37 Garura supports orchestrated ways of working across multiple repositories: a team's work runs from one home, with several executors at once, each in the right repository. Proof: two executors finish work in two repositories at once, and nobody steers them [194].
 - bi-36 One person runs a project's work in several sessions. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before its own session tested it and others reviewed it [193], or without the person's word or standing yes [191].
 
 ## Tree
@@ -56,7 +57,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - Fixing
   - Fix a reported defect, or a review finding, with a test that fails first (C6): start a fix from a reported defect; find the root cause of a defect; stop and ask before a fix that cannot go on; show the defect with a test that fails first; fix the cause inside the named scope; write the defect's test and the fix in one session; doubt the approach to a risky fix before its test; commit the test and the fix together; pick the review findings to fix; prove a missing test by breaking the line it guards; put a lowered quality bar back from git; recommended, not built: find the tests a defect already has, and why they pass (R16); understand the defect again when the tries run out (R17); send the writing and running of a fix's tests to another service (R18).
 - Reviewing
-  - Review the committed work and give it a verdict by rule, without merging (C7): check the work is ready before anything is pushed; open the work's one pull request; hand each reviewer only what it may see; scan the change for places worth a look; find a weakened quality bar in the change; start as many reviewers as the depth asks; review the change in fresh contexts, apart; report a problem found twice once; make a missing test must-fix only for a promised criterion; decide the verdict by rule; review again only what changed since the last verdict; show the verdict to the person before it is posted; post the verdict once, and never merge; accept a finding as it is, kept as owed; recommended, not built: check the whole built work against its standards (R19); send each finding to whoever can fix it (R20); check the whole work again as the product changes (R21); send a finding that keeps coming back to a person (R22); let the project's rubric say when a verdict stands without a person (R23).
+  - Review the committed work and give it a verdict by rule, without merging (C7): check the work is ready before anything is pushed; open the work's one pull request; hand each reviewer only what it may see; review a fix that has no plan (R91); scan the change for places worth a look; find a weakened quality bar in the change; start as many reviewers as the depth asks; review the change in fresh contexts, apart; report a problem found twice once; make a missing test must-fix only for a promised criterion; decide the verdict by rule; review again only what changed since the last verdict; show the verdict to the person before it is posted; post the verdict once, and never merge; accept a finding as it is, kept as owed; recommended, not built: check the whole built work against its standards (R19); send each finding to whoever can fix it (R20); check the whole work again as the product changes (R21); send a finding that keeps coming back to a person (R22); let the project's rubric say when a verdict stands without a person (R23).
 - Merging
   - Merge finished work to its base with one yes and a rollback plan (C8): commit the work left uncommitted; ask once about each file nobody can place; give back the files a person left out; stop on a file that looks like a secret; review a head that has no verdict; check by script that the change is ready; bring a branch that is behind up to date; land nothing when the review asks for changes; accept findings by name at the merge; approve the merge on one page; write the plan to roll the merge back; merge only the commit that was checked; tidy up after the merge; keep the merge on record; recommended, not built: show that every commit was reviewed when a plan's branch lands (R24); land several ready issues in one change (R25); scan every push for client, company and personal references (R26); keep the docs and command pages in step with each change (R27).
 - Validating
@@ -85,6 +86,8 @@ Garura gives a coding agent commands that take software from a written need to m
   - Set how deep the commands work, which model does each job and how many tries a builder gets (C20): set how deep the commands work; pick another depth for one run; set one check on its own beside the depth; give a risky part the standard checks at light; refuse a setting or a value Garura does not know; say in one line what the run's settings come to; set which model does each job; give each agent the effort its job needs; set how many tries a builder gets; set when an agent that stopped is woken again; set how finished work lands on its base; decided, not built: keep all of a run's evidence, or none, by one switch; approved and proposed, not built: say who reads each setting, and fail one nobody reads (R61); keep every other settings file in one folder (R62); change the model of any part (R63); move a part's model on the record of its runs (R64); choose each step's model when it runs (R65).
 - Tracking
   - Keep issues and pull requests on GitHub, GitLab or as plain files in the repository (C21): choose where issues and pull requests are kept; read the tracker an older settings file names; stop plainly on a tracker that is not built yet; read an issue, the open issues, or those that match words; open an issue with its kind; keep an issue up to date as the work moves; open the one pull request of a branch; keep a pull request up to date; see where a pull request stands; count an approval only on the commit that is the head now; find every pull request of an issue or a branch; merge only the head that was checked; merge on this machine without touching the person's files; read the checks of a pull request; keep the local tracker's files out of git, which the person wants committed (D30); number local issues and pull requests; rename a place inside its own part of Garura's folder; find the folder of the issue the work is on; read every changed file's name from git as it is; recommended, approved: keep issues in Jira, ADO or Linear; let a plan item's status follow its own issue; land each approved tracker write once; see the issues worth attention now; file a defect under the story that brought it in; link each piece of work to its intent across trackers; say what each kind of work item means.
+- Working across repositories
+  - Work on code that lives outside the home (C26): recommended, approved: say where the code is; stop on a wrong code folder; give each executor its own copy; judge an executor by its own changes; name an issue only where its id means something; find an issue's commits; proposed by the one who builds it, not asked for by the product owner: allow a repository's set-up command; clear the copy of landed work.
 
 ## Who uses it
 
@@ -109,6 +112,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - A person who relies on the work, who reads at each command's close whether the run did every step and whether each agent saw only what it may [147].
 - A team lead, who sets how deep the commands work, which model does each job, how many tries a builder gets and how work lands; a person who types a command with a depth for one run [150].
 - A team lead, who sets where the issues and pull requests are kept and may rename a place of Garura's work; a developer, whose commands read and write them on GitHub, on GitLab or as files [158] [159].
+- A team lead, who says where each repository of the team's code is; a developer, who starts an executor for each issue and repository from the home [194] [195].
 - A person whose session works on one issue, who sees its phases and tasks beside it [177]; a person who runs a project's work in several sessions, and sees and directs all of it from one of them [178] [191].
 
 ## Rules for the whole product
@@ -171,6 +175,13 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-21: the recommendations R67 to R73 are approved and written as proposed features of C21 [173].
 - Q26 — Which branch carries a local issue's comments: Yes, on the branch of the work it belongs to; the merge checks the work's own last change, so a comment alone never makes it refuse "the head moved". Decided 2026-12-21
 - Q27 — What the evidence switch keeps when it is off: Yes, as proposed: off keeps nothing, a person's answers, the verdicts and the accepted findings included. Decided 2026-12-21 [175]
+- 2026-12-24: one issue that needs several repositories gets one executor for each, and the issue is done when the last repository it needs has landed [196].
+- 2026-12-24: when home and code are apart, the home's branch does not name the issue; the issue is the one typed, else the one the session works on [197].
+- 2026-12-24: the recommendations R85 to R90 are approved with the design and written as proposed features of C26 [194] [195].
+- 2026-12-24: the product owner confirmed the six features of C26 by name [201].
+- 2026-12-24: where code repositories are set, the install adds one line to the coding tool's settings without asking and says so, the only exception to R39 [200] (A41).
+- Q46 — Two runs that change the same product model at once: It stops at once, says which run is changing the model, and changes nothing; the person starts it again later. Decided 2026-12-24
+- Q43 — The issue's number when home and code are one folder: In the branch's name always; in the commits only when the project has no git host at all. Decided 2026-12-24
 - 2026-12-24: the two side panels, /view-executor and /view-orchestrator, stand under the intent that anyone knows where the work stands (bi-25), which gains only what they show [176] [178].
 - 2026-12-24: both panels show the work in progress and change nothing of it; each writes only its own notes [178].
 - 2026-12-24: when neither a command nor the files say which phase the work is in, the coding agent names the phase and writes its tasks [179].
@@ -188,6 +199,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-24: the panels go on with these answers: the next command after the spec (Q31), a phase the person named (Q32), a project with no rule for Next (Q35), two groups on the same file (Q36) [191].
 - 2026-12-24: the session with the orchestrator panel reads the pages of the features a landed work names, and notes the wrong ones in its list [191].
 - 2026-12-24: the person's local panel is retired once Garura's orchestrator works; the local command that runs the work, only when C25 does its work too [191].
+- 2026-12-25: after three reviews, the one who builds C26 settled what stands in A52 to A64; each is an assumption until the product owner's yes [202] [203].
 - 2026-12-25: the session that has the work tests it, has it reviewed by fresh reviewers it starts, and lands it; the session that runs the project's work only orchestrates (Q41). The order is a recommendation: only work built on code that has not landed waits (Q36), and a standing yes does not skip /merge-work's page (Q30) [193].
 
 ## Not asked for, may be needed
@@ -238,6 +250,8 @@ Garura gives a coding agent commands that take software from a written need to m
 - /specify-product files the issue of each feature it confirms, with the line that names the feature; the person decided it on 2026-12-16 and has not yet asked for it to be built (#1162) [183]. Open work.
 - Garura's page on managing work says one issue, one branch and one pull request; a group of issues shares one branch and one pull request, so that page is owed a change [188]. Open work.
 - A team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included (R79, open) [174]. Open work.
+- Working on code outside the home is wanted, and being built step by step: R85 to R90 are approved, and their six features were confirmed on 2026-12-24 [198] [201]. What the reviews settled changed four of them, and the one who builds it proposes two more, which the product owner did not ask for [203]. These wait for a yes, as do the review of a fix with no plan (R91, C7) [202] and three pages it changed: the next command and the pull request's state (C11), and the yeses no setting turns off (C18) [203]. Open work.
+- An issue is named in the code only where its id means something, and with home and code apart the branch may hold none [199]; the pages of C4 to C11 still take the issue from the branch, close it at the merge, write "#<n>" and know one test command, and each changes when its command is built (A44, A51). Open work.
 
 ## Suspected defects
 
@@ -270,7 +284,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38 and Q42 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42, Q44 and Q45 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -440,6 +454,16 @@ Q28, Q38 and Q42 are open in QUESTIONS.md; the others are settled there.
 - [173] person: statement-2026-12-21-c21-recs.md:1
 - [174] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-your-own-harness/capability.md:39-40
 - [175] person: statement-2026-12-21-last.md:2
+- [194] person: statement-2026-12-24-code-apart.md:5-22
+- [195] document: design-2026-12-24-code-apart.md:1-48
+- [196] person: statement-2026-12-24-code-apart.md:24-25
+- [197] person: statement-2026-12-24-code-apart.md:27-29
+- [198] person: statement-2026-12-24-code-apart.md:31
+- [199] document: design-2026-12-24-code-apart.md:80-83
+- [200] document: design-2026-12-24-code-apart.md:75-77
+- [201] document: statement-2026-12-25-what-the-reviews-settled.md:26-27
+- [202] document: statement-2026-12-25-what-the-reviews-settled.md:3-25
+- [203] document: clarifications-2026-12-25.md:3-25
 - [176] person: statement-2026-12-24.md:1
 - [177] document: view-executor-definition-and-design.md:16-18
 - [178] person: statement-2026-12-24-panels.md:1

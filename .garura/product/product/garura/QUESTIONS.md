@@ -27,9 +27,29 @@
 - Example: #22 landed. Its session names the page that still says two reminders are sent, and Drift shows it.
 - Blocking: no
 
+## Q44 — One issue in several repositories, at first
+- Question: You decided on one executor for each repository of an issue. May the first version refuse a second repository while the first has not landed?
+- Feature: fn-give-executor-own-copy
+- Proposed answer: One executor for each repository stays the rule. Refusing the second is only a step of the build, until a plan can split the work.
+- Rests on: statement-2026-12-24-code-apart.md:24; design-2026-12-24-code-apart.md:95, which builds it later; statement-2026-12-25-what-the-reviews-settled.md:18-20, which refuses it at first; clarifications-2026-12-25.md:13-14
+- Why it matters: Otherwise a first limit becomes the rule.
+- Example: At first, PAY-140 is refused in api: "PAY-140 is at work in web-app, and one issue in several repositories is not built yet. File an issue of its own for api."
+- Blocking: no
+
+## Q45 — More work after a landing
+- Question: An issue landed, its branch was deleted, and more work is needed. Does the run stop, or start a new branch from the base?
+- Feature: fn-give-executor-own-copy
+- Proposed answer: It starts a new branch from the base and says so. It stops only when the lost branch held unlanded work.
+- Rests on: design-2026-12-24-code-apart.md:44, a commit after a landing opens the repository again; clarifications-2026-12-25.md:5-6
+- Why it matters: Otherwise no landed issue can be opened again.
+- Example: PAY-123 landed on Monday. On Friday the reset link fails again, and /fix-work PAY-123 starts a new branch.
+- Blocking: no
+
 ## Settled
 - Q41 — When the check starts: the session that runs the project's work checks nothing; the session that has the work tests it and has it reviewed before it says it is ready. Decided 2026-12-25
 - Q30 — A standing yes at the merge's own page: it does not skip the page of /merge-work, which has its own setting; it counts where work lands without /merge-work. Decided 2026-12-25
+- Q46 — Two runs that change the same product model at once: It stops at once, says which run is changing the model, and changes nothing; the person starts it again later. Decided 2026-12-24
+- Q43 — The issue's number when home and code are one folder: In the branch's name always; in the commits only when the project has no git host at all. Decided 2026-12-24
 - Q31 — The next command after the spec: /design-ux after an approved spec; until there is a plan the panel names the command of the next phase, and from then on the one /view-work names. Decided 2026-12-24
 - Q32 — A phase the person named: the panel moves on when they type a later command; otherwise it keeps the phase they named. Decided 2026-12-24
 - Q35 — A project with no rule of its own for Next: Garura's order is used and the panel says so; a project's page replaces it whole. Decided 2026-12-24

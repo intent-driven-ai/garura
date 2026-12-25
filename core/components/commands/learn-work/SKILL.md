@@ -109,7 +109,7 @@ What `evidence` says decides what is written:
   `python3 <C>/scripts/lessons.py record --issue-dir <I> --time <YYYYMMDD-HHMM> [--adr <each ADR file>] [--uat <W>/uat.json] --stop <on|off> [--reply "<their words>"]`
 
 On the issue's branch, `git add` `<evidence>`, `<I>/context/seen-once.json` when it is there, the pages that were `written`, the pages of the
-model that were `changed`, the context updates and the ADR files by name, and `git commit -m "docs(learn): lessons of <#12 or PAY-123>"`. On the default
+model that were `changed`, the context updates and the ADR files by name, and `git commit -m "docs(learn): lessons of <named>"` (`of this work` when `start` printed no `named`). On the default
 branch, leave them uncommitted and say so. Never commit the status file or `<W>`.
 
 Reply in plain words: what the project knows now that it did not (the strongest lesson first), which pages of the product model changed, what

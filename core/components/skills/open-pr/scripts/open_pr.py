@@ -28,6 +28,7 @@ Python 3, standard library only.
 """
 
 import argparse
+import functools
 import json
 import os
 import sys
@@ -36,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))                  # installed
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "commands", "_shared"))  # source
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 default_run = tracker.default_run
 read_config = tracker.read_config
@@ -81,16 +83,16 @@ class Host:
             return 1, "", str(exc), None
 
 
-def push(run):
+def push(run, remote="origin"):
     """(ok, pushed, what to say)."""
-    if run(["git", "remote", "get-url", "origin"])[0] != 0:
+    if run(["git", "remote", "get-url", remote])[0] != 0:
         return True, False, NO_REMOTE
-    code, out, err = run(["git", "push", "-u", "origin", "HEAD"])
+    code, out, err = run(["git", "push", "-u", remote, "HEAD"])
     return code == 0, code == 0, None if code == 0 else (err or out).strip()
 
 
-def open_pr(host, title, body, base, draft=False, run=default_run):
-    ok, pushed, said = push(run)
+def open_pr(host, title, body, base, draft=False, run=default_run, remote="origin"):
+    ok, pushed, said = push(run, remote)
     if not ok:
         return {"ok": False, "error": "the push failed: %s" % said}
     try:
@@ -129,19 +131,33 @@ def main(argv=None, run=default_run):
     o.add_argument("--config", default=".garura/core/config.yaml")
     o.add_argument("--draft", action="store_true")
     sub.add_parser("push")
+    for s in sub.choices.values():
+        where.arguments(s)
     ns = ap.parse_args(argv)
+    try:
+        place = where.of(ns)
+        if place.apart and run is default_run:  # the code, its branch and its host are the repository's own (#1206)
+            run = functools.partial(default_run, cwd=place.code)
+        remote = where.remote_of(place)
+        if place.apart:
+            wrong = where.not_the_teams(place, where.committed(place))
+            if wrong:
+                raise where.Stop(wrong.replace("This commit holds", "The commits of this branch hold").replace("Nothing was committed.", "Nothing was pushed."))
+    except (where.Stop, where.settings.BadSetting) as exc:
+        print(json.dumps({"ok": False, "error": str(exc), "plain": str(exc)}))
+        return 2
     if ns.cmd == "push":
-        ok, pushed, said = push(run)
+        ok, pushed, said = push(run, remote)
         print(json.dumps({"ok": ok, "pushed": pushed, "note": said if ok else None, "error": None if ok else said}))
         return 0 if ok else 1
     try:
         with open(ns.body_file, encoding="utf-8") as fh:
             body = fh.read()
-        host = Host(read_config(ns.config), run)
+        host = Host(where.tracker_config(place) if place.apart else read_config(ns.config), run)
     except (OSError, ValueError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
-    rec = open_pr(host, ns.title, body, ns.base, ns.draft, run)
+    rec = open_pr(host, ns.title, body, ns.base, ns.draft, run, remote)
     if rec.get("ok") and host.tracker.config.get("notice"):
         rec["notice"] = host.tracker.config["notice"]
     if rec.get("ok"):

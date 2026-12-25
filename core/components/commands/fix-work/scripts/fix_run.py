@@ -5,7 +5,7 @@ Usage:
     python3 fix_run.py issue --typed "<what the person typed>" [--repo .]
     python3 fix_run.py read-issue --issue <n> [--config .garura/core/config.yaml]
     python3 fix_run.py file-issue --title "<a few words>" --body "<the report>" [--config ...]
-    python3 fix_run.py branch --issue <n> --title "<the issue's title>" [--cut]
+    python3 fix_run.py branch --issue <n> --title "<the issue's title>" [--cut] [--code <repository>] [--setup-yes "<their words>"]
     python3 fix_run.py commit --issue <n> --subject "<fix(scope): what now works>" [--analysis <W>/analysis.json] [--body "<more>"]
                               --files <file> ...
     python3 fix_run.py settings [--config .garura/core/config.yaml]
@@ -19,10 +19,15 @@ issue         the issue number: "#12" or "12" typed, else the number in the bran
 read-issue    the issue's title, text and state, through the shared tracker client
 file-issue    files one issue of type Bug (a "bug" label where the tracker has no types)
 branch        fix/<n>-<slug>, the slug made of the title's first five words; with --cut it also cuts that branch from
-              the current commit and switches to it, when no branch of that name is here or on origin. It never pushes
+              the current commit and switches to it, when no branch of that name is here or on origin. It never pushes. With
+              the code in a repository of its own it makes the issue's copy there instead (where.py), on a branch that holds
+              the id only where it means something, and refuses one with changes this work did not make or did not commit.
+              `start_head` is the commit the fix starts from, `code` the copy. `needs: setup-yes` holds in `show` the line that sets a
+              new copy up, which nobody on this machine said yes to: after the person's yes, run it again with --setup-yes
 commit        one commit of exactly the files named, after secret_check.py found none that looks like a secret (it is then
               never printed): the subject; a body that opens with the cause of the analysis in one sentence, when --analysis
-              names it, then --body; and the line "Issue: #<n>", with no trailer. It says what is still changed in the tree
+              names it, then --body; and the line "Issue: #<n>" where that id means something, with no trailer. It says what is
+              still changed in the tree. With the code apart, the files under .garura/ go into a commit of the home
 settings      fix-work.tries (3 when absent) and human.fix-work (on when absent)
 status        writes <checkpoint>/fix-work.json with the step, the time and any key=value given
 tick          ticks each open task or checkpoint of the branch's task list (<specs>/todo.md) whose title names #<n>
@@ -46,14 +51,18 @@ import re
 import subprocess
 import sys
 
-from fix_common import BadInput, bad, emit, git, norm, read_json
+from fix_common import BadInput, bad, emit, folders, git, norm, open_copy, read_json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import git_plain  # noqa: E402
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import places  # noqa: E402
+import run_check  # noqa: E402
+import secret_check  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 
@@ -63,6 +72,9 @@ def issue(args):
     found = ids.typed(typed)
     if found is not None:
         return {"ok": True, "issue": str(found), "from": "typed"}
+    if where.setting(args.home):
+        mine = places.issue_dir(None, args.home).rsplit("/", 1)[1]
+        return {"ok": True, "issue": mine, "from": "none" if mine == "_unfiled" else "session", "branch": ""}
     try:
         branch = git(args.repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
     except BadInput:
@@ -88,10 +100,41 @@ def file_issue(args, client):
     return {"ok": True, "issue": made, "created": True}
 
 
+def branch_apart(args, slug):
+    """The issue's own copy of the code, on its branch."""
+    try:
+        place = where.of_run(args.home, places.issue_dir(args.issue, args.home), args.code)
+    except where.Stop as exc:
+        return {"ok": False, "plain": str(exc)}
+    named = issue_name.said(place.issue, place.home, place).lstrip("#")
+    name = "fix/%s" % "-".join(x for x in (named, slug) if x)
+    if not args.cut:
+        return {"ok": True, "branch": name}
+    try:
+        place = open_copy(place, name, args.setup_yes)
+        where.begin(place)
+    except where.NeedsYes as ask:
+        return {"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)}
+    except where.Stop as exc:
+        return {"ok": False, "branch": name, "plain": str(exc)}
+    left = where.changed(place)
+    if left:
+        return {"ok": False, "branch": name, "plain": "A fix starts clean, and the copy of %s holds changes this work did not commit: %s." % (
+            place.repository, ", ".join(left[:8]))}
+    head = git(place.code, "rev-parse", "HEAD").strip()
+    run = run_check.Run("fix-work", place.issue_dir, place.home)
+    if run.data and not run.data.get("head"):
+        run.data["head"] = head
+        run.save()
+    return {"ok": True, "branch": where.record(place)["branch"], "cut": True, "start_head": head, "code": where.seen(place), "where": place.says()}
+
+
 def branch(args):
     words = re.findall(r"[a-z0-9]+", args.title.lower())[:5]
-    slug = "-".join(words) or "defect"
-    name = "fix/%s-%s" % (args.issue, slug[:40].strip("-"))
+    slug = ("-".join(words) or "defect")[:40].strip("-")
+    if where.setting(args.home):
+        return branch_apart(args, slug)
+    name = "fix/%s-%s" % (args.issue, slug)
     if not getattr(args, "cut", False):
         return {"ok": True, "branch": name}
     there = git(args.repo, "branch", "--list", name).strip()
@@ -100,11 +143,18 @@ def branch(args):
     if there:
         return {"ok": False, "branch": name, "plain": "A branch named %s is there already; it is never reused, reset or deleted." % name}
     git(args.repo, "switch", "-q", "-c", name)
-    return {"ok": True, "branch": name, "cut": True}
+    return {"ok": True, "branch": name, "cut": True, "start_head": git(args.repo, "rev-parse", "HEAD").strip(), "code": "."}
 
 
 def commit(args):
-    files = [norm(f) for f in args.files]
+    files, ours = [norm(f) for f in args.files], []
+    if args.place.apart:
+        files, ours = [f for f in files if not f.startswith(".garura/")], [f for f in files if f.startswith(".garura/")]
+        folder = next((f for f in files if os.path.isdir(os.path.join(args.repo, f)) and not os.path.islink(os.path.join(args.repo, f))), None)
+        wrong = where.not_the_teams(args.place, files) or (None if files else "No file of the code is named, so nothing was committed.") or (
+            folder and "%s is a folder: name each file, so that nothing else goes into the commit." % folder)
+        if wrong:
+            return {"ok": False, "plain": wrong}
     found = subprocess.run([sys.executable, os.path.join(HERE, "..", "..", "_shared", "secret_check.py"), "--files"] + files,
                            capture_output=True, text=True, cwd=args.repo)
     if found.returncode:
@@ -117,10 +167,28 @@ def commit(args):
     cause = (read_json(args.analysis, "analysis").get("cause") or {}) if args.analysis else {}
     said = "%s, and %s." % (cause["what"].rstrip(". "), cause["why"].rstrip(". ")) if cause.get("what") and cause.get("why") else ""
     body = " ".join(p for p in (said[:1].upper() + said[1:], (args.body or "").strip()) if p)
-    git(args.repo, "add", "--", *files)
-    git(args.repo, "commit", "-q", "-m", args.subject.strip(), *(["-m", body] if body else []), "-m", "Issue: %s" % issue_id.shown(args.issue))
+    done = args.place.apart and not git(args.repo, "status", "--porcelain", "--", *files).strip() and \
+        git(args.repo, "rev-parse", "HEAD").strip() in where.record(args.place)["commits"]  # an earlier call made it, and the home's commit was refused
+    if not done:
+        git(args.repo, "add", "--", *files)
+    named = issue_name.line(args.issue, args.home, args.place)
+    if not done:
+        git(args.repo, "commit", "-q", "-m", args.subject.strip(), *[w for text in (body, named) if text for w in ("-m", text)], "--", *files)
     left = [norm(n[3:]) for n in git_plain.names(git(args.repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"))]
-    return {"ok": True, "commit": git(args.repo, "rev-parse", "--short", "HEAD").strip(), "files": files, "still_changed": left}
+    out = {"ok": True, "commit": git(args.repo, "rev-parse", "--short", "HEAD").strip(), "files": files, "still_changed": left}
+    if args.place.apart:
+        where.keep(args.place, commits=[git(args.repo, "rev-parse", "HEAD").strip()])
+        where.leave(args.place)
+        folder = args.place.issue_dir + "/"
+        ours += [folder + places.in_issue(w, args.home) for w in ("evidence",) if os.path.isdir(os.path.join(args.home, folder, places.in_issue(w, args.home)))]
+        ours = list(dict.fromkeys(ours))
+        secret = secret_check.refusal(args.home, [f for f in ours if os.path.isfile(os.path.join(args.home, f))])
+        try:
+            out["home"] = None if secret else where.commit_home(args.place, ours, "docs(runs): fix-work run%s" % issue_name.run_of(args.issue, args.home))
+        except where.Stop as exc:
+            return dict(out, ok=False, plain="The fix is committed. %s Put that right and run this again." % exc)
+        out.update({"plain": secret} if secret else {})
+    return out
 
 
 def _setting(text, block, key):
@@ -192,12 +260,12 @@ def check_commit(args):
     files = {norm(f) for f in git_plain.names(git(args.repo, "show", "--no-renames", "--name-only", "-z", "--format=", "HEAD"))}
     if not re.match(r"^fix(\([^)]*\))?!?: \S", message):
         problems.append("The commit message is not a conventional 'fix' commit.")
-    if not issue_id.names(args.issue).search(message):
+    named = issue_name.said(args.issue, args.home, args.place)
+    if named and not issue_id.names(args.issue).search(message):
         problems.append("The commit message does not name %s." % issue_id.shown(args.issue))
-    if args.finding and not re.search(r"\(%s, %s\)$" % (re.escape(args.finding), re.escape(issue_id.shown(args.issue))),
-                                      message.splitlines()[0].strip()):
-        problems.append("The commit's subject does not end with (%s, %s), so the next review cannot tell what it fixed."
-                        % (args.finding, issue_id.shown(args.issue)))
+    ends = "(%s)" % ", ".join(x for x in (args.finding, named) if x)
+    if args.finding and not message.splitlines()[0].strip().endswith(ends):
+        problems.append("The commit's subject does not end with %s, so the next review cannot tell what it fixed." % ends)
     tests = {norm(t) for t in args.tests}
     scope = {norm(s) for s in args.scope}
     if not tests and not scope or not args.finding and not (tests and scope):
@@ -218,7 +286,7 @@ def main(argv=None, client=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("issue")
     s.add_argument("--typed", default="")
-    s.add_argument("--repo", default=".")
+    where.arguments(s)
     s = sub.add_parser("read-issue")
     s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--config", default=".garura/core/config.yaml")
@@ -231,14 +299,15 @@ def main(argv=None, client=None):
     s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--title", required=True)
     s.add_argument("--cut", action="store_true")
-    s.add_argument("--repo", default=".")
+    s.add_argument("--setup-yes", default="")
+    where.arguments(s)
     s = sub.add_parser("commit")
     s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--subject", required=True)
     s.add_argument("--body")
     s.add_argument("--analysis")
     s.add_argument("--files", nargs="+", required=True)
-    s.add_argument("--repo", default=".")
+    where.arguments(s)
     s = sub.add_parser("settings")
     s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("status")
@@ -254,11 +323,19 @@ def main(argv=None, client=None):
     s.add_argument("--tests", nargs="+", default=[])
     s.add_argument("--scope", nargs="+", default=[])
     s.add_argument("--finding")
-    s.add_argument("--repo", default=".")
+    where.arguments(s)
     args = p.parse_args(argv)
+    refused = where.refuse("fix-work", getattr(args, "home", None) or ".")
+    if refused:
+        return emit(refused)
     steps = {"issue": issue, "branch": branch, "settings": settings, "status": status,
              "tick": tick, "commit": commit, "check-commit": check_commit}
     try:
+        if args.cmd in ("commit", "check-commit"):
+            folders(args)
+        elif args.cmd in ("issue", "branch"):
+            one = not where.setting(args.home or ".")
+            args.repo = args.home = args.home or (args.code if one else None) or "."
         if args.cmd in ("read-issue", "file-issue"):
             client = client or tracker.Tracker(tracker.read_config(args.config))
             step = read_issue if args.cmd == "read-issue" else file_issue
@@ -266,6 +343,8 @@ def main(argv=None, client=None):
         return emit(steps[args.cmd](args))
     except (tracker.HostError, tracker.Unsupported) as exc:
         return emit({"ok": False, "error": str(exc)})
+    except (where.Stop, places.settings.BadSetting) as exc:
+        return emit({"ok": False, "plain": str(exc)})
     except BadInput as exc:
         return bad("fix_run.py", exc)
 

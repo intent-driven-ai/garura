@@ -85,6 +85,8 @@ command does. An agent never calls another agent; only the command composes them
    (`feature/42-...`), else the folder `_unfiled`, until `shape-work` files the issue. `run_check.py start` finds it.
    A script never assumes that an issue is a number: on some trackers it is a key such as PAY-123. It asks
    `_shared/issue_id.py`, the one place that knows how an issue is written, typed and found in a text (#1203).
+   The home, which holds Garura's files, and the code may be two folders (ADR 083). A script asks `_shared/where.py` for both and
+   guesses neither; a command that is not built for it yet refuses in its first script (`where.refuse`).
    Where a tracker shows a write first, its client writes nothing and answers with `waits`; the command follows
    `_shared/sending-to-the-tracker.md`, which shows it, waits for the yes and runs the line in plain sight (ADR 082).
 10. **Plain words to the person.** A reply leads with the outcome in the person's words; file
@@ -166,6 +168,9 @@ project's instructions goes into `.garura/CLAUDE.md`.
     ├── checkpoint/          the status of each command and stop                   <checkpoint>
     ├── context/             briefs, hand-ins, what was gathered                    <context>
     └── review/              review comments and verdicts                           <review>
+
+.garura/copies/<n>/<repository>/   only where the code is in repositories of its own: an executor's copy of it, on this
+                                   machine only (ADR 083)
 ```
 
 No other folder sits inside `.garura/` or inside an issue's folder; a command that needs a new place uses one

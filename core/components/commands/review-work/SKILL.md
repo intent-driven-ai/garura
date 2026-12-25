@@ -3,7 +3,7 @@ name: review-work
 description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in its task list is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from the plan that closes the issue; then start one to four reviewers at once (three at standard) in fresh contexts - a code reviewer on five questions, a security auditor and a coverage reviewer for the promised criteria - each asking the context for what its role must know, plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since, or the whole change when it goes deeper. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [--depth light|standard|deep] [--rc] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>]"
+argument-hint: "[<product>] [--code <repository>] [--depth light|standard|deep] [--rc] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>]"
 ---
 # /review-work
 
@@ -19,29 +19,29 @@ the paths `start` prints in `places`. Nothing here ever comes from `<evidence>/e
 
 ## Step 0: Start
 
-1. **Issue.** The issue typed (#12 or PAY-123), else the one in the branch name (`feature/<n>-...`). With neither, stop: a pull request
+1. **Issue.** The issue typed (#12 or PAY-123), else the one in the branch name (`feature/<n>-...`), else, with `code:` in the config, the one this session works on (start finds it). With none, stop: a pull request
    must close an issue, so `/shape-work` comes first.
 2. **Part.** `only 1,2`, or the person saying which tasks to review, gives the part (`--only`); else the whole list.
 3. **Start**, in one call (S11): `python3 <S>/run_check.py start --command review-work [--issue <n typed>] [--product <the
-   product typed first>] [--depth <the level typed>] [--rc, when typed]`. It prints `product` (the one typed, else the issue's, else the only
+   product typed first>] [--depth <the level typed>] [--rc, when typed] [--code <the repository typed>]`. It prints `product` (the one typed, else the issue's, else the only
    one), the issue's folder as `issue_dir`, `stop`, `models` and the settings, and in `depth` what they come to: work by
-   these and never decide one yourself (S12). Not `ok`: say its `plain` line and stop.
+   these and never decide one yourself (S12). Not `ok`: say its `plain` line and stop. `repository`, or `needs: code`: the code is not here, so first read `<S>/code-apart.md`.
 4. **Models (S8).** `python3 <C>/scripts/merge_findings.py models --reviewer <models.reviewer> --builder
    <models.builder> --second <models.second-reviewer>`. Exit 1: stop and ask for another model.
 
 ## Step 1: Check before anything leaves the machine (S1)
 
-`python3 <C>/scripts/precheck.py --todo <specs>/todo.md [--only <ids>] > <W>/precheck.json`
+`python3 <C>/scripts/precheck.py --issue-dir <I> --todo <specs>/todo.md [--only <ids>] > <W>/precheck.json`
 
 Exit 1: push nothing, and tell the person each `problems` line in plain words: commit or set aside the changes, or
 finish the open tasks with `/build-work` (or name the part to review). Exit 2: stop and say what cannot be read. Keep
-`base`, `merge_base`, `head` and `left_out` for the steps below. Say `no_notes` to the person when it holds a line, and go on.
+`base`, `merge_base`, `head` and `left_out` for the steps below. `fix: true`: it came from `/fix-work`, with no plan and no task list, and goes on without them. Say `no_notes` to the person when it holds a line, and go on.
 
 ## Step 2: The self-review and the body (S2)
 
-1. `python3 <C>/scripts/self_review.py --merge-base <merge_base> --issue <n> --out <W>/self-review.md`. Its checklist
+1. `python3 <C>/scripts/self_review.py --issue-dir <I> --merge-base <merge_base> --issue <n> --out <W>/self-review.md`. Its checklist
    informs the people who read the pull request; it never decides the verdict and no reviewer sees it.
-2. `python3 <C>/scripts/pr_body.py --plan <specs>/plan.md --todo <specs>/todo.md --issue <n> [--only <ids>] --self-review
+2. `python3 <C>/scripts/pr_body.py --issue-dir <I> --plan <specs>/plan.md --todo <specs>/todo.md --merge-base <merge_base> --issue <n> [--only <ids>] --self-review
    <W>/self-review.md --out <W>/pr-body.md` Exit 1 (no title, a plan of another issue): stop and say so. Keep `title`
    and `criteria`.
 
@@ -67,7 +67,7 @@ Tell the person its address now.
    <W>/inputs`. Its matches go to the reviewers as places to confirm or dismiss (S14). Not `ok`: stop and say its `error`;
    a scan that could not run is never a clean one.
 3. **The floor guard**, on the whole change. With `checks.quality-guard` on `off`, skip it and leave `--floor` out of
-   Step 6: the comment says nobody looked, and it stays owed (S4). Else: `python3 <S>/floor_guard.py --base
+   Step 6: the comment says nobody looked, and it stays owed (S4). Else: `python3 <S>/floor_guard.py --issue-dir <I> --base
    <merge_base> --out <W>/floor.json`. Keep its exit code (2 means it could not run).
 
 ## Step 5: Review, all at once (S3, S8, S12, S18)
@@ -111,7 +111,7 @@ review-work --issue-dir <I> --answer "<their words, as typed>"`. The verdict is 
 
 ## Step 8: Post it once, never merge (S5, S6)
 
-`python3 <C>/scripts/merge_findings.py post --comment <W>/comment.md --head <head> --pr <pr.json number> --status <checkpoint>/review-work.json`
+`python3 <C>/scripts/merge_findings.py post --issue-dir <I> --comment <W>/comment.md --head <head> --pr <pr.json number> --status <checkpoint>/review-work.json`
 It posts once for each commit, and again only when a rerun went deeper.
 
 ## Step 9: Close the run (S11)
