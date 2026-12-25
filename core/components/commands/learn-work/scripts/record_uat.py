@@ -89,8 +89,6 @@ def verdicts_apart(issue_dir):
     parts = sorted(where.parts(".", issue_dir))
     kept = {n: read_json(os.path.join(places.path("checkpoint", issue_dir=issue_dir), "validate-work@%s.json" % n)) for n in parts}
     said = {n: k.get("overall") for n, k in kept.items()}
-    if not any(said.values()):
-        return None
     left = ["%s: %s" % (n, kept[n].get("not_checked") if said[n] else "never checked") for n in parts if not said[n] or kept[n].get("not_checked")]
     overall = "fail" if "fail" in said.values() else "pass" if set(said.values()) == {"pass"} else "incomplete"
     return {"overall": overall, "source": "the verdicts of %s" % " and ".join(parts), "not_checked": "; ".join(left) or None}

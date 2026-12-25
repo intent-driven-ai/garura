@@ -220,7 +220,8 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
     if verdict:
         result["verdict"].update(fresh=fresh, why=why)
     result["person"] = pr.get("review", "none")
-    accepted = rr.acceptances(pr.get("comments"), issue_dir)
+    team = place_apart(repo)
+    accepted = rr.acceptances(pr.get("comments"), issue_dir, repository=team and team.repository)
     result["owed"] = [rr.owed_line(r) for r in rr.owed(accepted) if str(r["pr"]) == str(pr["number"])]
     unguarded = rr.guard_off(pr.get("comments"), settings)
     result["owed"] += [unguarded] if unguarded else []

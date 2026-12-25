@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The copy a command works in, and the person's yes to the line that sets a new one up (where.py, #1206).
 
+    with_yes(make, place, typed)       what `make()` gives, once the person said yes to the set-up line it waits for
     open_copy(place, branch, typed)    the Place with its copy; where.NeedsYes while the set-up line waits for the person
 
 The yes is an explicit one, typed after the line was shown, as the session record holds it. With no record to read there is no yes this
@@ -28,11 +29,15 @@ def said_yes(typed, ask):
     return True
 
 
-def open_copy(place, branch, typed=""):
-    was_asked = where.asked_at(place)  # before this call asks again
+def with_yes(make, place, typed=""):
+    was_asked = where.asked_at(place)  # before this call asks again: a yes to a line nobody was shown is none
     try:
-        return where.open_copy(place, branch)
+        return make()
     except where.NeedsYes as ask:
         if not typed or not was_asked or not said_yes(typed, ask):
             raise
-        return where.open_copy(place, branch)
+        return make()
+
+
+def open_copy(place, branch, typed=""):
+    return with_yes(lambda: where.open_copy(place, branch), place, typed)

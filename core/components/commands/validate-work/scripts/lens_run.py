@@ -117,11 +117,9 @@ def checkout(issue_dir, code=None, setup_yes=""):
     if not place.apart:
         return {"ok": True, "code": "."}
     try:
-        place = where.lay_out(place)
+        place = open_copy.with_yes(lambda: where.lay_out(place), place, setup_yes)
     except where.NeedsYes as ask:
-        if not setup_yes or not open_copy.said_yes(setup_yes, ask):
-            return {"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)}
-        place = where.lay_out(place)
+        return {"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)}
     return {"ok": True, "code": where.seen(place), "repository": place.repository, "head": git(place.code, "rev-parse", "HEAD").strip()}
 
 

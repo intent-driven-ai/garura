@@ -710,6 +710,26 @@ class Clearing(Apart):
         self.assertFalse(os.path.exists(os.path.join(self.home, ".garura/copies/PAY-123")))
         self.assertNotIn("PAY-123", git(os.path.join(self.top, "web-app"), "worktree", "list"))
 
+    def test_what_landed_is_set_up_only_after_a_yes_to_a_line_that_was_shown(self):
+        import open_copy
+        place = self.open()
+        head = self.commit(place)
+        git(place.code, "push", "-q", "origin", "HEAD:main")
+        where.keep(place, landed={"merge": head, "head": head})
+        where.clear(place)
+        self.code["web-app"]["setup"] = "touch made-by-setup"
+        place = self.find()
+        with mock.patch.object(open_copy, "said_yes", side_effect=lambda typed, ask: where.allow_setup(ask.place) or True) as asked:
+            with self.assertRaises(where.NeedsYes):  # an older yes, before anybody saw the line
+                open_copy.with_yes(lambda: where.lay_out(place), place, "yes")
+            self.assertFalse(asked.called)
+            self.assertTrue(open_copy.with_yes(lambda: where.lay_out(place), place, "yes").code.endswith("web-app@landed"))
+
+    def test_an_old_landing_written_by_hand_is_refused(self):
+        place = self.open()
+        where.keep(place, landed={"merge": "1" * 40, "head": self.commit(place)}, landed_before=[{"request": {"number": "--web"}}])
+        self.assertIn("does not hold what Garura wrote", self.refused(where.record, place))
+
     def test_a_branch_with_commits_that_did_not_land_stays_when_its_copy_goes(self):
         place = self.open()
         where.keep(place, landed={"merge": "1" * 40, "head": self.commit(place)})

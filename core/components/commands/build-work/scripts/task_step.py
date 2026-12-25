@@ -97,8 +97,8 @@ class Step:
         self.repo = where.as_code(place) if place and place.code else "."
         self.dir, self.auto = issue_dir.rstrip("/"), auto
         self.todo, self.plan = todo or tasklist.todo_of(issue_dir=self.dir), plan or tasklist.plan_of(issue_dir=self.dir)
-        self.work = where.mine(os.path.join(places.path("context", issue_dir=self.dir), "build-work"))
-        self.start_file = where.mine(os.path.join(places.path("checkpoint", issue_dir=self.dir), "build-work-task.json"))
+        self.work = where.mine(os.path.join(places.path("context", issue_dir=self.dir), "build-work"), typed=self.team and self.team.repository)
+        self.start_file = where.mine(os.path.join(places.path("checkpoint", issue_dir=self.dir), "build-work-task.json"), typed=self.team and self.team.repository)
 
     def ask(self, command, **more):
         return next_task.COMMANDS[command][0](dict({"todo": self.todo, "plan": self.plan, "repository": self.team and self.team.repository}, **more))
@@ -110,7 +110,8 @@ class Step:
         words = "-".join(re.findall(r"[a-z0-9]+", title.lower()))[:40].strip("-") or "work"
         new = self.team.code is None
         self.place = self.team = open_copy(self.team, "feature/" + "-".join(x for x in (named, words) if x), setup_yes)
-        where.begin(self.team)
+        begun = read_json(self.start_file)
+        where.begin(self.team, going=bool(begun.get("head")) and not begun.get("ended"))
         self.repo = where.as_code(self.team)
         import run_check
         run = run_check.Run("build-work", self.dir)
@@ -145,8 +146,8 @@ class Step:
         then what was changed the first time, so its own half-done files never count as older work."""
         old = read_json(self.start_file)
         again = old.get("task") == task and bool(old.get("head")) and not old.get("ended")
-        if again and old["head"] == stage_task.git(self.repo, "rev-parse", "HEAD").strip():
-            return True
+        if again and (old["head"] == stage_task.git(self.repo, "rev-parse", "HEAD").strip() or self.landed_code()):
+            return True  # its code may be committed already, when the home refused the tick
         stage_task.cmd_start(argparse.Namespace(repo=self.repo, out=self.start_file, task=task))
         if again:
             now = read_json(self.start_file)
@@ -285,7 +286,7 @@ class Step:
         message = message.strip()
         if named and not re.search(r"(?m)^%s\b" % re.escape(named), message):
             message += "\n\n" + named
-        if code:
+        if code and not (self.landed_code() and not stage_task.git(self.repo, "--literal-pathspecs", "status", "--porcelain", "--", *code).strip()):
             there = [f for f in code if os.path.lexists(os.path.join(self.repo, f))]
             gone = stage_task.names_of(self.repo, "--literal-pathspecs", "ls-files", "-z", "--", *code)
             try:
@@ -299,9 +300,20 @@ class Step:
         what = "checkpoint %s passes" % task.split("-")[1] if task.startswith("checkpoint") else "task %s is done" % task
         kept = "%s/code/%s.json" % (places.path("evidence", issue_dir=self.dir), self.team.repository)
         with where.held(self.team.home, "tick"):  # another repository's session ticks the same list
+            before = tasklist.read(self.todo)
             tasklist.tick(self.todo, task)
-            where.commit_home(self.team, [self.todo] + ([kept] if os.path.isfile(kept) else []), "chore(tasks): %s in %s%s" % (
-                what, self.team.repository, issue_name.run_of(os.path.basename(self.dir), self.team.home)))
+            try:
+                where.commit_home(self.team, [self.todo] + ([kept] if os.path.isfile(kept) else []), "chore(tasks): %s in %s%s" % (
+                    what, self.team.repository, issue_name.run_of(os.path.basename(self.dir), self.team.home)))
+            except where.Stop as exc:  # neither done nor half done: the tick goes back, and the same call finishes it later
+                with open(self.todo, "w", encoding="utf-8") as fh:
+                    fh.write(before)
+                where.git(self.team.home, "reset", "-q", "--", self.todo, kept)
+                said = "The code of %s is committed in %s, and its tick is not. %s Put that right in Garura's home and run the same finish again." % (
+                    "task " + task if not task.startswith("checkpoint") else "the checkpoint", self.team.repository, exc)
+                stop = Stop(said)
+                stop.more["plain"] = said
+                raise stop from exc
         return stage_task.git(self.repo, "rev-parse", "--short", "HEAD").strip()
 
     def commit(self, task, message, files):
@@ -376,8 +388,7 @@ def main(argv=None):
     except where.Which as ask:
         result, code = {"ok": False, "needs": "code", "show": str(ask), "plain": str(ask)}, 1
     except (Stop, tasklist.Problem, where.Stop) as exc:
-        result, code = dict(getattr(exc, "more", {}), ok=False,
-                            plain="Stopped, with nothing ticked or committed: %s." % str(exc).rstrip(".")), 1
+        result, code = dict({"plain": "Stopped, with nothing ticked or committed: %s." % str(exc).rstrip(".")}, ok=False, **getattr(exc, "more", {})), 1
     except (stage_task.CannotRead, depths.BadDepth, OSError, ValueError, KeyError, places.settings.BadSetting) as exc:
         result, code = {"ok": False, "cannot_run": str(exc)}, 2
     print(json.dumps(result))

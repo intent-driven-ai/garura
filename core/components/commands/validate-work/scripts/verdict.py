@@ -180,8 +180,8 @@ def comment(issue, verdict, named=None):
         out += ["", "### The project's own tests fail", "", "`%s` says:" % own.get("command"), "", "```", own.get("tail") or "(nothing)", "```"]
     audits_failed = [l for l in verdict["lenses"] if l["lens"] != "functional" and l["verdict"] == "fail"]
     if fixable or audits_failed:
-        out += ["", "Next: run `/fix-work %s` for each failed criterion, each failed test and each Critical or High finding above, "
-                "then `/validate-work` again." % issue_id.shown(issue)]
+        out += ["", "Next: run `/fix-work%s` for each failed criterion, each failed test and each Critical or High finding above, "
+                "then `/validate-work` again." % ("" if named else " " + issue_id.shown(issue))]
     return "\n".join(out) + "\n"
 
 

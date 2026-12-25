@@ -432,7 +432,8 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_
         where.settle(run.place, run.command)
         run = Run(run.command, run.dir, run.root, run.manifest_file, run.typed_code)
         if run.place.code:
-            where.begin(run.place)
+            begun = read_json(where.mine(os.path.join(run.root, places.path("checkpoint", run.root, issue_dir=run.dir), "build-work-task.json"), run.root, run.place.repository)) or {}
+            where.begin(run.place, going=run.command == "build-work" and bool(begun.get("head")) and not begun.get("ended"))
     going = bool(run.data.get("started")) and not run.data.get("closed") and not new
     asks = handoff.asks(run.manifest())
     waiting = going and not run.data.get("stops") and (draft_of(run) is not None or asks and handoff.open_page(run) is not None)
@@ -786,6 +787,9 @@ class Check:
             commit, at = line.split()
             items = tasklist.parse_todo(git(self.run.root, "show", "%s:%s" % (commit, tasklist.todo_of(self.run.root, issue_dir=self.run.dir))))["items"]
             now = {i["id"] for i in items if i["done"]}
+            if self.run.place.apart:  # another repository's session ticks the same list, so a commit answers for its own change of it
+                kept = git(self.run.root, "show", "%s^:%s" % (commit, tasklist.todo_of(self.run.root, issue_dir=self.run.dir)))
+                before = {i["id"] for i in tasklist.parse_todo(kept)["items"] if i["done"]}
             if task in now and task not in before:
                 others = sorted(i for i in now - before - {task} if not i.startswith("checkpoint"))
                 if others:

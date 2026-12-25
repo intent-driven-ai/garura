@@ -145,7 +145,7 @@ def capability_pages(pages):
 
 # --- the last review of the same pull request (S16) ---------------------------------------------
 
-def last_review(client, pr, issue_dir):
+def last_review(client, pr, issue_dir, repository=None):
     """{"commit", "data", "accepted"} of the newest verdict on the pull request, or None."""
     found = client.view_pr(pr)
     if not found:
@@ -163,7 +163,7 @@ def last_review(client, pr, issue_dir):
     if not commit or not data:
         return None
     return {"commit": commit, "data": data,
-            "accepted": rr.standing(rr.acceptances(found.get("comments"), issue_dir), found["number"])}
+            "accepted": rr.standing(rr.acceptances(found.get("comments"), issue_dir, repository=repository), found["number"])}
 
 
 def changed_lines(args, repo):
@@ -423,7 +423,7 @@ def main(argv=None, client=None):
             last = None
             if ns.pr:
                 client = client or tracker.Tracker(where.tracker_config(ns.place) if ns.place.apart else tracker.read_config(ns.config, root=ns.repo))
-                last = last_review(client, ns.pr, ns.issue_dir)
+                last = last_review(client, ns.pr, ns.issue_dir, ns.place.repository)
             decided = depths.load(ns.depth_file)
             level = depths.reviewed_at(decided) if decided else None
             result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level, depths.risky_parts(decided),

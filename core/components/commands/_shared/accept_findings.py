@@ -211,6 +211,8 @@ def accept(args, client):
     keep = ("id", "severity", "file", "line", "what", "criterion", "sources")
     entry = {"pr": pr["number"], "by": by, "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
              "why": why, "until": until, "findings": [{k: f.get(k) for k in keep} for f in chosen]}
+    if args.place.apart:
+        entry["repository"] = args.place.repository
     body = body_of(entry)
     client.comment_pr(pr["number"], body)
     path = write_record(args.issue_dir, args.issue, body)

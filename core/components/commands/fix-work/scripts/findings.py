@@ -135,11 +135,12 @@ class Review:
     """The last verdict of one pull request, and what became of each finding since."""
 
     def __init__(self, pr, repo, issue_dir):
+        team = where.place_apart(repo)
         self.pr, self.last = pr, rr.newest_review(pr.get("comments"))
         data = (self.last or {}).get("data") or {}
         self.findings = {f["id"]: f for f in data.get("findings") or []}
         self.last_id = data.get("last_id") or 0
-        self.accepted = rr.standing(rr.acceptances(pr.get("comments"), issue_dir), pr["number"])
+        self.accepted = rr.standing(rr.acceptances(pr.get("comments"), issue_dir, repository=team and team.repository), pr["number"])
         self.fixed = rr.fixed_since(ask_git(repo), self.last["sha"], pr["head"]) if self.last else {}
         self.left = [f["id"] for f in rr.must_fix(self.last) if f["id"] not in self.accepted and f["id"] not in self.fixed]
 

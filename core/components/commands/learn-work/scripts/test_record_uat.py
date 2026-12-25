@@ -186,7 +186,8 @@ class SeveralRepositories(unittest.TestCase):
             said["web-app"] = {"overall": "fail"}
             self.assertEqual(ru.verdicts_apart(".garura/project/issues/12")["overall"], "fail")
             said.update({"api": {}, "web-app": {}})
-            self.assertIsNone(ru.verdicts_apart(".garura/project/issues/12"))
+            got = ru.verdicts_apart(".garura/project/issues/12")  # checked on another machine, or never: no comment stands for all of them
+            self.assertEqual((got["overall"], got["not_checked"]), ("incomplete", "api: never checked; web-app: never checked"))
 
 
 if __name__ == "__main__":

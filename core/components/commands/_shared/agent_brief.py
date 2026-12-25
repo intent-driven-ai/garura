@@ -398,7 +398,8 @@ def place_of(run, root="."):
     if command not in where.WORKS_APART:
         return where.Place(root, root)
     try:
-        return where.of_run(root, issue_of(run), repository, command=command)
+        place = where.of_run(root, issue_of(run), repository, command=command)
+        return where.built(place) if command == "validate-work" else place  # what landed is checked in a folder of its own
     except where.Stop as exc:
         raise BadLimits(str(exc)) from exc
 
@@ -413,8 +414,9 @@ def folders_in_words(place):
     said = ["The code is in a repository of its own, %s, and not in this folder." % place.repository]
     if place.code:
         at = where.seen(place)
-        said += ["- Its copy for this work is `%s/`. Read, change and run the code there and nowhere else: `cd %s && <command>`." % (at, at),
-                 "- A file of the code is named as it stands in that repository, such as `src/app.ts`, in what you write and hand in; to open it, "
+        said += ["- What this work reads and checks is in `%s/`. Change nothing there. Run commands in it: `cd %s && <command>`." % (at, at)] if at.endswith(
+            where.AT + "landed") else ["- Its copy for this work is `%s/`. Read, change and run the code there and nowhere else: `cd %s && <command>`." % (at, at)]
+        said += ["- A file of the code is named as it stands in that repository, such as `src/app.ts`, in what you write and hand in; to open it, "
                  "put the copy's folder before it."]
         said += ["- When the cause or the work turns out to be in another repository, change nothing: say which one, as a point a person must decide."]
     said += ["- `.garura/` and the paths of this brief are in this folder, Garura's home. Put no file of Garura into the code."]

@@ -139,7 +139,7 @@ class Team(unittest.TestCase):
     def script(self, session, script, *args, want=0):
         done = self.run_in(session, script, *args)
         self.assertEqual(done.returncode, want, "%s %s\n%s\n%s" % (script, args, done.stdout, done.stderr[-1500:]))
-        return json.loads(done.stdout.strip().splitlines()[-1])
+        return json.loads((done.stdout.strip() or self.fail(done.stderr[-1500:])).splitlines()[-1])
 
     def glab(self):
         with open(self.kept, encoding="utf-8") as fh:
@@ -496,6 +496,39 @@ class Several(Team):
                      "PAY-200 --code api, because", "Task 2: Ask for the link (web-app)"):
             self.assertIn(line, view)
 
+    def test_a_build_that_broke_off_goes_on_and_a_tick_the_home_refused_is_made_later(self):
+        begun = self.step("a", "begin", "--code", "api")
+        copy, work = os.path.join(self.home, begun["code"]), self.folder + "/context/build-work@api/task-1"
+        self.write(copy, "src/link.py", "def lasts():\n    return 1\n")  # the session closed while its builder wrote
+        self.assertTrue(self.script("a", "_shared/run_check.py", "start", "--command", "build-work", "--issue-dir", self.folder, "--code", "api")["ok"])
+        self.assertTrue(self.step("a", "begin")["resumed"])
+        for name in ("red", "green", "outside"):
+            self.write(self.home, work + "/%s.json" % name, json.dumps({"ok": True, "tests_unchanged": True, "test_files": {}}))
+        hook = os.path.join(self.home, ".git/hooks/pre-commit")
+        self.write(self.home, ".git/hooks/pre-commit", "#!/bin/sh\nexit 1\n")
+        os.chmod(hook, 0o755)
+        finish = ["finish", "--task", "1", "--message", "feat(link): a person gets a link", "--not-risky", "no secret is touched"]
+        said = self.step("a", *finish, want=1)["plain"]
+        self.assertIn("The code of task 1 is committed in api, and its tick is not.", said)
+        with open(os.path.join(self.home, self.folder, "specs/todo.md"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), TODO)
+        os.remove(hook)
+        self.assertEqual(self.step("a", "begin")["next"]["id"], "1")
+        self.assertTrue(self.step("a", *finish)["ok"])
+        self.assertEqual(self.git(copy, "rev-list", "--count", "main..HEAD"), "1")
+        # a run of the second repository answers for its own tick alone
+        self.script("w", "_shared/run_check.py", "start", "--command", "build-work", "--issue-dir", self.folder, "--code", "web-app")
+        self.build("w", "web-app", "2")
+        at, wrong = self.own_commit("w", "2")
+        self.assertEqual((bool(at), wrong), (True, None))
+
+    def own_commit(self, session, task):
+        code = "import json, sys; sys.path.insert(0, %r); import run_check as rc; r = rc.Run('build-work', %r); c = next(v for v in vars(rc).values() if hasattr(v, 'own_commit')); "\
+               "o = c.__new__(c); o.run = r; print(json.dumps(o.own_commit(%r)))" % (HERE, self.folder, task)
+        done = subprocess.run([sys.executable, "-c", code], cwd=self.home, capture_output=True, text=True, env=dict(self.env, CLAUDE_CODE_SESSION_ID=session))
+        self.assertEqual(done.returncode, 0, done.stderr[-800:])
+        return json.loads(done.stdout)
+
     def test_what_landed_is_laid_out_to_be_checked_and_taken_away_again(self):
         self.script("a", "_shared/run_check.py", "start", "--command", "build-work", "--issue-dir", self.folder, "--code", "api")
         copy, _ = self.build("a", "api", "1")
@@ -507,6 +540,9 @@ class Several(Team):
         self.write(self.home, ".garura/product/arch/DESIGN.md", "## Tests\nTest command: `false`\nTest command (api): `python3 tests/test_link.py`\n")
         laid = self.script("a", "validate-work/scripts/lens_run.py", "checkout", "--issue-dir", self.folder)
         self.assertEqual((laid["repository"], laid["head"]), ("api", head))
+        brief = self.script("a", "_shared/agent_brief.py", "--agent", "security-auditor", "--job", "audit", "--run", self.folder + "/context/validate-work", "--say", "check it")
+        with open(os.path.join(self.home, brief["brief"]), encoding="utf-8") as fh:
+            self.assertIn("What this work reads and checks is in `.garura/copies/PAY-200/api@landed/`", fh.read())
         plan = {"lenses": [{"lens": "own-tests", "run": True, "command": "python3 tests/test_link.py"}]}
         self.write(self.home, self.folder + "/context/validate-work@api/lens-plan.json", json.dumps(plan))
         own = self.script("a", "validate-work/scripts/own_tests.py", "--plan", self.folder + "/context/validate-work/lens-plan.json", "--out", self.folder + "/context/validate-work/own.json", "--issue-dir", self.folder)
@@ -582,6 +618,16 @@ class Landing(Team):
         self.assertTrue(self.script("s1", "merge-work/scripts/ready_check.py", "update", "--pr", "1", "--issue-dir", self.folder)["updated"])
         self.assertEqual(self.git(self.copy, "ls-remote", "upstream", "refs/heads/fix/PAY-123-the-reset-link-never-expires")[:40], self.git(self.copy, "rev-parse", "HEAD"))
         self.assertFalse(self.script("s1", "merge-work/scripts/ready_check.py", "check", "--pr", "1", "--issue-dir", self.folder, want=1)["behind"])
+
+
+class Accepted(unittest.TestCase):
+    def test_what_was_accepted_in_one_repository_says_nothing_of_a_request_with_the_same_number_in_another(self):
+        import review_record as rr
+        text = "\n".join(rr.pack("accepted", {"pr": 1, "at": "2026-12-2%d" % n, "by": "Dana", "why": "x", "repository": name, "findings": [{"id": "F1", "what": "x", "file": "a", "line": 1}]})
+                         for n, name in enumerate(("web-app", "api")))
+        self.assertEqual([a["repository"] for a in rr.acceptances(text=text, repository="api")], ["api"])
+        self.assertEqual(rr.standing(rr.acceptances(text=text.split("\n")[0], repository="api"), 1), {})
+        self.assertEqual([rr.owed_line(r).split(",")[0] for r in rr.owed(rr.acceptances(text=text))], ["F1 in web-app", "F1 in api"])
 
 
 class Parts(unittest.TestCase):

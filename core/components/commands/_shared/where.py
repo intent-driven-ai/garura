@@ -629,10 +629,13 @@ def _print_of(place, path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-def begin(place):
-    """Refuse a copy with a change this work did not make. One folder for both is judged by each command, as always."""
+def begin(place, going=False):
+    """Refuse a copy with a change this work did not make. One folder for both is judged by each command, as always. `going`: a task of
+    this copy was begun and never ended, so what stands here is its half-done work, also when the session closed before it was remembered."""
     if not place.apart:
         return
+    if going:
+        leave(place)
     ours = (read_json(_local_file(place.home, place.issue_dir)).get("left") or {}).get(place.repository) or {}
     strange = [p for p in changed(place) if ours.get(p) != _print_of(place, p)]
     if strange:
@@ -687,8 +690,12 @@ def record(place):
     data = {"repository": place.repository, "branch": None, "base": None, "start": None, "commits": [], "request": None, "landed": None}
     data.update({k: v for k, v in found.items() if k in data or k == "landed_before"})
     request, base = data["request"], data["base"]
-    ids = [data["start"], (data["landed"] or {}).get("head"), (data["landed"] or {}).get("merge"), *data["commits"]]
-    odd = request is not None and not (isinstance(request, dict) and type(request.get("number")) is int) or \
+    before = data.get("landed_before") or []
+    if not isinstance(before, list) or not all(isinstance(b, dict) for b in before):
+        before = data["landed_before"] = [{"request": "not a record"}]
+    landings, requests = [data["landed"] or {}] + before, [request] + [b.get("request") for b in before]
+    ids = [data["start"], *[at.get(key) for at in landings for key in ("head", "merge")], *data["commits"]]
+    odd = any(r is not None and not (isinstance(r, dict) and type(r.get("number")) is int) for r in requests) or \
         base is not None and (not re.match(r"[A-Za-z0-9][\w./-]*\Z", str(base)) or base == "HEAD")
     if odd or any(i is not None and not FULL.match(str(i)) for i in ids) or data["branch"] and _wrong_branch(place, data["branch"], data["base"]):
         raise Stop("The record of %s for %s does not hold what Garura wrote there: %s. Put it back from git." % (
@@ -879,6 +886,14 @@ def _add(place, branch, remote):
             place.repository, shown(place.issue), (err or no_login(out.strip()) or "git, or a hook of the repository, failed and gave no reason")[-300:]))
 
 
+def _wait_for_yes(place):
+    """Stop until the person said yes to the set-up line on this machine. A yes counts from the first time the line was shown."""
+    if not _yes(place).get("yes"):
+        if not asked_at(place):
+            _say(place, asked=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+        raise NeedsYes(place)
+
+
 def open_copy(place, branch):
     """The Place with its copy, on the issue's branch. A copy that is there already is used as it is."""
     if not place.apart:
@@ -887,10 +902,8 @@ def open_copy(place, branch):
         raise Stop("Work on %s needs an issue first, so that it gets a copy of its own." % place.repository)
     line = place.entry.get("setup")
     ready = os.path.isdir(place.copy) and (read_json(_local_file(place.home, place.issue_dir)).get("ready") or {}).get(place.repository)
-    if line and not ready and not _yes(place).get("yes"):
-        if not asked_at(place):  # the first time it was shown: a yes counts from then on
-            _say(place, asked=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"))
-        raise NeedsYes(place)
+    if line and not ready:
+        _wait_for_yes(place)
     with held(place.home, "copies"):
         remote = _check_team(place)
         if os.path.lexists(place.copy):
@@ -919,8 +932,8 @@ def lay_out(place):
     if place.code or not merge:
         code_of(place) if not merge else None
         return place
-    if place.entry.get("setup") and not _yes(place).get("yes"):
-        raise NeedsYes(place)
+    if place.entry.get("setup"):
+        _wait_for_yes(place)
     folder = place.copy + AT + "landed"
     with held(place.home, "copies"):
         remote = _check_team(place)
