@@ -45,6 +45,8 @@
 - A71 — A landed copy goes at once, also while another repository waits; it stays with something unsaved, or when the last one landed and the issue stayed open (Q51). Basis: the builder's word, 2026-12-25; clarifications-2026-12-25.md:15.
 - A72 — Each session has its own working files; the issue's one task list is shared, ticked by one session at a time, each its own tasks (Q48). Basis: the builder's word, 2026-12-25; clarifications-2026-12-24.md:11.
 - A73 — A review and a landing of one repository, and the next command there, look only at its tasks; an open task elsewhere holds none up. Basis: code: garura:core/components/commands/_shared/tasks.py:320-335.
+- A74 — In a run started again, an approach that changed is doubted anew, as the setting says, before the person is asked. Basis: statement-2026-12-25-approved-risk.md:13, 21, which change nothing else.
+- A75 — A later run uses the approach kept with the yes; it is written anew only when something else approved changed, or another approach is wanted. Basis: statement-2026-12-25-approved-risk.md:16, straight to the tests.
 - A14 — The person types both panels' commands in the coding tool at the project, with no sign-in; the tracker is read with that machine's own access. Basis: A2, A7.
 - A16 — A session in which either panel's command was typed keeps that part, its panel open or closed; typing the other command there says so and opens nothing. Basis: view-executor-definition-and-design.md:546-547.
 - A17 — The design gives the words for "No issue yet" alone; the other messages of the two panels, and of running a project's work, are this model's. Basis: view-executor-definition-and-design.md:128-132.

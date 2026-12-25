@@ -52,7 +52,7 @@ intents:
   page: intents/bi-12.md
 - id: bi-13
   title: Work git cannot undo waits for a person's yes
-  stage: confirmed
+  stage: proposed
   page: intents/bi-13.md
 - id: bi-14
   title: A defect is fixed at its cause proved by a test that failed first
@@ -891,7 +891,7 @@ features:
   capability: cap-build-work
   intents:
   - bi-13
-  stage: confirmed
+  stage: proposed
   page: building/build-work/doubt-risky-approach.md
 - id: fn-name-revert-leftovers
   capability: cap-build-work
@@ -910,7 +910,7 @@ features:
   intents:
   - bi-9
   - bi-12
-  stage: confirmed
+  stage: proposed
   page: building/build-work/resume-after-stop.md
 - id: fn-build-setup-task
   capability: cap-build-work
@@ -995,7 +995,7 @@ features:
   capability: cap-fix-work
   intents:
   - bi-13
-  stage: confirmed
+  stage: proposed
   page: fixing/fix-work/doubt-risky-fix.md
 - id: fn-commit-test-with-fix
   capability: cap-fix-work
@@ -2170,7 +2170,7 @@ features:
   capability: cap-prove-run
   intents:
   - bi-33
-  stage: confirmed
+  stage: proposed
   page: proving-work/prove-run/start-run-on-record.md
 - id: fn-write-agent-brief
   capability: cap-prove-run
@@ -2204,7 +2204,7 @@ features:
   capability: cap-prove-run
   intents:
   - bi-33
-  stage: confirmed
+  stage: proposed
   page: proving-work/prove-run/prove-stop-answered.md
 - id: fn-prove-depth-kept
   capability: cap-prove-run
