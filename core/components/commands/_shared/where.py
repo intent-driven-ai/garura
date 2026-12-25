@@ -534,6 +534,8 @@ def _check_copy(place):
 
 def code_of(place):
     if not place.code:
+        if record(place)["landed"]:
+            raise Stop("The work of %s in %s has landed, and its copy is gone: nothing is left to do." % (shown(place.issue), place.repository))
         raise Stop("There is no copy of %s for %s yet: the command that starts the work makes it." % (place.repository, shown(place.issue)))
     return place.code
 
@@ -973,8 +975,32 @@ def of(args, code=None, session=None):
 def folders(args, code=None):
     """`of`, for a script whose functions take `args`: args.home and args.repo (the code) are the folders, args.place both."""
     args.place = of(args, code)
-    args.home, args.repo = args.place.home, args.place.code
+    args.home, args.repo = args.place.home, as_code(args.place)
     return args.place
+
+
+class Code(str):
+    """The code's folder as the scripts of a command pass it on: a path that knows its home, the name of its remote and its Place."""
+    home, remote, place = None, "origin", None
+
+
+def as_code(place):
+    out = Code(place.code)
+    out.home, out.place, out.remote = place.home, place if place.apart else None, remote_of(place)
+    return out
+
+
+def home_of(code):
+    return getattr(code, "home", None) or code
+
+
+def remote_name(code):
+    return getattr(code, "remote", "origin")
+
+
+def place_apart(code):
+    """The Place, where the code is in a repository of its own; else None."""
+    return getattr(code, "place", None)
 
 
 YES = re.compile(r"(?:yes|go|approved?|run it|do it)\b")

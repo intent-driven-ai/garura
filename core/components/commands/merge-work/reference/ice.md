@@ -9,8 +9,7 @@ issue's branch gone. This is step 6 of doneness: merged.
 Limits:
 - It writes the change's changelog line, changes no earlier one, and commits only what belongs to the work. A file nobody can place is the person's to decide, and one that looks like
   a secret is never committed.
-- It reviews by `/review-work`'s own steps, with nothing left out of them, and never reviews one commit twice. It never
-  fixes what a review finds.
+- It reviews by `/review-work`'s own steps, all of them, never one commit twice, and never fixes what a review finds.
 - It merges only a change a script found ready: a verdict for the head commit with no must-fix finding left that a
   person has not accepted, or a person's approval, passing checks, no conflict, a branch up to date with its base, and
   every task in `<specs>/todo.md` ticked.
@@ -58,3 +57,4 @@ Fails if:
 - Scenario: S18 — a head with no approving verdict is reviewed by /review-work's own steps, as a run of its own with its record and its limits; a head that is approved or whose findings were accepted is not reviewed again, and the run says so
 - Scenario: S19 — when the review asks for changes the run lands nothing and fixes nothing: it says what must be fixed and the next command, and goes on only with each finding accepted by name
 - Scenario: S20 — a script writes the change's line under Unreleased before the review, in the words and shape the project's page on release notes gives, asked from the context, else the issue's title; a project with no changelog gets one, a line the work wrote is kept, a change no user notices gets none with the reason; the page shows it and the person's own words replace it; two branches that each added a line keep both
+- Scenario: S21 — with the code in a repository of its own, the change lands on that repository's host, the records and the rollback plan stay in Garura's home, a changelog line is written only where the team keeps a changelog, and the copy goes with its branch once the work landed; one that holds something unsaved is kept and named, the issue closes only when every repository it needs has landed, and the team's own folder is never touched

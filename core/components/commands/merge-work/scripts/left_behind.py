@@ -61,6 +61,8 @@ import rollback  # noqa: E402
 import secret_check  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
+from where import home_of, place_apart  # noqa: E402
 
 MADE = re.compile(r"(^|/)(__pycache__|node_modules|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.venv|venv|dist|build|coverage|htmlcov|target|"
                   r"\.next|\.idea|\.vscode)/|(^|/)(\.DS_Store|Thumbs\.db|\.coverage)$|\.(log|tmp|swp|pyc|bak|orig)$")
@@ -83,9 +85,19 @@ def git(repo, *args):
     return p.stdout
 
 
+def at(root, path):
+    """The folder a file stands in: with the code in a repository of its own, what is Garura's is in the home."""
+    return home_of(root) if place_apart(root) and path.startswith(".garura/") else root
+
+
 def changes(repo):
-    """{path: "new" | "changed" | "deleted"} of everything not committed."""
-    out, entries = {}, git(repo, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames").split("\0")
+    """{path: "new" | "changed" | "deleted"} of everything not committed. With the code in a repository of its own: all of its copy, and
+    of the home only this issue's folder, since other work goes on there."""
+    asked = ["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"]
+    team = place_apart(repo)
+    out, entries = {}, git(repo, *asked).split("\0")
+    if team and where.git(team.home, "rev-parse", "--git-dir")[0] == 0:
+        entries += git(team.home, *asked, "--", team.issue_dir).split("\0")
     for entry in entries:
         if len(entry) > 3 and not LOCAL.match(entry[3:]):
             state, path = entry[:2], entry[3:]
@@ -101,7 +113,7 @@ def subject(path):
 def planned(root, issue_dir=None):
     """{path or folder the plan names: the task}."""
     out = {}
-    for b in tasklist.parse_plan(rollback.read(root, tasklist.plan_of(root, issue_dir=issue_dir)) or "")["blocks"]:
+    for b in tasklist.parse_plan(rollback.read(home_of(root), tasklist.plan_of(home_of(root), issue_dir=issue_dir)) or "")["blocks"]:
         for f in b["files"]:
             out.setdefault(f.split(" ")[0], b["id"])
     return out
@@ -146,8 +158,8 @@ def proposal(path, plan, branch):
 def sort(root, issue_dir, base):
     here = git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
     put = back(root, issue_dir)
-    if os.path.exists(os.path.join(root, left_out_file(issue_dir))):
-        os.remove(os.path.join(root, left_out_file(issue_dir)))  # what an earlier run left out is asked about again
+    if os.path.exists(os.path.join(home_of(root), left_out_file(issue_dir))):
+        os.remove(os.path.join(home_of(root), left_out_file(issue_dir)))  # what an earlier run left out is asked about again
     found = changes(root)
     own = issue_dir.rstrip("/") + "/"
     out = {"ok": True, "ask": False, "branch": here, "secret": [], "work": [], "unsure": [], "groups": [], "answered": False,
@@ -159,10 +171,11 @@ def sort(root, issue_dir, base):
         return dict(out, ok=False, plain="You are on %s, and these files are not committed: %s. Switch to the branch of the work first."
                     % (here, ", ".join(sorted(found))))
     plan = planned(root, issue_dir)
-    ref = next((r for r in ("origin/" + base, base) if subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", r],
+    ref = next((r for r in ("%s/%s" % (where.remote_name(root), base), base) if subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", r],
                                                                    capture_output=True).returncode == 0), None)
     branch = set(git(root, "diff", "--name-only", "--no-renames", "-z", "%s...HEAD" % ref).split("\0")) - {""} if ref else set()
-    groups, looks_secret = {}, {h["file"]: h["why"] for h in secret_check.found(root, found)}
+    groups, looks_secret = {}, {
+        h["file"]: h["why"] for folder in dict.fromkeys(at(root, f) for f in found) for h in secret_check.found(folder, [f for f in found if at(root, f) == folder])}
     for path, state in sorted(found.items()):
         if path in looks_secret:
             out["secret"].append({"file": path, "state": state, "why": looks_secret[path]})
@@ -197,14 +210,14 @@ def left_out_file(issue_dir):
 
 def read_shelf(root, issue_dir):
     try:
-        with open(os.path.join(root, shelf(issue_dir), "list.json"), encoding="utf-8") as fh:
+        with open(os.path.join(home_of(root), shelf(issue_dir), "list.json"), encoding="utf-8") as fh:
             return json.load(fh)
     except (OSError, ValueError):
         return []
 
 
 def write_shelf(root, issue_dir, rows):
-    folder = os.path.join(root, shelf(issue_dir))
+    folder = os.path.join(home_of(root), shelf(issue_dir))
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "list.json"), "w", encoding="utf-8") as fh:
         json.dump(rows, fh, indent=1)
@@ -213,14 +226,14 @@ def write_shelf(root, issue_dir, rows):
 
 def blob(root, path, ref="HEAD"):
     """The id git gives a file at a commit, or None when the commit does not hold it."""
-    p = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", "%s:%s" % (ref, path)], capture_output=True, text=True)
+    p = subprocess.run(["git", "-C", at(root, path), "rev-parse", "--verify", "--quiet", "%s:%s" % (ref, path)], capture_output=True, text=True)
     return p.stdout.strip() if p.returncode == 0 else None
 
 
 def kept_copy(root, issue_dir, path):
     """A free place on the shelf for a file: a copy an earlier run could not put back is never written over."""
     place, n = os.path.join(shelf(issue_dir), "files", path), 1
-    while os.path.lexists(os.path.join(root, place)):
+    while os.path.lexists(os.path.join(home_of(root), place)):
         n += 1
         place = os.path.join(shelf(issue_dir), "files", "%s.%d" % (path, n))
     return place
@@ -235,16 +248,16 @@ def aside(root, issue_dir, files):
         row = {"file": path, "state": found[path], "was": blob(root, path), "copy": None}
         if found[path] != "deleted":
             row["copy"] = kept_copy(root, issue_dir, path)
-            copy = os.path.join(root, row["copy"])
+            copy = os.path.join(home_of(root), row["copy"])
             os.makedirs(os.path.dirname(copy), exist_ok=True)
-            shutil.copy2(os.path.join(root, path), copy, follow_symlinks=False)
+            shutil.copy2(os.path.join(at(root, path), path), copy, follow_symlinks=False)
         rows.append(row)
         write_shelf(root, issue_dir, rows)  # the list first, so a run that breaks off here still puts it back
         if blob(root, path):
-            git(root, "checkout", "--quiet", "HEAD", "--", path)
+            git(at(root, path), "checkout", "--quiet", "HEAD", "--", path)
         else:
-            subprocess.run(["git", "-C", root, "rm", "--cached", "--quiet", "--ignore-unmatch", "--", path], capture_output=True)
-            os.remove(os.path.join(root, path))
+            subprocess.run(["git", "-C", at(root, path), "rm", "--cached", "--quiet", "--ignore-unmatch", "--", path], capture_output=True)
+            os.remove(os.path.join(at(root, path), path))
     return {"ok": True, "aside": files}
 
 
@@ -253,7 +266,7 @@ def back(root, issue_dir):
     not, is the person's and stays, and so does the copy. {"ok", "back", "stayed", "plain"}"""
     done, stayed, said = [], [], []
     for row in reversed(read_shelf(root, issue_dir)):  # the newest copy of a file first
-        path, full = row["file"], os.path.join(root, row["file"])
+        path, full = row["file"], os.path.join(at(root, row["file"]), row["file"])
         copy = row.get("copy", os.path.join(shelf(issue_dir), "files", path) if row["state"] != "deleted" else None)
         if row["state"] == "deleted" and not os.path.lexists(full):
             done.append(path)  # it is gone already
@@ -268,8 +281,8 @@ def back(root, issue_dir):
             os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
             if os.path.lexists(full):
                 os.remove(full)
-            shutil.copy2(os.path.join(root, copy), full, follow_symlinks=False)
-            os.remove(os.path.join(root, copy))
+            shutil.copy2(os.path.join(home_of(root), copy), full, follow_symlinks=False)
+            os.remove(os.path.join(home_of(root), copy))
             done.append(path)
     if done or stayed:
         write_shelf(root, issue_dir, stayed[::-1])
@@ -282,7 +295,7 @@ def back(root, issue_dir):
 def check(root, issue_dir):
     held, found = {r["file"] for r in read_shelf(root, issue_dir)}, changes(root)
     try:
-        with open(os.path.join(root, left_out_file(issue_dir)), encoding="utf-8") as fh:
+        with open(os.path.join(home_of(root), left_out_file(issue_dir)), encoding="utf-8") as fh:
             kept = set(json.load(fh))
     except (OSError, ValueError):
         kept = set()
@@ -295,7 +308,7 @@ def check(root, issue_dir):
 
 def asked_already(root, issue_dir, kept, now):
     """Did the person already answer about every file this sort is not sure about?"""
-    answer = os.path.join(root, issue_dir, "context", "merge-work", "files", "answer.json")
+    answer = os.path.join(home_of(root), issue_dir, "context", "merge-work", "files", "answer.json")
     try:
         with open(kept, encoding="utf-8") as fh:
             before = json.load(fh)
@@ -312,13 +325,15 @@ def issue_number(issue_dir):
 
 def titles(root, issue_dir):
     try:
-        return {b["id"]: b["title"] for b in tasklist.parse_plan(rollback.read(root, tasklist.plan_of(root, issue_dir=issue_dir)) or "")["blocks"]}
+        return {b["id"]: b["title"] for b in tasklist.parse_plan(rollback.read(home_of(root), tasklist.plan_of(home_of(root), issue_dir=issue_dir)) or "")["blocks"]}
     except (OSError, KeyError):
         return {}
 
 
-def message(group, issue, kind_of_work, named):
+def message(group, issue, kind_of_work, named, team=None):
     tail = " (%s)" % issue if issue else ""
+    if group["kind"] == "documents" and team:
+        return "docs: the changelog of the work%s" % tail
     if group["kind"] == "documents":
         return "docs: the product model, the design and the changelog of the work%s" % tail
     if group["kind"] == "plan":
@@ -334,19 +349,27 @@ def message(group, issue, kind_of_work, named):
 
 def commit_work(root, issue_dir, files=(), ignore=()):
     """Commit every group of the work, the files a person put in, and the ignore lines; push nothing."""
-    with open(os.path.join(root, issue_dir, "context", "merge-work", "left.json"), encoding="utf-8") as fh:
+    with open(os.path.join(home_of(root), issue_dir, "context", "merge-work", "left.json"), encoding="utf-8") as fh:
         found = json.load(fh)  # what sort said, read again: sorting once more would put back what a person set aside
     if not found["ok"]:
         return dict(found, commits=[])
     issue, here = issue_number(issue_dir), found["branch"]
     groups = list(found["groups"]) + ([{"kind": "person", "task": None, "files": list(files)}] if files else [])
     everything = [f for g in groups for f in g["files"]]
-    secret = secret_check.refusal(root, everything)
+    team = place_apart(root)
+    codes = [f for f in everything if at(root, f) is root]
+    secret = secret_check.refusal(root, codes) or team and secret_check.refusal(team.home, [f for f in everything if f not in codes])
     if secret:
         return {"ok": False, "commits": [], "plain": "Nothing was committed. %s" % secret}
+    wrong = team and where.not_the_teams(team, codes)
+    if wrong:
+        return {"ok": False, "commits": [], "plain": wrong}
+    began = git(root, "rev-parse", "HEAD").strip()
     kind, named, made = "fix" if here.startswith("fix/") else "feat", titles(root, issue_dir), []
     for group in groups:
-        said = message(group, issue_name.said(issue, root), kind, named)
+        if team and at(root, group["files"][0]) is not root:
+            continue
+        said = message(group, issue_name.said(issue, home_of(root), team), kind, named, team)
         git(root, "add", "--all", "--", *group["files"])
         git(root, "commit", "-q", "-m", said, "--", *group["files"])
         made.append({"message": said, "files": group["files"]})
@@ -355,10 +378,19 @@ def commit_work(root, issue_dir, files=(), ignore=()):
         before = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(("" if not before or before.endswith("\n") else "\n") + "".join("/%s\n" % f for f in ignore))
-        said = "chore: ignore %s%s" % (", ".join(ignore), issue_name.tail(issue, root))
+        said = "chore: ignore %s%s" % (", ".join(ignore), issue_name.tail(issue, home_of(root), team))
         git(root, "add", "--", ".gitignore")
         git(root, "commit", "-q", "-m", said, "--", ".gitignore")
         made.append({"message": said, "files": [".gitignore"]})
+    if team:
+        since = [c for c in git(root, "rev-list", "--reverse", "%s..HEAD" % began).split()]
+        where.keep(team, commits=since)
+        where.leave(team)
+        kept = "%s/%s/code/%s.json" % (team.issue_dir, places.in_issue("evidence"), team.repository)  # it knows the commits just made
+        for group in [g for g in groups if at(root, g["files"][0]) is not root] + ([{"kind": "records", "files": [kept]}] if since else []):
+            said = message(group, issue_name.said(issue, team.home), kind, named)
+            if where.commit_home(team, group["files"], said):
+                made.append({"message": said, "files": group["files"]})
     return {"ok": True, "commits": made}
 
 
@@ -368,11 +400,11 @@ SAY = {"commit": "commit it", "leave out": "leave it out", "ignore": "ignore it"
 
 def ask(root, issue_dir):
     """The question about each file nobody can place, one short paragraph a file, as the person reads it."""
-    with open(os.path.join(root, issue_dir, "context", "merge-work", "left.json"), encoding="utf-8") as fh:
+    with open(os.path.join(home_of(root), issue_dir, "context", "merge-work", "left.json"), encoding="utf-8") as fh:
         left = json.load(fh)
     parts = []
     for u in left.get("unsure") or []:
-        full = os.path.join(root, u["file"])
+        full = os.path.join(at(root, u["file"]), u["file"])
         size = ""
         if os.path.isfile(full):
             with open(full, encoding="utf-8", errors="replace") as fh:
@@ -380,11 +412,11 @@ def ask(root, issue_dir):
             size = " of %d line%s" % (n, "" if n == 1 else "s")
         parts.append("`%s` is %s%s that no task of this work names. I propose to %s, because %s. Type: commit it, leave it out, or "
                      "ignore it." % (u["file"], WORDS.get(u["state"], "a file"), size, SAY.get(u["answer"], u["answer"]), u["rests_on"]))
-    path = os.path.join(root, issue_dir, "context", "merge-work", "files", "stop-draft.md")
+    path = os.path.join(home_of(root), issue_dir, "context", "merge-work", "files", "stop-draft.md")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n\n".join(parts) + "\n")
-    return {"ok": True, "draft": os.path.relpath(path, root), "files": [u["file"] for u in left.get("unsure") or []]}
+    return {"ok": True, "draft": os.path.relpath(path, home_of(root)), "files": [u["file"] for u in left.get("unsure") or []]}
 
 
 def main(argv=None):
@@ -395,18 +427,19 @@ def main(argv=None):
     p.add_argument("--files", nargs="*")
     p.add_argument("--ignore", nargs="*")
     p.add_argument("--unsure", action="store_true")
-    p.add_argument("--repo", default=".")
+    where.arguments(p, issue=False)
     p.add_argument("--out")
     a = p.parse_args(argv)
     folder = a.issue_dir.rstrip("/")
     try:
-        a.base = a.base or tracker.default_branch(a.repo)
+        where.folders(a)
+        a.base = a.base or (where.record(a.place)["base"] if a.place.apart else None) or tracker.default_branch(a.repo)
         if a.do == "sort":
             result = sort(a.repo, folder, a.base)
         elif a.do == "aside":
             files = [u["file"] for u in sort(a.repo, folder, a.base)["unsure"]] if a.unsure else a.files or []
             result = aside(a.repo, folder, files)
-            names = os.path.join(a.repo, left_out_file(folder))
+            names = os.path.join(a.home, left_out_file(folder))
             os.makedirs(os.path.dirname(names), exist_ok=True)
             with open(names, "w", encoding="utf-8") as fh:
                 json.dump(files, fh)
@@ -418,8 +451,8 @@ def main(argv=None):
             result = commit_work(a.repo, folder, a.files or [], a.ignore or [])
         else:
             result = check(a.repo, folder)
-    except (CannotRead, OSError, KeyError) as exc:
-        result = {"ok": False, "cannot_run": str(exc)}
+    except (CannotRead, OSError, KeyError, where.Stop, places.settings.BadSetting) as exc:
+        result = {"ok": False, "cannot_run": str(exc), "plain": str(exc)}
     if a.do == "sort" and a.out and "cannot_run" not in result and asked_already(a.repo, folder, a.out, result):
         result["answered"] = True
     elif a.out:

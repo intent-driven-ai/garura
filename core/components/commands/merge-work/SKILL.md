@@ -3,15 +3,14 @@ name: merge-work
 description: Take an issue's finished work from the branch to its base with one command and one yes. A script finds every file left uncommitted, and the ones that belong to the work are committed; a file nobody can place is asked about once, and a secret is never committed. A commit with no approving verdict is reviewed first, the way /review-work does it; when the review asks for changes the run stops and says what to fix. Then one page shows what lands, the verdict, what nobody checked, what is owed and the rollback plan, and waits for the person's yes (human.merge-work, on by default). It merges in the project's style (squash by default), recovers from a host error by reading the pull request's state again, writes the change's line in CHANGELOG.md the way the project's context says it writes release notes, keeps the rollback plan with the real merge commit in it, pulls the base, deletes the branch here and on the remote, closes the issue and checks that the tree is clean. The person may accept a finding by name, with a reason, and the merge goes on with it kept as owed. Never fixes a finding, never force-pushes; never merges with failing checks, a conflict or a must-fix finding no one accepted. Step 6 of doneness, merged. Use when someone types /merge-work, says "merge it", "land it" or "we are done, get it in", or build-work has finished the tasks.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [pull request number]"
+argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [pull request number] [--code <repository>]"
 ---
 # /merge-work
 
 Finished code goes from the branch to its base here: nothing left uncommitted, a review when it has none, one page, one
-yes, and the merge. This command holds the workflow, its one stop and the rollback plan. Every commit, every check, the
-page and every git or tracker call is a script, so the same change gets the same answer each time; it reads no page of
-the context and starts no agent of its own, and no gatherer starts (S15). What the command must do and never do is in
-`reference/ice.md`.
+yes, and the merge. This command holds the workflow, its one stop and the rollback plan. Every commit, check, page and git or tracker call
+is a script; it reads no page of the context and starts no agent of its own, and no gatherer starts (S15). What it must
+do and never do is in `reference/ice.md`.
 
 `<C>` is this command's folder (`.claude/skills/merge-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
 folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/merge-work/`. `<specs>`, `<evidence>`, `<review>` and
@@ -20,9 +19,10 @@ the other places are the paths `start` prints in `places`.
 ## Step 1: Start (S8, S9)
 
 One call: `python3 <S>/run_check.py start --command merge-work [--issue <n typed>] [--product <the product typed first>]
-[--depth <the level typed>]` (S12). It finds the issue (the number typed, else the branch's) and the product (the one
+[--depth <the level typed>] [--code <the repository typed>]` (S12). It finds the issue (the number typed, else the branch's) and the product (the one
 typed, else the issue's, else the only one), and prints the folder as `issue_dir`, `product`, `stop` (on unless the
-project turned `human.merge-work` off) and `evidence`. Not `ok`: tell the person its `plain` line and stop.
+project turned `human.merge-work` off) and `evidence`. Not `ok`: tell the person its `plain` line and stop. When it prints
+`repository`, read `<S>/code-apart.md` first, and say its `where` line: the code is in a copy of a repository of its own (S21).
 
 ## Step 2: The changelog line, and nothing left behind (S17, S20)
 
@@ -107,20 +107,19 @@ It merges in the project's style, and only the commit the newest ready check rea
 ready or one of an older head it merges nothing, and nothing while the stop is on and no yes to this page is on record
 (S3, S4). After an error from the host it reads the pull request's state again: merged means it recovered and goes on,
 still open means it stops with the host's words and deletes nothing (S5). It records the merge commit the host gives,
-never an empty one (S5), pulls the base (in the other worktree when it is checked out there), deletes the branch here and
-on the remote when all its commits landed (one with later commits is kept and named), and closes the issue when the
-merge did not (S6). It keeps the rollback plan with the real merge commit in it, in `<evidence>/rollback.md` and on
-the pull request, at every value of `evidence` (S16). No push in it carries a force flag (S7). With no git remote it
-merges here, pulls and pushes nothing, and deletes only the local branch (S10); tell the person each line of `notes`. On
-a pull request that was merged already it merges nothing twice and finishes what is left (S9).
+never an empty one (S5), pulls the base, deletes the branch here and on the remote when all its commits landed (one with
+later commits is kept and named), and closes the issue when the merge did not (S6). It keeps the rollback plan with the
+real merge commit in `<evidence>/rollback.md` and on the pull request, at every value of `evidence` (S16). No push in it
+carries a force flag (S7). With no git remote it merges here (S10). On a pull request that was merged already it merges
+nothing twice and finishes what is left (S9). Tell the person each line of `notes`.
 
 - `ok: true`: go on. `merged: false`: stop and show its `plain` line; the person decides whether to run again.
-- `merged: true` with `problems`: go on, and name each in the reply.
+- `merged: true` with `problems`: go on, and name each in the reply, and `stays_open` too: other repositories are not done.
 - `waits`: the issue is not closed yet. Follow `_shared/sending-to-the-tracker.md`; their yes to this run's merge page covers
-  the lines it showed, and with the stop `off` you ask. Then `python3 <C>/scripts/merge_run.py close --issue <n> --issue-dir <I>` in place of the script again (S6).
+  the lines it showed, and with the stop `off` you ask. Then `python3 <C>/scripts/merge_run.py close --issue <n> --issue-dir <I>` (S6).
 
-Files set aside in Step 2 go back now: `python3 <C>/scripts/left_behind.py back --issue-dir <I>`. Then `check --issue-dir
-<I> --out <W>/clean-after.json`: the tree is clean, apart from what the person left out (S17).
+Files set aside in Step 2 go back now: `python3 <C>/scripts/left_behind.py back --issue-dir <I>`. Then `check --issue-dir <I>
+--out <W>/clean-after.json` (S17).
 
 ## Step 7: Close the run (S8, S12)
 
@@ -136,6 +135,7 @@ What `evidence` says decides what is written:
 
 At `summary` and `full`, commit the record on the base and push it, never with force: `python3 <C>/scripts/merge_run.py
 record --issue-dir <I> --record <file> --issue <n>`. A refused push, or no remote, leaves it committed here; say so.
+Last, `python3 <C>/scripts/merge_run.py clear --issue-dir <I>` removes the copy, where there is one (S21). Not `ok`: say its `plain` line.
 
 Reply in plain words first: what landed and where, that the branch is gone and the issue is closed, what is still owed,
 the command that rolls it back and where the plan is, and that `/validate-work` comes next. Paths and ids go after.

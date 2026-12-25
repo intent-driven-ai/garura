@@ -13,13 +13,11 @@ const path = require('path');
 const RULE_ID = 'folders/own-folder';
 const TAKES = /add_argument\(\s*["']--(?:repo|root|project|home|code)["']/;
 const HOME = new Set(['_shared/where.py', '_shared/run_check.py', '_shared/keep_note.py', '_shared/places.py', '_shared/secret_check.py', '_shared/ramp_tests.py',
-  'review-work/scripts/scan_taxonomy.py', 'review-work/scripts/merge_findings.py', 'view-work/scripts/view.py']);
+  'review-work/scripts/scan_taxonomy.py', 'review-work/scripts/merge_findings.py', 'view-work/scripts/view.py',
+  'view-orchestrator/scripts/hand_out.py', 'view-orchestrator/scripts/work_list.py', 'view-orchestrator/scripts/copies.py']);
 const OWED = new Set(['shape-work/scripts/resolve_issue.py', 'build-work/scripts/run_checks.py', 'build-work/scripts/stage_task.py',
   'validate-work/scripts/run_eval.py', 'validate-work/scripts/own_tests.py', 'validate-work/scripts/lens_run.py',
-  'learn-work/scripts/collect_lessons_input.py', 'design-tech/scripts/check_tech_design.py',
-  'merge-work/scripts/left_behind.py', 'merge-work/scripts/merge_run.py', 'merge-work/scripts/ready_check.py', 'merge-work/scripts/changelog.py',
-  'view-orchestrator/scripts/hand_out.py', 'view-orchestrator/scripts/work_list.py',
-  'view-orchestrator/scripts/copies.py']);
+  'learn-work/scripts/collect_lessons_input.py', 'design-tech/scripts/check_tech_design.py']);
 
 function scripts(dir) {
   if (!fs.existsSync(dir)) return [];

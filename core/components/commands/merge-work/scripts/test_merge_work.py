@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -933,6 +934,20 @@ class LocalTest(unittest.TestCase):
         self.assertTrue(out["merged"])
         self.assertIn("push was refused", " ".join(out["problems"]))
         self.assertIn(BRANCH, sh(origin, "git", "branch", "--list", BRANCH))
+
+
+class ApartTest(unittest.TestCase):
+    """S21: the code is in a repository of its own (the whole run is in _shared/test_code_apart.py)."""
+
+    def test_S21_the_issue_stays_open_until_every_repository_it_needs_has_landed(self):
+        code = merge_run.where.Code("/copies/12/web-app")
+        code.home, code.place = "/home", merge_run.where.Place("/home", code, ".garura/project/issues/12", "web-app", {"platform": "github"})
+        with mock.patch.object(merge_run.where, "waits", return_value=["web-app", "api"]):
+            others = merge_run.other_repositories(code)
+        self.assertEqual(merge_run.stays_open(code, others), "#12 stays open: its work in api has not landed yet.")
+        with mock.patch.object(merge_run.where, "waits", return_value=["web-app"]):
+            self.assertIsNone(merge_run.stays_open(code, merge_run.other_repositories(code)))
+        self.assertEqual(merge_run.other_repositories("/one/folder"), [])
 
 
 class RecordTest(Repo):

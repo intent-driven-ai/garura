@@ -71,6 +71,8 @@ import issue_id  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
+from where import home_of, place_apart, remote_name  # noqa: E402
 import changelog  # noqa: E402
 
 SLEEP = time.sleep
@@ -98,7 +100,7 @@ def must(repo, *args):
 
 
 def has_origin(repo):
-    return "origin" in git(repo, "remote")[1].split()
+    return remote_name(repo) in git(repo, "remote")[1].split()
 
 
 def hosted(client, repo):
@@ -109,11 +111,12 @@ def hosted(client, repo):
 
 def fetch(client, repo, *branches):
     """Fetch the branches from the host and give the prefix of their refs: "origin/", or "" when
-    the branches here are the ones that count."""
+    the branches here are the ones that count. A team's clone may fetch only some branches by itself, so there each is named in full."""
     if not hosted(client, repo):
         return ""
-    must(repo, "fetch", "--quiet", "origin", *branches)
-    return "origin/"
+    remote = remote_name(repo)
+    must(repo, "fetch", "--quiet", remote, *(["+refs/heads/%s:refs/remotes/%s/%s" % (b, remote, b) for b in branches] if place_apart(repo) else branches))
+    return remote + "/"
 
 
 def read_settings(path):
@@ -141,7 +144,7 @@ newest_verdict = rr.newest_review  # the marked comment, and no other words
 def verdict_is_fresh(repo, verdict_sha, head_sha, base=None, line=True):
     """True when the verdict names the head, or only run records, its changelog line and merges of the base came after it (S11, S20)."""
     read = lambda *args: git(repo, *args)[:2]  # noqa: E731
-    return rr.is_fresh(read, verdict_sha, head_sha, rr.base_ref(read, base), line)
+    return rr.is_fresh(read, verdict_sha, head_sha, rr.base_ref(read, base, remote_name(repo)), line)
 
 
 def open_tasks(todo):
@@ -162,7 +165,7 @@ def ends_of(client, repo, pr):
     at = fetch(client, repo, pr["base"])
     if git(repo, "cat-file", "-e", "%s^{commit}" % pr["head_sha"])[0] != 0:
         for ref in ("refs/pull/%s/head", "refs/merge-requests/%s/head"):
-            git(repo, "fetch", "--quiet", "origin", ref % pr["number"])
+            git(repo, "fetch", "--quiet", remote_name(repo), ref % pr["number"])
     return at + pr["base"], pr["head_sha"]
 
 
@@ -188,7 +191,7 @@ def is_behind(client, repo, pr):
 
 
 def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settings=None):
-    todo = todo or tasklist.todo_of(repo, issue_dir=issue_dir)
+    todo = todo or tasklist.todo_of(home_of(repo), issue_dir=issue_dir)
     pr = view(client, ref)
     if not pr:
         raise CannotRun("no pull request for %s" % ref)
@@ -260,7 +263,7 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
         block({"kind": "pushed", "plain": "The branch here (%s) and on the host (%s) differ: push or pull first."
                % (local[:7], pr["head_sha"][:7])})
 
-    left = open_tasks(os.path.join(repo, todo))
+    left = open_tasks(os.path.join(home_of(repo), todo))
     if left is None:
         result["notes"].append("There is no %s; no task to tick." % todo)
     elif left:
@@ -275,9 +278,10 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
 def need(client, ref, repo=".", issue_dir=None):
     """Must this head be reviewed before it lands? {"review", "changes", "to_fix", "why", "pr", "already_merged"}"""
     head = must(repo, "rev-parse", "HEAD")
-    pr = client.view_pr(ref or must(repo, "rev-parse", "--abbrev-ref", "HEAD"))
+    place = place_apart(repo)
+    pr = (where.request_of(place, client) if place and not ref else None) or client.view_pr(ref or must(repo, "rev-parse", "--abbrev-ref", "HEAD"))
     issue = os.path.basename((issue_dir or "").rstrip("/"))
-    if not pr and not ref and issue_id.of_folder(issue) is not None:  # the branch is gone: a run that only tidies up after a merge
+    if not pr and not ref and not place and issue_id.of_folder(issue) is not None:  # the branch is gone: a run that only tidies up after a merge
         merged = [p for p in client.find_prs(issue=issue_id.of_folder(issue)) if p["state"] == "merged"]
         pr = client.view_pr(merged[0]["number"]) if merged else None
     out = {"ok": True, "pr": pr["number"] if pr else None, "head": head, "review": True, "changes": False, "to_fix": [],
@@ -325,7 +329,7 @@ def update(client, ref, repo="."):
     if not has_origin(repo):
         return {"updated": True, "conflict": False, "head_sha": must(repo, "rev-parse", "HEAD"),
                 "plain": "There is no git remote, so the updated branch was not pushed."}
-    code, _, err = git(repo, "push", "origin", "HEAD:refs/heads/%s" % pr["head"])
+    code, _, err = git(repo, "push", remote_name(repo), "HEAD:refs/heads/%s" % pr["head"])
     if code != 0:
         return {"updated": False, "conflict": False, "plain": "The push was refused: %s" % err[:200]}
     return {"updated": True, "conflict": False, "head_sha": must(repo, "rev-parse", "HEAD")}
@@ -340,7 +344,7 @@ def push(client, ref, repo="."):
         raise CannotRun("the checkout is not on %s" % pr["head"])
     if not has_origin(repo):
         return {"pushed": False, "plain": "There is no git remote, so nothing was pushed."}
-    code, _, err = git(repo, "push", "origin", "HEAD:refs/heads/%s" % pr["head"])
+    code, _, err = git(repo, "push", remote_name(repo), "HEAD:refs/heads/%s" % pr["head"])
     return {"pushed": code == 0, **({} if code == 0 else {"plain": "The push was refused: %s" % err[:200]})}
 
 
@@ -363,8 +367,7 @@ def main(argv=None, client=None):
     ap.add_argument("cmd", choices=("need", "check", "update", "wait", "push"))
     ap.add_argument("--pr")
     ap.add_argument("--todo")
-    ap.add_argument("--issue-dir")
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap)
     ap.add_argument("--config", default=".garura/core/config.yaml")
     ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("--interval", type=int, default=30)
@@ -372,9 +375,10 @@ def main(argv=None, client=None):
     a = ap.parse_args(argv)
     if a.cmd != "need" and not a.pr:
         ap.error("--pr is needed")
-    config = tracker.read_config(a.config, root=a.repo)
-    client = client or tracker.Tracker(config)
     try:
+        where.folders(a)
+        config = where.tracker_config(a.place) if a.place.apart else tracker.read_config(a.config, root=a.repo)
+        client = client or tracker.Tracker(config)
         if a.cmd == "need":
             result, code = need(client, a.pr, a.repo, a.issue_dir), 0
         elif a.cmd == "check":
@@ -390,7 +394,7 @@ def main(argv=None, client=None):
         else:
             result = wait(client, a.pr, a.timeout, a.interval)
             code = 0 if result["state"] in ("pass", "none") else 1
-    except (CannotRun, tracker.HostError) as exc:
+    except (CannotRun, tracker.HostError, where.Stop, where.settings.BadSetting) as exc:
         result, code = {"ready": False, "cannot_run": str(exc)}, 2
     text = json.dumps(result)
     if a.out:

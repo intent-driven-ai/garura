@@ -17,7 +17,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMANDS = os.path.dirname(HERE)
-sys.path[:0] = [HERE, os.path.join(COMMANDS, "fix-work", "scripts"), os.path.join(COMMANDS, "review-work", "scripts")]
+sys.path[:0] = [HERE, os.path.join(COMMANDS, "fix-work", "scripts"), os.path.join(COMMANDS, "review-work", "scripts"), os.path.join(COMMANDS, "merge-work", "scripts")]
 import where  # noqa: E402
 
 WHO = {"GIT_AUTHOR_NAME": "Dana", "GIT_AUTHOR_EMAIL": "dana@example.com", "GIT_COMMITTER_NAME": "Dana", "GIT_COMMITTER_EMAIL": "dana@example.com"}
@@ -50,8 +50,9 @@ here = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=Tr
 repo = os.path.basename(here)
 data["calls"].append([repo] + argv)
 opt = lambda name: argv[argv.index(name) + 1] if name in argv else None
+REMOTE = subprocess.run(["git", "remote"], capture_output=True, text=True).stdout.split()[0]
 branch = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
-def sha(b): return subprocess.run(["git", "ls-remote", "origin", "refs/heads/" + b], capture_output=True, text=True).stdout[:40]
+def sha(b): return subprocess.run(["git", "ls-remote", REMOTE, "refs/heads/" + b], capture_output=True, text=True).stdout[:40]
 out, code = "", 0
 if argv[:2] == ["mr", "create"]:
     n = len(data["mrs"]) + 1
@@ -61,8 +62,17 @@ if argv[:2] == ["mr", "create"]:
 elif argv[:2] == ["mr", "view"]:
     ref = argv[2] if len(argv) > 2 and not argv[2].startswith("-") else branch
     found = [m for m in data["mrs"] if m["repo"] == repo and ref in (str(m["iid"]), m["source_branch"])]
-    if found: out = json.dumps(dict(found[-1], sha=sha(found[-1]["source_branch"]), detailed_merge_status="mergeable"))
+    found = [m for m in found if m["state"] == "opened"] or found
+    if found: out = json.dumps(dict({"sha": sha(found[-1]["source_branch"]), "detailed_merge_status": "mergeable"}, **found[-1]))
     else: sys.stderr.write("no open merge request available for %%s" %% ref); code = 1
+elif argv[:2] == ["mr", "merge"]:
+    m = [m for m in data["mrs"] if m["repo"] == repo and argv[2] in (str(m["iid"]), m["source_branch"])][-1]
+    bare = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    git = lambda *a, **k: subprocess.run(["git", "-C", bare, *a], capture_output=True, text=True, **k).stdout.strip()
+    tree = git("merge-tree", "--write-tree", m["target_branch"], m["source_branch"]).splitlines()[0]
+    m["sha"], m["merge_commit_sha"], m["state"] = sha(m["source_branch"]), git("commit-tree", tree, "-p", m["target_branch"], "-m", m["title"]), "merged"
+    m["squash_commit_sha"] = m["merge_commit_sha"]
+    git("update-ref", "refs/heads/" + m["target_branch"], m["merge_commit_sha"])
 elif argv[:2] == ["mr", "note"]:
     data["notes"].append({"mr": argv[2], "repo": repo, "body": opt("--message"), "author": {"id": 7, "username": "dana"}, "created_at": "2026-12-24T10:00:00Z"})
 elif argv[0] == "api" and "/notes" in argv[1]:
@@ -294,12 +304,146 @@ class Review(Team):
         view = self.run_in("s1", "view-work/scripts/view.py", "current").stdout
         self.assertIn("  - web-app: on fix/PAY-123-the-reset-link-never-expires, request https://gitlab.example.com/shop/web-app/-/merge_requests/1, not landed yet", view)
         self.assertIn("Pull request: #1, open, approved.", view)
-        self.assertIn("Next: nothing, because the review approved the pull request; /merge-work cannot work yet on code outside the home.", view)
+        self.assertIn("Next: /merge-work PAY-123, because the review approved the pull request.", view)
         self.assertIn("Tasks: none, because a fix has no plan.", view)
         self.assertIn("api: on fix/PAY-130", self.run_in("s9", "view-work/scripts/view.py", "current", "--issue", "PAY-130").stdout)
         self.assertIn("This session works on no issue yet", self.run_in("s9", "view-work/scripts/view.py", "current").stdout)
         # a finding typed afterwards is looked for on the request the home remembers
         self.assertIn("leaves nothing", self.script("s1", "fix-work/scripts/findings.py", "pick", "--typed", "fix it")["plain"])
+
+
+class Merge(Review):
+    """S21 of merge-work: with the code in a repository of its own."""
+
+    def test_two_fixes_go_from_the_report_to_an_open_reviewed_request_on_the_host_of_each_repository(self):
+        """Run once, in Review."""
+
+    def merged(self, session, issue, folder, notes=()):
+        """/merge-work of a reviewed fix, by its scripts."""
+        work = folder + "/context/merge-work"
+        began = self.script(session, "_shared/run_check.py", "start", "--command", "merge-work", "--issue", issue)
+        self.assertEqual(began["repository"], "web-app")
+        line = self.script(session, "merge-work/scripts/changelog.py", "line", "--issue-dir", folder)
+        self.assertEqual((line["state"], line["why"]), ("none", "web-app keeps no changelog"))
+        left = self.script(session, "merge-work/scripts/left_behind.py", "sort", "--issue-dir", folder, "--out", work + "/left.json")
+        self.assertEqual((left["unsure"], sorted(left["work"])), ([], sorted(notes)))
+        if left["work"]:
+            self.script(session, "merge-work/scripts/left_behind.py", "commit", "--issue-dir", folder)
+        self.script(session, "merge-work/scripts/left_behind.py", "check", "--issue-dir", folder, "--out", work + "/clean.json")
+        need = self.script(session, "merge-work/scripts/ready_check.py", "need", "--issue-dir", folder, "--out", work + "/need.json")
+        self.assertEqual(need["review"], False, need)
+        pr = str(need["pr"])
+        ready = self.script(session, "merge-work/scripts/ready_check.py", "check", "--pr", pr, "--issue-dir", folder, "--out", work + "/ready.json")
+        self.assertTrue(ready["ready"], ready)
+        plan = self.script(session, "merge-work/scripts/merge_run.py", "plan", "--pr", pr, "--issue-dir", folder)
+        self.write(self.home, work + "/plan.json", json.dumps(plan))
+        self.script(session, "merge-work/scripts/merge_run.py", "page", "--issue-dir", folder)
+        with open(os.path.join(self.home, work, "stop-draft.md"), encoding="utf-8") as fh:
+            page = fh.read()
+        self.assertIn("lands on main of web-app as a squash merge", page)
+        self.assertIn("with the copy it was built in", page)
+        refused = self.script(session, "merge-work/scripts/merge_run.py", "merge", "--pr", pr, "--issue", issue, "--issue-dir", folder, want=1)
+        self.assertIn("the person has not said yes", refused["plain"])  # and the real merge is with their yes
+        with open(os.path.join(self.home, work, "run.json"), encoding="utf-8") as fh:
+            run = json.load(fh)
+        self.write(self.home, work + "/run.json", json.dumps(dict(run, stops=[{"answer": "yes, merge it", "by": "Dana", "on": "2026-12-25", "at": "2026-12-25T10:00:00"}])))
+        done = self.script(session, "merge-work/scripts/merge_run.py", "merge", "--pr", pr, "--issue", issue, "--issue-dir", folder, want=1)  # Jira cannot be read here
+        self.write(self.home, work + "/merge.json", json.dumps(done))
+        self.assertTrue(done["merged"], done)
+        self.assertTrue(done["remote_deleted"], done)
+        return done
+
+    def test_a_reviewed_fix_lands_its_copy_goes_and_the_work_can_go_on_later(self):
+        folder, clone = ".garura/project/issues/PAY-123", os.path.join(self.top, "web-app")
+        copy, _ = self.fixed("s1", "PAY-123", "web-app")
+        self.reviewed("s1", "PAY-123", "web-app", copy)
+        self.write(self.home, folder + "/evidence/later.md", "a note\n")
+        self.write(self.home, "somebody-elses.md", "x\n")  # other work of the home is no business of this run
+        done = self.merged("s1", "PAY-123", folder, [folder + "/evidence/later.md"])
+        record = self.script("s1", "_shared/where.py", "show", "--issue-dir", folder)
+        self.assertEqual((record["landed"]["merge"], record["landed"]["head"], record["waits"]), (done["merge_id"], self.git(copy, "rev-parse", "HEAD"), []))
+        # the issue could not be closed, so the copy waits for the next run
+        kept = self.script("s1", "merge-work/scripts/merge_run.py", "clear", "--issue-dir", folder, want=1)
+        self.assertIn("stays until PAY-123 is closed", kept["plain"])
+        self.write(self.home, folder + "/context/merge-work/merge.json", json.dumps(dict(done, closed_by="host")))
+        self.write(self.home, folder + "/evidence/merge-work-20261225-1000.md", "# /merge-work\n")
+        said = self.script("s1", "merge-work/scripts/merge_run.py", "record", "--issue-dir", folder, "--record", folder + "/evidence/merge-work-20261225-1000.md", "--issue", "PAY-123")
+        self.assertTrue(said["ok"], said)
+        gone = self.script("s1", "merge-work/scripts/merge_run.py", "clear", "--issue-dir", folder)
+        self.assertTrue(gone["cleared"], gone)
+        self.assertFalse(os.path.exists(copy))
+        self.assertEqual(self.git(clone, "branch", "--format=%(refname:short)"), "main")
+        self.assertEqual(self.git(clone, "status", "--porcelain", "--branch"), "## main...origin/main [behind 1]")  # its own branch was not moved
+        self.assertNotIn(".garura", self.git(clone, "log", "--all", "--name-only", "--format="))
+        self.assertEqual(self.git(self.home, "status", "--porcelain"), "?? somebody-elses.md")
+        plan = [n["body"] for n in self.glab()["notes"] if "Rollback plan" in n["body"]]
+        self.assertEqual(len(plan), 1)
+        self.assertIn("In your clone of web-app, go to the newest base", plan[0])
+        again = self.script("s1", "_shared/run_check.py", "start", "--command", "merge-work", "--issue", "PAY-123", want=2)
+        self.assertIn("has landed, and its copy is gone", again["plain"])
+        # the defect comes back: the same issue opens again on a new branch, from the base that holds the first fix
+        cut = self.script("s1", "fix-work/scripts/fix_run.py", "branch", "--issue", "PAY-123", "--title", "The reset link never expires", "--cut", "--code", "web-app")
+        self.assertEqual(cut["start_head"], done["merge_id"])
+        now = self.script("s1", "_shared/where.py", "show", "--issue-dir", folder)
+        self.assertEqual((now["landed"], now["request"], now["waits"], now["start"]), (None, None, ["web-app"], done["merge_id"]))
+        self.assertEqual((now["landed_before"][0]["merge"], now["landed_before"][0]["request"]["number"]), (done["merge_id"], done["pr"]))
+
+
+class Landing(Team):
+    """What stands between a finished fix and its merge, in a repository whose remote is not called origin."""
+
+    def setUp(self):
+        super().setUp()
+        self.clone, self.folder = os.path.join(self.top, "web-app"), ".garura/project/issues/PAY-123"
+        self.write(self.clone, "CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n")
+        self.git(self.clone, "add", ".")
+        self.git(self.clone, "commit", "-q", "-m", "docs: a changelog")
+        self.git(self.clone, "push", "-q")
+        self.git(self.clone, "remote", "rename", "origin", "upstream")
+        self.copy, _ = self.fixed("s1", "PAY-123", "web-app")
+
+    def left(self, verb, *more, want=0):
+        return self.script("s1", "merge-work/scripts/left_behind.py", verb, "--issue-dir", self.folder, *more, want=want)
+
+    def test_the_teams_changelog_gets_its_line_and_each_file_goes_where_it_belongs(self):
+        self.write(self.home, self.folder + "/context/merge-work/x", "x\n")
+        said = self.script("s1", "merge-work/scripts/changelog.py", "line", "--issue-dir", self.folder, "--base", "main")
+        self.assertEqual((said["state"], said["line"].endswith("(PAY-123)")), ("written", True), said)
+        self.write(self.copy, "src/link.py", "def lasts():\n    return 1  # one hour\n")
+        self.write(self.copy, "scratch.txt", "mine\n")
+        self.write(self.home, self.folder + "/evidence/note.md", "a note\n")
+        sorted_ = self.left("sort", "--out", self.folder + "/context/merge-work/left.json")
+        self.assertEqual(sorted(sorted_["work"]), [self.folder + "/evidence/note.md", "CHANGELOG.md", "src/link.py"])
+        self.assertEqual([u["file"] for u in sorted_["unsure"]], ["scratch.txt"])
+        self.left("commit")
+        self.left("aside", "--files", "scratch.txt")
+        self.assertTrue(self.left("check")["ok"])
+        self.assertFalse(os.path.exists(os.path.join(self.copy, "scratch.txt")))
+        self.assertTrue(self.left("back")["ok"])
+        self.assertTrue(os.path.exists(os.path.join(self.copy, "scratch.txt")))
+        self.assertEqual(self.git(self.copy, "log", "--format=%s", "-2").splitlines(), ["fix: the rest of the work's code (PAY-123)", "docs: the changelog of the work (PAY-123)"])
+        self.assertIn("docs(runs): the run records (PAY-123)", self.git(self.home, "log", "--format=%s", "-1"))
+        self.assertEqual(self.git(self.copy, "log", "-3", "--name-only", "--format=", "--", ".garura"), "")
+        kept = self.script("s1", "_shared/where.py", "show", "--issue-dir", self.folder)
+        self.assertEqual((len(kept["commits"]), self.git(self.home, "status", "--porcelain")), (3, ""))
+        self.assertIn(self.git(self.copy, "rev-parse", "HEAD"), kept["commits"])
+
+    def test_a_secret_in_the_copy_stops_and_a_change_nobody_here_made_does_too(self):
+        self.write(self.copy, ".env", "TOKEN=abc\n")
+        self.assertEqual([s["file"] for s in self.left("sort", want=1)["secret"]], [".env"])
+        self.assertIn("changes this work did not make: .env", self.script("s1", "_shared/run_check.py", "start", "--command", "merge-work", "--issue", "PAY-123", want=2)["plain"])
+
+    def test_a_base_that_moved_on_is_brought_in_and_pushed_to_the_right_remote(self):
+        self.git(self.copy, "push", "-q", "upstream", "HEAD")
+        subprocess.run(["glab", "mr", "create", "--title", "x", "--description", "y", "--target-branch", "main"], cwd=self.copy, env=self.env, check=True, capture_output=True)
+        self.write(self.clone, "README.md", "newer\n")
+        self.git(self.clone, "commit", "-qam", "docs: newer")
+        self.git(self.clone, "push", "-q", "upstream", "main")
+        check = self.script("s1", "merge-work/scripts/ready_check.py", "check", "--pr", "1", "--issue-dir", self.folder, want=1)
+        self.assertTrue(check["behind"])
+        self.assertTrue(self.script("s1", "merge-work/scripts/ready_check.py", "update", "--pr", "1", "--issue-dir", self.folder)["updated"])
+        self.assertEqual(self.git(self.copy, "ls-remote", "upstream", "refs/heads/fix/PAY-123-the-reset-link-never-expires")[:40], self.git(self.copy, "rev-parse", "HEAD"))
+        self.assertFalse(self.script("s1", "merge-work/scripts/ready_check.py", "check", "--pr", "1", "--issue-dir", self.folder, want=1)["behind"])
 
 
 class Parts(unittest.TestCase):
