@@ -264,12 +264,13 @@ def how_long(root):
 
 # --- the plan -------------------------------------------------------------------------------------
 
-def facts(git, span, base, root="."):
+def facts(git, span, base, root=".", code=None):
+    """`code` is the folder of the code when it is not `root`, the folder that holds the design."""
     files = changed(git, span)
     added = "\n".join(x for path, c in (files or {}).items() if counts(path) for x in c["added"])
     test = re.search(r"(?i)test command\W*:?\W*`([^`]+)`", read(root, places.path("design", root)) or "")
     return {"base": base, "signs": signs(root, base, added), "flags": flags(git, span, files) if files is not None else None,
-            "time": how_long(root), "test": test.group(1).strip() if test else None}
+            "time": how_long(root) or (how_long(code) if code and code != root else None), "test": test.group(1).strip() if test else None}
 
 
 def command(style, merge_id, before=None):
@@ -286,7 +287,7 @@ def steps(f, how):
     """The exact steps. `how` is {"command", "issue", "hosted": it lands through a host's pull requests,
     "remote": there is a git remote}."""
     base, branch = f["base"], "revert-%s" % (how.get("issue") or "merge")
-    out = ["Go to the newest base: `git switch %s`%s." % (base, ", then `git pull --ff-only`" if how["remote"] else "")]
+    out = ["%so to the newest base: `git switch %s`%s." % ("In your clone of %s, g" % how["repository"] if how.get("repository") else "G", base, ", then `git pull --ff-only`" if how["remote"] else "")]
     if how["hosted"]:
         out.append("Make a branch for it: `git switch -c %s`." % branch)
     out.append("Take the change back: `%s`. When git reports a conflict, later work touched the same lines: settle it there."

@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -933,6 +934,33 @@ class LocalTest(unittest.TestCase):
         self.assertTrue(out["merged"])
         self.assertIn("push was refused", " ".join(out["problems"]))
         self.assertIn(BRANCH, sh(origin, "git", "branch", "--list", BRANCH))
+
+
+class ApartTest(unittest.TestCase):
+    """S21: the code is in a repository of its own (the whole run is in _shared/test_code_apart.py)."""
+
+    def test_S21_the_issue_stays_open_until_every_repository_it_needs_has_landed(self):
+        code = merge_run.where.Code("/copies/12/web-app")
+        code.home, code.place = "/home", merge_run.where.Place("/home", code, ".garura/project/issues/12", "web-app", {"platform": "github"})
+        with mock.patch.object(merge_run.where, "waits", return_value=["web-app", "api"]):
+            others = merge_run.other_repositories(code)
+        self.assertEqual(merge_run.stays_open(code, others), "#12 stays open: its work in api has not landed yet.")
+        with mock.patch.object(merge_run.where, "waits", return_value=["web-app"]):
+            self.assertIsNone(merge_run.stays_open(code, merge_run.other_repositories(code)))
+        self.assertEqual(merge_run.other_repositories("/one/folder"), [])
+
+    def test_S21_the_merge_itself_closes_nothing_while_another_repository_waits(self):
+        code = merge_run.where.Code("/copies/12/web-app")
+        code.home, code.place = "/home", merge_run.where.Place("/home", code, ".garura/project/issues/12", "web-app", {"platform": "github"})
+        pr = {"number": 7, "state": "merged", "head": "feature/12-x", "base": "main", "title": "x", "head_sha": "a" * 40, "merge_id": "b" * 40, "body": ""}
+        client = mock.Mock(**{"view_pr.return_value": pr}, spec=["view_pr", "close_issue", "view_issue"])
+        for waits, closes in ((["api"], False), ([], True)):
+            client.reset_mock()
+            client.view_issue.return_value = {"state": "open"}
+            with mock.patch.object(ready_check, "git", return_value=(0, "origin", "")), mock.patch.object(merge_run.where, "waits", return_value=waits), \
+                    mock.patch.object(merge_run.where, "record", return_value={"branch": "feature/12-x"}), mock.patch.object(merge_run, "how_of", return_value={}):
+                out = merge_run.merge(client, "7", "squash", "12", code)
+            self.assertEqual((client.close_issue.called, bool(out["stays_open"])), (closes, not closes))
 
 
 class RecordTest(Repo):

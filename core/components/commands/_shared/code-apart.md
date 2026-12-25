@@ -17,6 +17,8 @@ made for this issue, in the folder `code`. The scripts of a command know both. W
   copy: `git -C <code> ...`. Garura's files are committed in the home by the scripts, and are never put into the code.
 - **The id in a commit.** A subject that ends with a finding and the issue, `(F3, PAY-123)`, uses `named_in_code`; empty: `(F3)` alone.
 - **`changed_by_others`** in the scope check: pages of the home somebody else changed meanwhile. Name them in the reply; they are not this fix's.
+- **After the merge** the copy goes, with its branch, once nothing in it is unsaved. Work that goes on later on the same issue starts with
+  `/fix-work` again: it gets a new copy from the newest base, and a request of its own.
 - **A script stops** because a folder is missing, is another repository, is on another branch or holds changes that are not this work's: tell the
   person its line and stop. Never go on in another folder, and never put it right yourself.
 - **The cause is in another repository** than this run's: nothing is fixed. Say which one, and that a new executor starts there:

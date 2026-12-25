@@ -594,7 +594,12 @@ def minute(root, base, client, now):
     memory = memory if memory.get("project", root) == root else {}  # what another folder of almost the same name left
     memory = {"landed": {}, **memory, "project": root}
     rule, notes = rule_of(root)
-    out = {"ok": True, "open": [], "done": [], "drift": [], "notes": notes, "key": issue_id.of(root).project}
+    out = {"ok": True, "open": [], "done": [], "drift": [], "notes": notes, "key": issue_id.of(root).project,
+           "code": []}
+    try:
+        out["code"] = sorted(copies.where.setting(root) or {})
+    except (copies.where.Stop, copies.where.settings.BadSetting) as exc:
+        notes.append(str(exc))
     try:
         found = client.latest(OPEN_MOST)
     except (tracker.HostError, tracker.Unsupported) as exc:

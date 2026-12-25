@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -337,6 +338,21 @@ class Need(Base):
         self.git("switch", "-q", "main")
         self.git("branch", "-D", BRANCH)
         self.assertEqual((self.ask()["already_merged"], self.ask()["review"]), (True, False))
+
+
+class ApartTest(unittest.TestCase):
+    def test_a_file_of_garura_is_never_committed_into_the_teams_repository(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder, code = ".garura/project/issues/12", lb.where.Code("/copies/12/web-app")
+            code.home, code.place = home, lb.where.Place(home, code, folder, "web-app", {"platform": "github"})
+            os.makedirs(os.path.join(home, folder, "context/merge-work"))
+            with open(os.path.join(home, folder, "context/merge-work/left.json"), "w", encoding="utf-8") as fh:
+                json.dump({"ok": True, "branch": "fix/x", "groups": [{"kind": "code", "task": None, "files": [".claude/skills/fix-work/SKILL.md"]}]}, fh)
+            with mock.patch.object(lb, "git") as git, mock.patch.object(lb.secret_check, "refusal", return_value=None), \
+                    mock.patch.object(lb.where.garura_install, "read", return_value={".claude/skills/fix-work/SKILL.md"}):
+                said = lb.commit_work(code, folder)
+            self.assertIn("holds files of Garura", said["plain"])
+            self.assertFalse(said["ok"] or git.called)
 
 
 if __name__ == "__main__":

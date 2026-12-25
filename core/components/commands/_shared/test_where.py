@@ -643,7 +643,11 @@ class TheRecord(Apart):
 
     def test_work_after_a_landing_waits_again(self):
         a = self.open()
-        where.keep(a, landed={"merge": "1" * 40, "head": self.commit(a)})
+        first = self.commit(a)
+        where.keep(a, commits=[first])
+        where.keep(a, landed={"merge": "1" * 40, "head": first})
+        where.keep(a, commits=[first])  # said twice, it is still the work that landed
+        self.assertEqual(where.waits(self.home, self.folder("PAY-123")), [])
         where.keep(a, commits=[self.commit(a, "b.ts")])
         self.assertEqual(where.waits(self.home, self.folder("PAY-123")), ["web-app"])
 
@@ -668,6 +672,15 @@ class Clearing(Apart):
         where.clear(place)
         self.assertFalse(os.path.exists(os.path.join(self.home, ".garura/copies/PAY-123")))
         self.assertNotIn("PAY-123", git(os.path.join(self.top, "web-app"), "worktree", "list"))
+
+    def test_a_branch_with_commits_that_did_not_land_stays_when_its_copy_goes(self):
+        place = self.open()
+        where.keep(place, landed={"merge": "1" * 40, "head": self.commit(place)})
+        self.commit(place, "b.ts")
+        git(place.code, "push", "-q", "origin", "HEAD")
+        where.clear(place)
+        self.assertFalse(os.path.exists(place.copy))
+        self.assertIn("fix/PAY-123-reset-link", git(self.team(), "branch"))
 
     def test_after_a_squash_the_landed_work_may_go_and_later_work_may_not(self):
         place = self.open()

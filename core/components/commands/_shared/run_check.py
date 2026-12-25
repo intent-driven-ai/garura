@@ -1360,6 +1360,8 @@ def main(argv=None):
             if not chosen["ok"]:
                 return emit(chosen)
             run.manifest()
+            if run.command == "merge-work" and run.place.apart:
+                where.code_of(run.place)  # it lands what stands in a copy, and one that is gone has landed
             out = start(run, a.projects_dir, a.new, a.depth, a.mode, a.rc)
             return emit(dict(out, **{k: v for k, v in chosen.items() if k != "ok"}))
         if a.do == "stop" and (a.doubt or a.files):

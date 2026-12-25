@@ -50,6 +50,7 @@ import places  # noqa: E402
 import rollback  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 STYLE_PAGE = "core/context/work-intelligence/release-notes.md"
 WORDS_FROM = {"the issue's title": "issue", "the plan's title": "plan", "the last commit": "commit"}
@@ -193,7 +194,7 @@ def words_of(source, root, issue, issue_dir, client):
 
     def from_plan():
         try:
-            said = re.search(r"(?m)^#\s+Plan:\s*(.+?)\s*$", tasklist.read(os.path.join(root, tasklist.plan_of(root, issue_dir=issue_dir))))
+            said = re.search(r"(?m)^#\s+Plan:\s*(.+?)\s*$", tasklist.read(os.path.join(where.home_of(root), tasklist.plan_of(where.home_of(root), issue_dir=issue_dir))))
         except OSError:
             return None
         return said.group(1) if said else None
@@ -201,7 +202,7 @@ def words_of(source, root, issue, issue_dir, client):
     for name in [source] + [n for n in ways if n != source]:
         said = " ".join(str(ways[name]() or "").split())
         said = re.sub(r"^[a-z]+(?:\([^)]*\))?!?:\s+", "", said)      # feat(x): ...
-        said = re.sub(r"(?:\s*\(%s\))+$" % issue_id.of(root).reference, "", said).rstrip(".")
+        said = re.sub(r"(?:\s*\(%s\))+$" % issue_id.of(where.home_of(root)).reference, "", said).rstrip(".")
         if said:
             return said[0].upper() + said[1:] if said[0].isalpha() else said
     return None
@@ -219,7 +220,8 @@ def own_lines(root, ref):
 
 
 def line(root, issue_dir, client, base, say=None, no_line=None):
-    work = os.path.join(root, issue_dir, "context", "merge-work")
+    home, team = where.home_of(root), where.place_apart(root)
+    work = os.path.join(home, issue_dir, "context", "merge-work")
     kept, name = os.path.join(work, "changelog.json"), os.path.basename(issue_dir.rstrip("/"))
     issue, here = issue_id.of_folder(name), (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
 
@@ -231,11 +233,15 @@ def line(root, issue_dir, client, base, say=None, no_line=None):
         return out
     if here in (base, "HEAD", ""):
         return answer("none", why="the checkout is not on the branch of a change")
-    ref = next((r for r in ("origin/" + base, base) if git(root, "rev-parse", "--verify", "--quiet", r) is not None), None)
+    ref = next((r for r in ("%s/%s" % (where.remote_name(root), base), base) if git(root, "rev-parse", "--verify", "--quiet", r) is not None), None)
     if ref is None:
         raise Refused("there is no branch %s to compare with" % base)
     mine = own_lines(root, ref)
-    style, whose, notes = project_style(root)
+    style, whose, notes = project_style(home)
+    if team and not os.path.isfile(os.path.join(root, FILE)):
+        return answer("none", why="%s keeps no changelog" % team.repository)
+    if os.path.islink(os.path.join(root, FILE)):
+        raise Refused("%s is a link to another file" % FILE)
     if say or no_line:
         return changed(root, issue, mine, style, here, say, no_line, lambda state, **more: answer(state, style=whose, notes=notes, **more))
     if mine:
@@ -248,7 +254,7 @@ def line(root, issue_dir, client, base, say=None, no_line=None):
     if not words:
         raise Refused("nothing says what this change is called; type the line")
     section = section_for(here, style)
-    text = shaped(style, words, issue_name.said(issue, root))
+    text = shaped(style, words, issue_name.said(issue, where.home_of(root), where.place_apart(root)))
     if not write_new(os.path.join(root, FILE), [{"section": section, "line": text}])[1]:
         return answer("there", line=text, why="the changelog holds this line already", style=whose, notes=notes)
     return answer("written", section=section, line=text, style=whose, notes=notes)
@@ -272,7 +278,7 @@ def changed(root, issue, mine, style, branch, say, no_line, answer):
     named = re.match(r"^\s*(%s)\s*:\s*(\S.*)$" % "|".join(SECTIONS), say or "", re.I | re.S)
     if named:
         section, words = named.group(1).capitalize(), named.group(2)
-    text = shaped(style, words, issue_name.said(issue, root)) if say else None
+    text = shaped(style, words, issue_name.said(issue, where.home_of(root), where.place_apart(root))) if say else None
     if say and os.path.isfile(path):  # before anything is taken away: the new words may stand there as another line
         with open(path, encoding="utf-8") as fh:
             if any(same(l, text) and l not in mine[:1] for l in fh.read().splitlines()):
@@ -293,8 +299,10 @@ def changed(root, issue, mine, style, branch, say, no_line, answer):
         write_new(path, [{"section": section, "line": text}])
     if git(root, "status", "--porcelain", "--", FILE):
         git(root, "add", "--", FILE)
-        if git(root, "commit", "-q", "-m", "docs: the changelog line of the work%s" % issue_name.tail(issue, root), "--", FILE) is None:
+        if git(root, "commit", "-q", "-m", "docs: the changelog line of the work%s" % issue_name.tail(issue, where.home_of(root), where.place_apart(root)), "--", FILE) is None:
             raise Refused("the changelog could not be committed")
+        if where.place_apart(root):
+            where.keep(where.place_apart(root), commits=[git(root, "rev-parse", "HEAD").strip()])
     return answer("written", section=section, line=text) if say else answer("none", why="the person said: %s" % " ".join(no_line.split()))
 
 
@@ -321,12 +329,17 @@ def both(common, ours, theirs):
 
 
 def cmd_line(a):
-    config = tracker.read_config(os.path.join(a.repo, a.config))
+    where.folders(a)
+    config = tracker.read_config(os.path.join(a.home, a.config), root=a.home)
     client = tracker.Tracker(config)
-    return line(a.repo, a.issue_dir, client, a.base or tracker.default_branch(a.repo, tracker.default_run), a.say, a.no_line)
+    base = a.base or (where.record(a.place)["base"] if a.place.apart else None) or tracker.default_branch(a.repo, tracker.default_run)
+    out = line(a.repo, a.issue_dir, client, base, a.say, a.no_line)
+    where.leave(a.place)  # the line is this work's own, also when the run ends here
+    return out
 
 
 def cmd_verify(a):
+    where.folders(a)
     rel = os.path.relpath(os.path.abspath(a.file), os.path.abspath(a.repo))
     done = subprocess.run(["git", "-C", a.repo, "show", "%s:%s" % (a.base, rel)], capture_output=True, text=True)
     if not os.path.isfile(a.file):
@@ -353,11 +366,11 @@ def main(argv):
     v = sub.add_parser("verify")
     v.add_argument("--file", default="CHANGELOG.md")
     v.add_argument("--base", default="HEAD")
-    v.add_argument("--repo", default=".")
+    where.arguments(v)
     w = sub.add_parser("line")
     w.add_argument("--issue-dir", required=True)
     w.add_argument("--base")
-    w.add_argument("--repo", default=".")
+    where.arguments(w, issue=False)
     w.add_argument("--config", default=".garura/core/config.yaml")
     said = w.add_mutually_exclusive_group()
     said.add_argument("--say")
@@ -368,8 +381,8 @@ def main(argv):
     except Refused as exc:
         print(json.dumps({"ok": False, "error": str(exc), "plain": "The changelog was not changed: %s." % str(exc).rstrip(".")}))
         return 1
-    except (OSError, ValueError) as exc:
-        print(json.dumps({"ok": False, "error": str(exc)}))
+    except (OSError, ValueError, where.Stop, where.settings.BadSetting) as exc:
+        print(json.dumps({"ok": False, "error": str(exc), "plain": str(exc)}))
         return 2
     print(json.dumps(result))
     return 0 if result["ok"] else 1

@@ -184,9 +184,9 @@ def needs_end_date(finding):
     return "floor-guard" in (finding.get("sources") or [])
 
 
-def base_ref(git, name):
+def base_ref(git, name, remote="origin"):
     """The branch a pull request lands on, as git knows it here: the remote's, else this checkout's; None when it is not here."""
-    return next((r for r in ("origin/%s" % name, name) if name and git("rev-parse", "--verify", "--quiet", r)[0] == 0), None)
+    return next((r for r in ("%s/%s" % (remote, name), name) if name and git("rev-parse", "--verify", "--quiet", r)[0] == 0), None)
 
 
 def is_fresh(git, sha, head, base=None, line=True):

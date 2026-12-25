@@ -11,6 +11,9 @@ asks here, so what changes about where copies are, who makes them and who clears
     all_of(root)                   every copy of the project's code, the main folder first
     is_landed(root, commit, copy)  is all of it in the base, and nothing uncommitted beside it
 
+With the code in repositories of their own (`code:` in the home's settings), a worker starts in the home, and Garura's commands make and
+clear its copy (_shared/where.py): work_apart() finds those copies, and `clear` takes the session's away with it.
+
 `clear` prints one line of JSON: {"ok", "plain"}. Exit 0 cleared, 1 kept. Python 3, standard library only.
 """
 import argparse
@@ -21,6 +24,10 @@ import shlex
 import subprocess
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
+import where  # noqa: E402
 
 NOTES = re.compile(r"(?:^|/)project/issues/[^/]+/(?:context|evidence)/[^/]+\.md$")  # what is kept of an issue; never its hidden eval
 BACK = 50  # how many landings the base is looked back over
@@ -88,11 +95,11 @@ def holds(root, state, commit):
     return all(theirs is not None and ours is not None and set(theirs.splitlines()) <= set(ours.splitlines()) for theirs, ours in texts)
 
 
-def is_landed(root, commit, copy=None):
+def is_landed(root, commit, copy=None, base=None):
     """Did the base hold everything of the commit at some time since its branch was cut, and is nothing uncommitted in its copy? The
     base may hold the change and not the commit, as after a squash merge, and may have moved on since. When git cannot say, it has not
     landed: a copy that is kept costs nothing, and one that is lost costs somebody their work."""
-    base = base_branch(root)
+    base = base or base_branch(root)
     cut = git(root, "merge-base", base, commit)
     states = [base] + (git(root, "rev-list", "--first-parent", "-n", str(BACK), "%s..%s" % (cut, base)) or "").splitlines() if cut else []
     if not any(holds(root, state, commit) for state in states):
@@ -111,10 +118,48 @@ def of_issues(root, issues):
     return out
 
 
-def clear(session, root, issues=(), run=default_run):
+def work_apart(home, repository="*", issue="*"):
+    """[(the Place, the base it lands on)] of each copy of the team's code that Garura made here."""
+    return [(place, base_apart(place, place.code)) for place in where.copies(home, issue, repository)]
+
+
+def base_apart(place, at):
+    """The branch work in a repository of its own is cut from and lands on, as git names it in `at`."""
+    base = where.record(place)["base"] or place.entry.get("base") or base_branch(place.team).split("/", 1)[-1]
+    if not re.match(r"[A-Za-z0-9][\w./-]*\Z", base):  # it goes into a command of the brief
+        raise where.Stop("The branch %s of %s has a name Garura does not use. Set `base` under `code:`." % (base, place.repository))
+    remote = "%s/%s" % (where.remote_of(place), base)
+    return remote if git(at, "rev-parse", "--verify", "-q", remote) else base
+
+
+def clear_apart(session, home, issues, repository=None):
+    """The copies the session worked in. /merge-work clears them when the work lands; this takes what it left. One with work that has not
+    landed stays."""
+    of_team = where.entries(where.setting(home), home)
+    gone = []
+    for n in issues:
+        folder = "%s/%s" % (where.places.path("issues", home), n)
+        mine = [r for r in ([repository] if repository else [where.sessions(home, folder).get(session)]) if r in of_team]
+        there = where.copies(home, n, mine[0] if mine else "*")
+        if len(there) > 1:
+            raise Kept("The session is closed. %s has a copy in %s, so say which one goes with --code." % (issue_id.shown(n), ", ".join(p.repository for p in there)))
+        for place in there:
+            if not where.record(place)["landed"]:
+                raise Kept("The session is closed. The copy of %s for %s stays, because its work has not landed." % (place.repository, issue_id.shown(n)))
+            gone += where.clear(place)
+        left = os.path.join(home, where.COPIES, str(n))
+        left = sorted(d for d in os.listdir(left) if os.path.isdir(os.path.join(left, d)) and (not mine or d in mine)) if os.path.isdir(left) else []
+        if left:  # one that is on another branch, or that Garura did not make
+            raise Kept("The session is closed. %s still has a folder in %s: %s. Look at what it holds before you remove it." % (
+                issue_id.shown(n), "%s/%s" % (where.COPIES, n), ", ".join(left)))
+    return gone
+
+
+def clear(session, root, issues=(), run=default_run, repository=None):
     """Close a worker's session and remove its copy. The conversation is kept, and a copy with something unsaved in it is never removed.
     Claude Code removes a copy it made itself. One the worker made with git stays, so it is removed here. It calls commits unpushed that
     no remote holds, which is so for every squash merge: when all of them are in the base, the copy goes."""
+    full = next((s.get("sessionId") for s in (sessions(root, run) or []) if session in (s.get("id"), s.get("sessionId"))), session) if where.setting(root) else session
     code, out, err = run(["claude", "rm", session], root)
     said = " ".join((out + " " + err).split())
     discard = re.search(r"--discard-unpushed (([0-9a-f]{40})@\S+)", said)
@@ -123,6 +168,9 @@ def clear(session, root, issues=(), run=default_run):
         said = " ".join((out + " " + err).split())
     if code != 0 or said.startswith("kept"):
         raise Kept("The session and its copy are still there: %s" % (said[:400] or "Claude Code gave no reason."))
+    if where.setting(root):
+        clear_apart(full, root, issues, repository)
+        return "The session is closed, and its conversation is kept. No copy of its work is left."
     for copy, branch in of_issues(root, issues):
         if not is_landed(root, git(copy, "rev-parse", "HEAD") or "", copy):
             raise Kept("The session is closed. Its copy stays, because not all of it has landed: %s (%s)." % (copy, branch))
@@ -134,7 +182,11 @@ def clear(session, root, issues=(), run=default_run):
 
 # --- the copies ----------------------------------------------------------------------------------
 
-def told(branch, base):
+def told(branch, base, repository=None):
+    if repository:
+        return ("The code is %s, a repository of its own, and this folder is Garura's home. /fix-work makes a copy of it for this work, on a branch cut from "
+                "the newest `%s`, and says where. Type `--code %s` with the first command. Change code only in that copy, never in the team's own folder, "
+                "and commit it only with Garura's commands." % (repository, base, repository))
     return "Work in a worktree of your own, on a branch cut from the newest `%s`: `%s`. Never in the main folder." % (base, branch)
 
 
@@ -155,10 +207,11 @@ def main(argv=None, run=default_run):
     p.add_argument("--session", required=True)
     p.add_argument("--issues", nargs="+", required=True)
     p.add_argument("--project", default=".")
+    p.add_argument("--code", help="the repository, where the code is in repositories of its own")
     a = p.parse_args(argv)
     try:
-        out = {"ok": True, "plain": clear(a.session, os.path.realpath(a.project), [n.lstrip("#") for n in a.issues], run)}
-    except Kept as exc:
+        out = {"ok": True, "plain": clear(a.session, os.path.realpath(a.project), [n.lstrip("#") for n in a.issues], run, a.code)}
+    except (Kept, where.Stop, where.settings.BadSetting) as exc:
         out = {"ok": False, "plain": str(exc)}
     print(json.dumps(out, ensure_ascii=False))
     return 0 if out["ok"] else 1

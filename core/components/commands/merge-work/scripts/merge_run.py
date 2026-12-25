@@ -73,6 +73,7 @@ import tracker  # noqa: E402
 import where  # noqa: E402
 import ready_check  # noqa: E402
 from ready_check import CannotRun, NO_REMOTE, ends_of, fetch, has_origin  # noqa: E402
+from where import home_of, place_apart, remote_name  # noqa: E402
 import review_record as rr  # noqa: E402
 import rollback as plans  # noqa: E402
 import secret_check  # noqa: E402
@@ -104,9 +105,11 @@ rollback = plans.command  # the one command that undoes the merge on the base (S
 
 def how_of(client, repo, style, merge_id, issue, before=None):
     """What the steps of the rollback plan depend on: how the change lands, and where."""
-    remote = has_origin(repo)
+    remote, place = has_origin(repo), place_apart(repo)
+    if place and not issue_name.said(issue, place.home, place):
+        issue = None  # the plan stands on the team's request too, where this id means nothing
     return {"command": rollback(style, merge_id, before), "merge_id": merge_id, "issue": issue, "remote": remote,
-            "hosted": remote and getattr(client, "code", None) != "local"}
+            "hosted": remote and getattr(client, "code", None) != "local", "repository": place.repository if place else None}
 
 
 def work_file(issue_dir, name):
@@ -137,21 +140,34 @@ def plan(client, ref, style, repo=".", issue_dir=None):
     commits = [l for l in must(repo, "log", "--oneline", "--no-merges", span).splitlines() if l]
     three = "%s...%s" % ends
     files = must(repo, "diff", "--stat", three).splitlines()
-    back, how = plans.facts(lambda *a: git(repo, *a), three, pr["base"], repo), how_of(client, repo, style, None, issue_of(pr, None, repo))
+    issue = issue_of(pr, None, repo)
+    back, how = plans.facts(lambda *a: git(repo, *a), three, pr["base"], home_of(repo), repo), how_of(client, repo, style, None, issue)
     whole = None
     if issue_dir:
         whole = work_file(issue_dir, "rollback.md")
-        write(os.path.join(repo, whole), plans.render(back, how, pr["title"], pr["number"]))
-    closing = client.closing_says(how["issue"], closing_words(pr["base"], "<the merge commit>")) if hasattr(client, "closing_says") else None
+        write(os.path.join(home_of(repo), whole), plans.render(back, how, pr["title"], pr["number"]))
+    others = other_repositories(repo)
+    closing = client.closing_says(issue, closing_words(pr["base"], "<the merge commit>")) if hasattr(client, "closing_says") and not others else None
     return {"pr": pr["number"], "title": pr["title"], "url": pr.get("url"), "head": pr["head"],
             "base": pr["base"], "head_sha": pr["head_sha"], "style": style, "commits": commits,
             "notes": ([note] if note else []) + ([closing[0]] if closing and not closing[1] else []), "nobody_checked": nobody_checked(pr.get("comments")),
+            "repository": how["repository"], "stays_open": stays_open(repo, others),
             "closing": closing[0] if closing else None, "closing_lines": closing[1] if closing else [],
-            "no_notes": keep_note.missing_in(repo, issue_dir) if issue_dir else None,
-            "changelog": changelog_said(read_json(os.path.join(repo, work_file(issue_dir, "changelog.json")))) if issue_dir else None,
+            "no_notes": keep_note.missing_in(home_of(repo), issue_dir) if issue_dir else None,
+            "changelog": changelog_said(read_json(os.path.join(home_of(repo), work_file(issue_dir, "changelog.json")))) if issue_dir else None,
             "files": files[:-1], "summary": files[-1].strip() if files else "no change",
             "rollback": {"command": how["command"], "signs": back["signs"], "flags": back["flags"], "time": back["time"],
                          "page": plans.page(back, how), "file": whole}}
+
+
+def other_repositories(repo):
+    """The repositories the issue still waits for beside this one: it closes when the last of them has landed."""
+    place = place_apart(repo)
+    return [n for n in where.waits(place.home, place.issue_dir) if n != place.repository] if place else []
+
+
+def stays_open(repo, others):
+    return "%s stays open: its work in %s has not landed yet." % (issue_id.shown(place_apart(repo).issue), " and ".join(others)) if others else None
 
 
 def changelog_said(kept):
@@ -159,6 +175,8 @@ def changelog_said(kept):
     if not kept or not kept.get("ok"):
         return None
     said = "\"%s\"%s" % (kept["line"][2:], ", under %s" % kept["section"] if kept.get("section") else "") if kept.get("line") else "no line, because %s" % kept["why"]
+    if (kept.get("why") or "").endswith("keeps no changelog"):
+        return "The changelog: %s." % said
     return "The changelog: %s. To word it another way, type \"changelog: <your words>\"%s." % (
         said, ", or \"no changelog line, because <why>\"" if kept.get("line") else "")
 
@@ -174,6 +192,8 @@ def reread(client, ref, until, tries=3, wait=3):
 
 
 def issue_of(pr, given, repo="."):
+    if place_apart(repo):  # its commits and its request may name none
+        return issue_id.of_folder(place_apart(repo).issue)
     ids = issue_id.of(repo)
     return ids.value(given) or next(iter(ids.closed(pr.get("body"))), None) or ids.in_branch(pr.get("head"), strict=True)
 
@@ -191,7 +211,11 @@ def worktree_of(repo, branch):
 
 
 def switch_to_base(repo, base, pull=True):
-    """Leave this checkout on the base, pulled from the host; without `pull`, the base here is it."""
+    """Leave this checkout on the base, pulled from the host; without `pull`, the base here is it. The copy of a team's repository stays
+    on its branch until it is cleared, and the team's own folder is never touched: only what the host holds is read."""
+    if place_apart(repo):
+        fetch_only(repo, base)
+        return {"on_base": None, "worktree": None, "base_pulled": None, "note": None}
     other = worktree_of(repo, base)
     if not pull:
         must(repo, "checkout", "--quiet", *(["--detach", base] if other else [base]))
@@ -208,6 +232,10 @@ def switch_to_base(repo, base, pull=True):
             "base_pulled": code == 0, "note": None if code == 0 else "the pull of %s failed: %s" % (base, err[:200])}
 
 
+def fetch_only(repo, branch):
+    must(repo, "fetch", "--quiet", remote_name(repo), "+refs/heads/%s:refs/remotes/%s/%s" % (branch, remote_name(repo), branch))
+
+
 def local_tip(repo, branch):
     code, out, _ = git(repo, "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch)
     return out if code == 0 else None
@@ -215,7 +243,7 @@ def local_tip(repo, branch):
 
 def remote_tip(repo, branch):
     """The commit of the branch on the remote, None when it has none, "unknown" when the remote does not answer."""
-    code, out, _ = git(repo, "ls-remote", "--exit-code", "--heads", "origin", "refs/heads/%s" % branch)
+    code, out, _ = git(repo, "ls-remote", "--exit-code", "--heads", remote_name(repo), "refs/heads/%s" % branch)
     return out.split()[0] if code == 0 and out else None if code in (0, 2) else "unknown"
 
 
@@ -225,16 +253,16 @@ def all_landed(repo, tip, merged):
         return False
     for commit in (tip, merged):
         if git(repo, "cat-file", "-e", "%s^{commit}" % commit)[0] != 0:
-            git(repo, "fetch", "--quiet", "origin", commit)
+            git(repo, "fetch", "--quiet", remote_name(repo), commit)
     return tip == merged or git(repo, "merge-base", "--is-ancestor", tip, merged)[0] == 0
 
 
 def delete_branch(repo, branch, merged, base, on_remote=True):
     """Delete the branch of a merge whose head was `merged`. What holds commits that did not land stays, and
-    `kept` says where. The base and the default branch are never deleted."""
+    `kept` says where. The base and the default branch are never deleted. In a team's repository the branch here goes with the copy."""
     if branch in (base, tracker.default_branch(repo)):
         return {"local_deleted": None, "remote_deleted": None, "kept": []}
-    kept, tip = [], local_tip(repo, branch)
+    kept, tip = [], local_tip(repo, branch) if not place_apart(repo) else None
     if tip and all_landed(repo, tip, merged):
         git(repo, "branch", "-D", branch)
     elif tip:
@@ -242,13 +270,14 @@ def delete_branch(repo, branch, merged, base, on_remote=True):
     if on_remote:
         there = remote_tip(repo, branch)
         if there and there != "unknown":
-            git(repo, "fetch", "--quiet", "origin", "refs/heads/%s" % branch)
+            git(repo, "fetch", "--quiet", remote_name(repo), "refs/heads/%s" % branch)
             if all_landed(repo, there, merged):
-                git(repo, "push", "origin", "--delete", "refs/heads/%s" % branch)
+                git(repo, "push", remote_name(repo), "--delete", "refs/heads/%s" % branch)
             else:
                 kept.append("on the remote")
-        git(repo, "fetch", "--quiet", "--prune", "origin")
-    return {"local_deleted": local_tip(repo, branch) is None, "remote_deleted": remote_tip(repo, branch) is None if on_remote else None,
+        if not place_apart(repo):
+            git(repo, "fetch", "--quiet", "--prune", "origin")
+    return {"local_deleted": local_tip(repo, branch) is None if not place_apart(repo) else None, "remote_deleted": remote_tip(repo, branch) is None if on_remote else None,
             "kept": kept}
 
 
@@ -296,7 +325,7 @@ def landed_span(repo, merge_id, issue_dir, style):
     count = 1
     if style == "rebase":
         try:
-            with open(os.path.join(repo, work_file(issue_dir, "plan.json")), encoding="utf-8") as fh:
+            with open(os.path.join(home_of(repo), work_file(issue_dir, "plan.json")), encoding="utf-8") as fh:
                 count = len(json.load(fh)["commits"]) or 1
         except (OSError, ValueError, KeyError, TypeError):
             return None, None
@@ -307,7 +336,7 @@ def landed_span(repo, merge_id, issue_dir, style):
 def save_rollback(client, repo, issue_dir, pr, facts, how):
     """Keep the rollback plan with its merge commit, in the issue's committed records and on the pull request.
     Returns a problem in words, or None (S16)."""
-    path = os.path.join(repo, issue_dir, plans.FILE)
+    path = os.path.join(home_of(repo), issue_dir, plans.FILE)
     day = datetime.date.today().isoformat()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -318,6 +347,8 @@ def save_rollback(client, repo, issue_dir, pr, facts, how):
         pass
     text = plans.render(facts, how, pr["title"], pr["number"], day)
     write(path, text)
+    if place_apart(repo):  # the team reads it, and it quotes the home's design
+        text = places.shown(secret_check.blank("the rollback plan", text), os.path.realpath(home_of(repo)))
     mark = plans.MARK % (how["merge_id"] or "unknown")
     if any(mark in (c.get("body") or "") for c in pr.get("comments") or []):
         return None
@@ -330,7 +361,7 @@ def save_rollback(client, repo, issue_dir, pr, facts, how):
 
 def last_check(repo, issue_dir):
     """What the newest ready check of the run found, or None."""
-    found = [os.path.join(repo, work_file(issue_dir, n)) for n in ("ready.json", "ready-after.json")] if issue_dir else []
+    found = [os.path.join(home_of(repo), work_file(issue_dir, n)) for n in ("ready.json", "ready-after.json")] if issue_dir else []
     found = [f for f in found if os.path.isfile(f)]
     return read_json(max(found, key=os.path.getmtime)) if found else None
 
@@ -348,16 +379,16 @@ def said_yes(repo, issue_dir, checked):
     """None when run.json holds the person's yes to this page and to this work, else what is missing, in words."""
     if not issue_dir:
         return NO_YES
-    stops = read_json(os.path.join(repo, work_file(issue_dir, "run.json"))).get("stops") or []
+    stops = read_json(os.path.join(home_of(repo), work_file(issue_dir, "run.json"))).get("stops") or []
     yes = next((s for s in reversed(stops) if s.get("answer")), None)
     try:
-        with open(os.path.join(repo, work_file(issue_dir, "stop.md")), encoding="utf-8") as fh:
+        with open(os.path.join(home_of(repo), work_file(issue_dir, "stop.md")), encoding="utf-8") as fh:
             page = stop_page.digest(fh.read())
     except OSError:
         page = None
     if not yes or page and yes.get("page") and yes["page"] != page:
         return NO_YES
-    shown = read_json(os.path.join(repo, work_file(issue_dir, "ready.json"))).get("head_sha")
+    shown = read_json(os.path.join(home_of(repo), work_file(issue_dir, "ready.json"))).get("head_sha")
     if shown and not ready_check.verdict_is_fresh(repo, shown, checked.get("head_sha"), line=False)[0]:
         return "the change got new work after the person's yes; show the page again"
     return None
@@ -393,10 +424,14 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
     style, note = landing_style(client, style)
     title, facts = pr["title"], None
     if issue_dir and pr["state"] == "open":  # read now: the branch and its files are gone after the merge
-        facts = plans.facts(lambda *a: git(repo, *a), "%s...%s" % ends_of(client, repo, pr), base, repo)
+        facts = plans.facts(lambda *a: git(repo, *a), "%s...%s" % ends_of(client, repo, pr), base, home_of(repo), repo)
     out = {"pr": pr["number"], "head": head, "base": base, "style": style, "already_merged": False,
            "recovered": False, "host_error": None, "problems": [],
            "notes": ([note] if note else []) + ([] if origin else [NO_REMOTE])}
+    if place_apart(repo) and pr["head"] != where.record(place_apart(repo))["branch"]:
+        raise CannotRun("request %s is not of the branch of this work" % pr["number"])
+    if not ready_check.lands_this(repo, pr):
+        raise CannotRun(ready_check.OLD_REQUEST % pr["number"])
     if pr["state"] == "merged":
         out["already_merged"] = True                                  # S9: never merged twice
     elif pr["state"] != "open":
@@ -428,8 +463,11 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
     span, before = landed_span(repo, out["merge_id"], issue_dir or "", style) if out["already_merged"] else (None, base_before)
     out["rollback"] = rollback("merge" if len(parents) > 1 else style, out["merge_id"], before)
     if issue_dir:
-        where.landed_here(repo, issue_dir, issue_of(pr, issue, repo), out["merge_id"])
-        facts = facts or plans.facts(lambda *a: git(repo, *a), span or "no-such-commit", base, repo)
+        if place_apart(repo):  # known before anything else can fail: a landing nobody remembers is looked for in vain
+            where.keep(place_apart(repo), request={"number": pr["number"], "url": pr.get("url")}, landed={"head": merged_head, "merge": out["merge_id"]})
+        else:
+            where.landed_here(repo, issue_dir, issue_of(pr, issue, repo), out["merge_id"])
+        facts = facts or plans.facts(lambda *a: git(repo, *a), span or "no-such-commit", base, home_of(repo), repo)
         how = dict(how_of(client, repo, style, out["merge_id"], issue_of(pr, issue, repo)), command=out["rollback"])
         problem = save_rollback(client, repo, issue_dir, dict(pr, title=title), facts, how)
         out["rollback_plan"] = os.path.join(issue_dir, plans.FILE)
@@ -452,8 +490,11 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
              if gone is False and where not in out["kept"]]
     if still:
         out["problems"].append("The branch %s is still there %s." % (head, " and ".join(still)))
-    out.update(close_issue(client, issue_of(pr, issue, repo), out["merge_id"], base))
-    if out.get("issue") and not out.get("closed_by"):
+    out["stays_open"] = stays_open(repo, other_repositories(repo))
+    out.update(close_issue(client, issue_of(pr, issue, repo), out["merge_id"], base) if not out["stays_open"] else {"issue": issue_of(pr, issue, repo), "closed_by": None})
+    if out["stays_open"]:
+        out["notes"].append(out["stays_open"])
+    elif out.get("issue") and not out.get("closed_by"):
         out["problems"].append(still_open(out["issue"], out.get("note")))
     out["ok"] = not out["problems"]
     return out
@@ -461,13 +502,13 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
 
 def close(client, repo, issue_dir, issue):
     """The issue again, once what waited was sent (S6): what this run's merge.json says of it is brought up to date."""
-    path = os.path.join(repo, work_file(issue_dir, "merge.json"))
+    path = os.path.join(home_of(repo), work_file(issue_dir, "merge.json"))
     out = read_json(path)
     if not out or not out.get("merged"):
         raise CannotRun("this run merged nothing, so no issue is closed")
     for name in ("waits", "note", "owed"):
         out.pop(name, None)
-    number = issue_id.of(repo).value(issue)
+    number = issue_id.of(home_of(repo)).value(issue)
     out.update(close_issue(client, number, out.get("merge_id"), out["base"]))
     out["problems"] = [p for p in out.get("problems") or [] if "is still open:" not in p and not p.startswith("The comment on ")]
     if not out["closed_by"]:
@@ -506,8 +547,41 @@ def status(issue_dir, step, pairs=()):
     return {"ok": True, "status": path, "data": data}
 
 
+def clear(repo, issue_dir):
+    """Remove the copy the work was done in, once it landed. One that holds something unsaved stays, and so does one whose issue is not
+    closed yet: the next run finishes from it."""
+    place, done = place_apart(repo), read_json(os.path.join(home_of(repo), work_file(issue_dir, "merge.json")))
+    if not place:
+        return {"ok": True, "cleared": False}
+    if not where.record(place)["landed"]:
+        return {"ok": False, "cleared": False, "plain": "The copy of %s stays: its work has not landed." % place.repository}
+    if done.get("issue") and not done.get("closed_by") and not done.get("stays_open"):
+        return {"ok": False, "cleared": False, "plain": "The copy of %s stays until %s is closed. Run /merge-work again then." % (place.repository, issue_id.shown(place.issue))}
+    try:
+        gone = where.clear(place)
+    except where.Stop as exc:
+        return {"ok": False, "cleared": False, "plain": str(exc)}
+    said = "The copy of %s for %s is gone, and its branch with it." % (place.repository, issue_id.shown(place.issue))
+    return {"ok": True, "cleared": True, "plain": said + (" With it went what git did not know: %s." % ", ".join(gone) if gone else "")}
+
+
+def record_apart(place, record_path, issue):
+    """The records of the run, committed in the home on the branch it is on. The home is pushed by the person, as after every command."""
+    folder = os.path.join(place.issue_dir, places.in_issue("evidence"))
+    paths = [record_path] + [os.path.join(folder, n) for n in (os.path.basename(plans.FILE), "code/%s.json" % place.repository)] + [os.path.join(place.issue_dir, approvals.FILE)]
+    paths = [p for p in dict.fromkeys(paths) if os.path.isfile(os.path.join(place.home, p))]
+    secret = secret_check.refusal(place.home, paths)
+    if secret:
+        return {"ok": False, "committed": False, "plain": "The record was not committed. %s." % secret}
+    made = where.commit_home(place, paths, "docs(runs): merge-work run%s" % issue_name.run_of(issue, place.home))
+    return {"ok": True, "committed": bool(made), "pushed": False,
+            "plain": "The record is committed in Garura's home, and nothing was pushed there." if made else "The record was already committed."}
+
+
 def record(repo, record_path, issue):
     """Commit the run record on the branch the checkout is on (the base) and push it, no force."""
+    if place_apart(repo):
+        return record_apart(place_apart(repo), record_path, issue)
     branch = must(repo, "rev-parse", "--abbrev-ref", "HEAD")
     if branch == "HEAD":
         return {"ok": False, "committed": False, "plain": "The checkout is not on a branch; the record stays uncommitted."}
@@ -533,13 +607,16 @@ def approve(repo, issue_dir, issue):
     """Write the person's yes to this merge on the base, and commit it and the rollback plan when no run
     record follows. Returns a problem in words, or None."""
     try:
-        with open(os.path.join(repo, issue_dir, "context", "merge-work", "run.json"), encoding="utf-8") as fh:
+        with open(os.path.join(home_of(repo), issue_dir, "context", "merge-work", "run.json"), encoding="utf-8") as fh:
             run = json.load(fh)
     except (OSError, ValueError):
         run = {}
     said = [s for s in run.get("stops") or [] if s.get("answer") and s.get("on")]
     for s in said[-1:]:
-        approvals.add(os.path.join(repo, issue_dir), {"at": s["on"], "command": "merge-work", "by": s.get("by"), "words": s["answer"]})
+        approvals.add(os.path.join(home_of(repo), issue_dir), {"at": s["on"], "command": "merge-work", "by": s.get("by"), "words": s["answer"]})
+    if place_apart(repo):  # at once, at every value of `evidence`: the home must know what landed also when the run breaks off here
+        done = record(repo, os.path.join(issue_dir, plans.FILE), issue)
+        return None if done["ok"] else done["plain"]
     if run.get("evidence", "off") != "off":
         return None
     done = record(repo, os.path.join(issue_dir, plans.FILE), issue)
@@ -548,12 +625,13 @@ def approve(repo, issue_dir, issue):
 
 def page(repo, issue_dir):
     """The page before the merge, from what the scripts found."""
-    planned = read_json(os.path.join(repo, work_file(issue_dir, "plan.json")))
-    ready = read_json(os.path.join(repo, work_file(issue_dir, "ready-after.json"))) or read_json(os.path.join(repo, work_file(issue_dir, "ready.json")))
+    planned = read_json(os.path.join(home_of(repo), work_file(issue_dir, "plan.json")))
+    ready = read_json(os.path.join(home_of(repo), work_file(issue_dir, "ready-after.json"))) or read_json(os.path.join(home_of(repo), work_file(issue_dir, "ready.json")))
     if not planned or not ready:
         raise CannotRun("the page needs plan.json and a ready check of this run")
     must, said = ready.get("must_fix") or [], (ready.get("verdict") or {}).get("value")
-    out = ["# Approve: merge \"%s\" into %s" % (planned["title"], planned["base"]), "", "## What you approve"]
+    into = "%s of %s" % (planned["base"], planned["repository"]) if planned.get("repository") else planned["base"]
+    out = ["# Approve: merge \"%s\" into %s" % (planned["title"], into), "", "## What you approve"]
     if must:
         ends = any(f.get("needs_end_date") for f in must)
         out += ["The review asked for changes, so this lands only when each finding below is fixed or accepted by name:", ""]
@@ -561,8 +639,10 @@ def page(repo, issue_dir):
         out += ["", "Two ways on. Fix them: this run ends, then `/fix-work --finding %s` and `/merge-work` again. Or accept them and merge now: "
                 "type \"accept %s because <why>%s\"; they stay owed." % (",".join(f["id"] for f in must), ", ".join(f["id"] for f in must),
                                                                        " until <YYYY-MM-DD>" if ends else ""), ""]
-    out += ["After your yes, \"%s\" lands on %s as a %s merge of %d commit(s) (%s), the branch is deleted here and on the host, and the "
-            "issue is closed." % (planned["title"], planned["base"], planned["style"], len(planned.get("commits") or []), planned.get("summary") or "no change"),
+    out += ["After your yes, \"%s\" lands on %s as a %s merge of %d commit(s) (%s), the branch is deleted here and on the host%s, and the "
+            "issue %s." % (planned["title"], into, planned["style"], len(planned.get("commits") or []), planned.get("summary") or "no change",
+                           " with the copy it was built in" if planned.get("repository") else "",
+                           "stays open for its other repositories" if planned.get("stays_open") else "is closed"),
             "", "The verdict: %s. %s" % ({"approve": "the reviewers approve it", "changes_requested": "the reviewers asked for changes"}.get(said, "none on record"),
                                          "The checks pass." if ready.get("ready") or ready.get("go_on") else "The checks are not all done.")]
     nobody, owed = planned.get("nobody_checked") or [], ready.get("owed") or []
@@ -580,9 +660,13 @@ def page(repo, issue_dir):
             "Also open, each with its proposed answer in the file: %s" % ", ".join(sorted(waiting)) if waiting else "None.", "", "## Full files"]
     out += ["- [the pull request](%s)" % planned["url"]] if planned.get("url") and "://" in planned["url"] else []
     out += ["- [the whole rollback plan](%s)" % planned["rollback"]["file"]] if planned["rollback"].get("file") else []
-    path = os.path.join(repo, work_file(issue_dir, "stop-draft.md"))
+    path = os.path.join(home_of(repo), work_file(issue_dir, "stop-draft.md"))
     write(path, "\n".join(line for n, line in enumerate(out) if line or out[n - 1]) + "\n")
     return {"ok": True, "draft": work_file(issue_dir, "stop-draft.md")}
+
+
+def config_of(a):
+    return where.tracker_config(a.place) if a.place.apart else tracker.read_config(a.config, root=a.repo)
 
 
 def main(argv=None, client=None):
@@ -592,40 +676,45 @@ def main(argv=None, client=None):
         s = sub.add_parser(name)
         s.add_argument("--pr", required=True)
         s.add_argument("--style", choices=tracker.STYLES)
-        s.add_argument("--repo", default=".")
+        where.arguments(s)
         s.add_argument("--config", default=".garura/core/config.yaml")
-        s.add_argument("--issue-dir")
         if name == "merge":
             s.add_argument("--issue", type=issue_id.typed_text)
     s = sub.add_parser("status")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--step", required=True)
     s.add_argument("--set", nargs="*")
-    s = sub.add_parser("page")
-    s.add_argument("--issue-dir", required=True)
-    s.add_argument("--repo", default=".")
+    for name in ("page", "clear"):
+        s = sub.add_parser(name)
+        s.add_argument("--issue-dir", required=True)
+        where.arguments(s, issue=False)
     s = sub.add_parser("close")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--issue", type=issue_id.typed_text, required=True)
-    s.add_argument("--repo", default=".")
+    where.arguments(s, issue=False)
     s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("record")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--record", required=True)
     s.add_argument("--issue", type=issue_id.typed_text, required=True)
-    s.add_argument("--repo", default=".")
+    where.arguments(s, issue=False)
     a = ap.parse_args(argv)
     try:
         if a.cmd == "status":
             result = status(a.issue_dir, a.step, a.set)
-        elif a.cmd == "record":
+            print(json.dumps(result))
+            return 0
+        where.folders(a)
+        if a.cmd == "record":
             result = record(a.repo, a.record, a.issue)
         elif a.cmd == "page":
             result = page(a.repo, a.issue_dir.rstrip("/"))
+        elif a.cmd == "clear":
+            result = clear(a.repo, a.issue_dir.rstrip("/"))
         elif a.cmd == "close":
-            result = close(client or tracker.Tracker(tracker.read_config(a.config, root=a.repo)), a.repo, a.issue_dir.rstrip("/"), a.issue)
+            result = close(client or tracker.Tracker(config_of(a)), a.repo, a.issue_dir.rstrip("/"), a.issue)
         else:
-            config = tracker.read_config(a.config, root=a.repo)
+            config = config_of(a)
             client = client or tracker.Tracker(config)
             style = a.style or config["merge_style"]
             folder = a.issue_dir.rstrip("/") if a.issue_dir else None
@@ -640,7 +729,7 @@ def main(argv=None, client=None):
                 if problem:
                     result["problems"].append(problem)
             result.setdefault("ok", True)
-    except (CannotRun, tracker.HostError) as exc:
+    except (CannotRun, tracker.HostError, where.Stop, places.settings.BadSetting) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2
     print(json.dumps(result))

@@ -36,7 +36,8 @@ its branch are never touched. What is kept for each repository inside an issue, 
     keep(place, commits, request, landed) add to the record of the repository; record(place) reads it
     needs(home, issue_dir, code, names)   the repositories the plan says the issue needs
     waits(home, issue_dir)                those whose work has not landed: the issue closes when none is left
-    clear(place)                          remove the copy, never one that holds something unsaved
+    clear(place)                          remove the copy, and its branch once it landed; never one that holds something unsaved
+    copies(home, issue, repository)       the Place of each copy that is there; sessions(home, issue_dir) who works where
     issue_of_session(home, session)       the issue a session works on, where no branch of the home can say it
     not_yet(command, home), refuse(...)   why a command cannot run with the code apart, or None; its first script asks
     not_the_teams(place, paths)           why these files may not go into the team's repository, or None
@@ -260,20 +261,24 @@ def _is_no_code(at):
         raise Stop("This folder holds code of the team and is not Garura's home. Run this from %s." % found.split(inside)[0])
 
 
-WORKS_APART = ("fix-work", "review-work", "view-work")  # the commands built for code outside the home; #1206 adds each with its step
+WORKS_APART = ("fix-work", "review-work", "view-work", "merge-work", "view-orchestrator")  # the commands built for code outside the home; #1206 adds each with its step
 
 
 def of_run(home, issue_dir, typed=None, session=None):
     """The Place of a command's run: the issue's own repository, with its copy when that is made. One issue works in one repository
     until /shape-work can split it (#1206, step 5): a second one beside work that has not landed is refused."""
-    code = setting(home)
     session = session or os.environ.get("CLAUDE_CODE_SESSION_ID")
-    place = find(home, issue_dir, code, typed, session)
-    others = [n for n in waits(home, issue_dir) if n != place.repository] if place.apart else []
+    place = find(home, issue_dir, setting(home), typed, session)
+    alone(place)
+    return place
+
+
+def alone(place):
+    """Stop when the issue is at work in another repository too."""
+    others = [n for n in waits(place.home, place.issue_dir) if n != place.repository] if place.apart else []
     if others:
         raise Stop("%s is at work in %s, and one issue in several repositories is not built yet. File an issue of its own for %s." % (
             shown(place.issue), ", ".join(others), place.repository))
-    return place
 
 
 def seen(place):
@@ -529,6 +534,8 @@ def _check_copy(place):
 
 def code_of(place):
     if not place.code:
+        if record(place)["landed"]:
+            raise Stop("The work of %s in %s has landed, and its copy is gone: nothing is left to do." % (shown(place.issue), place.repository))
         raise Stop("There is no copy of %s for %s yet: the command that starts the work makes it." % (place.repository, shown(place.issue)))
     return place.code
 
@@ -643,15 +650,20 @@ def keep(place, commits=(), request=None, landed=None, **more):
     with held(place.home, "record"):
         data = record(place)
         new = [c for c in commits if c not in data["commits"]]
-        data["commits"] = data["commits"] + new
         if new and data["landed"]:
-            data["landed_before"] = data.get("landed_before", []) + [data["landed"]]
-            data["landed"] = None
+            _open_again(data, data["landed"].get("head"))
+        data["commits"] = data["commits"] + new
         data.update({k: v for k, v in dict(more, request=request).items() if v is not None})
         if landed:
             data["landed"] = dict({"at": now()[:19]}, **landed)
         write_json(_record_file(place.home, place.issue_dir, place.repository), data, place.home)
     return data
+
+
+def _open_again(data, start):
+    """Work goes on after a landing: what landed, with its request, moves to `landed_before`, and the rest starts afresh."""
+    data["landed_before"] = data.get("landed_before", []) + [dict(data["landed"], request=data["request"])]
+    data.update(landed=None, request=None, start=start or data["start"])
 
 
 ONE_FOLDER = "home"  # the record's name where home and code are one folder
@@ -690,6 +702,25 @@ def parts(home, issue_dir):
 
 def waits(home, issue_dir):
     return [name for name, data in _of_issue(home, issue_dir).items() if not data.get("landed")]
+
+
+def sessions(home, issue_dir):
+    """{session: the repository it works in} of the issue, on this machine."""
+    return {s: at.get("repository") for s, at in (read_json(_local_file(home, issue_dir)).get("sessions") or {}).items()}
+
+
+def copies(home, issue="*", repository="*"):
+    """The Place of each copy that is there now. One that cannot be read as Garura made it is left out."""
+    known, out = entries(setting(home), home), []
+    for path in sorted(glob.glob(os.path.join(glob.escape(os.path.abspath(home)), COPIES, str(issue), repository))):
+        issue_name, name = path.split(os.sep)[-2:]
+        if name in known and os.path.isdir(path):
+            place = Place(home, None, "%s/%s" % (places.path("issues", home), issue_name), name, known[name])
+            with contextlib.suppress(Stop):
+                _check_copy(place)
+                place.code = place.copy
+                out.append(place)
+    return out
 
 
 def issue_of_session(home, session):
@@ -767,6 +798,11 @@ def _add(place, branch, remote):
             git(team, "branch", "-D", branch)
     if not mine and (os.path.isdir(place.copy) or _has(team, "refs/heads/" + branch)):  # also when a hook of theirs failed after it
         keep(place, branch=branch, base=base, start=start)
+    elif kept["landed"] and code == 0 and not here and not there:  # its branch went with the landing, so this one is new
+        with held(place.home, "record"):
+            data = record(place)
+            _open_again(data, start)
+            write_json(_record_file(place.home, place.issue_dir, place.repository), data, place.home)
     if code != 0:
         with contextlib.suppress(OSError):
             os.rmdir(os.path.dirname(place.copy))
@@ -889,8 +925,11 @@ def clear(place):
     if os.path.isfile(os.path.join(place.code, ".gitmodules")):
         raise Stop("The copy of %s for %s holds submodules, and git does not remove such a copy by itself. When you no longer need it: "
                    "git -C %s worktree remove --force %s" % (place.repository, shown(place.issue), place.entry["path"], os.path.relpath(place.copy, os.path.realpath(place.home))))
+    tip = git(place.code, "rev-parse", "HEAD")[1].strip()
     with held(place.home, "copies"):
         must("git could not remove the copy of %s for %s" % (place.repository, shown(place.issue)), place.team, "worktree", "remove", place.copy)
+        if landed and kept["branch"] and git(place.team, "merge-base", "--is-ancestor", tip, landed)[0] == 0:
+            git(place.team, "branch", "-D", kept["branch"])  # Garura made it for this work, and all of it landed
         with contextlib.suppress(OSError):  # another repository's copy of this issue is still there
             os.rmdir(os.path.dirname(place.copy))
     place.code = None
@@ -936,8 +975,32 @@ def of(args, code=None, session=None):
 def folders(args, code=None):
     """`of`, for a script whose functions take `args`: args.home and args.repo (the code) are the folders, args.place both."""
     args.place = of(args, code)
-    args.home, args.repo = args.place.home, args.place.code
+    args.home, args.repo = args.place.home, as_code(args.place)
     return args.place
+
+
+class Code(str):
+    """The code's folder as the scripts of a command pass it on: a path that knows its home, the name of its remote and its Place."""
+    home, remote, place = None, "origin", None
+
+
+def as_code(place):
+    out = Code(place.code)
+    out.home, out.place, out.remote = place.home, place if place.apart else None, remote_of(place)
+    return out
+
+
+def home_of(code):
+    return getattr(code, "home", None) or code
+
+
+def remote_name(code):
+    return getattr(code, "remote", "origin")
+
+
+def place_apart(code):
+    """The Place, where the code is in a repository of its own; else None."""
+    return getattr(code, "place", None)
 
 
 YES = re.compile(r"(?:yes|go|approved?|run it|do it)\b")
