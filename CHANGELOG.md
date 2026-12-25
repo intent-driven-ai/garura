@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v3.1.0 — Garura becomes 11 commands (25 December 2026)
+
+Tag: [`v3.1.0`](https://github.com/intent-driven-ai/garura/tree/v3.1.0).
+
 **Garura becomes 11 commands (#1084).** The plays, the loops and the compiler that built them are gone; each command is a small hand-written skill, one for each step of the work.
 
 **Added**
@@ -11,17 +15,25 @@
 - Issues and pull requests as local files, for a project with no GitHub or GitLab.
 
 - You see the screens before you say yes to them: drawn in text at `light`, as wireframes to click through in a browser at `standard`, and as designed pages at `deep`. Open `design/ux/index.html` with a double-click (#1104).
+- A team keeps its issues in Jira, while its code and its pull or merge requests stay on GitHub or GitLab. An issue is named by its key, such as `PAY-123`, and you see each write to Jira before it is sent (#1203).
+- Garura can stand in a folder of its own, apart from the team's code: name each code repository once under `code:`, and every command works in the right one. Several sessions work at once, each in its own copy, and one issue can be built in several repositories (#1206, #1155).
 - Two side panels in Claude Code: `/view-executor` shows each task of an issue in the session that does the work, and `/view-orchestrator` shows all of a project's sessions and makes that session run the work (#1199).
 
 **Changed**
 - An agent that saw none of the reasoning checks the product model, the screens, the design and the plan once at `standard` too; at `deep` it stays twice (#1104).
 - At `deep` the approach to risky work is doubted twice, each time by a new reviewer, and you still say yes once. `checks.doubt-check` takes `off`, `once` and `twice`, and `screen-flows` takes `off`, `wires`, `wireframes` and `designed`; a config that says `on` keeps working (#1104).
+- An executor does its work to its end: tests, reviews by fresh reviewers, the pull request, the merge and the install. The orchestrator only orchestrates (#1216).
+- `/learn-work` needs no pull request: it learns from the commits of an issue and from its notes, and brings the project's context and product model up to date with what was built (#1194, #1198).
+- A commit or a request names an issue only where its number means the same (#1207).
 - `/merge-work` commits what is left over, has the change reviewed, and merges on one yes.
 - The product model is a folder of plain pages, `product/`, with every rule traced to the line that asked for it.
 - "Memory" is now called "context". One agent gathers the pages a run needs; the others read copies.
 - Phoenix context's folder on a machine is now `~/.phoenix/core/context` and its repository `phoenix-context`; both said "memory". A machine or a project that has the old ones keeps working with nothing to do, and a re-install writes the new ones into the project's settings (#1103).
 
 **Fixed**
+- A risk you approved is not asked again while it has not changed (#1209).
+- A run closes as done when an agent reads back a file it made itself (#1210).
+- Work on an issue always leaves its notes, also when no command does it (#1196).
 - The public installer no longer replaces a project's own `CLAUDE.md`; it writes `CLAUDE.md.new` beside it.
 - A project that updates from v3.0.0 can start every command: the old `evidence:` block of its config becomes a comment, and the setting of today is added (#1100).
 - The old plays and agents no longer stay beside the new commands after an update: they move, unchanged, to `.garura/before-11-commands/` (#938).
