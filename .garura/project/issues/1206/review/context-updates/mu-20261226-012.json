@@ -1,0 +1,30 @@
+{
+  "update": {
+    "id": "mu-20261226-012",
+    "status": "applied",
+    "issue": 1206,
+    "missing": "A lesson of merged work for this project's context: Land a change to every command in parts, and have the commands not done yet refuse.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/refuse-first-in-a-command-not-yet-converted.md",
+    "draft": "---\nid: standards/refuse-first-in-a-command-not-yet-converted\ntitle: Land a change to every command in parts, and have the commands not done yet refuse\nconditions:\n  part: a change to all commands that lands in several pull requests\nevolve_when: A change of this size lands in one pull request, or behind a setting that keeps it off until it is whole.\nprovenance: learned:1206\nseen_on: #1206, #1207\n---\n\n# Land a change to every command in parts, and have the commands not done yet refuse\n\n## Topic\n\nPractice: how one change reaches all the commands without breaking those that wait for it.\n\n## Conditions\n\n- part: a change to all commands that lands in several pull requests\n\n## Recommendation\n\nIn Garura, the work with code in repositories of its own reached the commands in parts. After the first part only `/fix-work`, `/review-work` and `/view-work` could do it, and every other command said so and stopped. For the next change of this kind:\n\n1. **Keep one list of the commands that are done,** as `WORKS_APART` in `_shared/where.py`. The first script of every command asks it before it writes anything: `refused = where.refuse(\"<command>\", home)`. When there is an answer, print it and stop. It reads: \"/build-work cannot work yet on code outside the home. Nothing was changed.\"\n2. **Name the scripts still to change in the lint rule,** as `OWED` in `folders.js`. Each pull request takes its own scripts off the list, and none is added.\n3. **Test the refusal:** a command that is not on the list is refused in one plain line, and the first script of each command stops and writes nothing (`test_where.py`).\n4. **In the last pull request,** empty the owed list and test that every command folder is on the list of those that are done.\n5. Change the sentence in `core/config.yaml` that says which commands can do it in the same pull request.\n\nKeep the refusal after the last part: a new command is refused until somebody adds it to the list.\n\n## Rationale\n\nThe main branch stayed usable between the parts: a person who set `code:` early was told which command could not do it yet, and no command touched the wrong folder.\n\n## Evolve when\n\nA change of this size lands in one pull request, or behind a setting that keeps it off until it is whole.\n\n## Provenance\n\nlearned from #1206\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1206/evidence/by-hand-20261225-0127.md",
+        "start": 6,
+        "end": 6,
+        "fingerprint": "sha256:edb79ba7d4954a05afe98401abeb17c1770a95c6e3689dec6e039f3f07a95cff"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T07:34:13Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T07:34:13Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

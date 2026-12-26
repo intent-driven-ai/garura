@@ -41,20 +41,20 @@
    "average_largest": 193389
   },
   "lessons-analyst": {
-   "times": 2,
+   "times": 4,
    "compacted": 0,
-   "average_read": 111978,
-   "average_from_cache": 454568,
-   "average_written": 6463,
-   "average_largest": 111964
+   "average_read": 136571,
+   "average_from_cache": 763142,
+   "average_written": 9209,
+   "average_largest": 137529
   },
   "product-manager": {
-   "times": 70,
+   "times": 73,
    "compacted": 0,
-   "average_read": 151766,
-   "average_from_cache": 5096480,
-   "average_written": 34173,
-   "average_largest": 154225
+   "average_read": 149891,
+   "average_from_cache": 4921096,
+   "average_written": 33074,
+   "average_largest": 152355
   },
   "test-engineer": {
    "times": 1,
@@ -83,12 +83,12 @@
    "average_largest": 350397
   },
   "learn-work": {
-   "times": 2,
+   "times": 3,
    "compacted": 0,
-   "average_read": 890026,
-   "average_from_cache": 7303808,
-   "average_written": 28861,
-   "average_largest": 369601
+   "average_read": 1036179,
+   "average_from_cache": 11759917,
+   "average_written": 39275,
+   "average_largest": 478177
   },
   "specify-product": {
    "times": 3,
@@ -973,6 +973,62 @@
     "from_cache": 1200073,
     "written": 24429,
     "largest": 117876,
+    "compacted": 0
+   }
+  ],
+  "learn-work 2026-12-26T09:47:21": [
+   {
+    "who": "the command itself",
+    "job": null,
+    "read": 687721,
+    "from_cache": 16042299,
+    "written": 13892,
+    "largest": 695329,
+    "compacted": 0
+   },
+   {
+    "who": "lessons-analyst",
+    "job": "lessons",
+    "read": 192786,
+    "from_cache": 1312933,
+    "written": 10713,
+    "largest": 196670,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "judge-model",
+    "read": 127980,
+    "from_cache": 1000457,
+    "written": 7596,
+    "largest": 131862,
+    "compacted": 0
+   },
+   {
+    "who": "lessons-analyst",
+    "job": "fix",
+    "read": 129541,
+    "from_cache": 830498,
+    "written": 13197,
+    "largest": 129519,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "judge-model",
+    "read": 114765,
+    "from_cache": 804096,
+    "written": 8144,
+    "largest": 118649,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "write-model",
+    "read": 75690,
+    "from_cache": 681854,
+    "written": 6561,
+    "largest": 75666,
     "compacted": 0
    }
   ]

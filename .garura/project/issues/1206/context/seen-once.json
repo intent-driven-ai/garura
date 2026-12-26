@@ -1,0 +1,13 @@
+{
+ "notes": [
+  {
+   "title": "Correct a running agent only through its command",
+   "rule": "When an agent that a command started needs a correction or an answer while it works, give it through the command's own stop or its next round, because a run where two messages went straight to a working agent closed as incomplete, and the person had to confirm every part by name afterwards.",
+   "shelf": "work-intelligence",
+   "issues": [
+    1206
+   ],
+   "at": "2026-12-26T07:10:14Z"
+  }
+ ]
+}

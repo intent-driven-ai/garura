@@ -1,0 +1,30 @@
+{
+  "update": {
+    "id": "mu-20261226-014",
+    "status": "applied",
+    "issue": 1206,
+    "missing": "A lesson of merged work for this project's context: Tie a kept \"done\" to the commit it covers.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/tie-done-to-the-commit-it-covers.md",
+    "draft": "---\nid: work-intelligence/tie-done-to-the-commit-it-covers\ntitle: Tie a kept \"done\" to the commit it covers\nconditions:\n  part: a kept state such as landed, approved, checked or signed off\n  situation: more commits can follow\nevolve_when: The state is always worked out from the host and git, and none is kept.\nprovenance: learned:1206\nseen_on: #1206, #1207\n---\n\n# Tie a kept \"done\" to the commit it covers\n\n## Topic\n\nWhat to check when work that is kept as done can still go on.\n\n## Conditions\n\n- part: a kept state such as landed, approved, checked or signed off\n- situation: more commits can follow\n\n## Recommendation\n\nIn Garura, a landing that was kept for an issue still counted after more work was done on it. `where.keep` now ties it to the commit, and any other kept state (reviewed, checked, signed off) needs the same:\n\n1. Keep the commit with the state: `where.keep(place, landed={\"merge\": merge, \"head\": head})`.\n2. When a commit comes that the record does not hold yet, the state no longer holds. `where.keep(place, commits=[...])` moves the old landing to `landed_before`, and `where.waits` names the repository again.\n3. Never answer \"is it done?\" from a flag, a tick or a date alone. Compare the commit that was kept with the newest one of the work.\n\nBefore the review, test three cases: a commit after the state opens the work again; the same commit reported twice does not; and a branch with commits that did not land is not deleted when its copy goes. `test_work_after_a_landing_waits_again` in `test_where.py` is the example.\n\n## Rationale\n\nIn #1206 the first part let an old landing count for the work that came after it, so an issue could look finished while new commits waited. The next part had to correct it. The person who runs this work saw the same mistake in #1199.\n\n## Evolve when\n\nThe state is always worked out from the host and git, and none is kept.\n\n## Provenance\n\nlearned from #1206\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1206/evidence/by-hand-20261225-0127.md",
+        "start": 8,
+        "end": 8,
+        "fingerprint": "sha256:f90f695c8d0e5587bfaec5db80805ac45f8a63edb450582df0b121f45578513c"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T07:34:14Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T07:34:14Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

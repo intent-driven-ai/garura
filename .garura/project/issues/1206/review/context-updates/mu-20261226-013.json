@@ -1,0 +1,51 @@
+{
+  "update": {
+    "id": "mu-20261226-013",
+    "status": "applied",
+    "issue": 1206,
+    "missing": "A lesson of merged work for this project's context: What home, code, copy and executor mean.",
+    "target_tier": "project",
+    "target_path": "core/context/design/home-code-copy-and-executor.md",
+    "draft": "---\nid: design/home-code-copy-and-executor\ntitle: What home, code, copy and executor mean\nconditions:\n  part: anything that says where files are, or who works on an issue\nevolve_when: One session may work in several repositories, or the copies move out of the home.\nprovenance: learned:1206\nseen_on: #1206, #1207\n---\n\n# What home, code, copy and executor mean\n\n## Topic\n\nDomain knowledge: the four words for work whose code is not in Garura's own folder.\n\n## Conditions\n\n- part: anything that says where files are, or who works on an issue\n\n## Recommendation\n\nIn Garura these four words have one meaning each:\n\n| Word | Meaning |\n|---|---|\n| **Home** | The folder that holds Garura: the product model, the issues, the plans and the records. Every command is started there. |\n| **Code** | The folder that holds what is built. It is the home itself, unless the home's config names other repositories under `code:`. |\n| **Copy** | A git worktree of the team's repository, for one issue in one repository, in `.garura/copies/<issue>/<repository>/` inside the home. The work is done there. The team's own folder is fetched into, and its files and its branch are never touched. |\n| **Executor** | One session that works on one issue in one repository. |\n\nWhat follows from them:\n\n- An issue that needs three repositories gets three executors, each with its own copy, branch and request. The issue closes when the last of them has landed (`where.waits` names those that have not).\n- An executor changes the code of its own repository only. What it keeps goes into the home, in files that carry its repository's name.\n- Work that rests on another repository's work waits until that work has landed.\n\n## Rationale\n\nThe product owner decided it: \"if 1 issue needs multiple repos, then we spawn multiple executors, 1 per repo\". The copies stand inside the home because a session may already write there, and the limits of an agent are paths from the home. ADR 083 holds the decision.\n\n## Evolve when\n\nOne session may work in several repositories, or the copies move out of the home.\n\n## Provenance\n\nlearned from #1206\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1206/context/grounding-questions.md",
+        "start": 10,
+        "end": 10,
+        "fingerprint": "sha256:4bb6771d5c698995fea065781fdf8ca210f854c16263431c9ec2b646a5cacc52"
+      },
+      {
+        "tier": "short-term",
+        "path": "1206/evidence/by-hand-20261224-2241.md",
+        "start": 4,
+        "end": 4,
+        "fingerprint": "sha256:649833a69d8c0f9f2a5e6340ad99748b03776f63014a96edd4f503846269027e"
+      },
+      {
+        "tier": "short-term",
+        "path": "1206/evidence/by-hand-20261224-2241.md",
+        "start": 5,
+        "end": 5,
+        "fingerprint": "sha256:358fd6246968d78ce709d43f179ebf1fba1caed0d21fb7cf2dc41857d2d51e61"
+      },
+      {
+        "tier": "short-term",
+        "path": "1206/evidence/by-hand-20261224-2241.md",
+        "start": 6,
+        "end": 6,
+        "fingerprint": "sha256:63adffdb2dba263ac7ff57ac604a0e7b8bd650b54b056084a2a2195505b4de45"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T07:34:14Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T07:34:14Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

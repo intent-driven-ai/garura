@@ -1,0 +1,30 @@
+{
+  "update": {
+    "id": "mu-20261226-008",
+    "status": "applied",
+    "issue": 1206,
+    "missing": "A lesson of merged work for this project's context: A script names a command's own file with where.mine.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/a-commands-own-file-goes-through-where-mine.md",
+    "draft": "---\nid: standards/a-commands-own-file-goes-through-where-mine\ntitle: A script names a command's own file with where.mine\nconditions:\n  part: a script that reads or writes a command's own file inside an issue's folder\nevolve_when: The records move to a store that takes writes from several sessions safely.\nprovenance: learned:1206\nseen_on: #1206, #1207\n---\n\n# A script names a command's own file with where.mine\n\n## Topic\n\nHow a script names the working files, the status and the rollback plan of a command.\n\n## Conditions\n\n- part: a script that reads or writes a command's own file inside an issue's folder\n\n## Recommendation\n\nIn Garura, two sessions may work on one issue at the same time, each in another repository. So a command's own file carries the name of the repository, and `where.mine(path, home)` puts it in:\n\n```python\nwork   = where.mine(os.path.join(places.path(\"context\", issue_dir=issue_dir), \"build-work\"))\nstatus = where.mine(os.path.join(places.path(\"checkpoint\", issue_dir=issue_dir), \"build-work.json\"))\n# context/build-work@api/   checkpoint/build-work@api.json   evidence/rollback@api.md\n```\n\n- Call it when you read the file as well as when you write it. A path that has the name already comes back as it is, and so does every path while home and code are one folder.\n- Never write `@<repository>` into a path yourself.\n- It knows the files of the commands in `where.IN_ONE`, the executor panel's status and the rollback plan. For a new command that works in one repository, add its name to `IN_ONE`; without that, `mine` gives the path back unchanged.\n- The files of the whole issue (`approvals.md`, `grounding-questions.md`, the plan) keep one name. What is kept for each repository, such as its branch, commits and landing, goes through `where.keep` and is read with `where.record`.\n\n## Rationale\n\nOne issue may be built in several repositories, by one session for each, and all of them write in the one home. With one working folder and one status file for each command, two sessions would overwrite each other. `test_two_sessions_on_one_issue_never_write_one_file` in `test_apart_promises.py` holds this.\n\n## Evolve when\n\nThe records move to a store that takes writes from several sessions safely.\n\n## Provenance\n\nlearned from #1206\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1206/evidence/by-hand-20261224-2241.md",
+        "start": 6,
+        "end": 6,
+        "fingerprint": "sha256:63adffdb2dba263ac7ff57ac604a0e7b8bd650b54b056084a2a2195505b4de45"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T07:34:12Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T07:34:12Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}
