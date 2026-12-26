@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20261226-004",
+    "status": "applied",
+    "issue": 1216,
+    "missing": "A lesson of merged work for this project's context: Outside a command's run, a shared script reads the project's own setting.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/shared-script-outside-a-run-reads-the-project-setting.md",
+    "draft": "---\nid: standards/shared-script-outside-a-run-reads-the-project-setting\ntitle: Outside a command's run, a shared script reads the project's own setting\nconditions:\n  part: a shared script that a command's run hands a decision, and that a person or an agent also runs by itself\nevolve_when: a shared script can no longer be run outside a command's run\nprovenance: learned:1216\nseen_on: #1216\n---\n\n# Outside a command's run, a shared script reads the project's own setting\n\n## Topic\n\nWhere a shared script takes a setting from when no run decided it.\n\n## Conditions\n\n- part: a shared script that a command's run hands a decision, and that a person or an agent also runs by itself\n\n## Recommendation\n\nTake the value in this order: what the run decided; else what the project's config sets; else the default, also when the config says `auto`. Say in the answer who decided it (the run, the config or the default). When the config holds a value the script does not know, stop with that error and never go on with the default. Test each of these cases in one table: nothing set, `auto`, each value, and a wrong value.\n\n## Rationale\n\nSessions now run `pick_tests.py` by hand when no command runs, so a project that asks for the full suite has to get it there too. The change reads the setting through the shared settings script, and one test goes through every value.\n\n## Evolve when\n\na shared script can no longer be run outside a command's run\n\n## Provenance\n\nlearned from #1216\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T04:07:25Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T04:07:25Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

@@ -41,20 +41,20 @@
    "average_largest": 193389
   },
   "lessons-analyst": {
-   "times": 1,
+   "times": 2,
    "compacted": 0,
-   "average_read": 66301,
-   "average_from_cache": 265415,
-   "average_written": 4142,
-   "average_largest": 66289
+   "average_read": 111978,
+   "average_from_cache": 454568,
+   "average_written": 6463,
+   "average_largest": 111964
   },
   "product-manager": {
-   "times": 68,
+   "times": 70,
    "compacted": 0,
-   "average_read": 152573,
-   "average_from_cache": 5217635,
-   "average_written": 34711,
-   "average_largest": 155048
+   "average_read": 151766,
+   "average_from_cache": 5096480,
+   "average_written": 34173,
+   "average_largest": 154225
   },
   "test-engineer": {
    "times": 1,
@@ -83,12 +83,12 @@
    "average_largest": 350397
   },
   "learn-work": {
-   "times": 1,
+   "times": 2,
    "compacted": 0,
-   "average_read": 158666,
-   "average_from_cache": 1545202,
-   "average_written": 12056,
-   "average_largest": 112383
+   "average_read": 890026,
+   "average_from_cache": 7303808,
+   "average_written": 28861,
+   "average_largest": 369601
   },
   "specify-product": {
    "times": 3,
@@ -935,6 +935,44 @@
     "from_cache": 1326203,
     "written": 5034,
     "largest": 270375,
+    "compacted": 0
+   }
+  ],
+  "learn-work 2026-12-26T08:21:43": [
+   {
+    "who": "the command itself",
+    "job": null,
+    "read": 1215092,
+    "from_cache": 10464286,
+    "written": 5108,
+    "largest": 626819,
+    "compacted": 0
+   },
+   {
+    "who": "lessons-analyst",
+    "job": "lessons",
+    "read": 157655,
+    "from_cache": 643722,
+    "written": 8784,
+    "largest": 157639,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "judge-model",
+    "read": 130732,
+    "from_cache": 754332,
+    "written": 7345,
+    "largest": 134618,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "write-model",
+    "read": 117908,
+    "from_cache": 1200073,
+    "written": 24429,
+    "largest": 117876,
     "compacted": 0
    }
   ]

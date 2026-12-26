@@ -1,0 +1,30 @@
+{
+  "update": {
+    "id": "mu-20261226-006",
+    "status": "applied",
+    "issue": 1216,
+    "missing": "A lesson of merged work for this project's context: Run the touched tests while building, and leave the full run to a release.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/touched-tests-while-building.md",
+    "draft": "---\nid: work-intelligence/touched-tests-while-building\ntitle: Run the touched tests while building, and leave the full run to a release\nconditions:\n  work: building or fixing a change, before it lands\n  setting: the project's settings do not ask for the full test suite\nevolve_when: a defect reaches a release that the touched tests missed and the full suite would have caught\nprovenance: learned:1216\nseen_on: #1216\n---\n\n# Run the touched tests while building, and leave the full run to a release\n\n## Topic\n\nWhich tests to run before a change lands.\n\n## Conditions\n\n- work: building or fixing a change, before it lands\n- setting: the project's settings do not ask for the full test suite\n\n## Recommendation\n\nRun the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.\n\n## Rationale\n\nThe product owner said it while this work was being built: no full test runs while building. The project's instructions and the brief of each session now say the same.\n\n## Evolve when\n\na defect reaches a release that the touched tests missed and the full suite would have caught\n\n## Provenance\n\nlearned from #1216\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1216/evidence/by-hand-20261225-0024.md",
+        "start": 6,
+        "end": 6,
+        "fingerprint": "sha256:7a618802e8da4f0d4bca978fd78c2d67db1b4d4c2df1131293b1f74675e6a639"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T04:07:26Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T04:07:26Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

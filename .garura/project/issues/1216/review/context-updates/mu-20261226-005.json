@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20261226-005",
+    "status": "applied",
+    "issue": 1216,
+    "missing": "A lesson of merged work for this project's context: Treat another tool's own record as something that may be late, missing or changed.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/read-another-tools-private-record-with-care.md",
+    "draft": "---\nid: standards/read-another-tools-private-record-with-care\ntitle: Treat another tool's own record as something that may be late, missing or changed\nconditions:\n  part: a panel or a script that reads files another tool keeps for itself, such as Claude Code's session records\nevolve_when: the other tool offers an official way to ask for the same facts\nprovenance: learned:1216\nseen_on: #1216\n---\n\n# Treat another tool's own record as something that may be late, missing or changed\n\n## Topic\n\nHow to build on files whose form another tool owns.\n\n## Conditions\n\n- part: a panel or a script that reads files another tool keeps for itself, such as Claude Code's session records\n\n## Recommendation\n\nCheck the type of each field before using it, and check an id against a strict pattern before it becomes part of a path. Look only in the folders that belong to this project. When the record is not there yet, look again at the next round, up to a fixed number of times, and then stop looking. Keep what never changes, such as an agent's role, so that it is read once. When nothing can be read, leave that line out and let the rest of the panel stand. Name the dependency as a risk in the decision record.\n\n## Rationale\n\nThe orchestrator panel finds who reviews now from Claude Code's own session state and agent records. It stops looking for a role after 30 looks and drops the line without failing. ADR 084 names the changing record as a risk: the panel then shows no review, and the work goes on.\n\n## Evolve when\n\nthe other tool offers an official way to ask for the same facts\n\n## Provenance\n\nlearned from #1216\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T04:07:25Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T04:07:25Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}
