@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20261226-009",
+    "status": "applied",
+    "issue": 1206,
+    "missing": "A lesson of merged work for this project's context: A script names the issue with issue_name.py.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/a-script-names-the-issue-with-issue-name.md",
+    "draft": "---\nid: standards/a-script-names-the-issue-with-issue-name\ntitle: A script names the issue with issue_name.py\nconditions:\n  part: a script that writes a commit, a pull request or a comment\nevolve_when: Every issue has an id that means the same in every repository.\nprovenance: learned:1206\nseen_on: #1206, #1207\n---\n\n# A script names the issue with issue_name.py\n\n## Topic\n\nHow a script writes the issue into a commit, a pull request or a comment.\n\n## Conditions\n\n- part: a script that writes a commit, a pull request or a comment\n\n## Recommendation\n\nIn Garura, the issues may be in one place and the code in another. `_shared/issue_name.py` says how a text names its issue, and gives an empty text where the reader could not follow the number:\n\n| Call | Gives | Use it for |\n|---|---|---|\n| `issue_name.said(issue, home, place)` | `#12` or `PAY-123` | a name inside a sentence |\n| `issue_name.line(...)` | `Issue: #12` | the last line of a commit |\n| `issue_name.closing(...)` | `Closes #12`, or `Issue: PAY-123` | the last line of a request |\n| `issue_name.tail(...)` | ` (#12)` | the end of a title or a subject |\n| `issue_name.run_of(...)` | ` for #12` | the commit of a run's records |\n\n- Pass `place` when the text goes to the team's repository. Leave it out when it stays in the home.\n- Build the sentence so that it reads well when the name is empty.\n- Never put `#` before a number yourself, and never write `issue_id.shown` or `issue_id.closing` into a commit or a request. `test_no_script_writes_an_id_into_a_commit_or_a_request_by_itself` refuses the known forms.\n- To find the work of an issue later, read the commits the record in the home holds. A commit may name no issue.\n\n## Rationale\n\nA key such as PAY-123 means the same everywhere. A number does not: `#12` in the team's repository on GitHub is that repository's own issue 12. Before this work the number was always written.\n\n## Evolve when\n\nEvery issue has an id that means the same in every repository.\n\n## Provenance\n\nlearned from #1206\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T07:34:12Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T07:34:12Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

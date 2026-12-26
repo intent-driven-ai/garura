@@ -206,6 +206,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-25: an agent may read back a file it made itself in the same run, and that is no leak [207].
 - 2026-12-25: a risk the person approved is not asked about again in the same issue, command and task or defect while what they approved is word for word the same; when it changed, the page says when they said yes and what is different. The yes counts only on the computer where it was given [208].
 - 2026-12-26: an issue by somebody who does not run the project starts only after the person has read its whole text as it stands now; a line under the project's checks that cannot be read as a command stops the start; and before the reviews a session runs the tests its change touches, or the whole test suite when the project's settings ask for that (C25) [209].
+- 2026-12-26: for work the project's sessions do, /review-work also reviews a fix that has no plan, and holds it to the defect as it was reported; it still opens the pull request, so it still needs the person's word or standing yes (C25) [210].
 
 ## Not asked for, may be needed
 
@@ -493,3 +494,4 @@ Q28, Q38, Q42 and Q47 to Q52 are open in QUESTIONS.md; the others are settled th
 - [207] person: statement-2026-12-25-own-files.md:3-8
 - [208] person: statement-2026-12-25-approved-risk.md:5-23
 - [209] person: learned-1216-2026-12-26.md:5-7
+- [210] person: learned-1206-2026-12-26.md:5

@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20261226-007",
+    "status": "applied",
+    "issue": 1206,
+    "missing": "A lesson of merged work for this project's context: A script gets its folders from where.py.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/a-script-gets-its-folders-from-where-py.md",
+    "draft": "---\nid: standards/a-script-gets-its-folders-from-where-py\ntitle: A script gets its folders from where.py\nconditions:\n  part: a script of a Garura command or skill that reads or changes files\nevolve_when: Garura's scripts become one program that hands each part its folders.\nprovenance: learned:1206\nseen_on: #1206, #1207\n---\n\n# A script gets its folders from where.py\n\n## Topic\n\nHow a script of a command or a skill finds Garura's home and the team's code.\n\n## Conditions\n\n- part: a script of a Garura command or skill that reads or changes files\n\n## Recommendation\n\nIn Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.\n\n## Rationale\n\nScripts used to take `--repo` with the folder at hand as its default. Once the code could be in a repository of its own, such a script looked at, changed or checked the home in place of the code, and nothing said so.\n\n## Evolve when\n\nGarura's scripts become one program that hands each part its folders.\n\n## Provenance\n\nlearned from #1206\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T07:34:11Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T07:34:11Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}
