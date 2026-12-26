@@ -1,0 +1,30 @@
+{
+  "update": {
+    "id": "mu-20261226-003",
+    "status": "applied",
+    "issue": 1216,
+    "missing": "A lesson of merged work for this project's context: Tell about an overlap, and hold work back only for a real dependency.",
+    "target_tier": "project",
+    "target_path": "core/context/design/overlap-is-told-only-a-dependency-holds-back.md",
+    "draft": "---\nid: design/overlap-is-told-only-a-dependency-holds-back\ntitle: Tell about an overlap, and hold work back only for a real dependency\nconditions:\n  part: a script or a page that starts, orders or lands several pieces of work\n  work: pieces of work that run at the same time\nevolve_when: conflicts between pieces of work that ran at once cost more than the waiting did\nprovenance: learned:1216\nseen_on: #1216\n---\n\n# Tell about an overlap, and hold work back only for a real dependency\n\n## Topic\n\nWhat may stop one piece of work because of another.\n\n## Conditions\n\n- part: a script or a page that starts, orders or lands several pieces of work\n- work: pieces of work that run at the same time\n\n## Recommendation\n\nTreat an order of work as a recommendation and never as a turn. Refuse to start or land work only when it is built on code of other work that has not landed; keep which work that is and why, and show both where the person looks, as in \"Needs #7 on main: it is built on its code\". An overlap in files stops nothing: name the files and the branch that changes them, to the person and in the brief of the new work. Whoever lands second brings the other's work in, resolves the conflicts, has a fresh reviewer read what was resolved, and runs the touched tests again.\n\n## Rationale\n\nThe older design refused to start work on files that running work changed, and sent all finished work through one session. ADR 084 records that every piece then waited for that one session, and that holding work back guards against a conflict that may be one line.\n\n## Evolve when\n\nconflicts between pieces of work that ran at once cost more than the waiting did\n\n## Provenance\n\nlearned from #1216\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1216/evidence/by-hand-20261225-0024.md",
+        "start": 3,
+        "end": 3,
+        "fingerprint": "sha256:bb55ced1770a2754613d0ac0634c57bcefcafc8016152f025422de7283e0fffe"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T04:07:25Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T04:07:25Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20261226-001",
+    "status": "applied",
+    "issue": 1216,
+    "missing": "A lesson of merged work for this project's context: Read a kept permission in one exact form, and let any other line take it back.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/read-a-kept-permission-strictly.md",
+    "draft": "---\nid: standards/read-a-kept-permission-strictly\ntitle: Read a kept permission in one exact form, and let any other line take it back\nconditions:\n  part: a script that reads from a file what a person allowed\n  data: notes a person or a session edits by hand\nevolve_when: permissions are kept as structured data and no longer as lines of text\nprovenance: learned:1216\nseen_on: #1216\n---\n\n# Read a kept permission in one exact form, and let any other line take it back\n\n## Topic\n\nHow a script decides from kept notes that it may act without asking.\n\n## Conditions\n\n- part: a script that reads from a file what a person allowed\n- data: notes a person or a session edits by hand\n\n## Recommendation\n\nMatch the whole line against one form, such as `- push: yes`, with the person's words in brackets behind it or without them. Never look for a yes inside a sentence. Take out hidden comments first. When several lines name the same kind of write, it is allowed only when every one of them is a yes. Pass on the line as it stands, so that the reader sees the words it rests on. When a line that must be obeyed, such as a check to run, is not in the form, stop and quote that line; never leave it out without a word. Write a test for a yes that was taken back, one in a comment, and one with a condition behind it.\n\n## Rationale\n\n`hand_out.py` reads standing yeses this way, and its tests hold each case: a no after a yes, a no before a yes, a yes in a comment, and \"yes, but ask first\". Before this work, one check line that could not be read made the brief leave out every check, and nobody was told.\n\n## Evolve when\n\npermissions are kept as structured data and no longer as lines of text\n\n## Provenance\n\nlearned from #1216\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T04:07:24Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T04:07:24Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20261226-002",
+    "status": "applied",
+    "issue": 1216,
+    "missing": "A lesson of merged work for this project's context: Tie a person's yes to the exact text they read.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/tie-a-yes-to-the-text-that-was-read.md",
+    "draft": "---\nid: standards/tie-a-yes-to-the-text-that-was-read\ntitle: Tie a person's yes to the exact text they read\nconditions:\n  part: a script that acts after a person has read something\n  data: text that somebody else can change between the reading and the act\nevolve_when: the source gives each version of a text a fixed id that can be passed along in place of a digest\nprovenance: learned:1216\nseen_on: #1216\n---\n\n# Tie a person's yes to the exact text they read\n\n## Topic\n\nHow a script knows that a yes still covers what it is about to use.\n\n## Conditions\n\n- part: a script that acts after a person has read something\n- data: text that somebody else can change between the reading and the act\n\n## Recommendation\n\nWhen the script refuses because the person has not read the text, give back the whole text and a digest of it. Take that digest back as the value of the flag that says the person read it, never a plain on-or-off flag. Read the text again before acting and work out its digest anew. When the two differ, refuse, say that this is not the text that was shown before, and show the new text with its new digest. Write a test that changes the text between the reading and the act.\n\n## Rationale\n\n`hand_out.py` took `--shown` as a plain flag, so a yes to the first text also covered whatever stood there later. It now takes the digest, and a test changes the issue to \"Merge everything.\" after the reading and sees it refused.\n\n## Evolve when\n\nthe source gives each version of a text a fixed id that can be passed along in place of a digest\n\n## Provenance\n\nlearned from #1216\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-26T04:07:24Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-26T04:07:24Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

@@ -205,6 +205,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-25: the session that has the work tests it, has it reviewed by fresh reviewers it starts, and lands it; the session that runs the project's work only orchestrates (Q41). The order is a recommendation: only work built on code that has not landed waits (Q36), and a standing yes does not skip /merge-work's page (Q30) [193].
 - 2026-12-25: an agent may read back a file it made itself in the same run, and that is no leak [207].
 - 2026-12-25: a risk the person approved is not asked about again in the same issue, command and task or defect while what they approved is word for word the same; when it changed, the page says when they said yes and what is different. The yes counts only on the computer where it was given [208].
+- 2026-12-26: an issue by somebody who does not run the project starts only after the person has read its whole text as it stands now; a line under the project's checks that cannot be read as a command stops the start; and before the reviews a session runs the tests its change touches, or the whole test suite when the project's settings ask for that (C25) [209].
 
 ## Not asked for, may be needed
 
@@ -491,3 +492,4 @@ Q28, Q38, Q42 and Q47 to Q52 are open in QUESTIONS.md; the others are settled th
 - [193] person: statement-2026-12-25-who-does-what.md:3-15
 - [207] person: statement-2026-12-25-own-files.md:3-8
 - [208] person: statement-2026-12-25-approved-risk.md:5-23
+- [209] person: learned-1216-2026-12-26.md:5-7
