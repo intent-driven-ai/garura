@@ -27,10 +27,14 @@ merged is listed and left out. It collects:
     hidden eval is never read, nor what its author asked or was told;
   - each file the commits changed, as one fact, with its whole change in <context>/learn-work/change.diff beside the facts: the code,
     the tests, the docs, the product model, the screens and the design. Never what else sits under .garura/ (so never the hidden
-    eval), a file an install of Garura laid, the changelog, a lock file or one that is no text. At most MOST_CHANGE characters in a
-    run; the files that the most issues changed come first, because there a practice shows, and
-    `problems` names the first ones that are left out, and left-out.md all of them. A file whose name is that of a secret is
-    left out, a value that looks like one is blanked, and nothing is read through a link;
+    eval), a file an install of Garura laid, the changelog, a lock file or one that is no text. Each fact says in `read` how much of
+    the change is handed over (`whole`, `part`, or `named`: the name alone) and in `used_by` how many other files of the project use
+    the file. At most MOST_CHANGE characters in a run: a new file that other files use comes first, then the files by how many others
+    use them, then by how many issues changed them, because the next builder has to know the parts that others rest on. A file that
+    others use has its opening text too. A quarter is kept for tests, the new
+    ones first. In a large change each file gets a small share, and the room that is left goes to the files again in the same order. A page of the product model is always `named`: the product manager compares those. `problems` names the first ones
+    that found no room, and left-out.md every one that was not read whole. A file whose name is that of a secret is left out, a
+    value that looks like one is blanked, and nothing is read through a link;
   - what a change built by hand left, with no command (<evidence>/by-hand-<time>.md, keep_note.py): each decision, each
     correction and what was left open;
   - the tasks of the issue's <specs>/todo.md as they stood in the merge, done and open, read by the shared
@@ -59,11 +63,14 @@ Prints one line of JSON, with `issue_dir`, the folder of the run's issue. Exit 0
 repository or the range cannot be read, or no issue is known. Python 3 with PyYAML.
 """
 import argparse
+import collections
 import glob
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 import yaml
 
@@ -105,12 +112,20 @@ OWN_SOURCE = re.compile(r"(^|/)sources/learned-[\d-]+\.md$")
 LINK_MODE = re.compile(r"(?m)^(?:(?:new|deleted) file mode|old mode|new mode|index \S+) 120000$")
 OWN_ROLE = "lessons-analyst"
 MOST_CHANGE = 200000  # characters of the change that one run hands over
-LEFT_OUT = "left-out.md"  # beside the facts: every changed file that did not fit
-MOST_OF_A_FILE, MOST_OF_MANY = 40000, 8000  # characters of one file in it; fewer when all of them do not fit, so that more files are read
+KEPT_FOR_TESTS = 4  # one part in so many of it is kept for tests; what they do not use goes to the other files
+LEFT_OUT = "left-out.md"  # beside the facts: every changed file that was not read whole
+MOST_OF_A_FILE, MOST_OF_MANY = 40000, 4000  # characters of one file in it; fewer when all of them do not fit, so that more files are read
+CUT = "\n[the rest of this file's change is left out]\n"
+MOST_OF_AN_OPENING = 1500  # characters of the start of a file that others use: what it is for, and how it is called
 MODEL = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's: the only parts of .garura/ that are the work
 NO_TEXT = re.compile(r"(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Cargo\.lock|composer\.lock|Gemfile\.lock|go\.sum|uv\.lock|CHANGELOG\.md)$|"
                      r"\.(min\.(js|css)|map|svg|snap)$|(^|/)(node_modules|vendor|dist|build)/")
 CODE_SKIP = (".garura/", "docs/", "CHANGELOG.md", "README.md")
+TEST_FOLDER = re.compile(r"(^|/)(tests?|__tests__|specs?)/|(^|/)conftest\.py$")
+FILE_NAMED = re.compile(r"[\w.@-]+(?:/[\w.@-]+)*")
+IMPORTS = re.compile(r"(?m)^[ \t]*(?:from[ \t]+[\w.]+[ \t]+import\b|import\b|#[ \t]*include\b|using\b|(?:pub[ \t]+)?use[ \t]+[\w:\\]+).*$|"
+                     r"^.*(?:\brequire|\bimport)[ \t]*\(.*$|^.*\bfrom[ \t]+['\"].*$|^.*\brequire(?:_relative)?[ \t]+['\"].*$")
+NAMED_BY_FOLDER = ("index", "__init__", "mod")  # an import names such a file by its folder
 
 
 # a tracker that cannot be reached, or a record of an older Garura that lacks a part: neither stops the collection
@@ -128,7 +143,9 @@ class Collector:
         self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
         self.shas, self.tasked, self.changed, self.unread = set(), set(), set(), None
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
+        self.how_read = {}  # path -> how much of its change is handed over: whole, part or named
         self.name, self.remote, self.others = None, "origin", []  # a repository of its own, and the collectors of each (#1206)
+        self.base = None  # the branch its work lands on, when that is set; else the default one
         self.home = None  # the issue the notes without a number are learned under (--unfiled)
 
     # -- plumbing
@@ -161,10 +178,43 @@ class Collector:
     # -- the merged commits, with git alone
     def main_refs(self):
         """The main branch as the remote last had it and as it stands here: a local merge may not be pushed yet."""
-        name = tracker.default_branch(self.repo, self.run)
+        name = self.base or tracker.default_branch(self.repo, self.run)
         refs = [r for r in ("refs/remotes/%s/%s" % (self.remote, name), "refs/heads/" + name)
                 if self.git("rev-parse", "--verify", "--quiet", r) is not None]
         return refs or ["HEAD"]
+
+    def tips(self):
+        """The commits the project's files are read at: the newest of the main branch's refs, or each when they went apart. In one folder what is
+        checked out counts too, since work may land on another branch than the default one."""
+        refs = self.main_refs()
+        if not self.name and self.git("rev-parse", "--verify", "--quiet", "HEAD") is not None:
+            refs.append("HEAD")
+        return (self.git("merge-base", "--independent", *refs) or "").split()
+
+    def merged_files(self):
+        """(path, its content's id, or None for a link and for another repository) of each file in one of the tips."""
+        found = {}
+        for commit in self.tips():
+            for entry in git_plain.names(self.git("ls-tree", "-r", "-z", commit)):
+                (mode, _, blob), path = entry.split("\t", 1)[0].split(), entry.split("\t", 1)[1]
+                found[path, blob if mode.startswith("100") else None] = True
+        return list(found)
+
+    def texts(self, files):
+        """(path, text) of each (path, content's id), all read with one git call; what is no text is passed over."""
+        with tempfile.TemporaryFile() as asked:
+            asked.write("".join(blob + "\n" for _, blob in files).encode())
+            asked.seek(0)
+            with subprocess.Popen(["git", "-C", self.repo, "cat-file", "--batch"], stdin=asked, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as told:
+                for path, _ in files:
+                    head = told.stdout.readline().split()
+                    if len(head) != 3:  # git does not have it
+                        continue
+                    held = told.stdout.read(int(head[2]) + 1)[:-1]
+                    try:
+                        yield path, held.decode("utf-8")
+                    except ValueError:  # it is no text
+                        continue
 
     def log(self, *revs):
         """The commits of `revs`, newest first: {sha, parents, subject, body}."""
@@ -228,8 +278,46 @@ class Collector:
             at["commits"].append(c["sha"])
             at["issues"] += [i for i in c.get("issues") or [issue] if i and i not in at["issues"]]
 
+    def used_by(self, paths, laid):
+        """{path: how many other files of the project use it}: they import it, or name it as a file. A document only describes it. Where
+        several files have one name, as much of the path has to be named as tells them apart, or the path from the file that uses it.
+        They are read from git, at the tips: a clone of the team is only fetched into, so its folder may not hold the merged work."""
+        merged = [(p, blob) for p, blob in self.merged_files() if not p.startswith(".garura/") and not NO_TEXT.search(p) and not garura_install.ours(p, laid)]
+        everything = {p for p, _ in merged} | set(paths)
+        ends, modules = collections.Counter(e for p in everything for e in ends_of(p)), collections.Counter(module_of(p)[0] for p in everything)
+        alone = {p: next(e for e in ends_of(p) if ends[e] == 1 or e == p) for p in paths}  # the shortest end of the path that no other file has
+        bases, users = {os.path.basename(p) for p in paths}, {p: set() for p in paths}
+        for user, text in self.texts([(p, blob) for p, blob in merged if blob and not p.startswith(CODE_SKIP) and not secret_check.why(p)]):
+            named, imported = {}, {}
+            for name in FILE_NAMED.findall(text):
+                name = name.rstrip(".")
+                if os.path.basename(name) in bases:
+                    named.setdefault(os.path.basename(name), set()).add(name)
+            for line in IMPORTS.findall(text):
+                quoted = re.findall(r"['\"]([^'\"]+)['\"]", line)
+                words = set(re.findall(r"[\w-]+", " ".join(quoted) or re.split(r"\s#\s", line)[0]))
+                for word in words & modules.keys():
+                    imported.setdefault(word, set()).update(words - {word})
+            for path in paths:
+                (module, holder), here = module_of(path), os.path.dirname(user)
+                names_it = any(("/" + n).endswith("/" + alone[path]) or os.path.normpath(os.path.join(here, n)) == path for n in named.get(os.path.basename(path), ()))
+                imports_it = module in imported and (modules[module] == 1 or here == os.path.dirname(path) or holder in imported[module])
+                if user != path and (names_it or imports_it):
+                    users[path].add(user)
+        return {p: len(u) for p, u in users.items()}
+
+    def opening(self, path, commit):
+        """The first lines of a file as `commit` has it: there it says what it is for and how it is called."""
+        text = self.git("show", "%s:%s" % (commit, path)) or ""
+        if not text.strip():
+            return ""
+        text = secret_check.blank(path, text)
+        start = text if len(text) <= MOST_OF_AN_OPENING else text[:MOST_OF_AN_OPENING].rsplit("\n", 1)[0]
+        return "# How %s starts today, beside what the work changed in it\n%s\n" % (path, start.rstrip("\n"))
+
     def files(self, home):
-        """Each file the work changed as one fact, and their changes as one text (S1)."""
+        """Each file the work changed as one fact, and the changes that are handed over as one text (S1)."""
+        import pick_tests
         laid = garura_install.read(self.repo, self.main_refs()[0])
         mine = [p for p in self.touched if (p.startswith(MODEL) or not p.startswith(".garura/")) and not re.search(r"(^|/)eval/", p)
                 and not NO_TEXT.search(p) and not garura_install.ours(p, laid) and not OWN_SOURCE.search(p) and not self.linked(p) and not secret_check.why(p)]
@@ -240,29 +328,58 @@ class Collector:
                 m = re.match(r"diff --git a/(.*) b/\1\n", piece)
                 if m and m.group(1) in parts and "\n@@ " in piece:  # a file that is no text, or is empty, has no part that changed
                     parts[m.group(1)].append(piece)
-        found = [(p, secret_check.blank(p, "".join(texts))) for p, texts in parts.items() if texts and not any(LINK_MODE.search(x) for x in texts)]
-        most = MOST_OF_A_FILE if sum(len(x) for _, x in found) <= MOST_CHANGE else MOST_OF_MANY
-        found.sort(key=lambda f: (-len(self.touched[f[0]]["issues"]), f[0].endswith(".md"), len(f[1]), f[0]))
-        out, size, left = [], 0, []
-        for path, text in found:
-            whole = len(text) <= most
-            text = text if whole else text[:most].rsplit("\n", 1)[0] + "\n[the rest of this file's change is left out]\n"
-            if size + len(text) > MOST_CHANGE:
-                left.append(path)
-                continue
-            size += len(text)
-            out.append(text)
-            at, body = self.touched[path], text.splitlines()
+        change = {p: secret_check.blank(p, "".join(texts)) for p, texts in parts.items() if texts and not any(LINK_MODE.search(x) for x in texts)}
+        used = self.used_by(list(change), laid)
+        new = {p for p in change if re.search(r"(?m)^new file mode ", "".join(parts[p]))}
+        tips = self.tips()
+        alone = {t: set((self.git("rev-list", t, *("^" + o for o in tips if o != t)) or "").split()) for t in tips} if len(tips) > 1 else {}
+
+        def tip_of(path):  # the tip that has the most of the file's change
+            return max(tips, key=lambda t: len(alone.get(t, set()).intersection(self.touched[path]["commits"])))
+
+        starts = {p: self.opening(p, tip_of(p)) if used[p] and p not in new else "" for p in change}  # the change of a new file starts with it
+
+        def first(path):
+            return not (path in new and used[path]), -used[path], -len(self.touched[path]["issues"]), path.endswith(".md"), len(change[path]), path
+
+        found = sorted(change, key=first)
+        wanted = [p for p in found if not p.startswith(MODEL[0])]
+        large = sum(len(starts[p]) + len(change[p]) for p in wanted) > MOST_CHANGE
+        share = dict.fromkeys(wanted, MOST_OF_MANY if large else MOST_OF_A_FILE)
+
+        def text_of(path):
+            whole = len(change[path]) <= share[path]
+            return starts[path] + (change[path] if whole else change[path][:share[path]].rsplit("\n", 1)[0] + CUT)
+
+        texts = {p: text_of(p) for p in wanted}
+        tests = sorted((p for p in wanted if pick_tests.is_test_file(p) or TEST_FOLDER.search(p)), key=lambda p: (p not in new, first(p)))
+        others, taken, size = [p for p in wanted if p not in tests], set(), 0
+        for group, room in ((tests, MOST_CHANGE // KEPT_FOR_TESTS), (others, MOST_CHANGE), (tests, MOST_CHANGE)):
+            for path in group:
+                if path not in taken and size + len(texts[path]) <= room:
+                    taken.add(path)
+                    size += len(texts[path])
+        for path in [p for p in found if p in taken and large and len(change[p]) > share[p]]:  # what is left goes to the files again, the most used first
+            held = len(texts[path])
+            share[path] = max(share[path], min(MOST_OF_A_FILE, held - len(starts[path]) - len(CUT) + MOST_CHANGE - size))
+            texts[path] = text_of(path)
+            size += len(texts[path]) - held
+        for path in found:
+            at, body = self.touched[path], change[path].splitlines()
             count = lambda sign: sum(l.startswith(sign) and not l.startswith(sign * 3) for l in body)  # noqa: E731
             issues = sorted(at["issues"], key=issue_id.order) or [home]
+            read = "named" if path not in taken else "whole" if len(change[path]) <= share[path] else "part"
+            self.how_read[path] = read
             self.add("file", issues[-1], "commit%s %s" % ("" if len(at["commits"]) == 1 else "s", ", ".join(s[:12] for s in at["commits"][:5])),
-                     "%s changed, %d lines added and %d taken away%s" % (path, count("+"), count("-"), "" if whole else "; only the start of its change is handed over"),
-                     path, 1, issues=issues)
+                     "%s changed, %d lines added and %d taken away%s" % (path, count("+"), count("-"), {
+                         "whole": "", "part": "; only the start of its change is handed over", "named": "; its change is not handed over"}[read]),
+                     path, 1, issues=issues, read=read, used_by=used[path])
+        left = [p for p in wanted if p not in taken]
         if left:
-            self.problems.append("%s of the %d changed files are left out, because one run reads at most %s characters of changes; the files most issues "
-                                 "changed came first. Left out: %s%s, all listed in %s. A smaller range reads them all." % (
-                                     len(left), len(found), format(MOST_CHANGE, ","), ", ".join(sorted(left)[:5]), " and %d more" % (len(left) - 5) if len(left) > 5 else "", LEFT_OUT))
-        return "".join(out), left
+            self.problems.append("%s of the %d changed files are left out, because one run reads at most %s characters of changes; the new files "
+                                 "that others use came first, then the files by how many others use them, then by how many issues changed them. Left out: %s%s, all listed in %s. A smaller range reads them all." % (
+                                     len(left), len(wanted), format(MOST_CHANGE, ","), ", ".join(sorted(left)[:5]), " and %d more" % (len(left) - 5) if len(left) > 5 else "", LEFT_OUT))
+        return "".join(texts[p] for p in found if p in taken), left
 
     # -- which pull requests
     def prs_of_issue(self, issue):
@@ -575,6 +692,30 @@ def why_unread(exc):
     return "one of its records lacks %s" % exc if isinstance(exc, KeyError) else str(exc)
 
 
+def ends_of(path):
+    """The path's ends, the shortest first: c.py, b/c.py, a/b/c.py."""
+    parts = path.split("/")
+    return ["/".join(parts[-n:]) for n in range(1, len(parts) + 1)]
+
+
+def module_of(path):
+    """(the name an import calls a file by, the folder it is in); no name for a document."""
+    folder, name = os.path.split(path)
+    stem = os.path.splitext(name)[0]
+    if stem in NAMED_BY_FOLDER:
+        folder, stem = os.path.split(folder)
+    return "" if name.endswith(".md") else stem, os.path.basename(folder)
+
+
+def not_whole(how_read):
+    """The page that lists each changed file that was not read whole."""
+    out = ["# Changed files this run did not read whole", ""]
+    for how, says in (("named", "Only the name is known"), ("part", "Only the start of the change was read")):
+        names = sorted(p for p, h in how_read.items() if h == how)
+        out += ["## %s" % says, ""] + ["- %s" % n for n in names] + [""] if names else []
+    return "\n".join(out if len(out) > 2 else out + ["None: every changed file was read whole."]).rstrip("\n") + "\n"
+
+
 def counted(n, one, many=None):
     return "%d %s" % (n, one if n == 1 else many or one + "s")
 
@@ -654,6 +795,13 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     return c, found, pulls, sorted({p["issue"] for p in pulls if p["issue"]} | {i for x in found for i in x["issues"]} | {home}, key=issue_id.order), home
 
 
+def clone_of(place, client, run=tracker.default_run):
+    """The collector of a repository of its own, on the branch the issue's work lands on there: the one its record names, else the one that is set."""
+    one = Collector(place.team, client, run)
+    one.remote, one.base = where.remote_of(place), where.record(place)["base"] or place.entry.get("base")
+    return one
+
+
 def located_apart(home, client, issue, run=tracker.default_run):
     """The same with the code in repositories of its own: what landed in each comes from the issue's record, since a title there may name no issue."""
     c, folder, pulls = Collector(home, client, run), places.issue_dir(issue, home), []
@@ -664,8 +812,8 @@ def located_apart(home, client, issue, run=tracker.default_run):
             continue
         place = where.Place(home, None, folder, name, known[name])
         kept = where.record(place)
-        one = Collector(place.team, client, run)
-        one.name, one.remote, one.ids, one.evidence, one.problems, one.accepted = name, where.remote_of(place), c.ids, c.evidence, c.problems, c.accepted
+        one = clone_of(place, client, run)
+        one.name, one.ids, one.evidence, one.problems, one.accepted = name, c.ids, c.evidence, c.problems, c.accepted
         landed = [(l, (l.get("request") or {}).get("number")) for l in kept.get("landed_before") or []] + ([(kept["landed"], (kept["request"] or {}).get("number"))] if kept["landed"] else [])
         if not landed:
             c.problems.append("Nothing of %s has landed yet." % name)
@@ -740,19 +888,22 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     c.to_set_up(home)
     c.drift(home, c.changed, not commits and not (prs and len(prs) > 1))
     change, left = c.files(home)
+    how_read = dict(c.how_read)
     for one in c.others:
         one.drift(home, one.changed, True)
         text, more = one.files(home)
         change, left = change + ("# %s\n" % one.name + text if text else ""), left + ["%s: %s" % (one.name, m) for m in more]
+        how_read.update({"%s: %s" % (one.name, p): h for p, h in one.how_read.items()})
         c.shas |= one.shas
     merged = [p for p in pulls if p["state"] == "merged"]
     count = lambda kinds: sum(e["kind"] in kinds for e in c.evidence)  # noqa: E731
-    read_line = "Read: %s, %s, %s and %s. %s may be out of date." % (
-        counted(len(c.shas), "commit"), counted(count(("file",)), "changed file"), counted(len(merged), "merged pull request"),
+    in_part = sum(h != "whole" for h in how_read.values())
+    read_line = "Read: %s, %s%s, %s and %s. %s may be out of date." % (
+        counted(len(c.shas), "commit"), counted(count(("file",)), "changed file"), " (%d of them not whole)" % in_part if in_part else "", counted(len(merged), "merged pull request"),
         counted(count(("question", "answer", "unanswered", "correction", "decision")), "question, answer, decision or correction", "questions, answers, decisions and corrections"),
         counted(count(("drift",)), "document").capitalize())
     out = {"ok": True, "issues": issues, "home": home, "read": read_line, "pull_requests": pulls, "run_records": records,
-           "owed": owed, "evidence": c.evidence, "problems": c.problems, "left_out": len(left), "left_out_files": sorted(left)}
+           "owed": owed, "evidence": c.evidence, "problems": c.problems, "left_out": len(left), "how_read": how_read}
     if not c.shas and not merged and not any(records.values()) and not kept and not (unfiled and waiting):
         out.update(empty=True, plain="Nothing to learn from yet: no merged commit, no merged pull request, no run record and no short-term "
                                      "context was found for %s." % (issue_id.shown(issue) if issue else "those pull requests"))
@@ -814,9 +965,8 @@ def main(argv, run=tracker.default_run):
     else:
         with open(os.path.join(os.path.dirname(os.path.abspath(out)), "change.diff"), "w", encoding="utf-8") as fh:
             fh.write(change)
-        names = result.pop("left_out_files", [])
         with open(os.path.join(os.path.dirname(os.path.abspath(out)), LEFT_OUT), "w", encoding="utf-8") as fh:
-            fh.write("# Changed files this run did not read\n\n%s\n" % ("\n".join("- %s" % n for n in names) or "None: every changed file was read."))
+            fh.write(not_whole(result.pop("how_read")))
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=1)
         fh.write("\n")

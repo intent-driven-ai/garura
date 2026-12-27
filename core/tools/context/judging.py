@@ -5,12 +5,13 @@ judging.py — is a lesson of merged work worth learning? The context tool decid
 /learn-work hands in what its lessons analyst drafted, each lesson with a shelf, a title, its rule and the text that would be written. For each one this file looks what the
 project's context and Phoenix context hold near it, has a model compare them once, for all lessons together, and answers with one of
 
-  new            nothing held says it. It may go on its shelf of the project's context: standards, design, work-intelligence or templates
+  new            nothing held says it. It may go on its shelf of the project's context: standards, design, domain-knowledge,
+                 work-intelligence or templates
   out-of-date    a section of this project's context says what is no longer so; `says` names it, so that only that section is replaced
   already-said   this project or Phoenix context says it; `says` names where
   seen-once      a lesson of work intelligence that was seen on one issue only. It is kept with that issue (SEEN_ONCE), and when another issue shows
                  the same, the two together are `new` and `seen_on` names both
-  not-a-lesson   it helps nobody who builds something else, such as how one defect was fixed
+  not-a-lesson   the next builder here would do the same without it: how one defect was fixed, or advice that holds in any project
 
 A lesson with the shelf `decision` is a choice that is hard to undo; an accepted decision record that holds it makes it already-said.
 
@@ -34,7 +35,7 @@ from library import KINDS
 from model import unavailable
 from updates import fingerprint, now
 
-SHELVES = ("standards", "design", "work-intelligence", "templates")
+SHELVES = ("standards", "design", "domain-knowledge", "work-intelligence", "templates")
 VERDICTS = ("new", "out-of-date", "already-said", "seen-once", "not-a-lesson")
 SEEN_ONCE = "context/seen-once.json"  # inside an issue's short-term folder
 ROLE = "lessons-analyst"
@@ -51,13 +52,16 @@ For each lesson give one verdict:
   of the lesson is said and the rest would change what a worker does, it is not already said.
 - "out-of-date": a section from this-project tells a worker something that the lesson shows is no longer so. Name the section. Never for a section from phoenix: where
   this project does it in its own way, the lesson is new.
-- "not-a-lesson": it would only help someone who makes this same change again. Take away the name of the thing that was fixed: does it still tell somebody who builds
-  something else in this project what to do? If not, it retells the fix. A line for release notes, or a fact about one part that nobody else needs, is no lesson either.
-  A choice (shelf "decision") that is easy to undo is none.
-- "new": none of these. A practice that is common elsewhere is still new when no section held says it.
+- "not-a-lesson": the next builder in this project would do the same without it. Think of someone able who builds the next part here and was never told this: what would
+  they get wrong? When the answer is nothing, it is no lesson, however true it is: advice that any good builder follows in any project, what a script already does or
+  refuses by itself, how one defect was fixed, a line for release notes, or a fact about one part that nobody else needs. A choice (shelf "decision") that is easy to undo
+  is none.
+- "new": none of these. A lesson that says which part of this project to use for something, and how, is new when no section held says it: nobody can guess that a part is
+  there, what it is called or how it is called. That it names files and functions of this project speaks for it, never against it. So is what a word or a rule of the
+  business means here.
 
-Also give "shelf" when the lesson stands on the wrong one: "standards" is how things are built here, "design" how the parts are put together and why, "work-intelligence"
-what a developer can do better next time, "templates" the shape something is written in. Never change a "decision". And give "same_as", the numbers of the notes that
+Also give "shelf" when the lesson stands on the wrong one: "standards" is how things are built here, "design" how the parts are put together and why, "domain-knowledge"
+what the words and the rules of the business mean here, "work-intelligence" what a developer can do better next time, "templates" the shape something is written in. Never change a "decision". And give "same_as", the numbers of the notes that
 showed the same thing, else none.
 
 Judge what would be written, not only the rule: when the two say different things, or what would be written gives an order that the rule does not name, it is not a lesson.

@@ -6,6 +6,7 @@ git runs for real in a scratch repository; the tracker is never reached: a fake 
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -430,7 +431,9 @@ class TestWithoutPullRequests(unittest.TestCase):
         most, cli.MOST_CHANGE = cli.MOST_CHANGE, 400
         self.addCleanup(setattr, cli, "MOST_CHANGE", most)
         _, data, line = self.collect(Fake({}), "--commits", self.sha["first"] + ".." + self.sha["again"])
-        files = self.kinds(data)["file"]
+        facts = self.kinds(data)["file"]
+        self.assertEqual(len(facts), 5)  # what is left out is a fact too, and says that it was only named
+        files = [e for e in facts if e.get("read") != "named"]
         self.assertEqual((files[0]["path"], files[0]["issues"]), ("app/slot.py", [42, 44]))
         self.assertLessEqual(len(self.change()), 400)
         self.assertGreater(data["left_out"], 0)
@@ -443,6 +446,167 @@ class TestWithoutPullRequests(unittest.TestCase):
             self.assertIn("- %s\n" % path, named)
         self.assertIn(sorted(gone)[0], said)
         self.assertIn("left-out.md", said)
+
+    # --- a change that is larger than one run may read ---------------------------------------------------
+
+    ROOM = 200000  # the characters one run hands over at most
+
+    @staticmethod
+    def code(size, name, head=""):
+        """A file of about `size` characters in which every line is its own."""
+        line = "%s_%05d = 'a line that fills the file up to its size'\n"
+        return head + "".join(line % (name, i) for i in range(size // len(line % (name, 0))))
+
+    def handed(self):
+        """{path: its part of the change that is handed over}, in the order it is handed over."""
+        parts = re.split(r"(?m)^(?=diff --git )", self.change())
+        return {re.match(r"diff --git a/(\S+)", x).group(1): x for x in parts if x.startswith("diff --git ")}
+
+    def files_of(self, data):
+        return {e["path"]: e for e in self.kinds(data)["file"]}
+
+    def many(self, pattern, count, size, **more):
+        return [(pattern % n, self.code(size, "row%d" % n, **more)) for n in range(count)]
+
+    def test_defect_fn_collect_what_happened_the_file_all_others_use_is_handed_over_before_them(self):
+        self.save("old", "chore: a calendar (#44)", ("app/calendar_view.py", "from app.visit_dates import read_visit_date\n"))
+        use = "from app.visit_dates import read_visit_date\n\n"
+        self.save("large", "feat: dates (#70)", ("app/visit_dates.py", self.code(30000, "date", "def read_visit_date(text):\n    return text\n\n")),
+                  *self.many("app/screen_%02d.py", 40, 7000, head=use))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        handed, facts = self.handed(), self.files_of(data)
+        self.assertIn("app/visit_dates.py", handed)
+        self.assertEqual(list(handed)[0], "app/visit_dates.py")
+        self.assertGreater(len(handed), 15)
+        self.assertLessEqual(len(self.change()), self.ROOM)
+        self.assertEqual(facts["app/visit_dates.py"].get("used_by"), 41)  # the 40 of this change, and one that was there before
+        self.assertEqual(facts["app/screen_07.py"]["used_by"], 0)
+
+    def test_defect_fn_collect_what_happened_a_file_that_others_use_comes_before_a_file_that_two_issues_changed(self):
+        """A new file that others use comes first, then the files by how many use them, then by how many issues changed them."""
+        def users(module, count):
+            return [("app/%s_user_%02d.py" % (module, n), "from app.%s import read_it\n" % module) for n in range(count)]
+        read_it = "def read_it(text):\n    return text\n\n"
+        self.save("old", "chore: the parts (#44)", ("app/opening_hours.py", read_it), ("app/clinic_names.py", read_it),
+                  *users("opening_hours", 12), *users("clinic_names", 6), *users("visit_dates", 3))
+        self.save("wide", "feat: screens (#70) (#71) (#80)", *self.many("app/screen_%02d.py", 40, 6000))
+        self.save("used", "feat: dates (#72) (#81)", ("app/visit_dates.py", self.code(12000, "date", read_it)), ("app/a_note.py", "note = 1\n"),
+                  ("app/opening_hours.py", self.code(12000, "hour", read_it)), ("app/clinic_names.py", self.code(12000, "name", read_it)))
+        _, data, _ = self.collect(Fake({}), "--commits", self.sha["wide"] + ".." + self.sha["used"])
+        facts, order = self.files_of(data), list(self.handed())
+        self.assertEqual(order[:3], ["app/visit_dates.py", "app/opening_hours.py", "app/clinic_names.py"])
+        self.assertTrue(order[3].startswith("app/screen_"), order[3])  # nobody uses these: two issues changed them, one changed the note
+        self.assertEqual((facts["app/screen_00.py"]["issues"], facts["app/visit_dates.py"]["issues"]), ([70, 71], [72]))
+        self.assertLessEqual(len(self.change()), self.ROOM)
+
+    def test_defect_fn_collect_what_happened_a_quarter_of_the_room_is_kept_for_tests_the_new_ones_first(self):
+        self.save("before", "chore: tests (#44)", *[("tests/test_a_%02d.py" % n, "old = 1\n") for n in range(20)])
+        self.save("large", "feat: screens (#70)", *self.many("app/screen_%02d.py", 40, 7000), *self.many("tests/test_a_%02d.py", 20, 3800),
+                  *self.many("tests/test_z_%02d.py", 10, 4200))
+        self.collect(Fake({}), "--issue", "70")
+        handed = self.handed()
+        tests = sum(len(x) for path, x in handed.items() if path.startswith("tests/"))
+        self.assertEqual([n for n in range(10) if "tests/test_z_%02d.py" % n not in handed], [])  # every new test
+        self.assertGreater(tests, 44000)
+        self.assertLess(tests, 58000)
+        self.assertGreater(len(self.change()) - tests, 135000)
+        self.assertLessEqual(len(self.change()), self.ROOM)
+
+    def test_defect_fn_collect_what_happened_the_room_that_few_tests_leave_goes_to_the_other_files(self):
+        self.save("large", "feat: screens (#70)", *self.many("app/screen_%02d.py", 40, 7000), ("tests/test_z.py", self.code(2000, "z")))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        self.assertIn("tests/test_z.py", self.handed())
+        self.assertGreater(len(self.change()), 185000)
+        self.assertLessEqual(len(self.change()), self.ROOM)
+        self.assertEqual(self.files_of(data)["tests/test_z.py"].get("read"), "whole")
+
+    def test_defect_fn_collect_what_happened_room_that_is_left_goes_to_the_files_again_the_most_used_first(self):
+        used = ["app/zone_%d.py" % n for n in range(3)]  # last by name, and each used by others
+        read_it = "def read_it(text):\n    return text\n\n"
+        self.save("old", "chore: the users (#44)", *[("app/user_%d_%d.py" % (n, i), "from app.zone_%d import read_it\n" % n) for n in range(3) for i in range(9 - 2 * n)])
+        self.save("large", "feat: zones (#70)", *self.many("app/screen_%02d.py", 38, 7000), *self.many("app/zone_%d.py", 3, 7000, head=read_it))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        facts, handed = self.files_of(data), self.handed()
+        self.assertGreater(len(self.change()), 185000)
+        self.assertLessEqual(len(self.change()), self.ROOM)
+        self.assertEqual(list(handed)[:3], used)
+        self.assertEqual([facts[path]["read"] for path in used], ["whole"] * 3)
+        self.assertEqual(facts[list(handed)[-1]]["read"], "part")  # the room ends at the files nobody else uses
+
+    def test_defect_fn_collect_what_happened_a_page_of_the_product_model_is_named_and_its_change_is_not_handed_over(self):
+        page = ".garura/product/product/book.md"
+        self.save("page", "docs: the model (#70)", (page, "# Book\nWORDSOFTHEPAGE\n"), ("app/more.py", "more = 1\n"))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        facts = self.files_of(data)
+        self.assertEqual({p: e["read"] for p, e in facts.items() if "read" in e}, {page: "named", "app/more.py": "whole"})
+        self.assertEqual(list(self.handed()), ["app/more.py"])
+        self.assertNotIn("WORDSOFTHEPAGE", self.change())
+
+    def test_defect_fn_collect_what_happened_every_changed_file_is_a_fact_that_says_how_it_was_read_and_who_uses_it(self):
+        files = [("app/long_table.py", self.code(60000, "long", "from app.visit_kinds import visit_kinds\n\n\ndef visit_table():\n    pass\n\n")),
+                 ("app/visit_kinds.py", "def visit_kinds():\n    return ['first', 'again']\n"), *self.many("app/screen_%03d.py", 120, 7000), ("app/tiny_part.py", "from app.long_table import visit_table\n")]
+        self.save("large", "feat: screens (#70)", *files, ("deploy/prod.env", "TOKEN=1\n"))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        facts, handed = self.files_of(data), self.handed()
+        self.assertEqual(sorted(facts), sorted(path for path, _ in files))  # and not the file that is named like a secret
+        for path, text in files:
+            fact, last = facts[path], text.splitlines()[-1]
+            self.assertIsInstance(fact.get("used_by"), int, path)
+            seen = "named" if path not in handed else "whole" if "+" + last in handed[path] else "part"
+            self.assertEqual(fact["read"], seen, path)
+        self.assertEqual({e["read"] for e in facts.values()}, {"whole", "part", "named"})
+        self.assertEqual((facts["app/long_table.py"]["used_by"], facts["app/tiny_part.py"]["used_by"]), (1, 0))
+
+    def test_defect_a_changed_file_that_others_use_is_given_with_its_description_and_never_with_a_password_in_it(self):
+        words, hidden = "Opening times of a clinic, by the day of the week.", "s3cretvalue9x"
+        rows = "".join("ROW_%02d = %d\n" % (n, n) for n in range(45))
+        old = '"""%s"""\ndb_password = "%s"\n' % (words, hidden) + rows
+        alone = '"""A page nobody opens from another file."""\n' + rows
+        self.save("old", "chore: the times (#44)", ("app/clinic_times.py", old + "LAST = 1\n"), ("app/lonely_page.py", alone + "LAST = 1\n"),
+                  ("app/week_view.py", "from app.clinic_times import LAST\n"))
+        self.save("late", "feat: one more (#70)", ("app/clinic_times.py", old + "LAST = 2\n"), ("app/lonely_page.py", alone + "LAST = 2\n"))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        facts, given = self.files_of(data), self.change()
+        self.assertEqual((facts["app/clinic_times.py"]["used_by"], facts["app/lonely_page.py"]["used_by"]), (1, 0))
+        self.assertIn("+LAST = 2", self.handed()["app/clinic_times.py"])
+        self.assertIn(words, given)
+        self.assertNotIn(hidden, given + json.dumps(data))
+        self.assertNotIn("How app/lonely_page.py starts today", given)
+        self.assertNotIn("A page nobody opens", given)
+
+    def test_defect_work_on_a_branch_that_is_not_the_default_one_says_who_uses_its_new_file_and_hands_it_over_first(self):
+        """The remote's default branch is main; the team works on develop, and the pull request landed there."""
+        git(self.root, "update-ref", "refs/remotes/origin/main", "main")
+        git(self.root, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+        git(self.root, "checkout", "-q", "-b", "develop")
+        self.write(".garura/core/config.yaml", "platform: github\n")
+        self.save("landed", "feat: dates (#70) (#81)", ("app/visit_dates.py", self.code(3000, "date", "def read_visit(text):\n    return text\n\n")),
+                  *[("app/a_%s.py" % n, "from app.visit_dates import read_visit\n") for n in ("booking", "calendar", "reminder")])
+        pr = dict(TestCollect.pr(self, 81, merge=False), mergeCommit={"oid": self.sha["landed"]}, body="Closes #70", headRefName="feature/70-dates", baseRefName="develop")
+        for args in (["--commits", self.sha["landed"]], ["--issue", "70"]):
+            with self.subTest(args[0]):
+                _, data, _ = self.collect(Fake({"81": pr}, listed=[pr]), *args)
+                self.assertEqual({p: e["used_by"] for p, e in self.files_of(data).items()},
+                                 {"app/visit_dates.py": 3, "app/a_booking.py": 0, "app/a_calendar.py": 0, "app/a_reminder.py": 0})
+                self.assertEqual(list(self.handed())[0], "app/visit_dates.py")
+
+    def used_beside_one_real_user(self, *also):
+        """How many files are said to use app/visit_dates.py, which one file imports, when the paths of `also` are tracked too."""
+        git(self.root, "add", "-f", *also)
+        self.save("old", "chore: a view (#44)", ("app/day_view.py", "from app.visit_dates import read_visit\n"))
+        for path in also:
+            self.assertIn(path, git(self.root, "ls-files").splitlines())
+        self.save("dates", "feat: dates (#70)", ("app/visit_dates.py", "def read_visit(text):\n    return text\n"))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        return self.files_of(data)["app/visit_dates.py"]["used_by"]
+
+    def test_never_a_file_named_like_a_secret_counts_as_a_user_of_the_file_it_names(self):
+        self.write(".env", "DATES=app/visit_dates.py\n")
+        self.assertEqual(self.used_beside_one_real_user(".env"), 1)
+
+    def test_never_a_link_counts_as_a_user_of_the_file_it_leads_to(self):
+        self.link("app/latest", "visit_dates.py")
+        self.assertEqual(self.used_beside_one_real_user("app/latest"), 1)
 
     def test_S1_what_an_earlier_run_of_this_command_left_is_no_fact_of_the_work(self):
         """The person's "nothing to learn" on #1194 came back as an approval, and the analyst's own questions as unanswered."""
@@ -583,6 +747,86 @@ class TestWithoutPullRequests(unittest.TestCase):
             code = cli.main(["--commits", self.sha["first"] + ".." + self.sha["last"], "--repo", self.root], run=Fake({}))
         self.assertEqual(code, 0)
         self.assertTrue(os.path.isfile(os.path.join(self.root, ".garura/project/issues/44/context/learn-work/lessons-input.json")))
+
+
+def merged_on_the_remote_alone(case, base="main"):
+    """A home whose code is in repositories of its own. The work of PAY-200 has landed in web-app, by a colleague's clone; the team's
+    own clone was fetched and not pulled, so its files are still the old ones. With another `base` than main, the work landed there: only the
+    issue's record says so, the config names no base and the clone still takes main for the default. Gives (the home as test_code_apart makes it,
+    the issue's folder)."""
+    from test_code_apart import Team
+    team, folder = Team(), ".garura/project/issues/PAY-200"
+    case.addCleanup(team.doCleanups)
+    team.setUp()
+    clone, other = os.path.join(team.top, "web-app"), os.path.join(team.top, "colleague")
+    team.write(clone, "app/opening_hours.py", '"""Opening hours of a shop."""\n' + OLD_ROWS + "LAST = 1\n")
+    team.write(clone, "app/clinic_names.py", '"""Names of the shops."""\n' + OLD_ROWS + "LAST = 1\n")
+    team.write(clone, "app/old_view.py", "from app.opening_hours import LAST\n")
+    team.git(clone, "add", ".")
+    team.git(clone, "commit", "-q", "-m", "feat: hours and names")
+    team.git(clone, "push", "-q")
+    team.git(team.top, "clone", "-q", os.path.join(team.host, "web-app.git"), other)
+    if base != "main":
+        with open(os.path.join(team.home, ".garura/core/config.yaml"), encoding="utf-8") as fh:
+            config = fh.read()
+        case.assertIn("    base: main\n", config)
+        team.write(team.home, ".garura/core/config.yaml", config.replace("    base: main\n", ""))
+        team.git(team.home, "commit", "-q", "-a", "-m", "chore: no base is set")
+        team.git(clone, "remote", "set-head", "origin", "main")
+        team.git(other, "checkout", "-q", "-b", base)
+        team.git(other, "push", "-q", "-u", "origin", base)
+    team.write(other, "app/visit_dates.py", "def read_visit(text):\n    return text.split('-')\n\n\n" + OLD_ROWS)
+    for name in ("booking", "calendar", "reminder"):
+        team.write(other, "app/a_%s.py" % name, "from app.visit_dates import read_visit\n")
+    team.write(other, "app/calendar.py", "DAYS = 7\n")  # one plain word, which no other file uses
+    team.write(other, "app/opening_hours.py", '"""Opening hours of a clinic."""\n' + OLD_ROWS + "LAST = 2\n")
+    team.write(other, "app/clinic_names.py", '"""Names of the clinics."""\n' + OLD_ROWS + "LAST = 2\n")
+    os.remove(os.path.join(other, "app/old_view.py"))
+    team.write(other, "app/day_view.py", "from app.opening_hours import LAST\n")
+    team.write(other, "app/week_view.py", "from app.opening_hours import LAST\nfrom app.clinic_names import ROW_01\n")
+    team.git(other, "add", "-A")
+    team.git(other, "commit", "-q", "-m", "feat: visits have dates")
+    team.git(other, "push", "-q")
+    team.git(clone, "fetch", "-q")
+    merge = team.git(other, "rev-parse", "HEAD")
+    team.write(team.home, folder + "/evidence/code/web-app.json", json.dumps({"repository": "web-app", "base": base, "landed": {"head": merge, "merge": merge}}))
+    case.assertFalse(os.path.exists(os.path.join(clone, "app/visit_dates.py")))
+    return team, folder
+
+
+OLD_ROWS = "".join("ROW_%02d = %d\n" % (n, n) for n in range(45))
+
+
+class TestCodeApartThatWasFetchedAndNotPulled(unittest.TestCase):
+    """What landed is on the remote's main branch alone: it is told as it was merged, not as the team's clone happens to stand."""
+
+    def setUp(self):
+        team, folder = merged_on_the_remote_alone(self)
+        team.script("l", "learn-work/scripts/collect_lessons_input.py", "--issue", "PAY-200", "--issue-dir", folder)
+        with open(os.path.join(team.home, folder, "context/learn-work/lessons-input.json"), encoding="utf-8") as fh:
+            self.facts = [e for e in json.load(fh)["evidence"] if e["kind"] == "file"]
+        with open(os.path.join(team.home, folder, "context/learn-work/change.diff"), encoding="utf-8") as fh:
+            self.given = fh.read()
+
+    def used_by(self, path):
+        (fact,) = [e for e in self.facts if e["text"].startswith(path + " changed")]
+        return fact["used_by"]
+
+    def test_defect_a_new_file_that_the_merged_files_use_says_how_many_use_it(self):
+        self.assertEqual(self.used_by("app/visit_dates.py"), 3)
+
+    def test_defect_a_new_file_that_the_merged_files_use_is_handed_over_first(self):
+        self.assertEqual(re.findall(r"(?m)^diff --git a/(\S+)", self.given)[0], "app/visit_dates.py")
+
+    def test_defect_an_old_file_that_others_use_is_given_with_its_opening_and_its_users_as_merged(self):
+        for path, users, now, before in (("app/opening_hours.py", 2, "Opening hours of a clinic.", "Opening hours of a shop."),
+                                         ("app/clinic_names.py", 1, "Names of the clinics.", "Names of the shops.")):
+            with self.subTest(path):
+                self.assertEqual(self.used_by(path), users)
+                self.assertIn("How %s starts today" % path, self.given)
+                opening = self.given.split("How %s starts today" % path, 1)[1].split("diff --git ", 1)[0]
+                self.assertIn(now, opening)
+                self.assertNotIn(before, opening)
 
 
 if __name__ == "__main__":

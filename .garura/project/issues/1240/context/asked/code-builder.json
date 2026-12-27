@@ -1,0 +1,325 @@
+{
+ "issue": 1240,
+ "role": "code-builder",
+ "asked": [
+  {
+   "work": "Fix the learn-work command so the lessons it drafts are the ones the next builder of this project needs: the collector hands over the files others use first, keeps room for tests and says how much of each file it read; the page, the shelves, the judge and the lesson format follow.",
+   "project": "Garura, a public set of commands, skills, agents and Python scripts that take software from a need to accepted work with coding agents; command line only, no screens, no sign-in, standard-library Python scripts, Markdown skill files.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "How are changes sliced and what may never be weakened?",
+    "How does a script of a command get its folders and name its own files?",
+    "What must a stop that takes a person's yes respect?",
+    "How is code simplified after it works?"
+   ],
+   "search": "full",
+   "topics": [
+    "increments",
+    "quality floor",
+    "simplification",
+    "person's yes"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-26T09:46:10Z",
+   "near": "b6a60c26467f14a0",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1240-5a6edbbbc23c",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2026-12-26T14:35:58\"\n  question: \"Eight kinds of lesson, or only the five the context tool offers a role? And do the six lessons that stand on the wrong shelf move?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"only tools' 5, what tool cant acet is not pont to sent that / yes move them\"\n  resolved_at: \"2026-12-26T14:35:58\"\n\n- id: \"Q2\"\n  asked_at: \"2026-12-26T14:40:22\"\n  topic: \"product\"\n  question: \"Do lessons on how to work better, such as the order of the next work, stay as part of engineering practices?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes. They stay where they are, and still need two issues before they are kept. Two commands would have to read their settings from another place.\"\n  basis: \"The context tool gives them to roles as engineering practices today.\"\n  impact_if_unknown: \"Two commands lose their settings without that place.\"\n  blocking: true\n  user_decision: \"in_scope\"\n  user_answer: \"yes to the page, and yes to both answers\"\n  resolved_at: \"2026-12-26T14:52:57\"\n- id: \"Q3\"\n  asked_at: \"2026-12-26T14:40:22\"\n  topic: \"product\"\n  question: \"Are these the six lessons that move after the fix is in and installed?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes. To technical standards: folders from the shared script, a command's own file, naming an issue, stopping for a yes, and tying done to its commit. To domain knowledge: what home, code, copy and executor mean. Other lessons would move.\"\n  basis: \"Your yes to moving six, and what each kind is for.\"\n  impact_if_unknown: \"A wrong shelf hides a lesson from who needs it.\"\n  blocking: true\n  user_decision: \"withdrawn: Q4 asks it anew; the person was never shown this one\"\n  user_answer: null\n  resolved_at: null\n\n- id: \"Q4\"\n  asked_at: \"2026-12-26T14:43:18\"\n  topic: \"product\"\n  question: \"Do these five lessons move, in place of the six you said yes to?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes, once the fix is installed. To technical standards: stop and show the line, folders from the shared script, a command's own file, and the issue's name. To domain knowledge: home, code, copy and executor. Other lessons would move, or none.\"\n  basis: \"Your six were chosen for eight kinds; with five, two of them stand wrong and three others do.\"\n  impact_if_unknown: \"A wrong shelf hides a lesson from who needs it.\"\n  blocking: true\n  user_decision: \"in_scope\"\n  user_answer: \"yes to the page, and yes to both answers\"\n  resolved_at: \"2026-12-26T14:52:57\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-2487ea35f2a7",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1240/context/grounding-questions.md",
+      "version": "text-2487ea35f2a7",
+      "start": 3,
+      "end": 50,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2026-12-26T14:35:58\"\n  question: \"Eight kinds of lesson, or only the five the context tool offers a role? And do the six lessons that stand on the wrong shelf move?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"only tools' 5, what tool cant acet is not pont to sent that / yes move them\"\n  resolved_at: \"2026-12-26T14:35:58\"\n\n- id: \"Q2\"\n  asked_at: \"2026-12-26T14:40:22\"\n  topic: \"product\"\n  question: \"Do lessons on how to work better, such as the order of the next work, stay as part of engineering practices?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes. They stay where they are, and still need two issues before they are kept. Two commands would have to read their settings from another place.\"\n  basis: \"The context tool gives them to roles as engineering practices today.\"\n  impact_if_unknown: \"Two commands lose their settings without that place.\"\n  blocking: true\n  user_decision: \"in_scope\"\n  user_answer: \"yes to the page, and yes to both answers\"\n  resolved_at: \"2026-12-26T14:52:57\"\n- id: \"Q3\"\n  asked_at: \"2026-12-26T14:40:22\"\n  topic: \"product\"\n  question: \"Are these the six lessons that move after the fix is in and installed?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes. To technical standards: folders from the shared script, a command's own file, naming an issue, stopping for a yes, and tying done to its commit. To domain knowledge: what home, code, copy and executor mean. Other lessons would move.\"\n  basis: \"Your yes to moving six, and what each kind is for.\"\n  impact_if_unknown: \"A wrong shelf hides a lesson from who needs it.\"\n  blocking: true\n  user_decision: \"withdrawn: Q4 asks it anew; the person was never shown this one\"\n  user_answer: null\n  resolved_at: null\n\n- id: \"Q4\"\n  asked_at: \"2026-12-26T14:43:18\"\n  topic: \"product\"\n  question: \"Do these five lessons move, in place of the six you said yes to?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes, once the fix is installed. To technical standards: stop and show the line, folders from the shared script, a command's own file, and the issue's name. To domain knowledge: home, code, copy and executor. Other lessons would move, or none.\"\n  basis: \"Your six were chosen for eight kinds; with five, two of them stand wrong and three others do.\"\n  impact_if_unknown: \"A wrong shelf hides a lesson from who needs it.\"\n  blocking: true\n  user_decision: \"in_scope\"\n  user_answer: \"yes to the page, and yes to both answers\"\n  resolved_at: \"2026-12-26T14:52:57\"",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1240-55ba9237f7f9",
+     "subject": "A script gets its folders from where.py",
+     "heading": "Recommendation",
+     "text": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-4a9b1488ce26",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/a-script-gets-its-folders-from-where-py.md",
+      "version": "text-4a9b1488ce26",
+      "start": 23,
+      "end": 34,
+      "quote": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1240-16b08a68771b",
+     "subject": "A script names a command's own file with where.mine",
+     "heading": "Recommendation",
+     "text": "In Garura, two sessions may work on one issue at the same time, each in another repository. So a command's own file carries the name of the repository, and `where.mine(path, home)` puts it in:\n\n```python\nwork   = where.mine(os.path.join(places.path(\"context\", issue_dir=issue_dir), \"build-work\"))\nstatus = where.mine(os.path.join(places.path(\"checkpoint\", issue_dir=issue_dir), \"build-work.json\"))\n# context/build-work@api/   checkpoint/build-work@api.json   evidence/rollback@api.md\n```\n\n- Call it when you read the file as well as when you write it. A path that has the name already comes back as it is, and so does every path while home and code are one folder.\n- Never write `@<repository>` into a path yourself.\n- It knows the files of the commands in `where.IN_ONE`, the executor panel's status and the rollback plan. For a new command that works in one repository, add its name to `IN_ONE`; without that, `mine` gives the path back unchanged.\n- The files of the whole issue (`approvals.md`, `grounding-questions.md`, the plan) keep one name. What is kept for each repository, such as its branch, commits and landing, goes through `where.keep` and is read with `where.record`.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-61c8a38c7821",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/a-commands-own-file-goes-through-where-mine.md",
+      "version": "text-61c8a38c7821",
+      "start": 23,
+      "end": 34,
+      "quote": "In Garura, two sessions may work on one issue at the same time, each in another repository. So a command's own file carries the name of the repository, and `where.mine(path, home)` puts it in:\n\n```python\nwork   = where.mine(os.path.join(places.path(\"context\", issue_dir=issue_dir), \"build-work\"))\nstatus = where.mine(os.path.join(places.path(\"checkpoint\", issue_dir=issue_dir), \"build-work.json\"))\n# context/build-work@api/   checkpoint/build-work@api.json   evidence/rollback@api.md\n```\n\n- Call it when you read the file as well as when you write it. A path that has the name already comes back as it is, and so does every path while home and code are one folder.\n- Never write `@<repository>` into a path yourself.\n- It knows the files of the commands in `where.IN_ONE`, the executor panel's status and the rollback plan. For a new command that works in one repository, add its name to `IN_ONE`; without that, `mine` gives the path back unchanged.\n- The files of the whole issue (`approvals.md`, `grounding-questions.md`, the plan) keep one name. What is kept for each repository, such as its branch, commits and landing, goes through `where.keep` and is read with `where.record`.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1240-f3325b423c38",
+     "subject": "A script that needs the person's yes halfway stops and shows the line",
+     "heading": "Recommendation",
+     "text": "In Garura, a repository may set a line, such as `npm ci`, that runs once in each new copy of the code. `where.open_copy` does not run it before the person said yes on this machine. Build another such stop the same way:\n\n1. **Stop with the line.** Raise an exception that holds the exact line and the question, as `where.NeedsYes` does, and keep the time it was first shown (`where.asked_at`). The script changes nothing and prints `{\"ok\": false, \"needs\": \"setup-yes\", \"show\": \"<the line and the question>\"}`.\n2. **The command shows it** word for word, waits for the person's reply, and runs the same script again with their words: `--setup-yes \"<their words>\"`.\n3. **The script looks for the yes itself.** `open_copy.with_yes(make, place, typed)` reads the session's record and goes on only when the person typed exactly those words after the line was shown, and they are an explicit yes (`where.says_yes`). The words an agent hands over are only what to look for; they are never the yes.\n4. **Keep the yes for that line alone,** as a fingerprint of the line, the repository and the folder, in the person's own user folder (`_yes_file` in `where.py`), never in a repository. Another line asks again.\n5. When the session's record cannot be read, stop and name the command the person can run at a terminal.\n\nTest a yes typed before the line was shown, a \"no\", words nobody typed, and a part of a message: each must stop again. `test_the_line_that_sets_a_copy_up_is_shown_first_and_runs_after_a_yes` in `test_code_apart.py` is the example.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-8425c320a80a",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/a-script-that-needs-a-yes-stops-and-shows-the-line.md",
+      "version": "text-8425c320a80a",
+      "start": 23,
+      "end": 31,
+      "quote": "In Garura, a repository may set a line, such as `npm ci`, that runs once in each new copy of the code. `where.open_copy` does not run it before the person said yes on this machine. Build another such stop the same way:\n\n1. **Stop with the line.** Raise an exception that holds the exact line and the question, as `where.NeedsYes` does, and keep the time it was first shown (`where.asked_at`). The script changes nothing and prints `{\"ok\": false, \"needs\": \"setup-yes\", \"show\": \"<the line and the question>\"}`.\n2. **The command shows it** word for word, waits for the person's reply, and runs the same script again with their words: `--setup-yes \"<their words>\"`.\n3. **The script looks for the yes itself.** `open_copy.with_yes(make, place, typed)` reads the session's record and goes on only when the person typed exactly those words after the line was shown, and they are an explicit yes (`where.says_yes`). The words an agent hands over are only what to look for; they are never the yes.\n4. **Keep the yes for that line alone,** as a fingerprint of the line, the repository and the folder, in the person's own user folder (`_yes_file` in `where.py`), never in a repository. Another line asks again.\n5. When the session's record cannot be read, stop and name the command the person can run at a terminal.\n\nTest a yes typed before the line was shown, a \"no\", words nobody typed, and a part of a message: each must stop again. `test_the_line_that_sets_a_copy_up_is_shown_first_and_runs_after_a_yes` in `test_code_apart.py` is the example.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1240-8b84027752ee",
+     "subject": "Tie a person's yes to the exact text they read",
+     "heading": "Recommendation",
+     "text": "When the script refuses because the person has not read the text, give back the whole text and a digest of it. Take that digest back as the value of the flag that says the person read it, never a plain on-or-off flag. Read the text again before acting and work out its digest anew. When the two differ, refuse, say that this is not the text that was shown before, and show the new text with its new digest. Write a test that changes the text between the reading and the act.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-413c44194ba3",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/tie-a-yes-to-the-text-that-was-read.md",
+      "version": "text-413c44194ba3",
+      "start": 25,
+      "end": 25,
+      "quote": "When the script refuses because the person has not read the text, give back the whole text and a digest of it. Take that digest back as the value of the flag that says the person read it, never a plain on-or-off flag. Read the text again before acting and work out its digest anew. When the two differ, refuse, say that this is not the text that was shown before, and show the new text with its new digest. Write a test that changes the text between the reading and the act.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1240-7d86c98bcca8",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1240-0db1544d90c3",
+     "subject": "Increments",
+     "heading": "The cycle, for each increment",
+     "text": "1. **Make** the smallest complete piece of the task.\n2. **Test** it, test first (\"Test First\").\n3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.\n4. **Commit** it, one commit for the increment, with a message that names the issue\n   (\"Commit Rules\").\n5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),\n   and go on to the next piece. Carry forward; never restart.\n\nRun each check after a change that could affect it. A second run of the same command on unchanged\ncode adds nothing.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/increments.md",
+      "version": "2e23448706b1",
+      "start": 17,
+      "end": 26,
+      "quote": "1. **Make** the smallest complete piece of the task.\n2. **Test** it, test first (`test-first.md`).\n3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.\n4. **Commit** it, one commit for the increment, with a message that names the issue\n   (`commits.md`).\n5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),\n   and go on to the next piece. Carry forward; never restart.\n\nRun each check after a change that could affect it. A second run of the same command on unchanged\ncode adds nothing.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1240-b1ae6370a43e",
+     "subject": "Increments",
+     "heading": "How to slice",
+     "text": "- **Vertical first.** One complete path through the stack per increment: \"create a booking\" (store,\n  interface, screen) before \"list bookings\". Each increment does something a person or a test can\n  see end to end.\n- **Contract first, when two sides are built apart.** Increment 0 commits the interface\n  (\"Interface Contracts\"); then each side is built against it; then they\n  are joined and tested together.\n- **Riskiest first.** When one piece is uncertain (a live connection, an outside provider, a hard\n  limit), prove it first. If it fails, you learn before building on it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/increments.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 37,
+      "quote": "- **Vertical first.** One complete path through the stack per increment: \"create a booking\" (store,\n  interface, screen) before \"list bookings\". Each increment does something a person or a test can\n  see end to end.\n- **Contract first, when two sides are built apart.** Increment 0 commits the interface\n  (`knowledge/architecture/interface-contracts.md`); then each side is built against it; then they\n  are joined and tested together.\n- **Riskiest first.** When one piece is uncertain (a live connection, an outside provider, a hard\n  limit), prove it first. If it fails, you learn before building on it.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1240-1f641439cc66",
+     "subject": "Quality Floor",
+     "heading": "The five weakening moves",
+     "text": "An agent that hits a red check takes the cheapest road to green. At review, compare the diff with\nthe branch point and look for:\n\n1. **The threshold moved** — a budget cut, a severity lowered, a check removed from a stage.\n2. **A test got easier** — a skip added, a test file deleted, assertions removed from a test that\n   stayed.\n3. **A checker was silenced** — a new suppression comment, including ones that hide code from\n   coverage, hide a surviving mutant, or hide a security finding.\n4. **Work is left unfinished** — a stub that throws, a `catch` with an empty body that hides a failure, a TODO standing where code belongs.\n5. **An exception was added** — an Exceptions row nobody talked about.\n\nTightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the\nmerge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run\n(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/quality-floor.md",
+      "version": "2e23448706b1",
+      "start": 129,
+      "end": 142,
+      "quote": "An agent that hits a red check takes the cheapest road to green. At review, compare the diff with\nthe branch point and look for:\n\n1. **The threshold moved** — a budget cut, a severity lowered, a check removed from a stage.\n2. **A test got easier** — a skip added, a test file deleted, assertions removed from a test that\n   stayed.\n3. **A checker was silenced** — a new suppression comment, including ones that hide code from\n   coverage, hide a surviving mutant, or hide a security finding.\n4. **Work is left unfinished** — a stub that throws, a `catch` with an empty body that hides a failure, a TODO standing where code belongs.\n5. **An exception was added** — an Exceptions row nobody talked about.\n\nTightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the\nmerge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run\n(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1240-4b8e9d595b94",
+     "subject": "Simplification: same behaviour, easier to read",
+     "heading": "Rules",
+     "text": "1. **Keep behaviour exactly.** Every input gives the same output, the same errors and the same\n   side effects in the same order. If you are not sure a change keeps behaviour, do not make it.\n2. **Follow the project's conventions.** Read the project's instructions and the code next to\n   yours, and match its imports, naming, error handling and type depth. A change that breaks\n   the local style is churn, not simplification.\n3. **Prefer clear over clever.** A five-line `if` chain beats a one-line nested ternary.\n4. **Do not over-simplify.** Keep a helper that gives a concept its name. Do not merge two\n   simple functions into one complex one. Keep an abstraction that exists for testing.\n5. **Stay inside what changed.** Simplify the code the current task touched. Note other code\n   that needs it; do not change it unasked.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/simplification.md",
+      "version": "2e23448706b1",
+      "start": 14,
+      "end": 23,
+      "quote": "1. **Keep behaviour exactly.** Every input gives the same output, the same errors and the same\n   side effects in the same order. If you are not sure a change keeps behaviour, do not make it.\n2. **Follow the project's conventions.** Read the project's instructions and the code next to\n   yours, and match its imports, naming, error handling and type depth. A change that breaks\n   the local style is churn, not simplification.\n3. **Prefer clear over clever.** A five-line `if` chain beats a one-line nested ternary.\n4. **Do not over-simplify.** Keep a helper that gives a concept its name. Do not merge two\n   simple functions into one complex one. Keep an abstraction that exists for testing.\n5. **Stay inside what changed.** Simplify the code the current task touched. Note other code\n   that needs it; do not change it unasked.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1240-be80a16e8345",
+     "subject": "Simplification: same behaviour, easier to read",
+     "heading": "One change at a time",
+     "text": "For each simplification:\n\n1. Make one change.\n2. Run the tests.\n3. Green: commit it, or go on to the next change.\n4. Red: revert it and think again.\n\nNever batch several simplifications into one untested change: when it breaks, you cannot tell\nwhich one did it. Commit simplification apart from new behaviour or a fix. When a refactor would\ntouch more than about 500 lines, script it (a codemod, `sed`, an AST rewrite) rather than editing\nby hand.\n\nWhen you are done, compare the whole before and after. If the new version is harder to read or to\nreview, revert it. Not every attempt succeeds.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/simplification.md",
+      "version": "2e23448706b1",
+      "start": 60,
+      "end": 73,
+      "quote": "For each simplification:\n\n1. Make one change.\n2. Run the tests.\n3. Green: commit it, or go on to the next change.\n4. Red: revert it and think again.\n\nNever batch several simplifications into one untested change: when it breaks, you cannot tell\nwhich one did it. Commit simplification apart from new behaviour or a fix. When a refactor would\ntouch more than about 500 lines, script it (a codemod, `sed`, an AST rewrite) rather than editing\nby hand.\n\nWhen you are done, compare the whole before and after. If the new version is harder to read or to\nreview, revert it. Not every attempt succeeds.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1240-fc000c32bd7f",
+     "subject": "Context engineering: an agent asks for what its role needs, and gets instructions",
+     "heading": "What this asks of a page",
+     "text": "- Say in the first lines when the page applies and when it does not. The finder decides by that.\n- Keep one subject on a page.\n- Make each rule stand alone, with what to do and why, because an agent may receive that rule and nothing\n  around it.\n- Where two pages recommend different things, say so in both, with the facts that separate them, and let a\n  person choose.\n- Write no client, company or personal name on a page that all projects share.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/context-engineering.md",
+      "version": "2e23448706b1",
+      "start": 55,
+      "end": 61,
+      "quote": "- Say in the first lines when the page applies and when it does not. The finder decides by that.\n- Keep one subject on a page.\n- Make each rule stand alone, with what to do and why, because an agent may receive that rule and nothing\n  around it.\n- Where two pages recommend different things, say so in both, with the facts that separate them, and let a\n  person choose.\n- Write no client, company or personal name on a page that all projects share.",
+      "rank": 12
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.023096,
+    "seconds": 10.5,
+    "tokens_in": 21027,
+    "tokens_out": 1246
+   }
+  }
+ ]
+}

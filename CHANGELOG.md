@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+**Changed**
+- /learn-work finds what the next builder must know, kind by kind, and not general rules (#1240)
+
 ## v3.1.0 — Garura becomes 11 commands (25 December 2026)
 
 Tag: [`v3.1.0`](https://github.com/intent-driven-ai/garura/tree/v3.1.0).

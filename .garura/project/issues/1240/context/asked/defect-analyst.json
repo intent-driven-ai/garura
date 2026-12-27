@@ -1,0 +1,344 @@
+{
+ "issue": 1240,
+ "role": "defect-analyst",
+ "asked": [
+  {
+   "work": "Find why the command that learns from merged work collects too little of a large change and drafts lessons too general to help the next builder, before any test or fix is written.",
+   "project": "Garura, a set of agent commands, skills and Python scripts installed into a software project, that take software from a written need to merged code. It is used in a terminal; it has no screens and no sign-in; it uses Python scripts and Markdown skills.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "How is the root cause of a defect found, and not only a symptom?",
+    "How is a test that shows the defect written before the code?",
+    "How are a command's intent file, skill text, scripts and shared files changed in this project?",
+    "When does a defect need a person's decision or a design change?"
+   ],
+   "search": "full",
+   "topics": [
+    "debugging",
+    "test first",
+    "harness code",
+    "lessons"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-26T09:06:41Z",
+   "near": "7e46415d1956b5c3",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1240-0db9ae7f6f1b",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2026-12-26T14:35:58\"\n  question: \"Eight kinds of lesson, or only the five the context tool offers a role? And do the six lessons that stand on the wrong shelf move?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"only tools' 5, what tool cant acet is not pont to sent that / yes move them\"\n  resolved_at: \"2026-12-26T14:35:58\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-9176fb0fed1f",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1240/context/grounding-questions.md",
+      "version": "text-9176fb0fed1f",
+      "start": 3,
+      "end": 9,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2026-12-26T14:35:58\"\n  question: \"Eight kinds of lesson, or only the five the context tool offers a role? And do the six lessons that stand on the wrong shelf move?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"only tools' 5, what tool cant acet is not pont to sent that / yes move them\"\n  resolved_at: \"2026-12-26T14:35:58\"",
+      "rank": 14
+     }
+    },
+    {
+     "id": "c1240-7d86c98bcca8",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1240-76d56eb66ac5",
+     "subject": "Managing Work on Garura",
+     "heading": "Who decides",
+     "text": "- The builder never judges its own work. The verdict comes from reviewers and a hidden eval the\n  builder never saw.\n- Merging is a person's decision, made with the change in front of them.\n- Accepting an ADR, approving a context update and signing off UAT are a person's acts too.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 62,
+      "end": 65,
+      "quote": "- The builder never judges its own work. The verdict comes from reviewers and a hidden eval the\n  builder never saw.\n- Merging is a person's decision, made with the change in front of them.\n- Accepting an ADR, approving a context update and signing off UAT are a person's acts too.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1240-57478bba6886",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "",
+     "text": "Every decision a command, skill or agent makes names the source it rests on (command standard,\nrule 8). This file says what counts as a source, how a decision is recorded, and what happens when\nno source answers. The context tool's guide (`.claude/rules/garura-\"Reviewing context (knowledge, standards, schemas, templates)\" in an installed\nproject) and its contract hold the exact commands and the record's shape.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": "Decision traces — every decision names what it rests on",
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 3,
+      "end": 6,
+      "quote": "Every decision a command, skill or agent makes names the source it rests on (command standard,\nrule 8). This file says what counts as a source, how a decision is recorded, and what happens when\nno source answers. The context tool's guide (`.claude/rules/garura-context.md` in an installed\nproject) and its contract hold the exact commands and the record's shape.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1240-ce942dbbb491",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "Where an answer comes from",
+     "text": "A lookup goes through the context tiers in a fixed order and stops at the first tier that answers\n(ADR 035, renamed by ADR 076):\n\n1. **Short-term context** — the current issue's own folder: its files, the questions asked and\n   their answers. A lookup reads only the issue being worked on.\n2. **Garura context** — the project's own context: its standards, its knowledge and its product\n   model.\n3. **Phoenix context** — the global context, one copy on each machine, downloaded on first use.\n\nOne agent of a run, the `context-gatherer`, and the commands' scripts reach the tiers, through the context\ntool. They copy the pages the run needs into its own folder, and every other agent and skill reads those\ncopies and nothing else of the context. `gather.json` beside them says which tier each came from. A\ncommand reads the files of its own run directly.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": "Decision traces — every decision names what it rests on",
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 14,
+      "end": 26,
+      "quote": "A lookup goes through the context tiers in a fixed order and stops at the first tier that answers\n(ADR 035, renamed by ADR 076):\n\n1. **Short-term context** — the current issue's own folder: its files, the questions asked and\n   their answers. A lookup reads only the issue being worked on.\n2. **Garura context** — the project's own context: its standards, its knowledge and its product\n   model.\n3. **Phoenix context** — the global context, one copy on each machine, downloaded on first use.\n\nOne agent of a run, the `context-gatherer`, and the commands' scripts reach the tiers, through the context\ntool. They copy the pages the run needs into its own folder, and every other agent and skill reads those\ncopies and nothing else of the context. `gather.json` beside them says which tier each came from. A\ncommand reads the files of its own run directly.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1240-9067b9864d75",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "1. Reproduce",
+     "text": "Make the failure happen on demand. Run the one failing test alone, with verbose output, then in\nisolation to rule out leaked state. When it will not reproduce, ask which kind it is:\n\n| Kind | What to try |\n|------|-------------|\n| Timing | timestamps in the logs near the suspect code; artificial delays; run under load |\n| Environment | compare runtime versions, operating system, environment variables, data (empty against full); try in CI |\n| State | look for state leaked between tests or requests, globals, singletons, shared caches; run the case alone and after others |\n| Truly random | defensive logging at the suspect place, an alert on the error's signature; write down the conditions and revisit |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 41,
+      "end": 49,
+      "quote": "Make the failure happen on demand. Run the one failing test alone, with verbose output, then in\nisolation to rule out leaked state. When it will not reproduce, ask which kind it is:\n\n| Kind | What to try |\n|------|-------------|\n| Timing | timestamps in the logs near the suspect code; artificial delays; run under load |\n| Environment | compare runtime versions, operating system, environment variables, data (empty against full); try in CI |\n| State | look for state leaked between tests or requests, globals, singletons, shared caches; run the case alone and after others |\n| Truly random | defensive logging at the suspect place, an alert on the error's signature; write down the conditions and revisit |",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1240-fcb868018e82",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "2. Localise",
+     "text": "Find which layer fails: the screen (console, page, network), the server (logs, request and\nresponse), the database (queries, schema, data), the build (config, dependencies), an outside\nservice (reachability, changed interface, rate limits), or the test itself (a test that is\nwrong). For a regression, let `git bisect run <the focused test command>` find the commit that\nbroke it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 53,
+      "end": 57,
+      "quote": "Find which layer fails: the screen (console, page, network), the server (logs, request and\nresponse), the database (queries, schema, data), the build (config, dependencies), an outside\nservice (reachability, changed interface, rate limits), or the test itself (a test that is\nwrong). For a regression, let `git bisect run <the focused test command>` find the commit that\nbroke it.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1240-20e36eee0369",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1240-3d27fc3a7b1b",
+     "subject": "The parts of an agent harness, and how the work is divided between them",
+     "heading": "Divide the work",
+     "text": "- Give each command one step that the team can call done: scoped, designed, planned, built, reviewed, merged,\n  validated, accepted. People then always know what is finished and what to type next.\n- Add one command that only shows where the work stands and what comes next, because people forget.\n- Let the command do its own work in its own session. Each hand-over to an agent reads the context again\n  and costs tokens.\n- Start an agent for one of two reasons only: something must stay unseen by it, or it gathers the context\n  for the run. How agents get their context is changing:\n  context engineering says what is agreed.\n- Put anything that needs no judgment into a script, and give the script a test. A script gives the same\n  answer each time, and a model that does mechanical work drifts.\n- Let only the command talk to the person and start agents. With one place that asks and one that starts,\n  you can see the whole run in one file.\n- Keep each part short enough to read in one sitting. Garura allows 150 lines for a command, 60 for its\n  intent, 250 for a skill and 120 for an agent, and its linter reports what is longer.\n- Write the parts by hand. Garura removed its compiler: the compiled parts were 600 to 1,160 lines long,\n  far more than a person reads in one sitting.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/architecture/harness-parts.md",
+      "version": "2e23448706b1",
+      "start": 24,
+      "end": 39,
+      "quote": "- Give each command one step that the team can call done: scoped, designed, planned, built, reviewed, merged,\n  validated, accepted. People then always know what is finished and what to type next.\n- Add one command that only shows where the work stands and what comes next, because people forget.\n- Let the command do its own work in its own session. Each hand-over to an agent reads the context again\n  and costs tokens.\n- Start an agent for one of two reasons only: something must stay unseen by it, or it gathers the context\n  for the run. How agents get their context is changing:\n  [context engineering](../method/context-engineering.md) says what is agreed.\n- Put anything that needs no judgment into a script, and give the script a test. A script gives the same\n  answer each time, and a model that does mechanical work drifts.\n- Let only the command talk to the person and start agents. With one place that asks and one that starts,\n  you can see the whole run in one file.\n- Keep each part short enough to read in one sitting. Garura allows 150 lines for a command, 60 for its\n  intent, 250 for a skill and 120 for an agent, and its linter reports what is longer.\n- Write the parts by hand. Garura removed its compiler: the compiled parts were 600 to 1,160 lines long,\n  far more than a person reads in one sitting.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1240-f3a62d21eeff",
+     "subject": "The parts of an agent harness, and how the work is divided between them",
+     "heading": "Keep each command true to its intent",
+     "text": "- Write the intent beside the command, with a numbered scenario for each thing a test can check.\n- Change the intent first and the command in the same commit, whenever you change what the command promises.\n- Have a script check that each scenario is named in a step and in a test. It shows that nothing was\n  forgotten. It does not show that the command behaves so; its tests and full runs do.\n- Compare a new version with the old one on the same work, with judges who do not know which is which.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/architecture/harness-parts.md",
+      "version": "2e23448706b1",
+      "start": 43,
+      "end": 47,
+      "quote": "- Write the intent beside the command, with a numbered scenario for each thing a test can check.\n- Change the intent first and the command in the same commit, whenever you change what the command promises.\n- Have a script check that each scenario is named in a step and in a test. It shows that nothing was\n  forgotten. It does not show that the command behaves so; its tests and full runs do.\n- Compare a new version with the old one on the same work, with judges who do not know which is which.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1240-fc000c32bd7f",
+     "subject": "Context engineering: an agent asks for what its role needs, and gets instructions",
+     "heading": "What this asks of a page",
+     "text": "- Say in the first lines when the page applies and when it does not. The finder decides by that.\n- Keep one subject on a page.\n- Make each rule stand alone, with what to do and why, because an agent may receive that rule and nothing\n  around it.\n- Where two pages recommend different things, say so in both, with the facts that separate them, and let a\n  person choose.\n- Write no client, company or personal name on a page that all projects share.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": "Context engineering: an agent asks for what its role needs, and gets instructions",
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/context-engineering.md",
+      "version": "2e23448706b1",
+      "start": 55,
+      "end": 61,
+      "quote": "- Say in the first lines when the page applies and when it does not. The finder decides by that.\n- Keep one subject on a page.\n- Make each rule stand alone, with what to do and why, because an agent may receive that rule and nothing\n  around it.\n- Where two pages recommend different things, say so in both, with the facts that separate them, and let a\n  person choose.\n- Write no client, company or personal name on a page that all projects share.",
+      "rank": 13
+     }
+    }
+   ],
+   "conflicts": [
+    {
+     "about": "Context tool versus present decision traces lookup",
+     "separates": "Context engineering: an agent asks for what its role needs, and gets instructions: Applies when several agents must decide from the same body of knowledge: engineering practice, domain knowledge, a project's own decisions. Decision traces — every decision names what it rests on: Whoever makes a decision a person or a builder will rely on, and must record what it rests on.",
+     "sides": [
+      {
+       "id": "c1240-cd1332abeb61",
+       "says": "Context engineering: an agent asks for what its role needs, and gets instructions",
+       "subject": "Context engineering: an agent asks for what its role needs, and gets instructions",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "knowledge/method/context-engineering.md",
+        "version": "2e23448706b1",
+        "start": 1,
+        "end": 1,
+        "quote": "Context engineering: an agent asks for what its role needs, and gets instructions"
+       }
+      },
+      {
+       "id": "c1240-57b96cdd9026",
+       "says": "Decision traces — every decision names what it rests on",
+       "subject": "Decision traces — every decision names what it rests on",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "standards/rules/resolution.md",
+        "version": "2e23448706b1",
+        "start": 1,
+        "end": 1,
+        "quote": "Decision traces — every decision names what it rests on"
+       }
+      }
+     ]
+    }
+   ],
+   "choices": [],
+   "unanswered": [
+    "How much of a large merged change must the command collect?",
+    "What makes a drafted lesson specific enough to help the next builder?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.094984,
+    "seconds": 9.3,
+    "tokens_in": 21037,
+    "tokens_out": 1084
+   }
+  }
+ ]
+}

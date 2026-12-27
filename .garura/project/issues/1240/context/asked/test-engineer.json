@@ -1,0 +1,300 @@
+{
+ "issue": 1240,
+ "role": "test-engineer",
+ "asked": [
+  {
+   "work": "Write failing tests that show a defect in the learn-work command: what its collecting script hands over, how it checks drafted lessons, the page a person approves, and how the context tool labels a shelf.",
+   "project": "Garura, a public framework of commands, skills and agents for Claude Code, used by developers. Command-line Python scripts tested with Python's own unittest, a Node linter; no screens, no sign-in.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "How is a test for a defect written before the fix and seen to fail?",
+    "What do the test writer and the builder never tell each other?",
+    "How does this project test a script's promise and which tests are run while building?"
+   ],
+   "search": "full",
+   "topics": [
+    "failing test",
+    "builder isolation",
+    "made-up folder"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-26T09:23:21Z",
+   "near": "b6a60c26467f14a0",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1240-5a6edbbbc23c",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2026-12-26T14:35:58\"\n  question: \"Eight kinds of lesson, or only the five the context tool offers a role? And do the six lessons that stand on the wrong shelf move?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"only tools' 5, what tool cant acet is not pont to sent that / yes move them\"\n  resolved_at: \"2026-12-26T14:35:58\"\n\n- id: \"Q2\"\n  asked_at: \"2026-12-26T14:40:22\"\n  topic: \"product\"\n  question: \"Do lessons on how to work better, such as the order of the next work, stay as part of engineering practices?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes. They stay where they are, and still need two issues before they are kept. Two commands would have to read their settings from another place.\"\n  basis: \"The context tool gives them to roles as engineering practices today.\"\n  impact_if_unknown: \"Two commands lose their settings without that place.\"\n  blocking: true\n  user_decision: \"in_scope\"\n  user_answer: \"yes to the page, and yes to both answers\"\n  resolved_at: \"2026-12-26T14:52:57\"\n- id: \"Q3\"\n  asked_at: \"2026-12-26T14:40:22\"\n  topic: \"product\"\n  question: \"Are these the six lessons that move after the fix is in and installed?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes. To technical standards: folders from the shared script, a command's own file, naming an issue, stopping for a yes, and tying done to its commit. To domain knowledge: what home, code, copy and executor mean. Other lessons would move.\"\n  basis: \"Your yes to moving six, and what each kind is for.\"\n  impact_if_unknown: \"A wrong shelf hides a lesson from who needs it.\"\n  blocking: true\n  user_decision: \"withdrawn: Q4 asks it anew; the person was never shown this one\"\n  user_answer: null\n  resolved_at: null\n\n- id: \"Q4\"\n  asked_at: \"2026-12-26T14:43:18\"\n  topic: \"product\"\n  question: \"Do these five lessons move, in place of the six you said yes to?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes, once the fix is installed. To technical standards: stop and show the line, folders from the shared script, a command's own file, and the issue's name. To domain knowledge: home, code, copy and executor. Other lessons would move, or none.\"\n  basis: \"Your six were chosen for eight kinds; with five, two of them stand wrong and three others do.\"\n  impact_if_unknown: \"A wrong shelf hides a lesson from who needs it.\"\n  blocking: true\n  user_decision: \"in_scope\"\n  user_answer: \"yes to the page, and yes to both answers\"\n  resolved_at: \"2026-12-26T14:52:57\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-2487ea35f2a7",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1240/context/grounding-questions.md",
+      "version": "text-2487ea35f2a7",
+      "start": 3,
+      "end": 50,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2026-12-26T14:35:58\"\n  question: \"Eight kinds of lesson, or only the five the context tool offers a role? And do the six lessons that stand on the wrong shelf move?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"only tools' 5, what tool cant acet is not pont to sent that / yes move them\"\n  resolved_at: \"2026-12-26T14:35:58\"\n\n- id: \"Q2\"\n  asked_at: \"2026-12-26T14:40:22\"\n  topic: \"product\"\n  question: \"Do lessons on how to work better, such as the order of the next work, stay as part of engineering practices?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes. They stay where they are, and still need two issues before they are kept. Two commands would have to read their settings from another place.\"\n  basis: \"The context tool gives them to roles as engineering practices today.\"\n  impact_if_unknown: \"Two commands lose their settings without that place.\"\n  blocking: true\n  user_decision: \"in_scope\"\n  user_answer: \"yes to the page, and yes to both answers\"\n  resolved_at: \"2026-12-26T14:52:57\"\n- id: \"Q3\"\n  asked_at: \"2026-12-26T14:40:22\"\n  topic: \"product\"\n  question: \"Are these the six lessons that move after the fix is in and installed?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes. To technical standards: folders from the shared script, a command's own file, naming an issue, stopping for a yes, and tying done to its commit. To domain knowledge: what home, code, copy and executor mean. Other lessons would move.\"\n  basis: \"Your yes to moving six, and what each kind is for.\"\n  impact_if_unknown: \"A wrong shelf hides a lesson from who needs it.\"\n  blocking: true\n  user_decision: \"withdrawn: Q4 asks it anew; the person was never shown this one\"\n  user_answer: null\n  resolved_at: null\n\n- id: \"Q4\"\n  asked_at: \"2026-12-26T14:43:18\"\n  topic: \"product\"\n  question: \"Do these five lessons move, in place of the six you said yes to?\"\n  source: \"/fix-work, the defect analyst\"\n  options: null\n  proposed_answer: \"Yes, once the fix is installed. To technical standards: stop and show the line, folders from the shared script, a command's own file, and the issue's name. To domain knowledge: home, code, copy and executor. Other lessons would move, or none.\"\n  basis: \"Your six were chosen for eight kinds; with five, two of them stand wrong and three others do.\"\n  impact_if_unknown: \"A wrong shelf hides a lesson from who needs it.\"\n  blocking: true\n  user_decision: \"in_scope\"\n  user_answer: \"yes to the page, and yes to both answers\"\n  resolved_at: \"2026-12-26T14:52:57\"",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1240-7d86c98bcca8",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1240-9690498098c2",
+     "subject": "Run the touched tests while building, and leave the full run to a release",
+     "heading": "Recommendation",
+     "text": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-4b7772d0ebb2",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/touched-tests-while-building.md",
+      "version": "text-4b7772d0ebb2",
+      "start": 25,
+      "end": 25,
+      "quote": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1240-8b84027752ee",
+     "subject": "Tie a person's yes to the exact text they read",
+     "heading": "Recommendation",
+     "text": "When the script refuses because the person has not read the text, give back the whole text and a digest of it. Take that digest back as the value of the flag that says the person read it, never a plain on-or-off flag. Read the text again before acting and work out its digest anew. When the two differ, refuse, say that this is not the text that was shown before, and show the new text with its new digest. Write a test that changes the text between the reading and the act.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-413c44194ba3",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/tie-a-yes-to-the-text-that-was-read.md",
+      "version": "text-413c44194ba3",
+      "start": 25,
+      "end": 25,
+      "quote": "When the script refuses because the person has not read the text, give back the whole text and a digest of it. Take that digest back as the value of the flag that says the person read it, never a plain on-or-off flag. Read the text again before acting and work out its digest anew. When the two differ, refuse, say that this is not the text that was shown before, and show the new text with its new digest. Write a test that changes the text between the reading and the act.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1240-55ba9237f7f9",
+     "subject": "A script gets its folders from where.py",
+     "heading": "Recommendation",
+     "text": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-4a9b1488ce26",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/a-script-gets-its-folders-from-where-py.md",
+      "version": "text-4a9b1488ce26",
+      "start": 23,
+      "end": 34,
+      "quote": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1240-ceaa9c46b04d",
+     "subject": "Test First",
+     "heading": "The cycle: red, green, tidy",
+     "text": "1. **Red.** Write the test. Run it. It must fail, and fail for the reason you expect (the behaviour\n   is missing), not because of a typo or a missing import.\n2. **Green.** Write the least code that makes it pass. Nothing beyond what the test asks.\n3. **Tidy.** With the test green, improve names, remove duplication and extract shared logic,\n   without changing behaviour. Run the tests after each step (\"Simplification: same behaviour, easier to read\").\n\n**A test that passes on its first run is a red flag.** It may test nothing, test the wrong thing, or\nthe behaviour may already exist. Find out which before going on.\n\nWhere the command keeps the tests from the builder (\"Builder Isolation\"), the test writer does\nred, and the builder does green and tidy against the failing tests it can run but not read.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 31,
+      "end": 41,
+      "quote": "1. **Red.** Write the test. Run it. It must fail, and fail for the reason you expect (the behaviour\n   is missing), not because of a typo or a missing import.\n2. **Green.** Write the least code that makes it pass. Nothing beyond what the test asks.\n3. **Tidy.** With the test green, improve names, remove duplication and extract shared logic,\n   without changing behaviour. Run the tests after each step (`knowledge/review/simplification.md`).\n\n**A test that passes on its first run is a red flag.** It may test nothing, test the wrong thing, or\nthe behaviour may already exist. Find out which before going on.\n\nWhere the command keeps the tests from the builder (`builder-isolation.md`), the test writer does\nred, and the builder does green and tidy against the failing tests it can run but not read.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1240-20e36eee0369",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1240-a18f6429ca47",
+     "subject": "Builder Isolation",
+     "heading": "Who receives what",
+     "text": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (\"Interface Contracts\") | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 35,
+      "end": 44,
+      "quote": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (`interface-contracts.md`) | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1240-f108d5f2da47",
+     "subject": "Builder Isolation",
+     "heading": "The hidden eval",
+     "text": "A hidden eval is written from a feature page's acceptance criteria and \"Must never\" lines\n(\"Feature Page\"), and kept where no builder reads it. It runs with no agent: each step is an\nexact action or check (\"Eval format rules\"). It is the check by someone other than the doer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 48,
+      "end": 50,
+      "quote": "A hidden eval is written from a feature page's acceptance criteria and \"Must never\" lines\n(`feature-page.md`), and kept where no builder reads it. It runs with no agent: each step is an\nexact action or check (`eval-format.md`). It is the check by someone other than the doer.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1240-abc1e7db6f64",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "Show the bug first",
+     "text": "For a reported bug, do not start with the fix. Start with a test that shows the bug:\n\n1. Write a test that reproduces the report.\n2. Run it and watch it **fail**. This confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and watch it pass, then run the whole suite.\n\nA test that passes before the fix does not reproduce the bug: rewrite it. In `fix-work` the\nfailing test is written by an agent that has not seen the fix, so it tests the report and not\nthe patch. Find the project's own test command first; never assume one (\"Test First\").",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 26,
+      "end": 35,
+      "quote": "For a reported bug, do not start with the fix. Start with a test that shows the bug:\n\n1. Write a test that reproduces the report.\n2. Run it and watch it **fail**. This confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and watch it pass, then run the whole suite.\n\nA test that passes before the fix does not reproduce the bug: rewrite it. In `fix-work` the\nfailing test is written by an agent that has not seen the fix, so it tests the report and not\nthe patch. Find the project's own test command first; never assume one (`standards/rules/test-first.md`).",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1240-2bf0edd73289",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Show one page",
+     "text": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 39,
+      "quote": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+      "rank": 10
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.020006,
+    "seconds": 8.2,
+    "tokens_in": 20987,
+    "tokens_out": 953
+   }
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 ---
 name: learn-work
-description: After work merges, for one issue, a range of commits or merged pull requests, bring what the project knows up to date with what was built, and record the person's acceptance. A sub-agent collects what happened (the merged commits and the files they changed, found with git, the tasks, the issue's questions, answers, corrections and notes, the verdicts, the fix-work runs, docs that drifted) and drafts the lessons, each a rule ("when X, do Y, because Z") that cites that evidence. The context then says which are worth learning and why - new, out of date, already said, seen on one issue only, or no lesson - and the product manager sub-agent says which pages of the product model are wrong or missing. On one yes, lessons go to the project's context (standards, design, work intelligence, templates), the product manager changes the model, and hard-to-undo choices become proposed decision records. When nothing is worth learning it says why and closes. With --promote-to-phx it submits lessons already in the project's context to Phoenix context as drafts its reviewer accepts or refuses, only when they name no project, client or person. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "is the product model still right", "send this lesson to Phoenix" or "UAT is signed off".
+description: After work merges, for one issue, a range of commits or merged pull requests, bring what the project knows up to date with what was built, and record the person's acceptance. A sub-agent collects what happened (the merged commits and the files they changed, found with git, the tasks, the issue's questions, answers, corrections and notes, the verdicts, the fix-work runs, docs that drifted) and drafts the lessons, each a rule ("when X, do Y, because Z") that cites that evidence. The context then says which are worth learning and why - new, out of date, already said, seen on one issue only, or no lesson - and the product manager sub-agent says which pages of the product model are wrong or missing. On one yes, lessons go to the project's context (standards, design, domain knowledge, work intelligence, templates), the product manager changes the model, and hard-to-undo choices become proposed decision records. When nothing is worth learning it says why and closes. With --promote-to-phx it submits lessons already in the project's context to Phoenix context as drafts its reviewer accepts or refuses, only when they name no project, client or person. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "is the product model still right", "send this lesson to Phoenix" or "UAT is signed off".
 user-invocable: true
 model: sonnet
 argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [--unfiled] [--commits <first>..<last> | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"] | --promote-to-phx [<page> ...]"
@@ -41,8 +41,9 @@ settings come to (say that line), and the line that starts the lessons analyst. 
 
 Follow the loop from the line start printed. The lessons analyst runs the collecting script, which numbers every fact: the commits, the files
 they changed, the issue's notes and verdicts, the docs that drifted (S10) and what is still owed (S14). It drafts each lesson as a rule with
-its evidence (S2), a choice that is hard to undo as a decision record's brief, and what the product now does differently. `handoff.py next`
-runs the lessons' check each time, which refuses a line for the release notes (S5); every problem goes to one new lessons analyst, once in a
+its evidence and what the next builder here gets wrong without it, and accounts for each of the five kinds (S2). A run brings at
+most 7 lessons, and names what it found beyond them. It drafts a choice that is
+hard to undo as a decision record's brief, and says what the product now does differently. `handoff.py next` runs the lessons' check each time, which refuses a line for the release notes (S5); every problem goes to one new lessons analyst, once in a
 run, and when it still fails the loop says `stop` with what fails (S16).
 
 ## Step 4: What is worth learning (S11, S19, S20, S21)
@@ -71,12 +72,13 @@ python3 <C>/scripts/record_uat.py --issue <n> --issue-dir <I> --words "<their wo
 With `nothing: true`, skip this step. `python3 <S>/handoff.py page --command learn-work --issue-dir <I>`, by the setting `human.learn-work`:
 
 - **`on`:** a script makes the one page of at most 600 words, `<W>/stop.md`, checked as `python3 <S>/stop_page.py --command
-  learn-work` checks it, and says `ask` (S13): what the yes writes where, what is not learned and why, the sign-off as it would be posted,
-  what is still owed and what QA did not check (S7, S14), every open question with its proposed answer, and links. Your reply is `show`,
+  learn-work` checks it, and says `ask` (S13): what the yes writes where, of each lesson its kind, what to do and what
+  goes wrong without it, what is not learned and why, how many changed files were read whole, in part and only named, the sign-off as it would be posted, what is still owed and what QA did not check (S7, S14), every open question with its proposed answer, and links. Your reply is `show`,
   exactly as it is. Then wait. Not `ok`: say its `plain` line and stop; a run too large for one page asks for a smaller range.
 - **`off`:** nobody is asked, because the project learns without asking; the reply says so. The sign-off still needs the person's own words (S7).
 
-Only a plain yes goes on; "sounds good" or "whatever you think" is not one (S8). On a plain yes: `python3 <S>/run_check.py stop
+Only a plain yes goes on, also with words that only repeat it ("yes, write all of it"); "yes, but ...", "yes, all except L3", "sounds good" or
+"whatever you think" is none (S8). On a plain yes: `python3 <S>/run_check.py stop
 --command learn-work --issue-dir <I> --answer "<their words, as typed>"`. Not `ok`: do what `plain` says. When they want a
 lesson changed: `python3 <S>/handoff.py fix --command learn-work --issue-dir <I> --say "<their words, as typed>"`, the loop, Step 4
 and this step again. When they want none of it: do what `reference/turned-down.md`

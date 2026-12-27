@@ -3549,6 +3549,7 @@
           "enum": [
             "standards",
             "design",
+            "domain-knowledge",
             "work-intelligence",
             "templates",
             "decision"
@@ -3602,6 +3603,7 @@
           "enum": [
             "standards",
             "design",
+            "domain-knowledge",
             "work-intelligence",
             "templates",
             "decision"

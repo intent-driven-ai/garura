@@ -102,7 +102,7 @@ after it; the product the work is on is the one named first after a command, els
 | **Drift** | Landed work the product model does not say yet: a part it names that the model lacks, or a page it made untrue that nobody changed since. |
 | **UAT sign-off** | The product owner's acceptance, recorded on the issue by `learn-work` only on an explicit yes, with who, when, what they checked and the QA verdict it rests on. |
 | **Lesson** | A rule drawn from what was built by `learn-work`: "When X, do Y, because Z", citing the evidence it rests on. The context tool says whether it is worth learning. |
-| **Shelf** | One of the four folders a lesson goes to in the project's context: `standards` (how we build here), `design` (how it is put together, and why), `work-intelligence` (what a developer can do better next time, seen on two issues or more) and `templates` (the shape something comes back in). |
+| **Shelf** | One of the five folders a lesson goes to in the project's context: `standards` (how we build here), `design` (how it is put together, and why), `domain-knowledge` (what the words and rules of the business mean here), `work-intelligence` (what a developer can do better next time, seen on two issues or more) and `templates` (the shape something comes back in). |
 
 ## People and settings
 

@@ -52,9 +52,9 @@ ABOUT = {
     "project-decisions": "What this project has decided and a person accepted.",
 }
 USUAL = (  # the kinds a role of this name usually needs, for a first look; a worker asks for what it wants
-    (("review", "audit"), ("engineering-practices", "technical-standards", "project-decisions")),
+    (("review", "audit"), ("engineering-practices", "technical-standards", "project-decisions", "domain-knowledge")),
     (("lead", "architect"), ("technical-standards", "engineering-practices", "project-decisions", "domain-knowledge", "templates")),
-    (("build", "develop", "engineer", "test"), ("technical-standards", "engineering-practices", "project-decisions")),
+    (("build", "develop", "engineer", "test"), ("technical-standards", "engineering-practices", "project-decisions", "domain-knowledge")),
     (("product", "owner", "analyst", "spec"), ("domain-knowledge", "templates", "project-decisions")),
     (("design", "ux"), ("technical-standards", "domain-knowledge", "project-decisions")),
 )

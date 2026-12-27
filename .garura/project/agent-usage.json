@@ -9,20 +9,20 @@
    "average_largest": 70323
   },
   "code-builder": {
-   "times": 2,
+   "times": 9,
    "compacted": 0,
-   "average_read": 133258,
-   "average_from_cache": 2150382,
-   "average_written": 25597,
-   "average_largest": 266027
+   "average_read": 159270,
+   "average_from_cache": 1201668,
+   "average_written": 12542,
+   "average_largest": 242474
   },
   "defect-analyst": {
-   "times": 1,
+   "times": 4,
    "compacted": 0,
-   "average_read": 234055,
-   "average_from_cache": 2265770,
-   "average_written": 25070,
-   "average_largest": 237931
+   "average_read": 108906,
+   "average_from_cache": 1583969,
+   "average_written": 15020,
+   "average_largest": 201291
   },
   "fresh-eyes-reviewer": {
    "times": 3,
@@ -33,12 +33,12 @@
    "average_largest": 113718
   },
   "general-purpose": {
-   "times": 9,
+   "times": 10,
    "compacted": 0,
-   "average_read": 396056,
-   "average_from_cache": 10909785,
-   "average_written": 42539,
-   "average_largest": 193389
+   "average_read": 384382,
+   "average_from_cache": 9990944,
+   "average_written": 40399,
+   "average_largest": 201980
   },
   "lessons-analyst": {
    "times": 4,
@@ -57,12 +57,12 @@
    "average_largest": 152355
   },
   "test-engineer": {
-   "times": 1,
+   "times": 5,
    "compacted": 0,
-   "average_read": 842514,
-   "average_from_cache": 4130771,
-   "average_written": 55931,
-   "average_largest": 290745
+   "average_read": 277146,
+   "average_from_cache": 1653107,
+   "average_written": 22361,
+   "average_largest": 167927
   },
   "web-fetch": {
    "times": 1,
@@ -75,12 +75,12 @@
  },
  "commands": {
   "fix-work": {
-   "times": 1,
+   "times": 2,
    "compacted": 0,
-   "average_read": 1419230,
-   "average_from_cache": 18443106,
-   "average_written": 142606,
-   "average_largest": 350397
+   "average_read": 2036609,
+   "average_from_cache": 26423152,
+   "average_written": 175914,
+   "average_largest": 356032
   },
   "learn-work": {
    "times": 3,
@@ -1029,6 +1029,152 @@
     "from_cache": 681854,
     "written": 6561,
     "largest": 75666,
+    "compacted": 0
+   }
+  ],
+  "fix-work 2026-12-26T14:35:59": [
+   {
+    "who": "the command itself",
+    "job": null,
+    "read": 462976,
+    "from_cache": 17962704,
+    "written": 35511,
+    "largest": 361668,
+    "compacted": 0
+   },
+   {
+    "who": "defect-analyst",
+    "job": "analysis",
+    "read": 168476,
+    "from_cache": 1646822,
+    "written": 21763,
+    "largest": 168448,
+    "compacted": 0
+   },
+   {
+    "who": "defect-analyst",
+    "job": "analysis",
+    "read": 28841,
+    "from_cache": 1428551,
+    "written": 11263,
+    "largest": 197271,
+    "compacted": 0
+   },
+   {
+    "who": "defect-analyst",
+    "job": "analysis",
+    "read": 4254,
+    "from_cache": 994734,
+    "written": 1983,
+    "largest": 201513,
+    "compacted": 0
+   },
+   {
+    "who": "test-engineer",
+    "job": "test",
+    "read": 228539,
+    "from_cache": 1789406,
+    "written": 28395,
+    "largest": 228515,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "fix",
+    "read": 216650,
+    "from_cache": 2295462,
+    "written": 44743,
+    "largest": 216616,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "fix",
+    "read": 220579,
+    "from_cache": 655189,
+    "written": 1901,
+    "largest": 220571,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "fix",
+    "read": 217250,
+    "from_cache": 224649,
+    "written": 480,
+    "largest": 221150,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "fix",
+    "read": 5206,
+    "from_cache": 1113798,
+    "written": 2549,
+    "largest": 226344,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "fix",
+    "read": 253358,
+    "from_cache": 1201753,
+    "written": 9537,
+    "largest": 253348,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "fix",
+    "read": 250527,
+    "from_cache": 257426,
+    "written": 1114,
+    "largest": 254427,
+    "compacted": 0
+   },
+   {
+    "who": "code-builder",
+    "job": "tidy",
+    "read": 3341,
+    "from_cache": 765970,
+    "written": 1360,
+    "largest": 257760,
+    "compacted": 0
+   },
+   {
+    "who": "test-engineer",
+    "job": "test",
+    "read": 94763,
+    "from_cache": 668170,
+    "written": 8038,
+    "largest": 94745,
+    "compacted": 0
+   },
+   {
+    "who": "test-engineer",
+    "job": "test",
+    "read": 92592,
+    "from_cache": 426311,
+    "written": 4753,
+    "largest": 98336,
+    "compacted": 0
+   },
+   {
+    "who": "general-purpose",
+    "job": null,
+    "read": 279314,
+    "from_cache": 1721378,
+    "written": 21143,
+    "largest": 279294,
+    "compacted": 0
+   },
+   {
+    "who": "test-engineer",
+    "job": "test",
+    "read": 127322,
+    "from_cache": 1250875,
+    "written": 14689,
+    "largest": 127296,
     "compacted": 0
    }
   ]

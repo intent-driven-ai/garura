@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import lessons as ls  # noqa: E402
 
+SCRIPT = os.path.join(HERE, "lessons.py")
 TOOL = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "tools", "context", "context.py"))
 DRAFT = """---
 id: standards/compare-dates-as-dates
@@ -38,7 +39,7 @@ Date checks in forms.
 Any form that takes a date.
 
 ## Recommendation
-Parse the date before comparing it.
+Parse the date before comparing it. `parse_date` in `app/book.py` does it.
 
 ## Rationale
 A text comparison let a past date through in #42.
@@ -49,6 +50,10 @@ Never.
 ## Provenance
 learned from #42
 """
+DO = "Parse the date before comparing it. `parse_date` in `app/book.py` does it."  # the whole Recommendation of DRAFT
+WITHOUT = "A past date gets booked."
+KINDS = {"engineering-practices": "Dates are compared in one way.", "technical-standards": "The structure stayed the same.",
+         "domain-knowledge": "Nothing new about clinics.", "templates": "No document has a new shape.", "project-decisions": "The dates are kept in UTC."}
 RUN_LINE = "- The clinic list sorts by id, not by name."
 INPUT = {"issues": [42], "home": 42, "pull_requests": [{"number": 17}],
          "evidence": [{"id": "E1", "kind": "fix-run", "issue": 42, "text": "the form compared dates as text",
@@ -59,19 +64,40 @@ INPUT = {"issues": [42], "home": 42, "pull_requests": [{"number": 17}],
 LESSONS = {"lessons": [
     {"id": "L1", "goes_to": "context", "evidence": ["E1", "E3"],
      "rule": "When a form takes a date, parse it before comparing it, because a text comparison let a past date through.",
+     "without_it": WITHOUT,
      "context": {"shelf": "standards", "slug": "compare-dates-as-dates",
                  "title": "Compare dates as dates", "draft": DRAFT}},
     {"id": "L3", "goes_to": "adr", "evidence": ["E1"],
      "rule": "When the product stores dates, keep them in UTC, because the clinics sit in two time zones.",
      "adr": {"decision": "Store every date in UTC", "reasons": ["two time zones"],
              "alternatives": ["local time: breaks across zones"], "affects": ["app/book.py"]}}],
-    "product": [{"id": "P1", "now": "A patient can book a visit without calling.", "before": "They called.", "evidence": ["E3"]}], "questions": []}
+    "product": [{"id": "P1", "now": "A patient can book a visit without calling.", "before": "They called.", "evidence": ["E3"]}], "questions": [], "kinds": KINDS}
 JUDGED = {"answers": [{"id": "L1", "verdict": "new", "shelf": "standards", "seen_on": [42], "why": "Nothing says it.", "says": None},
                       {"id": "L3", "verdict": "already-said", "shelf": "decision", "seen_on": [42], "why": "A record holds it.",
                        "says": {"from": "this-project", "subject": "Dates in UTC", "heading": "Decision", "tier": "project", "path": "001-utc.md"}}]}
 
 
-class TestCheck(unittest.TestCase):
+def lay_project(root):
+    """The project the lessons are of: the file and the function that DRAFT names are really there."""
+    os.makedirs(os.path.join(root, "app"), exist_ok=True)
+    with open(os.path.join(root, "app", "book.py"), "w") as fh:
+        fh.write("def parse_date(text):\n    return text.split('-')\n")
+    for args in (["init", "-q", "-b", "main"], ["add", "app"], ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "commit", "-q", "-m", "book"]):
+        subprocess.run(["git", "-C", root, *args], check=True)
+
+
+class InProject(unittest.TestCase):
+    """The check runs in the folder of the project, as the command runs it."""
+
+    def setUp(self):
+        self.project, before = os.path.realpath(tempfile.mkdtemp()), os.getcwd()
+        self.addCleanup(shutil.rmtree, self.project)
+        lay_project(self.project)
+        self.addCleanup(os.chdir, before)
+        os.chdir(self.project)
+
+
+class TestCheck(InProject):
     def test_good_lessons_pass(self):
         self.assertEqual(ls.check(INPUT, LESSONS), [])
 
@@ -102,10 +128,11 @@ class TestCheck(unittest.TestCase):
 
     def test_the_drafts_of_the_run_on_1194_are_refused_when_they_rest_on_its_commit_alone(self):
         """Its one commit was the only fact, two lessons retold the fix and two lines were release notes."""
-        entry = lambda slug, rule: {"id": slug, "goes_to": "context", "evidence": ["E1"], "rule": rule,  # noqa: E731
-                                    "context": {"shelf": "standards", "slug": slug, "title": slug, "draft": DRAFT.replace("learned:42", "learned:1194")}}
+        def entry(slug, rule):
+            return {"id": slug, "goes_to": "context", "evidence": ["E1"], "rule": rule, "without_it": WITHOUT,
+                    "context": {"shelf": "standards", "slug": slug, "title": slug, "draft": DRAFT.replace("learned:42", "learned:1194")}}
         old = "When a script reads records that an earlier version wrote, go on without a part that is missing and say what was missing, because one old record stopped the whole collection."
-        drafts = {"product": [], "lessons": [
+        drafts = {"product": [], "kinds": KINDS, "lessons": [
             entry("merged-work-from-git", "When a command needs to know which work was merged, find the commits with git, because a project with a local tracker had nothing to learn from."),
             entry("old-records-lack-parts", old),
             {"id": "L3", "goes_to": "changelog", "evidence": ["E1"], "changelog": {"section": "Changed", "text": "/learn-work learns from the commits", "ref": "#1194"}}]}
@@ -116,14 +143,14 @@ class TestCheck(unittest.TestCase):
         built = {"id": "E2", "kind": "file", "issue": 1194, "issues": [1194], "source": "commit 46a3326b5fd2", "text": "collect_lessons_input.py changed",
                  "path": "core/components/commands/learn-work/scripts/collect_lessons_input.py", "line": 1}
         kept = dict(entry("old-records-lack-parts", old), evidence=["E1", "E2"])
-        self.assertEqual(ls.check({"issues": [1194], "home": 1194, "evidence": [commit, built]}, {"product": [], "lessons": [kept]}), [])
+        self.assertEqual(ls.check({"issues": [1194], "home": 1194, "evidence": [commit, built]}, {"product": [], "kinds": KINDS, "lessons": [kept]}), [])
 
-    def test_S2_only_the_four_shelves_and_nothing_secret_or_of_the_hidden_eval(self):
-        for change, said in (({"shelf": "knowledge/technology"}, "must be one of standards, design, work-intelligence, templates"),
+    def test_S2_only_the_known_shelves_and_nothing_secret_or_of_the_hidden_eval(self):
+        for change, said in (({"shelf": "knowledge/technology"}, "context.shelf must be one of"),
                              ({"draft": DRAFT.replace("Parse the date", "See evidence/eval/fn-book.feature, parse the date")}, "hidden eval"),
                              ({"draft": DRAFT.replace("Parse the date", "Ask ana@example.com, parse the date")}, "email"),
                              ({"draft": DRAFT.replace("conditions:\n  stage: internal\n", "")}, "needs conditions"),
-                             ({"draft": DRAFT.replace("Parse the date before comparing it.", "")}, "Recommendation is empty")):
+                             ({"draft": DRAFT.replace(DO, "")}, "Recommendation is empty")):
             bad = copy.deepcopy(LESSONS)
             bad["lessons"][0]["context"].update(change)
             self.assertIn(said, "\n".join(ls.check(INPUT, bad)))
@@ -201,6 +228,208 @@ class TestGate(unittest.TestCase):
         self.assertEqual(ls.gate("off", None), {"ok": True, "stop": "skipped"})
 
 
+    def test_defect_a_yes_to_all_of_it_is_a_plain_yes_and_a_yes_with_an_exception_is_none(self):
+        def gate(reply):
+            done = subprocess.run([sys.executable, SCRIPT, "gate", "--stop", "on", "--reply", reply], capture_output=True, text=True)
+            return json.loads(done.stdout)["ok"]
+        for reply in ("yes, but not L3", "yes, all except L3"):
+            self.assertFalse(gate(reply), reply)
+        for reply in ("yes, write all of it", "yes, write them", "yes, all of it"):
+            self.assertTrue(gate(reply), reply)
+
+
+class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
+    """The lessons as the run keeps them, checked by the command's own line."""
+
+    def check(self, change=None):
+        """(did it pass, everything the check said) for LESSONS with one change."""
+        data = copy.deepcopy(LESSONS)
+        if change:
+            change(data)
+        work = ".garura/project/issues/42/context/learn-work"
+        os.makedirs(work, exist_ok=True)
+        for name, what in (("lessons-input", INPUT), ("lessons", data)):
+            with open("%s/%s.json" % (work, name), "w") as fh:
+                json.dump(what, fh)
+        done = subprocess.run([sys.executable, SCRIPT, "check", "--issue-dir", ".garura/project/issues/42"], capture_output=True, text=True)
+        out = json.loads(done.stdout)
+        return out["ok"], "\n".join(out.get("errors") or [])
+
+    def says(self, words, shelf="standards"):
+        def change(data):
+            data["lessons"][0]["context"].update(shelf=shelf, draft=DRAFT.replace(DO, words))
+        return change
+
+    def test_defect_a_lesson_about_the_business_subject_is_accepted_as_domain_knowledge(self):
+        self.assertEqual(self.check(lambda d: d["lessons"][0]["context"].update(shelf="domain-knowledge")), (True, ""))
+
+    def test_defect_a_draft_that_does_not_say_what_the_work_gives_each_kind_is_refused_and_names_the_kinds(self):
+        ok, said = self.check(lambda d: d.pop("kinds"))
+        self.assertFalse(ok)
+        for kind in KINDS:
+            self.assertIn(kind, said)
+        for wrong in (lambda d: d["kinds"].pop("templates"), lambda d: d["kinds"].update(templates=" ")):
+            ok, said = self.check(wrong)
+            self.assertFalse(ok)
+            self.assertIn("templates", said)
+        self.assertEqual(self.check(), (True, ""))
+
+    def test_defect_a_lesson_that_does_not_say_what_goes_wrong_without_it_is_refused(self):
+        for wrong in (lambda d: d["lessons"][0].pop("without_it"), lambda d: d["lessons"][0].update(without_it=" ")):
+            ok, said = self.check(wrong)
+            self.assertFalse(ok)
+            self.assertIn("[L1]", said)
+        self.assertEqual(self.check(), (True, ""))
+
+    def test_defect_a_lesson_that_names_nothing_real_of_the_project_is_refused(self):
+        for words in ("Parse the date before comparing it.", "Parse the date with `parse_no_such_thing` first."):
+            ok, said = self.check(self.says(words))
+            self.assertFalse(ok, words)
+            self.assertIn("[L1]", said)
+        for words, shelf in (("Parse the date as `app/book.py` does.", "standards"), ("Parse the date with `parse_date` first.", "standards"),
+                             ("A visit belongs to one patient and one doctor.", "domain-knowledge")):
+            self.assertEqual(self.check(self.says(words, shelf)), (True, ""), words)
+
+    def test_defect_a_recommendation_that_names_a_file_with_a_line_of_it_is_taken(self):
+        with open("app/old.py", "w") as fh:
+            fh.write("".join("ROW_%02d = %d\n" % (n, n) for n in range(20)))
+        subprocess.run(["git", "add", "app/old.py"], check=True)
+        self.assertEqual(self.check(self.says("Keep the rows in order, as `app/old.py:12` does.")), (True, ""))
+        self.assertFalse(self.check(self.says("Keep the rows in order, as `app/gone.py:12` does."))[0])
+
+    def test_defect_a_recommendation_that_names_only_a_file_of_garuras_own_folder_is_refused(self):
+        os.makedirs(".garura/core")
+        with open(".garura/core/date-rules.yaml", "w") as fh:
+            fh.write("dates: utc\n")
+        subprocess.run(["git", "add", ".garura"], check=True)
+        for named in ("date-rules.yaml", ".garura/core/date-rules.yaml"):
+            with self.subTest(named):
+                ok, said = self.check(self.says("Compare the dates as `%s` says." % named))
+                self.assertFalse(ok)
+                self.assertIn("[L1]", said)
+
+    # --- few lessons, each short enough to be read whole ---------------------------------------------------
+
+    @staticmethod
+    def seven(data):
+        """Six lessons for the project's context and one for a decision record."""
+        first = data["lessons"][0]
+        data["lessons"][1:1] = [dict(first, id="L1%d" % n, rule=first["rule"].replace("a form", "form %d" % n), context=dict(first["context"], slug="dates-%d" % n, title="Dates %d" % n)) for n in range(5)]
+
+    def test_defect_more_than_seven_lessons_are_refused_and_the_limit_is_named(self):
+        def eight(data):
+            self.seven(data)
+            data["lessons"].insert(0, dict(data["lessons"][0], id="L20", rule=data["lessons"][0]["rule"].replace("a form", "form 20"), context=dict(data["lessons"][0]["context"], slug="dates-20", title="Dates 20")))
+        ok, said = self.check(eight)
+        self.assertFalse(ok)
+        self.assertRegex(said, r"\b7\b")
+        self.assertEqual(self.check(self.seven), (True, ""))
+
+    def test_defect_a_lesson_left_out_has_its_title_and_what_goes_wrong_without_it(self):
+        def more(*items):
+            def change(data):
+                self.seven(data)
+                data["more"] = list(items)
+            return change
+        whole = {"title": "Sort the clinics by name", "without_it": "The list jumps about."}
+        self.assertEqual(self.check(more(whole, dict(whole, title="One clock"))), (True, ""))
+        for part in whole:
+            ok, said = self.check(more(whole, {k: v for k, v in whole.items() if k != part}))
+            self.assertFalse(ok, part)
+            self.assertIn(part, said)
+
+    def test_defect_a_rule_or_a_loss_too_long_to_read_at_once_is_refused_with_the_number_of_its_words(self):
+        def rule(words):  # so many words before "because"
+            return lambda d: d["lessons"][0].update(rule="When a form takes a date, parse it %s, because a text comparison let a past date through." % " ".join(["well"] * (words - 8)))
+
+        def loss(words):
+            return lambda d: d["lessons"][0].update(without_it=" ".join(["The"] + ["late"] * (words - 2) + ["visit."]))
+        for change, most in ((rule, 25), (loss, 15)):
+            self.assertEqual(self.check(change(most)), (True, ""))
+            ok, said = self.check(change(most + 1))
+            self.assertFalse(ok, most)
+            self.assertIn("[L1]", said)
+            self.assertRegex(said, r"\b%d\b" % (most + 1))
+
+
+class CodeApart(unittest.TestCase):
+    """A lesson on work that landed in a repository of its own, on the branch BASE of its remote; the team's clone was fetched and not pulled."""
+
+    BASE = "main"
+
+    def setUp(self):
+        from test_collect_lessons_input import merged_on_the_remote_alone
+        self.team, self.folder = merged_on_the_remote_alone(self, self.BASE)
+        self.team.script("l", "learn-work/scripts/collect_lessons_input.py", "--issue", "PAY-200", "--issue-dir", self.folder)
+        with open(os.path.join(self.team.home, self.folder, "context/learn-work/lessons-input.json"), encoding="utf-8") as fh:
+            (self.fact,) = [e["id"] for e in json.load(fh)["evidence"] if e["kind"] == "file" and e["text"].startswith("app/visit_dates.py changed")]
+
+    def check(self, words):
+        """(did it pass, everything the check said) for one lesson that rests on the merged file and recommends `words`."""
+        lesson = copy.deepcopy(LESSONS["lessons"][0])
+        lesson["evidence"] = [self.fact]
+        lesson["context"]["draft"] = DRAFT.replace(DO, words).replace("learned:42", "learned:PAY-200")
+        self.team.write(self.team.home, self.folder + "/context/learn-work/lessons.json", json.dumps({"lessons": [lesson], "product": [], "kinds": KINDS}))
+        done = self.team.run_in("l", "learn-work/scripts/lessons.py", "check", "--issue-dir", self.folder)
+        self.assertTrue(done.stdout.strip(), "the check stopped and gave no answer: " + done.stderr[-600:])
+        out = json.loads(done.stdout)
+        return out["ok"], "\n".join(out.get("errors") or [])
+
+
+class TestTheCodeIsApartAndWasFetchedNotPulled(CodeApart):
+    """The part a lesson names landed on the remote's main branch, and the team's clone does not have it in its files yet."""
+
+    def test_defect_a_lesson_that_names_a_function_merged_on_the_remote_is_taken(self):
+        self.assertEqual(self.check("Read the date of a visit with `read_visit` first."), (True, ""))
+        self.assertFalse(self.check("Read the date of a visit with `read_no_such_visit` first.")[0])
+
+    def test_defect_a_lesson_that_names_a_file_merged_on_the_remote_is_taken(self):
+        self.assertEqual(self.check("Read the date of a visit as `app/visit_dates.py` does."), (True, ""))
+        self.assertFalse(self.check("Read the date of a visit as `app/no_such_dates.py` does.")[0])
+
+    def test_a_lesson_that_names_a_merged_file_by_one_plain_word_nobody_calls_is_taken(self):
+        for named in ("app/calendar.py", "app/calendar.py:2"):
+            with self.subTest(named):
+                self.assertEqual(self.check("Count the days as `%s` does." % named), (True, ""))
+        self.assertFalse(self.check("Count the days as `app/calendars.py` does.")[0])
+
+    def test_the_check_gives_its_answer_beside_a_clone_with_no_commit_and_no_remote(self):
+        """The code is also in `api`, whose folder is a new, empty repository; once its remote is set in the config, and once it has none to have."""
+        api, config = os.path.join(self.team.top, "api"), os.path.join(self.team.home, ".garura/core/config.yaml")
+        shutil.rmtree(api)
+        self.team.git(self.team.top, "init", "-q", "-b", "main", api)
+        with open(config, encoding="utf-8") as fh:
+            set_there = fh.read()
+        its_own = "    remote: %s/api.git\n    platform: gitlab\n" % self.team.host
+        self.assertIn(its_own, set_there)
+        for name, text in (("a remote is set", set_there), ("no remote is set", set_there.replace(its_own, "    platform: local\n"))):
+            with self.subTest(name):
+                self.team.write(self.team.home, ".garura/core/config.yaml", text)
+                self.assertEqual(self.check("Read the date of a visit with `read_visit` first."), (True, ""))
+                ok, said = self.check("Read the date of a visit with `read_no_such_visit` first.")  # looked for in every folder
+                self.assertFalse(ok)
+                self.assertIn("[L1]", said)
+
+
+class TestTheCodeIsApartAndLandedOnABranchOnlyTheRecordNames(CodeApart):
+    """The work landed on develop, as the issue's record says; the config names no base, and the clone takes main for the default branch."""
+
+    BASE = "develop"
+
+    def setUp(self):
+        super().setUp()
+        clone = os.path.join(self.team.top, "web-app")
+        self.assertEqual(self.team.git(clone, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"), "origin/main")
+
+    def test_defect_a_lesson_that_names_a_file_merged_there_is_taken(self):
+        self.assertEqual(self.check("Count the days as `app/calendar.py` does."), (True, ""))
+        self.assertFalse(self.check("Count the days as `app/calendars.py` does.")[0])
+
+    def test_defect_a_lesson_that_names_a_function_merged_there_is_taken(self):
+        self.assertEqual(self.check("Read the date of a visit with `read_visit` first."), (True, ""))
+        self.assertFalse(self.check("Read the date of a visit with `read_no_such_visit` first.")[0])
+
+
 class Scratch(unittest.TestCase):
     """A scratch project with the real context tool: short-term and project context in its Garura folder, Phoenix context beside it."""
 
@@ -269,7 +498,7 @@ class TestWrite(Scratch):
                                                                   "path": old, "start": 4, "end": 4, "text": "Compare dates as text."})
         self.assertEqual(self.write(judged=judged)["written"], [old])
         with open(os.path.join(self.garura, old)) as fh:
-            self.assertEqual(fh.read(), page.replace("Compare dates as text.", "Parse the date before comparing it."))
+            self.assertEqual(fh.read(), page.replace("Compare dates as text.", DO))
         self.assertFalse(os.path.exists(os.path.join(self.garura, self.PAGE)))
 
     def test_S3_a_page_that_changed_since_or_is_there_already_is_never_written_over(self):
