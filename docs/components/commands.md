@@ -278,7 +278,7 @@ Brings the project's context and its product model up to date with what was buil
 - **Decides:** nothing itself. The context tool says of each lesson whether it is new, out of date, already said, seen on one issue
   only or no lesson, and the product manager which pages of the product model are wrong or missing, each with the reason.
 - **Writes:** on the person's yes, lessons to project context (`.garura/core/context/<shelf>/<slug>.md`, on the shelf `standards`,
-  `design`, `work-intelligence` or `templates`) through the context tool; pages of the product model, by the product manager; proposed
+  `design`, `domain-knowledge`, `work-intelligence` or `templates`; at most 7 in a run) through the context tool; pages of the product model, by the product manager; proposed
   ADRs; one UAT comment on the issue when `--uat` carries an explicit yes; and the run record. What only one issue showed waits in that
   issue's `context/seen-once.json`. It writes nothing to the changelog.
 - **Skills:** `author-lessons`, `author-decision`, `author-product-spec`, `commit-files`.
