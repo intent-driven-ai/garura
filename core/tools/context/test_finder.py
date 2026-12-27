@@ -610,8 +610,13 @@ class OffersAndGaps(Asking):
         self.assertEqual(len(kinds), 5)
         self.assertIn({"subject": "Identity and claims", "from": "phoenix"}, kinds["technical-standards"]["subjects"])
         self.assertEqual(kinds["project-decisions"]["subjects"], [{"subject": "The service is written in Java 21", "from": "this-project"}])
-        self.assertEqual((a["kinds"][0]["kind"], kinds["domain-knowledge"]["usual_for_this_role"]), ("engineering-practices", False))
+        self.assertEqual((a["kinds"][0]["kind"], kinds["domain-knowledge"]["usual_for_this_role"]), ("engineering-practices", True))
         self.assertNotIn(".md", json.dumps(a))
+
+    def test_defect_domain_knowledge_is_usual_for_who_builds_tests_and_reviews(self):
+        for role in ("builder", "test-engineer", "code-reviewer"):
+            usual = {k["kind"]: k["usual_for_this_role"] for k in self.ask("offers", {"role": role})["kinds"]}
+            self.assertTrue(usual["domain-knowledge"], role)
 
     def test_the_list_is_made_again_after_a_day_and_never_in_the_middle_of_work(self):
         self.put(Model(sections=["claims.1"]))

@@ -91,8 +91,8 @@ Phoenix context holds these shelves:
 ## How context grows
 
 `/learn-work` turns what merged work taught into lessons, and the tool's `judge` says which are worth learning: new, out of
-date, already said here or in Phoenix context, seen on one issue only, or no lesson. They stand on four shelves: `standards`,
-`design`, `work-intelligence` and `templates`. The person's plain yes at its stop is the
+date, already said here or in Phoenix context, seen on one issue only, or no lesson. They stand on five shelves: `standards`,
+`design`, `domain-knowledge`, `work-intelligence` and `templates`. The person's plain yes at its stop is the
 promotion: the context tool writes each approved lesson to project context, in
 `core/context/<shelf>/<slug>.md`, where every later issue's lookup finds it, and an outdated section there is
 replaced while the rest of its page stays.

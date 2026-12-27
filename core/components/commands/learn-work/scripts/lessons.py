@@ -18,15 +18,19 @@ Usage (<I> is the issue's folder, <W> is <I>/context/learn-work):
                                  --stop on|off [--reply "..."]
 
 <W>/lessons.json, by the lessons analyst: {"lessons": [{"id": "L1", "goes_to": "context" | "adr",
-  "rule": "When <situation>, <do this>, because <reason>.", "evidence": ["E3", "E7"],
+  "rule": "When <situation>, <do this>, because <reason>.", "without_it": "<what the next builder here gets wrong untold>", "evidence": ["E3", "E7"],
   "context": {"shelf": "standards", "slug": "kebab-name", "title": "...", "draft": "<entry>"},
   "adr": {"decision": "...", "reasons": [...], "alternatives": [...], "affects": [...]}}],
+ "kinds": {"<each of the five kinds the context tool offers a role>": "<what the work gave of it, or why it gave nothing>"},
+ "more": [{"title": "...", "without_it": "..."}],   what was found beyond the MOST_LESSONS of a run; none of it is written
  "product": [{"id": "P1", "now": "<what the product does now that it did not>", "before": "<what it did>", "evidence": ["E3"]}],
  "questions": [...]}
 
-check    every lesson and product change cites evidence the collector found; a lesson is a rule; a context lesson has one of the four
-         shelves, a slug and a draft in the shape of an entry, and rests on a file that was built, work intelligence apart, which may
-         rest on a finding or a correction; nothing names a person, a secret, the hidden eval or the global context; lessons that rest
+check    every lesson and product change cites evidence the collector found; a lesson is a rule; a context lesson has one of the five
+         shelves, a slug and a draft in the shape of an entry, says what goes wrong without it, names a file or function of the project
+         in its Recommendation, domain knowledge apart, and rests on a file that was built, work intelligence and domain knowledge apart,
+         which may rest on a finding, an answer or a correction; each of the five kinds is accounted for; a run has at most 7 lessons, and each
+         is short enough for the page; nothing names a person, a secret, the hidden eval or the global context; lessons that rest
          only on out-of-date documents are at most one (S2, S4, S10).
 judge    this script decides nothing itself. The context tool says of each lesson, a choice for a decision record too: new, out-of-date,
          already-said, seen-once or not-a-lesson (<W>/judged.json). When the run's product has a model and the product does something
@@ -49,9 +53,11 @@ to-phoenix  the lessons of the project's context (pages with provenance learned:
          --reply (a plain yes), each lesson that names nobody is drafted with the context tool's `rule draft` and handed
          to Phoenix context's reviewer with `rule submit`; one that names somebody is refused and named. Nothing is
          written into Phoenix context: its reviewer merges or closes the submission (S17, S18).
-page     what the yes writes where: the lessons by shelf, the pages of the model, each decision record's decision, what is not learned and
-         why, the sign-off as it would be posted, what is still owed and what QA did not check (<W>/uat-try.json), the points for the person
-         with their proposed answers, and links. At most 600 words: what does not fit is named, and stands in the files (S7, S13, S14).
+page     what the yes writes where: the lessons by shelf, each with its kind, what to do and what goes wrong without it, the pages of the
+         model, each decision record's decision, what is not learned and why (what is said already as a count), the kinds that gave nothing,
+         how much of the changed files was read, the sign-off as it would be posted, what is still owed and what QA did not check (<W>/uat-try.json), the points for the person
+         with their proposed answers, and links. At most 600 words: what does not fit is named, and stands in the files, but a
+         lesson is never cut short: when they do not fit, the page asks for a smaller range (S7, S13, S14).
 status   writes <checkpoint>/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
 record   writes <evidence>/learn-work-<time>.md and sets the status to recorded (S9).
 
@@ -78,12 +84,19 @@ import secret_check  # noqa: E402
 import tracker  # noqa: E402
 
 ROLE, MANAGER = "lessons-analyst", "product-manager"
-SHELVES = {"standards": "Standards", "design": "Design", "work-intelligence": "Work intelligence", "templates": "Templates"}
+SHELVES = {"standards": "Standards", "design": "Design", "domain-knowledge": "Domain knowledge", "work-intelligence": "Work intelligence", "templates": "Templates"}
+KINDS = {"engineering-practices": "Engineering practices", "technical-standards": "Technical standards", "domain-knowledge": "Domain knowledge",
+         "templates": "Templates", "project-decisions": "Project decisions"}  # what the context tool offers a role, and no other
+KIND_OF = {"standards": "engineering-practices", "work-intelligence": "engineering-practices", "design": "technical-standards",
+           "domain-knowledge": "domain-knowledge", "templates": "templates", "decision": "project-decisions"}
+NOT_FROM_A_FILE = ("work-intelligence", "domain-knowledge")  # shelves whose lessons may rest on what was said, with no file that was built
 DESTINATIONS = ("context", "adr")
+MOST_LESSONS = 7  # of one run, those for a decision record too; what is found beyond them stands in `more`
+MOST_OF_A_RULE, MOST_OF_WITHOUT_IT = 25, 15  # words: of a rule before its "because", and of `without_it`, so that the page holds them all
 TAKEN = ("new", "out-of-date")
 WILL_WRITE = "will-write"  # in <W>: for each thing the yes writes, the file the page links with all of it
-WRONG, MISSING = "page-wrong", "missing"
-SAID_BY_MANAGER = (WRONG, MISSING, "already-said", "not-product")
+WRONG, MISSING, SAID = "page-wrong", "missing", "already-said"
+SAID_BY_MANAGER = (WRONG, MISSING, SAID, "not-product")
 MODEL_CHECK = os.path.join(HERE, "..", "..", "specify-product", "scripts")  # the model's own check and the script that sets a stage
 RULE = re.compile(r"^\s*When\b.+?,.+\bbecause\b.+\S", re.I | re.S)
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -95,6 +108,7 @@ EMAIL = re.compile(r"(?<![\w.+/-])(?!git@)[\w.+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}(?![
 PROJECT_CONTEXT = "core/context"  # the project's own context, inside its Garura folder, where the context tool reads it first
 YES = {"yes", "y", "approved", "yes approved", "approve", "go", "yes go", "go ahead", "yes go ahead", "do it",
        "yes do it", "propose them", "yes propose them", "ok propose them", "record them", "yes record them"}
+REPEATS_YES = {"write", "all", "of", "it", "them"}  # at the stop, words after a yes that only say it again
 
 
 def read_json(path, default=None):
@@ -142,13 +156,74 @@ def unfit(value, names):
     return out + (["looks like it holds a key or a password"] if any(secret_check.in_words(s) for s in said) else [])
 
 
+IN_BACKQUOTES = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
+OWN_NAME = re.compile(r"\w*(?:[A-Za-z0-9]_[A-Za-z0-9]|[a-z][A-Z])\w*")  # two words made one: nobody writes `keep_note` or `keepNote` but for the thing itself
+NO_CODE = (":!*.md", ":!docs", ":!.garura", ":!.claude")  # where a name is only written about, or is Garura's own
+
+
+def code_folders():
+    """The folders that hold the project's files: this one, and each repository of its own that the code is in."""
+    import where
+    try:
+        known = where.entries(where.setting("."), ".")
+    except where.Stop:
+        known = {}
+    return ["."] + [entry["path"] for entry in known.values()]
+
+
+def names_a_part(text, folders):
+    """True when words in backquotes name a file that is in one of the folders, or a function or another name that stands in the code there."""
+    quoted = IN_BACKQUOTES.findall(text)
+    paths = {w.strip("\"'()[]{},;:").removeprefix("./") for q in quoted for w in re.split(r"[\s(),]+", q) if not w.startswith("-")} - {""}
+    for folder in folders:
+        for path in git_out("-C", folder, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0"):
+            if any(("/" + path).endswith("/" + p) for p in paths) and os.path.isfile(os.path.join(folder, path)):
+                return True
+    names = {n for q in quoted for n in re.findall(r"\w+", q) if OWN_NAME.fullmatch(n)}
+    # a plain word, such as `order`, stands in any code: it has to be all that is quoted, or be called there, and be made or called in the code
+    plain = {n for q in quoted for n in re.findall(r"([A-Za-z]\w*)\(", q) + re.findall(r"^(?:\w+\.)*([A-Za-z]\w*)$", q)} - names
+    for name in sorted(names | plain):
+        patterns = [r"(^|[^[:alnum:]_])%s([^[:alnum:]_]|$)" % name] if name in names else [
+            r"(def|class|function|func|fun|fn|const|let|var|type|struct|enum|interface|trait|module)[[:space:]]+%s([^[:alnum:]_]|$)" % name,
+            r"(^|[^[:alnum:]_])%s\(" % name, r"^[[:space:]]*%s[[:space:]]*=" % name]
+        if any(git_out("-C", f, "grep", "-I", "-l", "--untracked", "-E", *[x for p in patterns for x in ("-e", p)], "--", ".", *NO_CODE) for f in folders):
+            return True
+    return False
+
+
+def before_because(rule):
+    """The part of a rule that says when and what to do."""
+    return re.split(r",?\s+because\b", " ".join(str(rule or "").split()), maxsplit=1, flags=re.I)[0]
+
+
+def more_errors(more, names):
+    """What is wrong with the list of what was found beyond the lessons of this run."""
+    if not isinstance(more, list) or not all(isinstance(m, dict) for m in more):
+        return ["[more] is a list of what was found beyond the lessons, each with a `title` and `without_it`"]
+    errors = ["[more] item %d has no `%s`" % (n, k) for n, m in enumerate(more, 1) for k in ("title", "without_it") if not str(m.get(k) or "").strip()]
+    return errors + ["[more] %s" % what for what in unfit(more, names)]
+
+
+def kinds_errors(kinds):
+    """What is wrong with the lines that account for each of the five kinds."""
+    kinds = kinds if isinstance(kinds, dict) else {}
+    errors = ["[kinds] says nothing of %s: write in `kinds` one line on what the work gave of it, or why it gave nothing" % k
+              for k in KINDS if not (isinstance(kinds.get(k), str) and kinds[k].strip())]
+    return errors + ["[kinds] %s is none of the five kinds: %s" % (k, ", ".join(KINDS)) for k in kinds if k not in KINDS]
+
+
 def check(inp, data, names=None):
     names = people_here() if names is None else names
     known = {e["id"]: e for e in inp.get("evidence") or []}
-    errors, seen_ids, seen_rules, slugs = [], set(), set(), set()
+    errors, seen_ids, seen_rules, slugs, folders = [], set(), set(), set(), None
     lessons, product = data.get("lessons"), data.get("product")
     if not isinstance(lessons, list) or not isinstance(product, list):
         return ["[shape] lessons.json holds no \"lessons\" list or no \"product\" list; each may be empty"]
+    errors += kinds_errors(data.get("kinds")) + ["[kinds] %s" % what for what in unfit(data.get("kinds"), names)]
+    errors += more_errors(data.get("more") or [], names)
+    if len(lessons) > MOST_LESSONS:
+        errors.append("[lessons] there are %d, and a run brings at most %d, those for a decision record counted too: keep the most costly mistakes, and put the "
+                      "others in `more`, each with its title and `without_it`" % (len(lessons), MOST_LESSONS))
     for l in lessons + product:
         lid = l.get("id") or "?"
         say = lambda msg: errors.append("[%s] %s" % (lid, msg))  # noqa: E731
@@ -189,7 +264,12 @@ def check(inp, data, names=None):
                 say("context.shelf must be one of %s" % ", ".join(SHELVES))
             if not str(c.get("title") or "").strip():
                 say("context.title is empty")
-            if ev and c.get("shelf") != "work-intelligence" and not any((known.get(e) or {}).get("kind") == "file" for e in ev):
+            if not str(l.get("without_it") or "").strip():
+                say("does not say in `without_it` what the next builder here would get wrong without it; when that is nothing, it is no lesson")
+            for what, said, most in (("the rule before \"because\"", before_because(rule), MOST_OF_A_RULE), ("`without_it`", str(l.get("without_it") or ""), MOST_OF_WITHOUT_IT)):
+                if len(said.split()) > most:
+                    say("%s has %d words, and at most %d fit the page" % (what, len(said.split()), most))
+            if ev and c.get("shelf") not in NOT_FROM_A_FILE and not any((known.get(e) or {}).get("kind") == "file" for e in ev):
                 say("cites no file that was built: %s are learned from the files, and a commit message alone only retells the change" % (SHELVES.get(c.get("shelf")) or "they").lower())
             draft = str(c.get("draft", ""))
             if not re.search(r"(?m)^provenance:\s*learned:\S+", draft):
@@ -201,6 +281,10 @@ def check(inp, data, names=None):
                     say("the draft lacks the section ## %s" % h)
             if re.search(r"(?m)^##\s+Recommendation\b", draft) and not body_of(draft, "Recommendation"):
                 say("the section ## Recommendation is empty")
+            elif c.get("shelf") != "domain-knowledge" and body_of(draft, "Recommendation"):
+                folders = folders or code_folders()
+                if not names_a_part(body_of(draft, "Recommendation"), folders):
+                    say("its Recommendation names in backquotes no file or function that is in the project: say which part to use, and how")
         if l.get("goes_to") == "adr":
             a = l.get("adr") or {}
             if not str(a.get("decision", "")).strip():
@@ -217,8 +301,14 @@ def check(inp, data, names=None):
 
 # --- the stop (S8) ----------------------------------------------------------------------------
 
-def plain_yes(reply):
+def bare_yes(reply):
     return " ".join(re.sub(r"[^a-z ]+", " ", (reply or "").lower()).split()) in YES
+
+
+def plain_yes(reply):
+    """A yes at the stop: a bare one, or one followed only by words that repeat it ("yes, write all of it")."""
+    first, *rest = re.findall(r"\w+", (reply or "").lower()) or [""]
+    return bare_yes(reply) or first == "yes" and set(rest) <= REPEATS_YES and "?" not in reply
 
 
 def gate(stop, reply):
@@ -528,7 +618,7 @@ def to_phoenix(tool, pages, by, reply, run=default_run, names=None):
     if reply is None:
         return {"ok": True, "next": "ask", "lessons": lessons,
                 "plain": "%d lessons of the project's context could go to Phoenix context; ask which, once." % len(lessons)}
-    if not (by and plain_yes(reply)):
+    if not (by and bare_yes(reply)):
         return {"ok": False, "plain": "Nothing was submitted: it needs a plain yes and who said it (--by)."}
     submitted, refused = [], []
     for rule in lessons:
@@ -814,8 +904,8 @@ def counted(n, what):
     return "%d %s%s" % (n, what, "" if n == 1 else "s")
 
 
-def not_learned(data, judged, said):
-    """A line for each thing nobody took, with the reason of the one who decided."""
+def not_taken(data, judged, said):
+    """(the verdict, a line with the reason of the one who decided) for each thing nobody took."""
     out = []
     for l in data.get("lessons") or []:
         a = verdict_of(judged, l["id"])
@@ -823,9 +913,13 @@ def not_learned(data, judged, said):
             continue
         name = l["context"]["title"] if l["goes_to"] == "context" else l["adr"]["decision"]
         where = " It stands in %s, \"%s\"." % ("this project's context" if a["says"]["from"] == "this-project" else "Phoenix context", a["says"]["subject"]) if a.get("says") else ""
-        out.append("\"%s\": %s%s" % (name.rstrip("."), a["why"].rstrip(".") + ".", where))
+        out.append((a["verdict"], "\"%s\": %s%s" % (name.rstrip("."), a["why"].rstrip(".") + ".", where)))
     product = {p["id"]: p for p in data.get("product") or []}
-    return out + ["\"%s\": %s" % (one_line(product[a["id"]]["now"], 14).rstrip("."), a["why"].rstrip(".") + ".") for a in said if a["verdict"] not in (WRONG, MISSING)]
+    return out + [(a["verdict"], "\"%s\": %s" % (one_line(product[a["id"]]["now"], 14).rstrip("."), a["why"].rstrip(".") + ".")) for a in said if a["verdict"] not in (WRONG, MISSING)]
+
+
+def not_learned(data, judged, said):
+    return [line for _, line in not_taken(data, judged, said)]
 
 
 def turned_down(issue_dir, reply):
@@ -1108,8 +1202,47 @@ def linked(issue_dir, name):
     return "[%s](%s.md)" % (name, os.path.join(file_in(issue_dir, WILL_WRITE), name))
 
 
+def told(lesson, words):
+    """What a lesson tells a builder and what goes wrong without it. A page with little room leaves out the reason, which `without_it` nearly
+    says; nothing of the rest is ever cut, because nobody can approve half a sentence."""
+    rule = " ".join(lesson["rule"].split())
+    if words < 30:
+        rule = before_because(rule).rstrip(".") + "."
+    return "%s Without it: %s" % (rule, " ".join(lesson["without_it"].split()).rstrip(".") + ".")
+
+
+def gave_nothing(data, words):
+    """One line on the kinds no lesson was drafted for, each with the analyst's reason."""
+    drafted = {KIND_OF[l["context"]["shelf"] if l["goes_to"] == "context" else "decision"] for l in data.get("lessons") or []}
+    kinds = data.get("kinds") or {}
+    none = ["%s (%s)" % (name.lower(), one_line(str(kinds[k]).strip().rstrip("."), words)) for k, name in KINDS.items() if k not in drafted and kinds.get(k)]
+    return ["- The work gave nothing on %s." % "; ".join(none)] if none else []
+
+
+def left_for_later(issue_dir, more):
+    """One line on what the analyst found beyond the lessons of this run, with a link to the list."""
+    if not more:
+        return []
+    path = file_in(issue_dir, "more.md")
+    write(path, "# Found beyond the %d lessons of this run, and not written\n\n%s\n" % (MOST_LESSONS, "\n".join(
+        "- %s. Without it: %s" % tuple(" ".join(str(m[k]).split()).rstrip(".") for k in ("title", "without_it")) + "." for m in more)))
+    return ["- %s left out, because a run brings at most %d: [what they are](%s)." % (
+        "1 more lesson was" if len(more) == 1 else "%d more lessons were" % len(more), MOST_LESSONS, path)]
+
+
+def how_read(issue_dir, inp):
+    """How much of the changed files the lessons rest on: the three counts, and a link to the list of what was not read whole."""
+    read = [e["read"] for e in inp.get("evidence") or [] if e.get("kind") == "file" and e.get("read")]
+    if not read:
+        return []
+    whole, part, named = (read.count(k) for k in ("whole", "part", "named"))
+    return ["- Of %s, %d %s read whole, %d in part and %d only named%s." % (counted(len(read), "changed file"), whole, "was" if whole == 1 else "were", part, named,
+            "" if whole == len(read) else ": [what was not read whole](%s)" % file_in(issue_dir, "left-out.md"))]
+
+
 def page_parts(issue_dir, words=45):
-    """[(heading, [lines])] of what the yes writes, and the lines of what is not learned, each of at most `words` words."""
+    """[(heading, [lines])] of what the yes writes, the lines of what is not learned, and the lines of what is said already. Each has at most
+    `words` words, but a lesson always says all of what it tells a builder."""
     data, judged, outcome = (read_json(file_in(issue_dir, n), {}) or {} for n in ("lessons.json", "judged.json", "outcome.json"))
     by_id, parts = {l["id"]: l for l in data.get("lessons") or []}, []
     taken = [a for a in judged.get("answers") or [] if a["verdict"] in TAKEN]
@@ -1118,7 +1251,7 @@ def page_parts(issue_dir, words=45):
         for a in [a for a in taken if a["shelf"] == shelf]:
             seen = " Seen on %s." % ", ".join(issue_id.shown(i) for i in a["seen_on"]) if shelf == "work-intelligence" else ""
             place = " It takes the place of \"%s\", %s." % (a["says"]["subject"], a["says"]["heading"] or "its first lines") if a["verdict"] == "out-of-date" else ""
-            lines.append("- %s%s%s (%s)" % (one_line(by_id[a["id"]]["rule"], words) if words >= 30 else by_id[a["id"]]["context"]["title"].rstrip("."), seen, place, linked(issue_dir, a["id"])))
+            lines.append("- %s: %s%s%s (%s)" % (KINDS[KIND_OF[shelf]], told(by_id[a["id"]], words), seen, place, linked(issue_dir, a["id"])))
         if lines:
             parts.append(("To the project's context, %s:" % name.lower(), lines))
     folder = run_of(issue_dir).fill("<product>")
@@ -1131,7 +1264,8 @@ def page_parts(issue_dir, words=45):
     records = ["- %s (%s)" % (one_line(by_id[a["id"]]["adr"]["decision"], words), linked(issue_dir, a["id"])) for a in taken if a["shelf"] == "decision"]
     if records:
         parts.append(("As a decision record, drafted after your yes and staying proposed:", records))
-    return parts, ["- %s" % one_line(x, words) for x in not_learned(data, judged, outcome.get("product") or [])] + (["- %s" % outcome["no_model"]] if outcome.get("no_model") else [])
+    left = not_taken(data, judged, outcome.get("product") or [])
+    return parts, ["- %s" % one_line(x, words) for v, x in left if v != SAID] + (["- %s" % outcome["no_model"]] if outcome.get("no_model") else []), [x for v, x in left if v == SAID]
 
 
 def page_text(issue_dir, words=45, most=None, most_owed=None):
@@ -1141,7 +1275,8 @@ def page_text(issue_dir, words=45, most=None, most_owed=None):
     run = run_of(issue_dir)
     state, inp, tried = handoff.read(run), read_json(file_in(issue_dir, "lessons-input.json"), {}) or {}, read_json(file_in(issue_dir, "uat-try.json"))
     form = handoff.whole(run, state) or {"role": ROLE}
-    parts, left = page_parts(issue_dir, words)
+    parts, left, said = page_parts(issue_dir, words)
+    data = read_json(file_in(issue_dir, "lessons.json"), {}) or {}
     shown = left if most is None else left[:most]
     head = ["# Approve: what the merged work taught", "", "## What you approve",
             "Your yes writes what stands under \"What was learned\", each to the place it names. Nothing goes to Phoenix context: `/learn-work --promote-to-phx` "
@@ -1156,9 +1291,14 @@ def page_text(issue_dir, words=45, most=None, most_owed=None):
     head += ["", "## What was learned"]
     for name, lines in parts:
         head += [name] + lines
-    head += ["", "## Not learned, and why"] + (shown or ([] if left else ["Nothing was left out."]))
+    head += ["", "## Not learned, and why"] + (shown or ([] if left or said or data.get("more") else ["Nothing was left out."]))
     if len(shown) < len(left):
         head.append("And %d more, each with its reason in the files below." % (len(left) - len(shown)))
+    if said:
+        write(file_in(issue_dir, "said-already.md"), "# Said already\n\n%s\n" % "\n".join("- %s" % x for x in said))
+        head.append("- %s said already, in the context or the product model: [what and where](%s)." % (
+            "1 thing is" if len(said) == 1 else "%d things are" % len(said), file_in(issue_dir, "said-already.md")))
+    head += left_for_later(issue_dir, data.get("more") or []) + gave_nothing(data, words) + how_read(issue_dir, inp)
     if words < 45 and any(lines for _, lines in parts):
         head.append("This page is full, so its lines are short; each stands in full in the files below.")
     owed = list(inp.get("owed") or []) + [o for o in (tried or {}).get("owed") or [] if o not in (inp.get("owed") or [])]
@@ -1198,7 +1338,7 @@ def page(issue_dir):
         if len(stop_page.LINK.sub(r"\1", text).split()) <= 600:
             break
     else:
-        return {"ok": False, "next": "stop", "plain": "Your yes would write %d things, and a page of 600 words cannot name them all, so nothing is asked and nothing is written. Learn from a smaller "
+        return {"ok": False, "next": "stop", "plain": "Your yes would write %d things, and a page of 600 words cannot say what each of them tells a builder, so nothing is asked and nothing is written. Learn from a smaller "
                                                       "range, such as half of these commits." % len(texts)}
     write(file_in(issue_dir, "stop-draft.md"), text)
     return {"ok": True, "page": file_in(issue_dir, "stop-draft.md")}
