@@ -1,5 +1,5 @@
 ---
-id: standards/a-script-that-needs-a-yes-stops-and-shows-the-line
+id: design/a-script-that-needs-a-yes-stops-and-shows-the-line
 title: A script that needs the person's yes halfway stops and shows the line
 conditions:
   part: a script that must run or send something only after a person said yes to it

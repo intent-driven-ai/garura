@@ -1,5 +1,5 @@
 ---
-id: standards/a-script-gets-its-folders-from-where-py
+id: design/a-script-gets-its-folders-from-where-py
 title: A script gets its folders from where.py
 conditions:
   part: a script of a Garura command or skill that reads or changes files
