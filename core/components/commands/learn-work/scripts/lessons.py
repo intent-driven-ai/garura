@@ -163,10 +163,10 @@ GARURAS = (".garura/", ".claude/")  # a file there is no part of the project
 AT_A_LINE = re.compile(r":\d[\d:-]*$|::.*$")  # what may stand behind a file's name: app/old.py:12, app/old.py::name
 
 
-def code_folders():
-    """{folder: the refs of its main branch} of what holds the project's files: this one, and each repository of its own that the code is in."""
+def code_folders(issue_dir):
+    """{folder: the refs of the branch work lands on} of what holds the project's files: this one, and each repository of its own that the code is in."""
     import where
-    from collect_lessons_input import Collector
+    from collect_lessons_input import Collector, clone_of
     try:
         known = where.entries(where.setting("."), ".")
     except where.Stop:
@@ -174,9 +174,7 @@ def code_folders():
     folders = {".": Collector(".", None).main_refs()}
     for name, entry in known.items():
         try:
-            clone = Collector(entry["path"], None)
-            clone.remote, clone.base = where.remote_of(where.Place(".", None, None, name, entry)), entry.get("base")
-            folders[entry["path"]] = clone.main_refs()
+            folders[entry["path"]] = clone_of(where.Place(".", None, issue_dir, name, entry), None).main_refs()
         except where.Stop:  # no clone of it: only what stands in the folder counts
             folders[entry["path"]] = []
     return folders
@@ -232,7 +230,7 @@ def kinds_errors(kinds):
     return errors + ["[kinds] %s is none of the five kinds: %s" % (k, ", ".join(KINDS)) for k in kinds if k not in KINDS]
 
 
-def check(inp, data, names=None):
+def check(inp, data, names=None, issue_dir=None):
     names = people_here() if names is None else names
     known = {e["id"]: e for e in inp.get("evidence") or []}
     errors, seen_ids, seen_rules, slugs, folders = [], set(), set(), set(), None
@@ -302,7 +300,7 @@ def check(inp, data, names=None):
             if re.search(r"(?m)^##\s+Recommendation\b", draft) and not body_of(draft, "Recommendation"):
                 say("the section ## Recommendation is empty")
             elif c.get("shelf") != "domain-knowledge" and body_of(draft, "Recommendation"):
-                folders = folders or code_folders()
+                folders = folders or code_folders(issue_dir or places.issue_dir(inp.get("home")))
                 if not names_a_part(body_of(draft, "Recommendation"), folders):
                     say("its Recommendation names in backquotes no file or function that is in the project: say which part to use, and how")
         if l.get("goes_to") == "adr":
@@ -749,7 +747,7 @@ def check_run(issue_dir):
         result = {"ok": False, "error": "%s cannot be read: %s" % (file_in(issue_dir, "lessons.json" if inp else "lessons-input.json"),
                                                                    "write the lessons there" if inp else "run the collecting script first")}
     else:
-        errors = check(inp, data)
+        errors = check(inp, data, issue_dir=issue_dir)
         result = {"ok": not errors, "errors": errors, "lessons": len(data.get("lessons") or [])}
     return keep(issue_dir, "lessons-check.json", result)
 

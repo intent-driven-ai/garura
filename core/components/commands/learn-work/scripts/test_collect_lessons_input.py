@@ -574,6 +574,40 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertNotIn("How app/lonely_page.py starts today", given)
         self.assertNotIn("A page nobody opens", given)
 
+    def test_defect_work_on_a_branch_that_is_not_the_default_one_says_who_uses_its_new_file_and_hands_it_over_first(self):
+        """The remote's default branch is main; the team works on develop, and the pull request landed there."""
+        git(self.root, "update-ref", "refs/remotes/origin/main", "main")
+        git(self.root, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+        git(self.root, "checkout", "-q", "-b", "develop")
+        self.write(".garura/core/config.yaml", "platform: github\n")
+        self.save("landed", "feat: dates (#70) (#81)", ("app/visit_dates.py", self.code(3000, "date", "def read_visit(text):\n    return text\n\n")),
+                  *[("app/a_%s.py" % n, "from app.visit_dates import read_visit\n") for n in ("booking", "calendar", "reminder")])
+        pr = dict(TestCollect.pr(self, 81, merge=False), mergeCommit={"oid": self.sha["landed"]}, body="Closes #70", headRefName="feature/70-dates", baseRefName="develop")
+        for args in (["--commits", self.sha["landed"]], ["--issue", "70"]):
+            with self.subTest(args[0]):
+                _, data, _ = self.collect(Fake({"81": pr}, listed=[pr]), *args)
+                self.assertEqual({p: e["used_by"] for p, e in self.files_of(data).items()},
+                                 {"app/visit_dates.py": 3, "app/a_booking.py": 0, "app/a_calendar.py": 0, "app/a_reminder.py": 0})
+                self.assertEqual(list(self.handed())[0], "app/visit_dates.py")
+
+    def used_beside_one_real_user(self, *also):
+        """How many files are said to use app/visit_dates.py, which one file imports, when the paths of `also` are tracked too."""
+        git(self.root, "add", "-f", *also)
+        self.save("old", "chore: a view (#44)", ("app/day_view.py", "from app.visit_dates import read_visit\n"))
+        for path in also:
+            self.assertIn(path, git(self.root, "ls-files").splitlines())
+        self.save("dates", "feat: dates (#70)", ("app/visit_dates.py", "def read_visit(text):\n    return text\n"))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        return self.files_of(data)["app/visit_dates.py"]["used_by"]
+
+    def test_never_a_file_named_like_a_secret_counts_as_a_user_of_the_file_it_names(self):
+        self.write(".env", "DATES=app/visit_dates.py\n")
+        self.assertEqual(self.used_beside_one_real_user(".env"), 1)
+
+    def test_never_a_link_counts_as_a_user_of_the_file_it_leads_to(self):
+        self.link("app/latest", "visit_dates.py")
+        self.assertEqual(self.used_beside_one_real_user("app/latest"), 1)
+
     def test_S1_what_an_earlier_run_of_this_command_left_is_no_fact_of_the_work(self):
         """The person's "nothing to learn" on #1194 came back as an approval, and the analyst's own questions as unanswered."""
         self.write(self.ISSUE + "context/asked/lessons-analyst.json", json.dumps({"asked": [{"unanswered": ["OWNWORDS"]}]}))
@@ -715,9 +749,11 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.root, ".garura/project/issues/44/context/learn-work/lessons-input.json")))
 
 
-def merged_on_the_remote_alone(case):
+def merged_on_the_remote_alone(case, base="main"):
     """A home whose code is in repositories of its own. The work of PAY-200 has landed in web-app, by a colleague's clone; the team's
-    own clone was fetched and not pulled, so its files are still the old ones. Gives (the home as test_code_apart makes it, the issue's folder)."""
+    own clone was fetched and not pulled, so its files are still the old ones. With another `base` than main, the work landed there: only the
+    issue's record says so, the config names no base and the clone still takes main for the default. Gives (the home as test_code_apart makes it,
+    the issue's folder)."""
     from test_code_apart import Team
     team, folder = Team(), ".garura/project/issues/PAY-200"
     case.addCleanup(team.doCleanups)
@@ -730,9 +766,19 @@ def merged_on_the_remote_alone(case):
     team.git(clone, "commit", "-q", "-m", "feat: hours and names")
     team.git(clone, "push", "-q")
     team.git(team.top, "clone", "-q", os.path.join(team.host, "web-app.git"), other)
+    if base != "main":
+        with open(os.path.join(team.home, ".garura/core/config.yaml"), encoding="utf-8") as fh:
+            config = fh.read()
+        case.assertIn("    base: main\n", config)
+        team.write(team.home, ".garura/core/config.yaml", config.replace("    base: main\n", ""))
+        team.git(team.home, "commit", "-q", "-a", "-m", "chore: no base is set")
+        team.git(clone, "remote", "set-head", "origin", "main")
+        team.git(other, "checkout", "-q", "-b", base)
+        team.git(other, "push", "-q", "-u", "origin", base)
     team.write(other, "app/visit_dates.py", "def read_visit(text):\n    return text.split('-')\n\n\n" + OLD_ROWS)
     for name in ("booking", "calendar", "reminder"):
         team.write(other, "app/a_%s.py" % name, "from app.visit_dates import read_visit\n")
+    team.write(other, "app/calendar.py", "DAYS = 7\n")  # one plain word, which no other file uses
     team.write(other, "app/opening_hours.py", '"""Opening hours of a clinic."""\n' + OLD_ROWS + "LAST = 2\n")
     team.write(other, "app/clinic_names.py", '"""Names of the clinics."""\n' + OLD_ROWS + "LAST = 2\n")
     os.remove(os.path.join(other, "app/old_view.py"))
@@ -743,7 +789,7 @@ def merged_on_the_remote_alone(case):
     team.git(other, "push", "-q")
     team.git(clone, "fetch", "-q")
     merge = team.git(other, "rev-parse", "HEAD")
-    team.write(team.home, folder + "/evidence/code/web-app.json", json.dumps({"repository": "web-app", "base": "main", "landed": {"head": merge, "merge": merge}}))
+    team.write(team.home, folder + "/evidence/code/web-app.json", json.dumps({"repository": "web-app", "base": base, "landed": {"head": merge, "merge": merge}}))
     case.assertFalse(os.path.exists(os.path.join(clone, "app/visit_dates.py")))
     return team, folder
 

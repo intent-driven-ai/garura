@@ -352,12 +352,14 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
             self.assertRegex(said, r"\b%d\b" % (most + 1))
 
 
-class TestTheCodeIsApartAndWasFetchedNotPulled(unittest.TestCase):
-    """The part a lesson names landed on the remote's main branch, and the team's clone does not have it in its files yet."""
+class CodeApart(unittest.TestCase):
+    """A lesson on work that landed in a repository of its own, on the branch BASE of its remote; the team's clone was fetched and not pulled."""
+
+    BASE = "main"
 
     def setUp(self):
         from test_collect_lessons_input import merged_on_the_remote_alone
-        self.team, self.folder = merged_on_the_remote_alone(self)
+        self.team, self.folder = merged_on_the_remote_alone(self, self.BASE)
         self.team.script("l", "learn-work/scripts/collect_lessons_input.py", "--issue", "PAY-200", "--issue-dir", self.folder)
         with open(os.path.join(self.team.home, self.folder, "context/learn-work/lessons-input.json"), encoding="utf-8") as fh:
             (self.fact,) = [e["id"] for e in json.load(fh)["evidence"] if e["kind"] == "file" and e["text"].startswith("app/visit_dates.py changed")]
@@ -369,8 +371,13 @@ class TestTheCodeIsApartAndWasFetchedNotPulled(unittest.TestCase):
         lesson["context"]["draft"] = DRAFT.replace(DO, words).replace("learned:42", "learned:PAY-200")
         self.team.write(self.team.home, self.folder + "/context/learn-work/lessons.json", json.dumps({"lessons": [lesson], "product": [], "kinds": KINDS}))
         done = self.team.run_in("l", "learn-work/scripts/lessons.py", "check", "--issue-dir", self.folder)
+        self.assertTrue(done.stdout.strip(), "the check stopped and gave no answer: " + done.stderr[-600:])
         out = json.loads(done.stdout)
         return out["ok"], "\n".join(out.get("errors") or [])
+
+
+class TestTheCodeIsApartAndWasFetchedNotPulled(CodeApart):
+    """The part a lesson names landed on the remote's main branch, and the team's clone does not have it in its files yet."""
 
     def test_defect_a_lesson_that_names_a_function_merged_on_the_remote_is_taken(self):
         self.assertEqual(self.check("Read the date of a visit with `read_visit` first."), (True, ""))
@@ -379,6 +386,48 @@ class TestTheCodeIsApartAndWasFetchedNotPulled(unittest.TestCase):
     def test_defect_a_lesson_that_names_a_file_merged_on_the_remote_is_taken(self):
         self.assertEqual(self.check("Read the date of a visit as `app/visit_dates.py` does."), (True, ""))
         self.assertFalse(self.check("Read the date of a visit as `app/no_such_dates.py` does.")[0])
+
+    def test_a_lesson_that_names_a_merged_file_by_one_plain_word_nobody_calls_is_taken(self):
+        for named in ("app/calendar.py", "app/calendar.py:2"):
+            with self.subTest(named):
+                self.assertEqual(self.check("Count the days as `%s` does." % named), (True, ""))
+        self.assertFalse(self.check("Count the days as `app/calendars.py` does.")[0])
+
+    def test_the_check_gives_its_answer_beside_a_clone_with_no_commit_and_no_remote(self):
+        """The code is also in `api`, whose folder is a new, empty repository; once its remote is set in the config, and once it has none to have."""
+        api, config = os.path.join(self.team.top, "api"), os.path.join(self.team.home, ".garura/core/config.yaml")
+        shutil.rmtree(api)
+        self.team.git(self.team.top, "init", "-q", "-b", "main", api)
+        with open(config, encoding="utf-8") as fh:
+            set_there = fh.read()
+        its_own = "    remote: %s/api.git\n    platform: gitlab\n" % self.team.host
+        self.assertIn(its_own, set_there)
+        for name, text in (("a remote is set", set_there), ("no remote is set", set_there.replace(its_own, "    platform: local\n"))):
+            with self.subTest(name):
+                self.team.write(self.team.home, ".garura/core/config.yaml", text)
+                self.assertEqual(self.check("Read the date of a visit with `read_visit` first."), (True, ""))
+                ok, said = self.check("Read the date of a visit with `read_no_such_visit` first.")  # looked for in every folder
+                self.assertFalse(ok)
+                self.assertIn("[L1]", said)
+
+
+class TestTheCodeIsApartAndLandedOnABranchOnlyTheRecordNames(CodeApart):
+    """The work landed on develop, as the issue's record says; the config names no base, and the clone takes main for the default branch."""
+
+    BASE = "develop"
+
+    def setUp(self):
+        super().setUp()
+        clone = os.path.join(self.team.top, "web-app")
+        self.assertEqual(self.team.git(clone, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"), "origin/main")
+
+    def test_defect_a_lesson_that_names_a_file_merged_there_is_taken(self):
+        self.assertEqual(self.check("Count the days as `app/calendar.py` does."), (True, ""))
+        self.assertFalse(self.check("Count the days as `app/calendars.py` does.")[0])
+
+    def test_defect_a_lesson_that_names_a_function_merged_there_is_taken(self):
+        self.assertEqual(self.check("Read the date of a visit with `read_visit` first."), (True, ""))
+        self.assertFalse(self.check("Read the date of a visit with `read_no_such_visit` first.")[0])
 
 
 class Scratch(unittest.TestCase):

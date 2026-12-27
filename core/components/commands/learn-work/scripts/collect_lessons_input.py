@@ -183,10 +183,18 @@ class Collector:
                 if self.git("rev-parse", "--verify", "--quiet", r) is not None]
         return refs or ["HEAD"]
 
+    def tips(self):
+        """The commits the project's files are read at: the newest of the main branch's refs, or each when they went apart. In one folder what is
+        checked out counts too, since work may land on another branch than the default one."""
+        refs = self.main_refs()
+        if not self.name and self.git("rev-parse", "--verify", "--quiet", "HEAD") is not None:
+            refs.append("HEAD")
+        return (self.git("merge-base", "--independent", *refs) or "").split()
+
     def merged_files(self):
-        """(path, its content's id, or None for a link and for another repository) of each file in the main branch: the newest of its refs, or each when they went apart."""
+        """(path, its content's id, or None for a link and for another repository) of each file in one of the tips."""
         found = {}
-        for commit in (self.git("merge-base", "--independent", *self.main_refs()) or "").split():
+        for commit in self.tips():
             for entry in git_plain.names(self.git("ls-tree", "-r", "-z", commit)):
                 (mode, _, blob), path = entry.split("\t", 1)[0].split(), entry.split("\t", 1)[1]
                 found[path, blob if mode.startswith("100") else None] = True
@@ -273,7 +281,7 @@ class Collector:
     def used_by(self, paths, laid):
         """{path: how many other files of the project use it}: they import it, or name it as a file. A document only describes it. Where
         several files have one name, as much of the path has to be named as tells them apart, or the path from the file that uses it.
-        They are read in the main branch: a clone of the team is only fetched into, so its folder may not hold the merged work."""
+        They are read from git, at the tips: a clone of the team is only fetched into, so its folder may not hold the merged work."""
         merged = [(p, blob) for p, blob in self.merged_files() if not p.startswith(".garura/") and not NO_TEXT.search(p) and not garura_install.ours(p, laid)]
         everything = {p for p, _ in merged} | set(paths)
         ends, modules = collections.Counter(e for p in everything for e in ends_of(p)), collections.Counter(module_of(p)[0] for p in everything)
@@ -298,9 +306,9 @@ class Collector:
                     users[path].add(user)
         return {p: len(u) for p, u in users.items()}
 
-    def opening(self, path):
-        """The first lines of a file as the main branch has it: there it says what it is for and how it is called."""
-        text = self.git("show", "%s:%s" % (self.main_refs()[0], path)) or ""
+    def opening(self, path, commit):
+        """The first lines of a file as `commit` has it: there it says what it is for and how it is called."""
+        text = self.git("show", "%s:%s" % (commit, path)) or ""
         if not text.strip():
             return ""
         text = secret_check.blank(path, text)
@@ -323,7 +331,13 @@ class Collector:
         change = {p: secret_check.blank(p, "".join(texts)) for p, texts in parts.items() if texts and not any(LINK_MODE.search(x) for x in texts)}
         used = self.used_by(list(change), laid)
         new = {p for p in change if re.search(r"(?m)^new file mode ", "".join(parts[p]))}
-        starts = {p: self.opening(p) if used[p] and p not in new else "" for p in change}  # the change of a new file starts with it
+        tips = self.tips()
+        alone = {t: set((self.git("rev-list", t, *("^" + o for o in tips if o != t)) or "").split()) for t in tips} if len(tips) > 1 else {}
+
+        def tip_of(path):  # the tip that has the most of the file's change
+            return max(tips, key=lambda t: len(alone.get(t, set()).intersection(self.touched[path]["commits"])))
+
+        starts = {p: self.opening(p, tip_of(p)) if used[p] and p not in new else "" for p in change}  # the change of a new file starts with it
 
         def first(path):
             return not (path in new and used[path]), -used[path], -len(self.touched[path]["issues"]), path.endswith(".md"), len(change[path]), path
@@ -781,6 +795,13 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     return c, found, pulls, sorted({p["issue"] for p in pulls if p["issue"]} | {i for x in found for i in x["issues"]} | {home}, key=issue_id.order), home
 
 
+def clone_of(place, client, run=tracker.default_run):
+    """The collector of a repository of its own, on the branch the issue's work lands on there: the one its record names, else the one that is set."""
+    one = Collector(place.team, client, run)
+    one.remote, one.base = where.remote_of(place), where.record(place)["base"] or place.entry.get("base")
+    return one
+
+
 def located_apart(home, client, issue, run=tracker.default_run):
     """The same with the code in repositories of its own: what landed in each comes from the issue's record, since a title there may name no issue."""
     c, folder, pulls = Collector(home, client, run), places.issue_dir(issue, home), []
@@ -791,9 +812,8 @@ def located_apart(home, client, issue, run=tracker.default_run):
             continue
         place = where.Place(home, None, folder, name, known[name])
         kept = where.record(place)
-        one = Collector(place.team, client, run)
-        one.name, one.remote, one.ids, one.evidence, one.problems, one.accepted = name, where.remote_of(place), c.ids, c.evidence, c.problems, c.accepted
-        one.base = kept["base"] or known[name].get("base")
+        one = clone_of(place, client, run)
+        one.name, one.ids, one.evidence, one.problems, one.accepted = name, c.ids, c.evidence, c.problems, c.accepted
         landed = [(l, (l.get("request") or {}).get("number")) for l in kept.get("landed_before") or []] + ([(kept["landed"], (kept["request"] or {}).get("number"))] if kept["landed"] else [])
         if not landed:
             c.problems.append("Nothing of %s has landed yet." % name)
