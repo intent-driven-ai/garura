@@ -159,26 +159,45 @@ def unfit(value, names):
 IN_BACKQUOTES = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
 OWN_NAME = re.compile(r"\w*(?:[A-Za-z0-9]_[A-Za-z0-9]|[a-z][A-Z])\w*")  # two words made one: nobody writes `keep_note` or `keepNote` but for the thing itself
 NO_CODE = (":!*.md", ":!docs", ":!.garura", ":!.claude")  # where a name is only written about, or is Garura's own
+GARURAS = (".garura/", ".claude/")  # a file there is no part of the project
+AT_A_LINE = re.compile(r":\d[\d:-]*$|::.*$")  # what may stand behind a file's name: app/old.py:12, app/old.py::name
 
 
 def code_folders():
-    """The folders that hold the project's files: this one, and each repository of its own that the code is in."""
+    """{folder: the refs of its main branch} of what holds the project's files: this one, and each repository of its own that the code is in."""
     import where
+    from collect_lessons_input import Collector
     try:
         known = where.entries(where.setting("."), ".")
     except where.Stop:
         known = {}
-    return ["."] + [entry["path"] for entry in known.values()]
+    folders = {".": Collector(".", None).main_refs()}
+    for name, entry in known.items():
+        try:
+            clone = Collector(entry["path"], None)
+            clone.remote, clone.base = where.remote_of(where.Place(".", None, None, name, entry)), entry.get("base")
+            folders[entry["path"]] = clone.main_refs()
+        except where.Stop:  # no clone of it: only what stands in the folder counts
+            folders[entry["path"]] = []
+    return folders
 
 
 def names_a_part(text, folders):
-    """True when words in backquotes name a file that is in one of the folders, or a function or another name that stands in the code there."""
+    """True when words in backquotes name a file that is in one of the folders or in its main branch, or a function or another name that stands in the
+    code there. Both count: a clone of the team is only fetched into, so merged work may be in its main branch alone."""
     quoted = IN_BACKQUOTES.findall(text)
-    paths = {w.strip("\"'()[]{},;:").removeprefix("./") for q in quoted for w in re.split(r"[\s(),]+", q) if not w.startswith("-")} - {""}
-    for folder in folders:
-        for path in git_out("-C", folder, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0"):
-            if any(("/" + path).endswith("/" + p) for p in paths) and os.path.isfile(os.path.join(folder, path)):
-                return True
+    paths = {AT_A_LINE.sub("", w.strip("\"'()[]{},;:").removeprefix("./")) for q in quoted for w in re.split(r"[\s(),]+", q) if not w.startswith("-")} - {""}
+
+    def is_named(path):
+        return not path.startswith(GARURAS) and any(("/" + path).endswith("/" + p) for p in paths)
+
+    for folder, refs in folders.items():
+        here = git_out("-C", folder, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
+        if any(is_named(path) and os.path.isfile(os.path.join(folder, path)) for path in here):
+            return True
+        merged = [e.partition("\t") for ref in refs for e in git_out("-C", folder, "ls-tree", "-r", "-z", ref).split("\0")]
+        if any(" blob " in about and is_named(path) for about, _, path in merged):
+            return True
     names = {n for q in quoted for n in re.findall(r"\w+", q) if OWN_NAME.fullmatch(n)}
     # a plain word, such as `order`, stands in any code: it has to be all that is quoted, or be called there, and be made or called in the code
     plain = {n for q in quoted for n in re.findall(r"([A-Za-z]\w*)\(", q) + re.findall(r"^(?:\w+\.)*([A-Za-z]\w*)$", q)} - names
@@ -186,7 +205,8 @@ def names_a_part(text, folders):
         patterns = [r"(^|[^[:alnum:]_])%s([^[:alnum:]_]|$)" % name] if name in names else [
             r"(def|class|function|func|fun|fn|const|let|var|type|struct|enum|interface|trait|module)[[:space:]]+%s([^[:alnum:]_]|$)" % name,
             r"(^|[^[:alnum:]_])%s\(" % name, r"^[[:space:]]*%s[[:space:]]*=" % name]
-        if any(git_out("-C", f, "grep", "-I", "-l", "--untracked", "-E", *[x for p in patterns for x in ("-e", p)], "--", ".", *NO_CODE) for f in folders):
+        search = ["-I", "-l", "-E", *[x for p in patterns for x in ("-e", p)]]
+        if any(git_out("-C", f, "grep", *search, at, "--", ".", *NO_CODE) for f, refs in folders.items() for at in ["--untracked", *refs]):
             return True
     return False
 

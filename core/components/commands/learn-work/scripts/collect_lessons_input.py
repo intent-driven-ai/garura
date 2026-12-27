@@ -68,7 +68,9 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 import yaml
 
@@ -143,6 +145,7 @@ class Collector:
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
         self.how_read = {}  # path -> how much of its change is handed over: whole, part or named
         self.name, self.remote, self.others = None, "origin", []  # a repository of its own, and the collectors of each (#1206)
+        self.base = None  # the branch its work lands on, when that is set; else the default one
         self.home = None  # the issue the notes without a number are learned under (--unfiled)
 
     # -- plumbing
@@ -175,10 +178,35 @@ class Collector:
     # -- the merged commits, with git alone
     def main_refs(self):
         """The main branch as the remote last had it and as it stands here: a local merge may not be pushed yet."""
-        name = tracker.default_branch(self.repo, self.run)
+        name = self.base or tracker.default_branch(self.repo, self.run)
         refs = [r for r in ("refs/remotes/%s/%s" % (self.remote, name), "refs/heads/" + name)
                 if self.git("rev-parse", "--verify", "--quiet", r) is not None]
         return refs or ["HEAD"]
+
+    def merged_files(self):
+        """(path, its content's id, or None for a link and for another repository) of each file in the main branch: the newest of its refs, or each when they went apart."""
+        found = {}
+        for commit in (self.git("merge-base", "--independent", *self.main_refs()) or "").split():
+            for entry in git_plain.names(self.git("ls-tree", "-r", "-z", commit)):
+                (mode, _, blob), path = entry.split("\t", 1)[0].split(), entry.split("\t", 1)[1]
+                found[path, blob if mode.startswith("100") else None] = True
+        return list(found)
+
+    def texts(self, files):
+        """(path, text) of each (path, content's id), all read with one git call; what is no text is passed over."""
+        with tempfile.TemporaryFile() as asked:
+            asked.write("".join(blob + "\n" for _, blob in files).encode())
+            asked.seek(0)
+            with subprocess.Popen(["git", "-C", self.repo, "cat-file", "--batch"], stdin=asked, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as told:
+                for path, _ in files:
+                    head = told.stdout.readline().split()
+                    if len(head) != 3:  # git does not have it
+                        continue
+                    held = told.stdout.read(int(head[2]) + 1)[:-1]
+                    try:
+                        yield path, held.decode("utf-8")
+                    except ValueError:  # it is no text
+                        continue
 
     def log(self, *revs):
         """The commits of `revs`, newest first: {sha, parents, subject, body}."""
@@ -244,19 +272,14 @@ class Collector:
 
     def used_by(self, paths, laid):
         """{path: how many other files of the project use it}: they import it, or name it as a file. A document only describes it. Where
-        several files have one name, as much of the path has to be named as tells them apart, or the path from the file that uses it."""
-        tracked = [p for p in git_plain.names(self.git("ls-files", "-z")) if not p.startswith(".garura/") and not NO_TEXT.search(p) and not garura_install.ours(p, laid)]
-        everything = set(tracked) | set(paths)
+        several files have one name, as much of the path has to be named as tells them apart, or the path from the file that uses it.
+        They are read in the main branch: a clone of the team is only fetched into, so its folder may not hold the merged work."""
+        merged = [(p, blob) for p, blob in self.merged_files() if not p.startswith(".garura/") and not NO_TEXT.search(p) and not garura_install.ours(p, laid)]
+        everything = {p for p, _ in merged} | set(paths)
         ends, modules = collections.Counter(e for p in everything for e in ends_of(p)), collections.Counter(module_of(p)[0] for p in everything)
         alone = {p: next(e for e in ends_of(p) if ends[e] == 1 or e == p) for p in paths}  # the shortest end of the path that no other file has
         bases, users = {os.path.basename(p) for p in paths}, {p: set() for p in paths}
-        for user in tracked:
-            if user.startswith(CODE_SKIP) or secret_check.why(user):
-                continue
-            try:
-                text = self.read(user) or ""
-            except ValueError:  # it is no text
-                continue
+        for user, text in self.texts([(p, blob) for p, blob in merged if blob and not p.startswith(CODE_SKIP) and not secret_check.why(p)]):
             named, imported = {}, {}
             for name in FILE_NAMED.findall(text):
                 name = name.rstrip(".")
@@ -770,6 +793,7 @@ def located_apart(home, client, issue, run=tracker.default_run):
         kept = where.record(place)
         one = Collector(place.team, client, run)
         one.name, one.remote, one.ids, one.evidence, one.problems, one.accepted = name, where.remote_of(place), c.ids, c.evidence, c.problems, c.accepted
+        one.base = kept["base"] or known[name].get("base")
         landed = [(l, (l.get("request") or {}).get("number")) for l in kept.get("landed_before") or []] + ([(kept["landed"], (kept["request"] or {}).get("number"))] if kept["landed"] else [])
         if not landed:
             c.problems.append("Nothing of %s has landed yet." % name)

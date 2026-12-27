@@ -557,6 +557,23 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual({e["read"] for e in facts.values()}, {"whole", "part", "named"})
         self.assertEqual((facts["app/long_table.py"]["used_by"], facts["app/tiny_part.py"]["used_by"]), (1, 0))
 
+    def test_defect_a_changed_file_that_others_use_is_given_with_its_description_and_never_with_a_password_in_it(self):
+        words, hidden = "Opening times of a clinic, by the day of the week.", "s3cretvalue9x"
+        rows = "".join("ROW_%02d = %d\n" % (n, n) for n in range(45))
+        old = '"""%s"""\ndb_password = "%s"\n' % (words, hidden) + rows
+        alone = '"""A page nobody opens from another file."""\n' + rows
+        self.save("old", "chore: the times (#44)", ("app/clinic_times.py", old + "LAST = 1\n"), ("app/lonely_page.py", alone + "LAST = 1\n"),
+                  ("app/week_view.py", "from app.clinic_times import LAST\n"))
+        self.save("late", "feat: one more (#70)", ("app/clinic_times.py", old + "LAST = 2\n"), ("app/lonely_page.py", alone + "LAST = 2\n"))
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        facts, given = self.files_of(data), self.change()
+        self.assertEqual((facts["app/clinic_times.py"]["used_by"], facts["app/lonely_page.py"]["used_by"]), (1, 0))
+        self.assertIn("+LAST = 2", self.handed()["app/clinic_times.py"])
+        self.assertIn(words, given)
+        self.assertNotIn(hidden, given + json.dumps(data))
+        self.assertNotIn("How app/lonely_page.py starts today", given)
+        self.assertNotIn("A page nobody opens", given)
+
     def test_S1_what_an_earlier_run_of_this_command_left_is_no_fact_of_the_work(self):
         """The person's "nothing to learn" on #1194 came back as an approval, and the analyst's own questions as unanswered."""
         self.write(self.ISSUE + "context/asked/lessons-analyst.json", json.dumps({"asked": [{"unanswered": ["OWNWORDS"]}]}))
@@ -696,6 +713,74 @@ class TestWithoutPullRequests(unittest.TestCase):
             code = cli.main(["--commits", self.sha["first"] + ".." + self.sha["last"], "--repo", self.root], run=Fake({}))
         self.assertEqual(code, 0)
         self.assertTrue(os.path.isfile(os.path.join(self.root, ".garura/project/issues/44/context/learn-work/lessons-input.json")))
+
+
+def merged_on_the_remote_alone(case):
+    """A home whose code is in repositories of its own. The work of PAY-200 has landed in web-app, by a colleague's clone; the team's
+    own clone was fetched and not pulled, so its files are still the old ones. Gives (the home as test_code_apart makes it, the issue's folder)."""
+    from test_code_apart import Team
+    team, folder = Team(), ".garura/project/issues/PAY-200"
+    case.addCleanup(team.doCleanups)
+    team.setUp()
+    clone, other = os.path.join(team.top, "web-app"), os.path.join(team.top, "colleague")
+    team.write(clone, "app/opening_hours.py", '"""Opening hours of a shop."""\n' + OLD_ROWS + "LAST = 1\n")
+    team.write(clone, "app/clinic_names.py", '"""Names of the shops."""\n' + OLD_ROWS + "LAST = 1\n")
+    team.write(clone, "app/old_view.py", "from app.opening_hours import LAST\n")
+    team.git(clone, "add", ".")
+    team.git(clone, "commit", "-q", "-m", "feat: hours and names")
+    team.git(clone, "push", "-q")
+    team.git(team.top, "clone", "-q", os.path.join(team.host, "web-app.git"), other)
+    team.write(other, "app/visit_dates.py", "def read_visit(text):\n    return text.split('-')\n\n\n" + OLD_ROWS)
+    for name in ("booking", "calendar", "reminder"):
+        team.write(other, "app/a_%s.py" % name, "from app.visit_dates import read_visit\n")
+    team.write(other, "app/opening_hours.py", '"""Opening hours of a clinic."""\n' + OLD_ROWS + "LAST = 2\n")
+    team.write(other, "app/clinic_names.py", '"""Names of the clinics."""\n' + OLD_ROWS + "LAST = 2\n")
+    os.remove(os.path.join(other, "app/old_view.py"))
+    team.write(other, "app/day_view.py", "from app.opening_hours import LAST\n")
+    team.write(other, "app/week_view.py", "from app.opening_hours import LAST\nfrom app.clinic_names import ROW_01\n")
+    team.git(other, "add", "-A")
+    team.git(other, "commit", "-q", "-m", "feat: visits have dates")
+    team.git(other, "push", "-q")
+    team.git(clone, "fetch", "-q")
+    merge = team.git(other, "rev-parse", "HEAD")
+    team.write(team.home, folder + "/evidence/code/web-app.json", json.dumps({"repository": "web-app", "base": "main", "landed": {"head": merge, "merge": merge}}))
+    case.assertFalse(os.path.exists(os.path.join(clone, "app/visit_dates.py")))
+    return team, folder
+
+
+OLD_ROWS = "".join("ROW_%02d = %d\n" % (n, n) for n in range(45))
+
+
+class TestCodeApartThatWasFetchedAndNotPulled(unittest.TestCase):
+    """What landed is on the remote's main branch alone: it is told as it was merged, not as the team's clone happens to stand."""
+
+    def setUp(self):
+        team, folder = merged_on_the_remote_alone(self)
+        team.script("l", "learn-work/scripts/collect_lessons_input.py", "--issue", "PAY-200", "--issue-dir", folder)
+        with open(os.path.join(team.home, folder, "context/learn-work/lessons-input.json"), encoding="utf-8") as fh:
+            self.facts = [e for e in json.load(fh)["evidence"] if e["kind"] == "file"]
+        with open(os.path.join(team.home, folder, "context/learn-work/change.diff"), encoding="utf-8") as fh:
+            self.given = fh.read()
+
+    def used_by(self, path):
+        (fact,) = [e for e in self.facts if e["text"].startswith(path + " changed")]
+        return fact["used_by"]
+
+    def test_defect_a_new_file_that_the_merged_files_use_says_how_many_use_it(self):
+        self.assertEqual(self.used_by("app/visit_dates.py"), 3)
+
+    def test_defect_a_new_file_that_the_merged_files_use_is_handed_over_first(self):
+        self.assertEqual(re.findall(r"(?m)^diff --git a/(\S+)", self.given)[0], "app/visit_dates.py")
+
+    def test_defect_an_old_file_that_others_use_is_given_with_its_opening_and_its_users_as_merged(self):
+        for path, users, now, before in (("app/opening_hours.py", 2, "Opening hours of a clinic.", "Opening hours of a shop."),
+                                         ("app/clinic_names.py", 1, "Names of the clinics.", "Names of the shops.")):
+            with self.subTest(path):
+                self.assertEqual(self.used_by(path), users)
+                self.assertIn("How %s starts today" % path, self.given)
+                opening = self.given.split("How %s starts today" % path, 1)[1].split("diff --git ", 1)[0]
+                self.assertIn(now, opening)
+                self.assertNotIn(before, opening)
 
 
 if __name__ == "__main__":

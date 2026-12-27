@@ -290,6 +290,24 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
                              ("A visit belongs to one patient and one doctor.", "domain-knowledge")):
             self.assertEqual(self.check(self.says(words, shelf)), (True, ""), words)
 
+    def test_defect_a_recommendation_that_names_a_file_with_a_line_of_it_is_taken(self):
+        with open("app/old.py", "w") as fh:
+            fh.write("".join("ROW_%02d = %d\n" % (n, n) for n in range(20)))
+        subprocess.run(["git", "add", "app/old.py"], check=True)
+        self.assertEqual(self.check(self.says("Keep the rows in order, as `app/old.py:12` does.")), (True, ""))
+        self.assertFalse(self.check(self.says("Keep the rows in order, as `app/gone.py:12` does."))[0])
+
+    def test_defect_a_recommendation_that_names_only_a_file_of_garuras_own_folder_is_refused(self):
+        os.makedirs(".garura/core")
+        with open(".garura/core/date-rules.yaml", "w") as fh:
+            fh.write("dates: utc\n")
+        subprocess.run(["git", "add", ".garura"], check=True)
+        for named in ("date-rules.yaml", ".garura/core/date-rules.yaml"):
+            with self.subTest(named):
+                ok, said = self.check(self.says("Compare the dates as `%s` says." % named))
+                self.assertFalse(ok)
+                self.assertIn("[L1]", said)
+
     # --- few lessons, each short enough to be read whole ---------------------------------------------------
 
     @staticmethod
@@ -332,6 +350,35 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
             self.assertFalse(ok, most)
             self.assertIn("[L1]", said)
             self.assertRegex(said, r"\b%d\b" % (most + 1))
+
+
+class TestTheCodeIsApartAndWasFetchedNotPulled(unittest.TestCase):
+    """The part a lesson names landed on the remote's main branch, and the team's clone does not have it in its files yet."""
+
+    def setUp(self):
+        from test_collect_lessons_input import merged_on_the_remote_alone
+        self.team, self.folder = merged_on_the_remote_alone(self)
+        self.team.script("l", "learn-work/scripts/collect_lessons_input.py", "--issue", "PAY-200", "--issue-dir", self.folder)
+        with open(os.path.join(self.team.home, self.folder, "context/learn-work/lessons-input.json"), encoding="utf-8") as fh:
+            (self.fact,) = [e["id"] for e in json.load(fh)["evidence"] if e["kind"] == "file" and e["text"].startswith("app/visit_dates.py changed")]
+
+    def check(self, words):
+        """(did it pass, everything the check said) for one lesson that rests on the merged file and recommends `words`."""
+        lesson = copy.deepcopy(LESSONS["lessons"][0])
+        lesson["evidence"] = [self.fact]
+        lesson["context"]["draft"] = DRAFT.replace(DO, words).replace("learned:42", "learned:PAY-200")
+        self.team.write(self.team.home, self.folder + "/context/learn-work/lessons.json", json.dumps({"lessons": [lesson], "product": [], "kinds": KINDS}))
+        done = self.team.run_in("l", "learn-work/scripts/lessons.py", "check", "--issue-dir", self.folder)
+        out = json.loads(done.stdout)
+        return out["ok"], "\n".join(out.get("errors") or [])
+
+    def test_defect_a_lesson_that_names_a_function_merged_on_the_remote_is_taken(self):
+        self.assertEqual(self.check("Read the date of a visit with `read_visit` first."), (True, ""))
+        self.assertFalse(self.check("Read the date of a visit with `read_no_such_visit` first.")[0])
+
+    def test_defect_a_lesson_that_names_a_file_merged_on_the_remote_is_taken(self):
+        self.assertEqual(self.check("Read the date of a visit as `app/visit_dates.py` does."), (True, ""))
+        self.assertFalse(self.check("Read the date of a visit as `app/no_such_dates.py` does.")[0])
 
 
 class Scratch(unittest.TestCase):
