@@ -1,5 +1,5 @@
 ---
-id: design/home-code-copy-and-executor
+id: domain-knowledge/home-code-copy-and-executor
 title: What home, code, copy and executor mean
 conditions:
   part: anything that says where files are, or who works on an issue

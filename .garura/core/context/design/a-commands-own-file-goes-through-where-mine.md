@@ -1,5 +1,5 @@
 ---
-id: standards/a-commands-own-file-goes-through-where-mine
+id: design/a-commands-own-file-goes-through-where-mine
 title: A script names a command's own file with where.mine
 conditions:
   part: a script that reads or writes a command's own file inside an issue's folder

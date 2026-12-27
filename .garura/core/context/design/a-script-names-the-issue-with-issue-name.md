@@ -1,5 +1,5 @@
 ---
-id: standards/a-script-names-the-issue-with-issue-name
+id: design/a-script-names-the-issue-with-issue-name
 title: A script names the issue with issue_name.py
 conditions:
   part: a script that writes a commit, a pull request or a comment
