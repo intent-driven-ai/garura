@@ -64,7 +64,7 @@ Each session that works on an issue in a repository, an executor, has its own co
   - What one issue's executors share, such as the plan, is only added to or ticked, one writer at a time (A46).
   - A run commits only its own records, on the home's current branch; a home with no git keeps files (A47).
   - One run at a time changes a product's model [7] (Q46).
-  - With the code apart, the install lets background sessions write in the home: one line in the coding tool's settings, said, not asked. It is the one exception to the rule of fn-install-garura that the team's coding tool settings change only on the person's yes [7] (A41).
+  - With the code apart, the install lets background sessions write in the home: one line in the coding tool's settings, said, not asked. It is the one exception to the rule of fn-install-garura that the team's coding tool settings change only on the person's yes, which is R39, approved and not built yet [7] (A41).
 - Acceptance criteria:
 
   **A copy for each executor**

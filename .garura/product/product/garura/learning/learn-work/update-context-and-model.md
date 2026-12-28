@@ -36,7 +36,7 @@ The person sees on one page, in full, what their yes writes where; on a plain ye
   - A script makes the page, shown exactly as it is; every line stands on it whole, and the yes writes nothing it does not show [17] [18] (proven by [19]).
   - A run picked up again after its lessons were judged goes on to this page, and no agent makes them again [17] (proven by [20]).
   - Words that change a lesson go to the lessons analyst, and the page is made again [21].
-  - With the stop off nobody is asked [22].
+  - With the stop off nobody is asked [22]. Nothing on this page is written before a person's yes, so the lessons then wait and the model stays as it is. Today this differs: with the stop off the lessons are written and the model is changed, because Garura takes the stop turned off as a standing yes [59].
 
   **The lessons, in the project's context**
   - Each lesson becomes one context update of the project's tier, on its shelf, or over the page it supersedes so no twin is added [13] (proven by [23] [24]).
@@ -52,7 +52,7 @@ The person sees on one page, in full, what their yes writes where; on a plain ye
   **The product model, put right after work landed (R82, built)**
   - R82: /learn-work finds what the model does not say yet, a missing part or a page that is out of date [32] [9] [33].
   - R82: The model is put right only on the person's yes [34] [16] [36].
-  - R82, decided and not built yet: In a project that turned the stop off nobody is asked, so the model stays as it is and the lines stay in Drift [34] (Q33) [35]. Today the stop turned off counts as a standing yes, and the model is changed too [59].
+  - R82, decided and not built yet: In a project that turned the stop off nobody is asked, so the model stays as it is and the lines stay in Drift [34] (Q33) [35].
   - R82: It works today, because /learn-work now starts a product manager for it, which it did not do when this was recommended [5]: one says which page is wrong or missing, and after the yes a new one changes the pages the person approved [33] [36] (proven by [37]).
 
   **An approved answer, moved up to the project's context**

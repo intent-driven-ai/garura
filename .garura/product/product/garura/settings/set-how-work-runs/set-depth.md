@@ -40,7 +40,7 @@ A team sets one depth for the project, light, standard or deep, and one word the
   - Decided, not built yet: with the evidence switch on, every run's evidence, a skipped stop included; with it off, no evidence at all [17].
   - R61, approved and not built yet: the list of who reads each setting, for Garura's source and for each project [8].
   - R62, approved and not built yet: each other settings file, in that folder [18].
-- What it sends: nothing; what the settings come to stands in the one line of each run [12]. Decided, not built yet: that line names the evidence switch too [17].
+- What it sends: nothing; what the settings come to stands in the one line of each run [12], and each run names the evidence switch in that line.
 - Rules:
 
   **The depth of the project**

@@ -30,7 +30,7 @@ One script turns each lens's result into one verdict that says what was checked,
   - Close the run > a secret
   - Close the run > run check fails
 - What the product keeps:
-  - The QA verdict, as DATA.md names it [23]; the whole verdict, and what was not checked, also in the issue's status, so the sign-off finds them with no run record [24] (proven by [25]).
+  - The QA verdict, as DATA.md names it [23]; the overall word of the verdict, and what was not checked, also in the issue's status, so the sign-off finds them with no run record [24] (proven by [25]).
   - The approval of a QA verdict, when one was asked, at every setting [26] [27].
   - Where it was posted, or why it was not, in the run's working files [4].
   - The commit and the state of the tree at the start, to compare at the end [28]; the record of a QA run, as DATA.md names it [29].

@@ -43,7 +43,7 @@ A person sees the work to come in small groups that belong together, in the orde
 
   **A group the person names (R83)**
   - The group stays whole, whatever its size and however many issues, and comes before the rule that a group holds at most 3 [6].
-  - The group shows under the person's words in Next, and in Now too once it has started [6].
+  - The group shows under the person's words in Next and in Now [6].
   - Those words stand where the business intent would, also when the product model holds no such intent. I, C and F are red until it does [6].
 
   **The order of the groups (R83)**

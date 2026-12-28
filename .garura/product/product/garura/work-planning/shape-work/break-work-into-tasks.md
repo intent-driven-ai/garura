@@ -3,7 +3,7 @@
 Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-The planned features become small tasks, about one for each feature, in an order a builder can follow, riskiest first, which together cover every promised line and nothing nobody asked for, in one shape every later command reads alike [1].
+The planned features become small tasks, about one for each feature, in an order a builder can follow, riskiest first, which together cover every promised line and nothing nobody asked for, in one shape every later command reads alike [1] [5] [44].
 
 ## Context
 - Who: the delivery lead writes the plan and the task list; the product checks them each time they are handed in [2] [3]; later commands read and tick them [4] [5]. The tech lead or developer decides how to go on when an open plan stops the run [6].
@@ -151,3 +151,4 @@ The planned features become small tasks, about one for each feature, in an order
 - [41] test: garura:core/components/commands/_shared/test_tasks.py:131-153
 - [42] test: garura:core/components/commands/_shared/test_tasks.py:206-218
 - [43] test: garura:core/components/commands/_shared/test_tasks.py:94-99
+- [44] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:46-50

@@ -150,7 +150,7 @@ A person who types /view-executor sees the issue of their session as six phases 
   - Given a half-written spec, when its agent still runs, then the task is in progress [97]
   - Given a change in the session or a newer file, when 2 seconds have passed, then the panel shows it [98]
   - Given a done Design task, when the spec changes, then it says "check again" [60]
-  - Must never: a half-written page, or an agent saying it is done, makes a command's task done [4]
+  - Must never: a half-written page makes any task done, or an agent saying it is done makes a command's task done [4]
   - Must never: the panel records a result for a command [99]
 
   **Work that no command does**
