@@ -110,7 +110,7 @@ SCHEMA = os.path.join(HERE, "handoff-schema.json")
 PAGES = "choices"  # the pages a person settles things on: <W>/choices, <W>/choices-2, ...
 MOST_RECORDS = 4
 MOST_AREAS = 4  # technical areas in one round of questions
-FOR_A_PERSON = ("ask", "assumptions", "product", "approve", "decisions", "findings", "checks", "not_checked", "skipped")  # of a form: it lands on a page or a comment a person reads
+FOR_A_PERSON = ("ask", "assumptions", "product", "approve", "decisions", "findings", "earlier", "checks", "not_checked", "skipped")  # of a form: it lands on a page or a comment a person reads
 RECORDS = ("back end", "data", "deployment and runtime", "front end", "sign-in and security")  # the areas that are hard to undo, the hardest first
 AREA_OF = {"structure": "deployment and runtime", "where it runs": "deployment and runtime"}  # a choice of the context tool -> the area of architecture it is part of
 MOST_LEARNED = 2
@@ -216,6 +216,9 @@ def tool(run, command, **request):
     if issue is not None and command in ("ask", "have", "answer", "used"):
         request["issue"] = issue
     return gather.ask(run.root, command, request)
+
+
+literal = stop_page.literal  # an agent's or a person's words, as a page shows them
 
 
 def text_of(value):
@@ -1042,12 +1045,12 @@ def questions_part(run, form, full, elsewhere, written=()):
         if is_area(e):
             rows = (("To decide", "; ".join("**%s**: %s" % (d["what"], d["take"].rstrip(".")) for d in e["decide"])), ("Recommendation", e["recommend"]), ("Because", e["because"]),
                     ("Rejected", "; ".join("**%s**: %s" % (r["name"], r["why"].rstrip(".")) for r in e["rejected"])), ("Revisit when", e["revisit"]), ("Source", source_of(e, parts, answers, form["role"])))
-            blocks.append("\n".join(["### %s: %s" % (e["q"], e["decides"].capitalize())] + ["- %s: %s." % (k, v.rstrip(".")) for k, v in rows]))
+            blocks.append("\n".join(["### %s: %s" % (e["q"], e["decides"].capitalize())] + ["- %s: %s." % (k, literal(v.rstrip("."), links=k == "Source")) for k, v in rows]))
             continue
-        lines = ["### %s: %s" % (e["q"], e["question"]), "- Answer (proposed): %s%s" % (e["propose"].rstrip(".") + ".", " " + e["why"] if e.get("why") else "")]
+        lines = ["### %s: %s" % (e["q"], literal(e["question"])), "- Answer (proposed): " + literal(e["propose"].rstrip(".") + "." + (" " + e["why"] if e.get("why") else ""))]
         if len(e.get("options") or []) > 1:
-            lines.append("- Options, and when each fits: " + "; ".join("**%s**: %s" % (o["name"], o["fits"].rstrip(".")) for o in e["options"]) + ".")
-        blocks.append("\n".join(lines + ["- Rests on: " + came_from(e, parts, answers), "- Why it matters: " + e["matters"], "- Example: " + e["example"]]))
+            lines.append("- Options, and when each fits: " + literal("; ".join("**%s**: %s" % (o["name"], o["fits"].rstrip(".")) for o in e["options"])) + ".")
+        blocks.append("\n".join(lines + ["- Rests on: " + literal(came_from(e, parts, answers), links=True), "- Why it matters: " + literal(e["matters"]), "- Example: " + literal(e["example"])]))
     blocks += list(written)
     if elsewhere:
         blocks.append("Also open, and %s: %s." % ("asked on another page" if stops_to_ask(run, form["role"]) else "not asked on this page", ", ".join(elsewhere)))
@@ -1081,7 +1084,7 @@ def written_questions(run):
 def listed(form):
     """The assumptions, named as what they are: they come from the one who did the work, and not from the product."""
     held = (form.get("assumptions") or [])[:3]
-    return (["The %s's own reading, so say which one is wrong:" % form["role"].replace("-", " ")] if held else []) + ["- %s (%s)" % (a["says"].rstrip("."), a["rests_on"]) for a in held] or ["None."]
+    return (["The %s's own reading, so say which one is wrong:" % form["role"].replace("-", " ")] if held else []) + [literal("- %s (%s)" % (literal(a["says"].rstrip(".")), a["rests_on"]), links=True) for a in held] or ["None."]
 
 
 def page_of(run, form, state, items=None):
@@ -1092,7 +1095,7 @@ def page_of(run, form, state, items=None):
     example = (items or rest)[0]["q"]
     count = lambda n, what: "%s %s%s" % ("One" if n == 1 else n, what, "" if n == 1 else "s")  # noqa: E731
     things = " and ".join(([count(len(items), "architecture decision")] if items else []) + ([count(len(rest), "question").replace("One", "one" if items else "One") + " about the product"] if rest else []))
-    head = ["# Approve: %s%s" % (form.get("product", "the product").rstrip("."), ", its architecture" if items else ", what must be settled first"), "", "## What you approve",
+    head = ["# Approve: %s%s" % (literal(form.get("product", "the product").rstrip(".")), ", its architecture" if items else ", what must be settled first"), "", "## What you approve",
             "%s must be settled before the work goes on: nothing in this project decides %s. The %s recommends, you decide%s. To change one, type for example "
             "\"%s: ..., the rest yes\". When a question itself is wrong, say what it should be." % (
                 things, "it" if many == 1 else "them", form["role"].replace("-", " "),
@@ -1155,16 +1158,16 @@ def last_page(run, state):
     form, lead, questions = whole(run, state), lead_of(run.manifest()), ready_file(run)
     settled = {s["q"]: s for s in state["settled"]}
     named = names_of(run)
-    head = ["# Approve: %s%s" % (form.get("product", "the product").rstrip("."), lead.get("approves", ", and how it is built" if lead["role"] == "tech-lead" else "")), "",
-            "## What you approve", named["summary"] or form.get("approve", "")] + ([""] + named["approve"] if named["approve"] else []) + [""]
+    head = ["# Approve: %s%s" % (literal(form.get("product", "the product").rstrip(".")), lead.get("approves", ", and how it is built" if lead["role"] == "tech-lead" else "")), "",
+            "## What you approve", literal(named["summary"] or form.get("approve", ""))] + ([""] + [literal(a) for a in named["approve"]] if named["approve"] else []) + [""]
     for d in form.get("decisions") or []:
         yes = d.get("settles") in settled and settled[d["settles"]]["by"] == "person"
         if yes:
             first = " as %s on the %s page" % (d["settles"], "first" if settled[d["settles"]].get("page") == page_folder(1) else "earlier") if settled[d["settles"]].get("page") else ""
             record = ", so its record is %s (%s)." % ({"accepted": "accepted", "proposed": "still proposed"}.get(status_of(run, d["record"]), "not there"), adr_name(d["record"])) if d.get("record") else "."
-            head.append("- %s You approved this already%s%s" % (d["decision"].rstrip(".") + ".", "," + first if first else "", record))
+            head.append("- %s You approved this already%s%s" % (literal(d["decision"].rstrip(".") + "."), "," + first if first else "", record))
         elif d.get("record"):
-            head.append("- %s Its record waits for this yes (%s)." % (d["decision"].rstrip(".") + ".", adr_name(d["record"])))
+            head.append("- %s Its record waits for this yes (%s)." % (literal(d["decision"].rstrip(".") + "."), adr_name(d["record"])))
     if not head[-1]:
         head.pop()
     said = changed_lines(state)
@@ -1173,7 +1176,7 @@ def last_page(run, state):
     if head[-1] == "## What changed since last time":
         head.append("First time.")
     head += ["", "## Assumptions that matter most"] + (
-        (["As they stand in the model now:"] + named["assumptions"] if named["assumptions"] else ["None."]) if named["assumptions"] is not None else listed(form))
+        (["As they stand in the model now:"] + [literal(a, links=True) for a in named["assumptions"]] if named["assumptions"] else ["None."]) if named["assumptions"] is not None else listed(form))
     files = [(w, f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"])))
              if w.get("always") or os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
     tail = ["", "## Full files"] + ["- [%s](%s)%s" % (w["what"], os.path.relpath(f, run.root), ": " + w["how"] if w.get("how") else "") for w, f in files] + [
@@ -1230,7 +1233,7 @@ def changed_lines(state, on=None):
             if c.get("held"):
                 out.append("- " + c["held"])
                 continue
-            out.append('- "%s"' % text_of(c["said"]))
+            out.append('- "%s"' % literal(text_of(c["said"])))
     return out
 
 

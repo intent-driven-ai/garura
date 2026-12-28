@@ -347,6 +347,17 @@ class Merge(unittest.TestCase):
         _, r = self.second([floor, bare], changed={}, criteria=["fn-a/never-1"], floor=hit, floor_exit=1, coverage=cov)
         self.assertEqual(sorted(r["must_fix"]), ["F1", "F2"])
 
+    def test_S16_a_quality_bar_finding_an_older_garura_cut_at_400_characters_is_not_new(self):
+        line = "value = compute(%s)  # the check is skipped" % ", ".join("argument_%d" % n for n in range(60))
+        hit = {"ok": False, "findings": [{"move": 3, "file": "a.py", "line": 7, "text": line}]}
+        self.merge(floor=hit, floor_exit=1)
+        first = mf.rr.newest_review([{"body": self.comment()}])["data"]
+        whole = first["findings"][0]["what"]
+        self.assertGreater(len(whole), 400)
+        _, r = self.second([dict(first["findings"][0], what=whole[:400])], last_id=1, changed={"a.py": [[7, 7]]}, floor=hit, floor_exit=1)
+        self.assertEqual((r["fixed"], r["must_fix"], sum(r["counts"].values())), ([], ["F1"], 1), r)
+        self.assertIn("- New: nothing", self.comment())
+
     # S17 -------------------------------------------------------------------------------------
     def test_S17_an_accepted_finding_does_not_block_and_is_not_raised_again(self):
         """S17: it is listed as owed, and keeps its id for the next review."""

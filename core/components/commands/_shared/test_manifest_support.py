@@ -107,6 +107,15 @@ A person books a free time.
 TODO = "- [%s] Task 1: Install the tools\n- [%s] Task 2: Book a visit\n"
 
 
+def as_written(case, page, *texts):
+    """A page shows words that hold `[name](request)` as they were written: never as a link, which would hide `(request)`."""
+    outside = re.sub(r"(?s)(`+)(?:(?!\n[ \t]*\n).)*?\1", "", page)  # what stands in backticks is shown as it is
+    case.assertNotIn("[name](request)", outside, "the person would read a link in place of these characters")
+    read = " ".join(page.replace("\\", "").replace("`", "").split())
+    for text in texts:
+        case.assertIn(" ".join(text.split()), read)
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:

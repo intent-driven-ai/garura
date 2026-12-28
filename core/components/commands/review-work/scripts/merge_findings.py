@@ -120,7 +120,7 @@ NO_TEST = re.compile(r"\b(no|nothing|never|not) (?:\w+ ){0,2}tests?(?:ed)?\b|\bt
 ADDS_TEST = re.compile(r"^\W*(add|write|extend|give|put|make|change|use|strengthen|cover|split|parametri[sz]e|test)\b"
                        r"[^.]*\b(tests?|cases?)\b", re.I)
 LISTED = 10        # scan matches named in the comment
-SHORT = 400        # the words of a finding kept in the comment's hidden block
+SHORT = 400        # where an older Garura cut a finding in the comment's hidden block
 DELETED = re.compile(r"delet|remov|dropp|lost|lose", re.I)
 REF = re.compile(r"([\w./-]+\.(?:py|md|js|ts|tsx|jsx|yaml|yml|json|sh|toml))(?::|\s+line\s+|\s+lines\s+)(\d+)")
 MARK = "<!-- review-work:verdict %s -->"
@@ -495,7 +495,7 @@ def is_same(f, old):
         return False
     if is_floor(f):
         return f["file"] == old.get("file") and f.get("move") == old.get("move") and \
-            (f.get("move") == 2 or f["what"][:SHORT] == old["what"])
+            (f.get("move") == 2 or old["what"] in (f["what"], f["what"][:SHORT]))
     if f.get("criterion") and f["criterion"] == old.get("criterion"):
         return bool(f.get("bare") or old.get("bare") or f.get("test") and old.get("test"))
     return bool(f["file"] and old["file"]) and same_problem(f, old)
@@ -569,14 +569,14 @@ def number(findings, last_id):
 
 
 def block(head, level, findings, accepted, criteria, last_id):
-    """What the next command must know of this review: the comment's hidden block."""
+    """What the next command must know of this review: the comment's hidden block.
+
+    Each finding stands in it whole, since the next review's page and the merge page show it from here.
+    """
     keep = ("id", "severity", "file", "line", "what", "fix", "sources", "criterion", "move", "bare", "test")
     rows = []
     for f in findings + accepted:
         row = {k: f[k] for k in keep if f.get(k) not in (None, "", False)}
-        for k in ("what", "fix"):
-            if len(row.get(k, "")) > SHORT:
-                row[k] = row[k][:SHORT]
         rows.append(row)
     return {"commit": head, "depth": level, "findings": rows, "criteria": criteria, "last_id": last_id}
 

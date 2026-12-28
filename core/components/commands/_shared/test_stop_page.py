@@ -207,6 +207,34 @@ class Page(unittest.TestCase):
         self.assertIn("does not link .garura/product/ux/index.html", " ".join(out["errors"]))
         self.assertNotIn(".garura/product/ux", " ".join(stop_page.keep("design-tech", ".garura/project/issues/9", "draft.md")["errors"]))
 
+    def test_a_question_whose_lines_run_on_is_shown_with_all_of_them(self):
+        self.put("QUESTIONS.md", "## Q1 — Late moves\n- Question: Is a late move counted?\n- Proposed answer: No.\n  A second move on the same day is counted.\n"
+                 "- Rests on: change.md:6\n  and the call with the clinic.\n- Why it matters: a patient could move a visit late\n"
+                 "- Example: a clinic counts both;\n  a salon allows one late move.\n")
+        shown = stop_page.questions_in_full("QUESTIONS.md")["Q1"]
+        for part in ("No. A second move on the same day is counted.", "change.md:6 and the call with the clinic.",
+                     "a clinic counts both; a salon allows one late move."):
+            self.assertIn(part, shown)
+
+    def test_a_question_another_page_of_this_run_asks_may_be_named_only(self):
+        self.put(".garura/product/product/QUESTIONS.md", QUESTIONS.split("## Q3")[0])
+        self.put(self.work + "/run.json", json.dumps({"command": "specify-product", "started": 1700000000}))
+        second = "### Q2: How large is the fee?\n- Answer: none proposed, because no source gives a number.\n- Why it matters: It is charged.\n- Example: A clinic, a shop.\n\n"
+        self.put("first.md", PAGE.replace("## Full files", second + "## Full files"))
+        kept = stop_page.keep("specify-product", ".garura/project/issues/9", "first.md", beside="choices")
+        self.assertTrue(kept["ok"], kept)
+        named = PAGE.replace("## Full files", "Also open: Q2\n\n## Full files")
+        code, out = self.run_page(named)
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        os.utime(self.work + "/choices/stop.md", (1600000000, 1600000000))  # a page of an earlier run
+        self.refused(named, "Q2 is only named")
+
+    def test_defect_a_dead_link_under_open_questions_is_refused_and_code_in_backticks_is_not(self):
+        asked = "Is a late move counted like a late cancellation?"
+        self.refused(PAGE.replace(asked, asked + " See [the line](gone.md)."), "gone.md leads to no file")
+        code, out = self.run_page(PAGE.replace(asked, asked + " The code is `x[a](b)`."))
+        self.assertEqual((code, out["ok"]), (0, True), out)
+
     def test_a_link_leads_somewhere(self):
         self.refused(PAGE.replace(".garura/product/product/README.md", ".garura/product/product/GONE.md"), "leads to no file")
         self.refused(PAGE.replace("[the product model](.garura/product/product/README.md)", "the product model"), "holds no link")

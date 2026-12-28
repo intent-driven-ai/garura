@@ -65,6 +65,9 @@ NO = re.compile(r"^\s*(?:no|drop(?:\s+it)?|reject(?:ed)?)\b[\s,.:;-]*(.*)$", re.
 KINDS = (("intents", "business intent"), ("capabilities", "capability"), ("features", "feature"))
 
 
+literal = stop_page.literal  # an agent's or a person's words, as a page shows them
+
+
 class Wrong(Exception):
     """Something the one who called can put right."""
 
@@ -287,18 +290,18 @@ def draw(g, labels, feats, qs, written, product, rel):
     lines, asked, blocks = [], [], []
     for lb in labels:
         f = feats[g["labels"][lb]]
-        text, title = read(os.path.join(product, f["page"])), title_of(product, f)
+        text, title = read(os.path.join(product, f["page"])), literal(title_of(product, f))
         mine = [q for q in qs.get(f["id"], []) if q in written]
-        lines.append("- **%s %s**: %s%s%s" % (lb, title, does_of(text), " " + proof_of(text) if g.get("coded") else "",
+        lines.append("- **%s %s**: %s%s%s" % (lb, title, literal(does_of(text)), " " + proof_of(text) if g.get("coded") else "",
                                                " Asked about it: %s." % ", ".join(mine) if mine else ""))
         asked += mine
         blocks += [re.sub(r"^### (Q\d+): ", lambda m: "### %s: about %s %s: " % (m[1], lb, title), written[q], count=1) for q in mine]
-    first = labels[0]
-    head = ["# Approve: the features of %s, each by name" % g["name"], "", "## What you approve",
+    first, name = labels[0], literal(g["name"])
+    head = ["# Approve: the features of %s, each by name" % name, "", "## What you approve",
             "Each feature of %s that waits for your word, one line each: what it does%s. Answer each by its label: \"%s: yes\" "
             "confirms it, \"%s: no, <why>\" drops it and keeps your reason, \"%s: <your answer>\" answers the question asked about "
             "it, and a plain \"yes\" confirms every feature you do not name. Only a feature you say yes to is confirmed; one you "
-            "neither name nor cover by a yes stays proposed." % (g["name"], " and whether a test proves it" if g.get("coded") else "",
+            "neither name nor cover by a yes stays proposed." % (name, " and whether a test proves it" if g.get("coded") else "",
                                                                   first, first, first), ""] + lines
     leaned = sorted({a for lb in labels for a in re.findall(r"\bA\d+\b", read(os.path.join(product, feats[g["labels"][lb]]["page"])))},
                     key=lambda a: int(a[1:]))
@@ -306,7 +309,7 @@ def draw(g, labels, feats, qs, written, product, rel):
     body = head + ["", "## What changed since last time", g.get("note") or "First time.", "", "## Assumptions that matter most",
                    "These features lean on %s; each is one line in the assumptions file." % ", ".join(leaned) if leaned else "None new.",
                    "", "## Open questions", part, "", "## Full files"]
-    body += ["- [%s %s](%s/%s)" % (lb, title_of(product, feats[g["labels"][lb]]), rel, feats[g["labels"][lb]]["page"]) for lb in labels]
+    body += ["- [%s %s](%s/%s)" % (lb, literal(title_of(product, feats[g["labels"][lb]])), rel, feats[g["labels"][lb]]["page"]) for lb in labels]
     body += ["- [every question in full](%s/QUESTIONS.md)" % rel]
     return "\n".join(body) + "\n", asked
 

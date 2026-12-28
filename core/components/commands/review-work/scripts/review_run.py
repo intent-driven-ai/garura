@@ -122,7 +122,8 @@ def found(review):
     """The part of the page with every finding the comment will post, the worst first. It stands apart from what the person
     approves, because a finding may name a file."""
     order = {s: n for n, s in enumerate(WORST_FIRST)}
-    out = ["- %s (%s): %s." % (f.get("id", "?"), ", ".join([f["severity"]] + ([f["criterion"]] if f.get("criterion") else [])), " ".join(f["what"].split()).rstrip("."))
+    out = ["- %s (%s): %s." % (f.get("id", "?"), ", ".join([f["severity"]] + ([f["criterion"]] if f.get("criterion") else [])),
+                               stop_page.literal(" ".join(f["what"].split()).rstrip(".")))
            for f in sorted(review["findings"], key=lambda f: order.get(f["severity"], len(order)))]
     if review.get("accepted"):
         out.append("- Accepted by a person earlier, and still owed: %s." % ", ".join(review["accepted"]))

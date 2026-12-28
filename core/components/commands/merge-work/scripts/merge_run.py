@@ -635,32 +635,35 @@ def page(repo, issue_dir):
     if not planned or not ready:
         raise CannotRun("the page needs plan.json and a ready check of this run")
     must, said = ready.get("must_fix") or [], (ready.get("verdict") or {}).get("value")
+    literal, title = stop_page.literal, stop_page.literal(planned["title"])
     into = "%s of %s" % (planned["base"], planned["repository"]) if planned.get("repository") else planned["base"]
-    out = ["# Approve: merge \"%s\" into %s" % (planned["title"], into), "", "## What you approve"]
+    out = ["# Approve: merge \"%s\" into %s" % (title, into), "", "## What you approve"]
     if must:
         ends = any(f.get("needs_end_date") for f in must)
-        out += ["The review asked for changes, so this lands only when each finding below is fixed or accepted by name:", ""]
-        out += ["- %s (%s): %s" % (f["id"], f["severity"], f["what"].rstrip(".") + ". That is what could happen if it lands as it is.") for f in must]
-        out += ["", "Two ways on. Fix them: this run ends, then `/fix-work --finding %s` and `/merge-work` again. Or accept them and merge now: "
+        out += ["The review asked for changes, so this lands only when each finding under \"What the reviewers found\" is fixed or accepted by name.", ""]
+        out += ["Two ways on. Fix them: this run ends, then `/fix-work --finding %s` and `/merge-work` again. Or accept them and merge now: "
                 "type \"accept %s because <why>%s\"; they stay owed." % (",".join(f["id"] for f in must), ", ".join(f["id"] for f in must),
                                                                        " until <YYYY-MM-DD>" if ends else ""), ""]
     out += ["After your yes, \"%s\" lands on %s as a %s merge of %d commit(s) (%s), the branch is deleted here and on the host%s, and the "
-            "issue %s." % (planned["title"], into, planned["style"], len(planned.get("commits") or []), planned.get("summary") or "no change",
+            "issue %s." % (title, into, planned["style"], len(planned.get("commits") or []), planned.get("summary") or "no change",
                            " with the copy it was built in" if planned.get("repository") else "",
                            "stays open for its other repositories" if planned.get("stays_open") else "is closed"),
             "", "The verdict: %s. %s" % ({"approve": "the reviewers approve it", "changes_requested": "the reviewers asked for changes"}.get(said, "none on record"),
                                          "The checks pass." if ready.get("ready") or ready.get("go_on") else "The checks are not all done.")]
     nobody, owed = planned.get("nobody_checked") or [], ready.get("owed") or []
-    out += ["", "Nobody checked: %s" % " ".join(nobody) if nobody else "", "Nothing the depth asks for was left out." if not nobody else ""]
-    out += ["Owed: %s" % "; ".join(owed) if owed else "Nothing is owed."]
+    out += ["", "Nobody checked: %s" % literal(" ".join(nobody)) if nobody else "", "Nothing the depth asks for was left out." if not nobody else ""]
+    out += ["Owed: %s" % literal("; ".join(owed)) if owed else "Nothing is owed."]
     out += ["", planned["closing"]] if planned.get("closing") else []
     out += ["", planned["no_notes"]] if planned.get("no_notes") else []
-    out += ["", planned["changelog"]] if planned.get("changelog") else []
+    out += ["", literal(planned["changelog"], links=True)] if planned.get("changelog") else []
+    if must:  # a part of its own: a finding often names a file, and what a person approves never does
+        out += ["", "## What the reviewers found", ""]
+        out += [literal("- %s (%s): %s. That is what could happen if it lands as it is." % (f["id"], f["severity"], f["what"].rstrip("."))) for f in must]
     if planned.get("closing_lines"):  # a part of its own: what a person approves is said in words, never in file names
         out += ["", "## The lines that write to the tracker", "They run in plain sight after the merge, one at a time:", "", "```"] + planned["closing_lines"] + ["```"]
     import stop_page as pages
     out += ["", "## What changed since last time", "First time.", "", "## Assumptions that matter most", "None.", "",
-            planned["rollback"]["page"].rstrip(), "", "## Open questions",
+            literal(planned["rollback"]["page"].rstrip(), links=True), "", "## Open questions",
             pages.open_part(os.path.join(home_of(repo), pages.default_questions("merge-work", issue_dir))), "", "## Full files"]
     out += ["- [the pull request](%s)" % planned["url"]] if planned.get("url") and "://" in planned["url"] else []
     out += ["- [the whole rollback plan](%s)" % planned["rollback"]["file"]] if planned["rollback"].get("file") else []

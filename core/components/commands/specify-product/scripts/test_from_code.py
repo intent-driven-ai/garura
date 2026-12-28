@@ -527,6 +527,22 @@ class OneCapabilityAtATime(FromCodeRun):
         done = self.answer("yes")
         self.assertEqual(done["next"], "go-on")  # C2 was left out
 
+    def test_defect_code_in_what_the_person_said_of_the_map_is_no_link_on_its_page(self):
+        from test_manifest_support import as_written
+        self.map_it()
+        said = "one\n\nhandlers[name](request) is wrong"
+        out = self.answer("The page is wrong: " + said, "--say", said)
+        self.assertEqual((out["next"], out["agent"]), ("start", "product-manager"), out)
+        call_ = self.p.ask("product-manager", work="put the map of the shop right")
+        went = self.p.work_of(out["prompt"], "product-manager", [call_], {"status": "done", "says": "The map is drawn again.", "product": "the shop",
+                                                                          "approve": "The map of what the shop does today."})
+        self.assertEqual(went["next"], "go-on", went)
+        page = self.next()
+        why = re.search(r"could not be shown: `([^`]+)`", self.brief_of(page)) if page["next"] == "start" else None
+        refused = read(why[1]) if why else page
+        self.assertEqual(page["next"], "ask", "the page was not shown: %s" % refused)
+        as_written(self, page["show"], 'You said: "%s"' % said)
+
     def test_S5_S7_a_question_from_a_correction_round_is_shown_in_full_and_settled_by_the_yes(self):
         """#1160: a correction round wrote Q6 below '## Settled'; the page shows it in full, and the yes settles it."""
         self.map_it()

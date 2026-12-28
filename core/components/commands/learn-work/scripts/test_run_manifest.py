@@ -725,6 +725,27 @@ class LearnWorkRun(unittest.TestCase):
                 for part in ("parse it before comparing it", "Move a visit"):
                     self.assertIn(part, out["show"])
 
+    def test_the_rule_of_a_lesson_that_goes_to_a_decision_record_stands_on_the_page(self):
+        p = self.ready(self.project())
+        out = p.cli("page")[1]
+        self.assertEqual(out.get("next"), "ask", out)
+        record = out["show"].split("As a decision record", 1)[1].split("\n## ", 1)[0]
+        self.assertIn(LESSONS["lessons"][1]["rule"].rstrip("."), record)
+
+    def test_defect_code_in_a_lesson_or_an_owed_point_is_no_link_and_is_shown_as_written(self):
+        kept = "When a name picks a handler, check it before handlers[name](request) is called, because a name nobody checked was run."
+        recorded = "When a handler is added, list it before handlers[name](request) can reach it, because a list kept by hand missed one."
+        owed = "F3 on pull request #4: handlers[name](request) still takes any name"
+        first, record = LESSONS["lessons"]
+        lessons = dict(LESSONS, lessons=[dict(first, rule=kept), dict(record, rule=recorded)])
+        p = self.project()
+        self.assertEqual(p.draft(p.started["prompt"], lessons=lessons, collected=dict(INPUT, owed=[owed]))["next"], "go-on")
+        self.assertEqual(p.judge()["next"], "go-on")
+        out = p.cli("page")[1]
+        self.assertEqual(out.get("next"), "ask", out)
+        from test_manifest_support import as_written
+        as_written(self, out["show"], kept.rstrip("."), recorded.rstrip("."), owed)
+
     # --- what the page says of what was read, of each kind and of each lesson ------------------------------
 
     HELD = "# Dates\n\n## Recommendation\nRead a date as a date.\n\n## Provenance\nA person wrote it.\n"

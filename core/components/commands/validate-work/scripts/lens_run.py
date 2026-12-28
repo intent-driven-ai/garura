@@ -88,11 +88,11 @@ def page(issue_dir, issue):
     work = work_of(issue_dir)
     with open(os.path.join(work, "verdict.json"), encoding="utf-8") as fh:
         verdict = json.load(fh)
-    rows = ["- %s: %s, %s." % (l["lens"], l["verdict"], (l.get("reason") or "no reason given").rstrip(".")) for l in verdict["lenses"]]
+    rows = ["- %s: %s, %s." % (l["lens"], l["verdict"], stop_page.literal((l.get("reason") or "no reason given").rstrip("."))) for l in verdict["lenses"]]
     lines = ["# Approve: the QA verdict of %s, before it is posted" % issue_id.shown(issue), "", "## What you approve",
              "The checks the builder never saw say: %s. After your yes the verdict goes on the pull request, or on the issue, as one "
              "comment. No code changes." % verdict["overall"], "", *rows, "",
-             "Checked: %s." % (verdict.get("checked") or "nothing"), "Not checked: %s." % (verdict.get("not_checked") or "nothing left out"), "",
+             "Checked: %s." % stop_page.literal(verdict.get("checked") or "nothing"), "Not checked: %s." % stop_page.literal(verdict.get("not_checked") or "nothing left out"), "",
              "## What changed since last time", "First time.", "", "## Assumptions that matter most", "None.", "", "## Open questions",
              stop_page.open_part(stop_page.default_questions("validate-work", issue_dir)), "",
              "## Full files", "- [the comment that will be posted](%s)" % os.path.join(work, "comment.md"),

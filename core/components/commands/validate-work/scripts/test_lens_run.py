@@ -102,6 +102,17 @@ class LensRun(unittest.TestCase):
         self.assertNotIn("Also open", text)
         self.assertEqual(stop_page.check(text, stop_page.open_questions(path), self.root)["errors"], [])
 
+    def test_defect_code_in_the_reason_of_a_lens_is_no_link_on_the_qa_page(self):
+        from test_manifest_support import as_written
+        why = "handlers[name](request) could not be reached without a sign-in"
+        self.hand(PERFORMANCE, dict(SECURITY, skipped=why))
+        lens_run.reports(ISSUE)
+        self.collect()
+        with open(lens_run.page(ISSUE, "9")["draft"], encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(stop_page.check(text, {}, self.root)["errors"], [])
+        as_written(self, text, why)
+
     def test_the_records_are_committed_on_the_issues_branch_only(self):
         for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"],
                      ["commit", "-q", "--allow-empty", "-m", "start"]):

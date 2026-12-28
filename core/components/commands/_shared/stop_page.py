@@ -40,7 +40,8 @@ What it checks:
     the command keeps them in: <product>/QUESTIONS.md for specify-product, <ux>/QUESTIONS.md for
     design-ux, <I>/context/grounding-questions.md for the others. Each is on the page in full. Only one
     that another page of this run asks may be named on the "Also open" line instead;
-  - every link leads to a file that exists, or is an address, and there is at least one.
+  - every link leads to a file that exists, or is an address, and there is at least one. What stands in backticks is code and no link, and
+    a script that quotes an agent or a person writes their words with `literal`, so nothing they say turns into a link.
 
 With --doubt it is the page before risky work (doubt-check.md): it also has a part "## What the doubt check
 found", and with --task it is kept in <W>/task-<id>/. After two looks that part says what the first look and the
@@ -101,11 +102,34 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 FILE_NAME = re.compile(r"[\w-]+\.(?:md|json|ya?ml|py|ts|tsx|js|feature)\b")
 QID = r"Q(?:-[\w-]+|\d+)"
 NONE = re.compile(r"^\s*none proposed\W+because\s+\S", re.I)
+# code of Markdown: a block between fences, or what stands between two equal runs of backticks inside one paragraph or list item
+_CODE = (r"^[ \t]*(?P<fence>`{3,})[^`\n]*\n(?:.*\n)*?[ \t]*(?P=fence)`*[ \t]*$"
+         r"|(?<![\\`])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*(?:\n|[#>|]|[-*+][ \t]|\d+[.)][ \t]))[\s\S])+?(?<!`)(?P=ticks)(?!`)")
+CODE = re.compile(_CODE, re.M)
+_CODE_OR_LINK = re.compile(_CODE + r"|\]\((?=(?:(?P<target>[^)\s]+)\))?)", re.M)
+# where a real link leads: an address, a path with a folder in it, or the name of a file
+A_PLACE = re.compile(r"[a-z][a-z0-9+.-]*://\S+$|(?:[\w.~@%+-]*/)+[\w.~@%+-]*(?:#\S*)?$|[\w.@%+-]+\.(?:md|json|ya?ml|toml|py|tsx?|jsx?|feature|html?|"
+                     r"css|txt|csv|pdf|png|svg|sh|sql|xml|go|rs|rb|java|kt|cs|php)(?:#\S*)?$", re.I)
 
 
 def read(path):
     with open(path, encoding="utf-8") as fh:
         return fh.read()
+
+
+def literal(text, links=False):
+    """Words of an agent or a person as a page shows them: just as written, so that `handlers[name](request)` is no link. With
+    `links`, for a field that may hold a real link, one that leads to an address or a file stays a link."""
+    def shown(m):
+        if m["fence"] or m["ticks"] or links and m["target"] and A_PLACE.match(m["target"]):
+            return m[0]
+        return "]\\("
+    return _CODE_OR_LINK.sub(shown, str(text or ""))
+
+
+def links_of(text):
+    """Where each link of a page, or of a part of it, leads."""
+    return [target for _, target in LINK.findall(CODE.sub("`", text))]
 
 
 def sections(text, mark):
@@ -234,6 +258,8 @@ def questions_in_full(path, missing=""):
 
 
 def in_full(qid, question, answer, rests_on, matters, example, options, missing):
+    question, answer, matters, example, options = (literal(t) for t in (question, answer, matters, example, options))
+    rests_on = literal(rests_on, links=True)
     lines = ["### %s: %s" % (qid, question or "the file does not say what it asks")]
     if not answer or answer.lower().startswith("none"):
         lines.append("- Answer: none proposed, because %s" % (re.sub(r"(?i)^none\W*(?:proposed\W*)?(?:because\s+)?", "", answer) or "nothing backs one"))
@@ -301,10 +327,9 @@ def check(text, waiting, root=".", elsewhere=()):
         elif qid not in shown and qid not in elsewhere:
             errors.append("%s is only named, and no other page asks it: show it in full" % qid)
 
-    links = LINK.findall(body.get("full files", ""))
-    if not links and "full files" in body:
+    if not links_of(body.get("full files", "")) and "full files" in body:
         errors.append("'Full files' holds no link, such as [the product model](%s/README.md)" % places.path("product", root))
-    for _, target in LINK.findall(text):
+    for target in links_of(text):
         if "://" not in target and not os.path.exists(os.path.join(root, target.split("#")[0])):
             errors.append("the link %s leads to no file" % target)
     return {"ok": not errors, "questions": shown, "also_open": listed, "errors": errors}
@@ -340,7 +365,7 @@ def screens_problem(text, root="."):
     index, wires = places.path("ux", root) + "/index.html", places.path("ux", root) + "/SCREENS.md"
     for path, what in ((index, "the screens, which the person looks at before they say yes"), (wires, "the page of screens")):
         if os.path.isfile(os.path.join(root, path)):
-            line = next((ln for ln in text.splitlines() if path in [t for _, t in LINK.findall(ln)]), None)
+            line = next((ln for ln in text.splitlines() if path in links_of(ln)), None)
             if line is None:
                 return "the page does not link %s, %s" % (path, what)
             if path == index and not re.search(r"(?i)double-click|\bopen\b", LINK.sub("", line)):
@@ -477,9 +502,9 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
                 os.remove(path)
         return result
     os.makedirs(work, exist_ok=True)
-    text = with_notes(text, notes)
+    text = with_notes(text, [literal(n) for n in notes])
     differs = doubts.changed(own, task, root) if doubt else None
-    text = with_notes(text, ["- " + differs], PARTS[1]) if differs else text
+    text = with_notes(text, ["- " + literal(differs)], PARTS[1]) if differs else text
     with open(page, "w", encoding="utf-8") as fh:
         fh.write(text)
     result.update(page=os.path.join(place, "stop.md"), sha256=digest(text))

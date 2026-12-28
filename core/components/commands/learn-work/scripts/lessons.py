@@ -1189,6 +1189,12 @@ def model(issue_dir, manifest=None):
 
 # --- the page ------------------------------------------------------------------------------------------
 
+def literal(text):
+    """An agent's or a person's words as the page shows them; the files keep them as they were written."""
+    import stop_page
+    return stop_page.literal(text)
+
+
 def one_line(text):
     """A text on one line of the page, whole."""
     return " ".join(str(text or "").split())
@@ -1218,7 +1224,7 @@ def gave_nothing(data):
     drafted = {KIND_OF[l["context"]["shelf"] if l["goes_to"] == "context" else "decision"] for l in data.get("lessons") or []}
     kinds = data.get("kinds") or {}
     none = ["%s (%s)" % (name.lower(), one_line(kinds[k]).rstrip(".")) for k, name in KINDS.items() if k not in drafted and kinds.get(k)]
-    return ["- The work gave nothing on %s." % "; ".join(none)] if none else []
+    return ["- The work gave nothing on %s." % literal("; ".join(none))] if none else []
 
 
 def left_for_later(issue_dir, more):
@@ -1252,21 +1258,21 @@ def page_parts(issue_dir):
         for a in [a for a in taken if a["shelf"] == shelf]:
             seen = " Seen on %s." % ", ".join(issue_id.shown(i) for i in a["seen_on"]) if shelf == "work-intelligence" else ""
             place = " It takes the place of \"%s\", %s." % (a["says"]["subject"], a["says"]["heading"] or "its first lines") if a["verdict"] == "out-of-date" else ""
-            lines.append("- %s: %s%s%s (%s)" % (KINDS[KIND_OF[shelf]], told(by_id[a["id"]]), seen, place, linked(issue_dir, a["id"])))
+            lines.append("- %s: %s (%s)" % (KINDS[KIND_OF[shelf]], literal(told(by_id[a["id"]]) + seen + place), linked(issue_dir, a["id"])))
         if lines:
             parts.append(("To the project's context, %s:" % name.lower(), lines))
     folder = run_of(issue_dir).fill("<product>")
     index = index_of(folder) or {}
     called = lambda ids: ", ".join("\"%s\"" % name_of(i, index, folder) for i in ids)  # noqa: E731
-    changes = ["- %s: %s (%s)" % ("A new feature, \"%s\", in %s" % (a["name"], called(a["parts"])) if a["verdict"] == MISSING else called(a["parts"]), one_line(a["change"]), linked(issue_dir, a["id"]))
+    changes = ["- %s (%s)" % (literal("%s: %s" % ("A new feature, \"%s\", in %s" % (a["name"], called(a["parts"])) if a["verdict"] == MISSING else called(a["parts"]), one_line(a["change"]))), linked(issue_dir, a["id"]))
                for a in outcome.get("product") or [] if a["verdict"] in (WRONG, MISSING)]
     if changes:
         parts.append(("To the product model:", changes))
-    records = ["- %s. %s (%s)" % (one_line(by_id[a["id"]]["adr"]["decision"]).rstrip("."), one_line(by_id[a["id"]]["rule"]), linked(issue_dir, a["id"])) for a in taken if a["shelf"] == "decision"]
+    records = ["- %s (%s)" % (literal("%s. %s" % (one_line(by_id[a["id"]]["adr"]["decision"]).rstrip("."), one_line(by_id[a["id"]]["rule"]))), linked(issue_dir, a["id"])) for a in taken if a["shelf"] == "decision"]
     if records:
         parts.append(("As a decision record, drafted after your yes and staying proposed:", records))
     left = not_taken(data, judged, outcome.get("product") or [])
-    return parts, ["- %s" % one_line(x) for v, x in left if v != SAID] + (["- %s" % outcome["no_model"]] if outcome.get("no_model") else []), [x for v, x in left if v == SAID]
+    return parts, ["- %s" % literal(one_line(x)) for v, x in left if v != SAID] + (["- %s" % outcome["no_model"]] if outcome.get("no_model") else []), [x for v, x in left if v == SAID]
 
 
 def page_text(issue_dir):
@@ -1284,7 +1290,7 @@ def page_text(issue_dir):
     if tried and tried.get("ok"):
         head.append("The sign-off is posted on the issue as it stands in the full sign-off below.")
     elif tried:
-        head.append("Your sign-off is not recorded yet: %s" % one_line(tried.get("plain") or "it was not a plain yes; say \"signed off\" and what you checked."))
+        head.append("Your sign-off is not recorded yet: %s" % literal(one_line(tried.get("plain") or "it was not a plain yes; say \"signed off\" and what you checked.")))
     else:
         head.append("No sign-off was given, so none is recorded.")
     head += ["", "## What was learned"]
@@ -1297,9 +1303,9 @@ def page_text(issue_dir):
             "1 thing is" if len(said) == 1 else "%d things are" % len(said), file_in(issue_dir, "said-already.md")))
     head += left_for_later(issue_dir, data.get("more") or []) + gave_nothing(data) + how_read(issue_dir, inp)
     owed = list(inp.get("owed") or []) + [o for o in (tried or {}).get("owed") or [] if o not in (inp.get("owed") or [])]
-    head += ["", "## Still owed", *(["- %s" % one_line(o) for o in owed] or ["Nothing is owed."])]
+    head += ["", "## Still owed", *(["- %s" % literal(one_line(o)) for o in owed] or ["Nothing is owed."])]
     if tried and tried.get("not_checked"):
-        head.append("QA did not check: %s" % one_line(tried["not_checked"]))
+        head.append("QA did not check: %s" % literal(one_line(tried["not_checked"])))
     head += ["", "## What changed since last time",
              "The lessons were drafted again after what you said." if sum(f["role"] == ROLE for f in state["forms"]) > 1 else "First time.",
              "", "## Assumptions that matter most"] + handoff.listed(dict(form, role=ROLE))
