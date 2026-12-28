@@ -1,6 +1,6 @@
 # Feature: Interview the owner when the input is thin
 
-Serves: bi-38   ·   Stage: proposed
+Serves: bi-38   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 When the input cannot name the user, the need and a measure of success, or names only an idea, the owner answers one question at a time, or picks among options, until they say yes to a restatement or a one-page brief that the model is then written from [1].

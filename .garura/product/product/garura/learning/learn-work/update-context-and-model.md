@@ -1,6 +1,6 @@
 # Feature: Update the project context and the product model on a person's yes
 
-Serves: bi-47   ·   Stage: proposed
+Serves: bi-47   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The person sees on one page, in full, what their yes writes where; on a plain yes the lessons go where every later issue's lookup finds them, hard-to-undo choices become proposed decision records, and the product model says what the product does now [1] [2] [3].

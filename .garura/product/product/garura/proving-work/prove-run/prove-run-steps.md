@@ -1,6 +1,6 @@
 # Feature: Say whether a run did every step, with proof
 
-Serves: bi-51   ·   Stage: proposed
+Serves: bi-51   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Each run begins on record and ends with one verdict, done or incomplete, which a script reads from the run's own files and the session's record: every step left its result in this run and in order, the person was shown the page and typed the answer, the depth is the one chosen, each role asked and handed its work in, and what could not be checked is said plainly [1] [2] [3].

@@ -1,6 +1,6 @@
 # Feature: Set which model does each job, and how many tries it gets
 
-Serves: bi-51   ·   Stage: proposed
+Serves: bi-51   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A team names the model of each job, the rounds a builder gets before a person is asked, and when an agent that stopped is woken again, so judgment gets a strong model, the rest a cheaper one, and no job goes on without end [1] [2] [3] [4].

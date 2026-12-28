@@ -1,6 +1,6 @@
 # Feature: Build the issue's tasks one at a time, one commit each
 
-Serves: bi-42   ·   Stage: proposed
+Serves: bi-42   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 One run builds the tasks /shape-work made for the current branch's issue in dependency order, with no stop for the person between tasks, and ends each in a commit of its own files that can be reverted on its own [1] [2] [3].

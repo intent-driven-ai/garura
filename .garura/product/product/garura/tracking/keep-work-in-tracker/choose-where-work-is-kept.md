@@ -1,6 +1,6 @@
 # Feature: Choose where issues and pull requests are kept
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A team says once, in its settings, whether its issues and pull requests live on GitHub, on GitLab, in Jira for the issues alone, or as files in the project, and what each place of Garura's work is called, so nothing guesses the place and every command finds it [1] [2] [3] [4].

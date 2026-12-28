@@ -2,7 +2,7 @@
 
 Recommended: R83, from the person
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A person sees the work to come in small groups that belong together, in the order that puts first what can start now and hurts most, and each group says what it is for and why it stands there [1] [2] [3] [4].

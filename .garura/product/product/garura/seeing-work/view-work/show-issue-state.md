@@ -1,6 +1,6 @@
 # Feature: Show where an issue stands and which command comes next
 
-Serves: bi-48   ·   Stage: proposed
+Serves: bi-48   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A script reads the files, git and the tracker and prints where one issue stands, its tasks, runs, questions, pull request, QA verdict, approvals and what is owed, then the next command from one fixed table and why; it changes nothing, and guesses nothing it could not read [1] [2] [3] [4].

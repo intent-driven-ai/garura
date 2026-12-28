@@ -1,6 +1,6 @@
 # Feature: Commit everything that belongs to the work
 
-Serves: bi-45   ·   Stage: proposed
+Serves: bi-45   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Before the review and the merge, every uncommitted file of the work goes into a commit of its kind, a file nobody can place is the person's to decide, once, and a file that looks like a secret stops the run, so nothing of the work stays behind and nothing foreign lands [1] [2] [3].

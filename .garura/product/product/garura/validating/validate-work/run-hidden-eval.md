@@ -1,6 +1,6 @@
 # Feature: Check the features with the hidden eval
 
-Serves: bi-46   ·   Stage: proposed
+Serves: bi-46   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A script runs the hidden eval, which no builder saw, with no agent and no score, and it passes only when every scenario passes; what could not be run is listed and never counts as a pass, and with the hidden tests off the project's own tests run in its place [1] [2] [3] [4].

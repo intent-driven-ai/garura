@@ -1,6 +1,6 @@
 # Feature: Draw the screens that the person clicks through, following a design system for every flow for a feature
 
-Serves: bi-39   ·   Stage: proposed
+Serves: bi-39   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Every live feature sits on a flow whose screens a person can open and click through, or read at a glance in text, each showing its states, its refusals and how it meets the accessibility floor, and all following one design system [1].

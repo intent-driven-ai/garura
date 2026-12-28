@@ -1,6 +1,6 @@
 # Feature: Install Garura in a project
 
-Serves: bi-50   ·   Stage: proposed
+Serves: bi-50   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A person lays Garura in a project, with one line run in its folder or with the admin tool from a clone; the install lays every part, tool and setting the version holds, checks that what it laid runs, and keeps one record of it [1] [2] [3] [4] [5].

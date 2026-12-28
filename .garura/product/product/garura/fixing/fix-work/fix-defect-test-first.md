@@ -1,6 +1,6 @@
 # Feature: Fix the defect with a test that fails first
 
-Serves: bi-43   ·   Stage: proposed
+Serves: bi-43   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Before any fix, a test shows the defect through the product's own interface and is frozen; a builder then changes only the scope's files until every check passes, and one commit holds the test and the fix, so the fix removes the cause and its proof lands with it [1].

@@ -1,6 +1,6 @@
 # Feature: Let each agent see only what it may
 
-Serves: bi-51   ·   Stage: proposed
+Serves: bi-51   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Each agent starts from one brief that holds nothing it must never receive, hands its work back as one short form of a fixed shape, and has its words and opened files held against its limits, so an agent that saw what it may not ends the run as incomplete [1] [2] [3] [4].

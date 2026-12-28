@@ -1,6 +1,6 @@
 # Feature: Approve the screens on one page
 
-Serves: bi-39   ·   Stage: proposed
+Serves: bi-39   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 After a new reviewer, who never sees the designer's reasoning, has compared the screens with the product model, the person approves them once, on one page that says how to open them and holds every open question with its proposed answer [1].

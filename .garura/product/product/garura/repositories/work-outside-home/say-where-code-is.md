@@ -2,7 +2,7 @@
 
 Recommended: R85, from the person
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A team lead says once where each repository of the team's code is; from then on every command works there, stops when the folder is not the one set, names an issue only where its id means something, and finds an issue's commits again, while Garura's files stay in the home [1] [2] [3].

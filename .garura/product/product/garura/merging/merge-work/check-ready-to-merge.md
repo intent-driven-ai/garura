@@ -1,6 +1,6 @@
 # Feature: Check that the change is ready to merge
 
-Serves: bi-45   ·   Stage: proposed
+Serves: bi-45   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Before anything lands, a commit with no verdict is reviewed, a branch that is behind gets its base, and a script, never a judgment, lists all that stands in the way; when the review asks for changes nothing lands, and the run says what to fix [1].

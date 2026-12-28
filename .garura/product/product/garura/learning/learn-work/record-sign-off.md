@@ -1,6 +1,6 @@
 # Feature: Record the UAT sign-off
 
-Serves: bi-47   ·   Stage: proposed
+Serves: bi-47   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The person's acceptance of the work goes on the issue as one comment, only when their words are an explicit yes that says what they checked; it names what is still owed, and says so plainly when QA did not pass or never ran [1] [2] [3] [4].

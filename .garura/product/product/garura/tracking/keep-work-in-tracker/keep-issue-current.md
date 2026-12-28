@@ -1,6 +1,6 @@
 # Feature: Open issues and keep them up to date
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A command reads, opens, comments on, changes and closes the issues of the work in the same way on every tracker, so an issue always says what the work is and where it stands [1] [2] [3] [4].

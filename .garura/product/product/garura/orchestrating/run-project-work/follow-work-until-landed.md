@@ -2,7 +2,7 @@
 
 Recommended: R84, from the person
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 On the person's word a group of issues gets a session of its own, which does the work to its end, has it reviewed by agents who did not make it and lands it on the person's yes, while the person hears first what waits on them [1] [2] [3] [2].

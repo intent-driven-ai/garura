@@ -1,6 +1,6 @@
 # Feature: List all the open work
 
-Serves: bi-48   ·   Stage: proposed
+Serves: bi-48   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 One table lists every open issue that has a branch or a plan, with its open tasks, its last run and its next command, for the whole repository or for one product, and leaves out every closed one [1] [2].

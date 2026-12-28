@@ -1,6 +1,6 @@
 # Feature: Set how deep the commands work
 
-Serves: bi-51   ·   Stage: proposed
+Serves: bi-51   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A team sets one depth for the project, light, standard or deep, and one word then chooses how much each run checks and writes down, while a check the team set itself wins, a person may type another depth for one run, and a setting or a value Garura does not know stops the run [1] [2] [3] [4] [5].

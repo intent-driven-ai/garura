@@ -2,7 +2,7 @@
 
 Recommended: R81, from a document
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A person who types /view-orchestrator sees all of a project's work across its sessions in one panel, what runs now and for which business intent, what waits on them, what landed, what was reported and where the product model is behind, and opening it changes none of that work [1] [2] [3] [4].

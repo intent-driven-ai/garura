@@ -1,6 +1,6 @@
 # Feature: Check speed, accessibility and security
 
-Serves: bi-46   ·   Stage: proposed
+Serves: bi-46   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Auditors who never saw the build check speed, accessibility and security, each alone and at once, against what the quality bar sets; a lens with nothing to check against is skipped and says why, so no number, tool or check is ever made up [1] [2] [3].

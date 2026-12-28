@@ -1,6 +1,6 @@
 # Feature: Review the work with agents who did not write it, and give one verdict by rule
 
-Serves: bi-44   ·   Stage: proposed
+Serves: bi-44   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Agents who did not write the change each read it on their own, from the change, the feature pages and the design alone, and one written rule turns their findings into one verdict, posted once for each commit, so the same findings always give the same verdict [1].

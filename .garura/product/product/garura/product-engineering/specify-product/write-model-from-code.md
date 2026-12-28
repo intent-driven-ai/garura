@@ -1,6 +1,6 @@
 # Feature: Write the model of an existing product from its code
 
-Serves: bi-38   ·   Stage: proposed
+Serves: bi-38   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The owner first approves a map of what a user or another system can reach today; each approved capability is then written by a new author, every claim citing its test, code or document line at a recorded commit, and the owner can later learn which pages may no longer say what the product does [1].

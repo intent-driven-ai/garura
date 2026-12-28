@@ -1,6 +1,6 @@
 # Feature: Check the work against the quality bar
 
-Serves: bi-42   ·   Stage: proposed
+Serves: bi-42   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Before a task is ticked or committed, the floor guard stops it on any of the five weakening moves; at each checkpoint and before the run ends, the full suite, the build and the quality bar's checks run on the whole change, so no work passes by lowering the bar [1].

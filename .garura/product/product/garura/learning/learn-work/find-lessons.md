@@ -1,6 +1,6 @@
 # Feature: Find the lessons in the merged work
 
-Serves: bi-47   ·   Stage: proposed
+Serves: bi-47   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 What the merged work left behind, its code, tests and history, is collected as numbered evidence, and a lessons analyst turns it into rules a future run would follow, each citing what it rests on and checked by a script; with nothing to learn from, the run says so plainly [1] [2] [3] [4].

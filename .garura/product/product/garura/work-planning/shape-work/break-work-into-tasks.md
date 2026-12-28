@@ -1,6 +1,6 @@
 # Feature: Break the work into small tasks
 
-Serves: bi-41   ·   Stage: proposed
+Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The planned features become small tasks in an order a builder can follow, riskiest first, which together cover every promised line and nothing nobody asked for, in one shape every later command reads alike [1].

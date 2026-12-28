@@ -1,6 +1,6 @@
 # Feature: Write the failing tests first, then the code
 
-Serves: bi-42   ·   Stage: proposed
+Serves: bi-42   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Before any code, one test for each line the task covers is written and seen to fail; then the code is built in rounds until every test passes and is tidied, and no test changes after it failed, so the tests decide when a task is done [1].

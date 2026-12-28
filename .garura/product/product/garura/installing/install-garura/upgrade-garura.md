@@ -1,6 +1,6 @@
 # Feature: Upgrade Garura and keep what the team made
 
-Serves: bi-50   ·   Stage: proposed
+Serves: bi-50   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A project moves to a new version of Garura, and everything the team made stays: its own instructions, agents and skills, every setting a person wrote, and its earlier work; only what an earlier install laid is replaced, taken out or moved aside [1] [2] [3] [4] [5].

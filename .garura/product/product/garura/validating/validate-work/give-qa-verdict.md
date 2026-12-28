@@ -1,6 +1,6 @@
 # Feature: Give one verdict, say what failed, and show it to a person for their review
 
-Serves: bi-46   ·   Stage: proposed
+Serves: bi-46   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 One script turns each lens's result into one verdict that says what was checked, what was not and what failed, so the same results always give the same verdict; it is shown to a person for their review and posted as one comment where the work is discussed [1] [2] [3].

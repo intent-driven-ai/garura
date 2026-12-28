@@ -1,6 +1,6 @@
 # Feature: Write the hidden eval of each planned feature
 
-Serves: bi-41   ·   Stage: proposed
+Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Before any code exists, each planned feature gets an eval of its every line, written only from the feature pages and the design and kept from everyone who builds, so the work is judged by what was asked and nobody builds to pass the checks [1].

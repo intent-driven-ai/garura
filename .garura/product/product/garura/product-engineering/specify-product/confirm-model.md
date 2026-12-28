@@ -1,6 +1,6 @@
 # Feature: Confirm the model on one page
 
-Serves: bi-38   ·   Stage: proposed
+Serves: bi-38   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A script and a reviewer with fresh eyes have checked the model before the owner reads one page with every open question and its proposed answer, and only their explicit yes confirms the model [1].

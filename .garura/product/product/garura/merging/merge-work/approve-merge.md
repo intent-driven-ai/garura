@@ -1,6 +1,6 @@
 # Feature: Approve the merge, with a rollback plan ready
 
-Serves: bi-45   ·   Stage: proposed
+Serves: bi-45   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Before anything lands, the person reads one page of what will land, its verdict, what nobody checked, what is owed and how to take it back, and the merge waits for their explicit yes; a must-fix finding goes with it only when they name it and give a reason [1] [2] [3].

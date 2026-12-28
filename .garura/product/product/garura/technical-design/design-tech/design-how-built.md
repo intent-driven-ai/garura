@@ -1,6 +1,6 @@
 # Feature: Design how the product is built
 
-Serves: bi-40   ·   Stage: proposed
+Serves: bi-40   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The design names what the product is built with, gives every action an interface and every kept thing its storage, and says how the running product is watched, tested and built, so a builder never decides any of these alone [1].

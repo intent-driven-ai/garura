@@ -1,6 +1,6 @@
 # Feature: Merge the work and clean up after it
 
-Serves: bi-45   ·   Stage: proposed
+Serves: bi-45   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The merge lands exactly the commit that was checked, in the project's style, with its line in the changelog; then the checkout is on the pulled base, the branch is gone, the issue is closed and the merge is on record, unless that would lose work [1] [2].

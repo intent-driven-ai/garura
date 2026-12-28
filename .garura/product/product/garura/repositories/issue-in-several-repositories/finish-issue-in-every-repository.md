@@ -2,7 +2,7 @@
 
 Recommended: R92, from the person
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 An issue that needs several repositories gets one plan, is worked in one session for each repository, and counts as done only when the last of them has landed, with each repository checked and the worst verdict shown at the sign-off [1] [2] [3] [4] [5].

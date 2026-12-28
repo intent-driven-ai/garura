@@ -1,6 +1,6 @@
 # Feature: Open the work's one pull request
 
-Serves: bi-44   ·   Stage: proposed
+Serves: bi-44   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Once the work is seen to be committed, finished and ahead of its base, the branch is pushed and one pull request, built from the plan, closes the issue [1].

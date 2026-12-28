@@ -1,6 +1,6 @@
 # Feature: Turn a feature into an issue on its own branch
 
-Serves: bi-41   ·   Stage: proposed
+Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The feature a person wants to work on gets exactly one issue, found or made once, on one branch named after it that holds what the earlier commands left, and the issue links to its plan; the model and the design are never turned into the issue [1] [2].

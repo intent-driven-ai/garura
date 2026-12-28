@@ -1,6 +1,6 @@
 # Feature: Take Garura out and keep the team's work
 
-Serves: bi-50   ·   Stage: proposed
+Serves: bi-50   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A person takes Garura out of a project: exactly what the install record names goes, what the person had where a part was laid comes back, and every piece of the team's work stays [1] [2] [3] [4].

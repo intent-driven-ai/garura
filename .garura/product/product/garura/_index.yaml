@@ -4,59 +4,59 @@ repositories:
 intents:
 - id: bi-38
   title: Agree what the product must do
-  stage: proposed
+  stage: confirmed
   page: intents/bi-38.md
 - id: bi-39
   title: See the screens before they are built
-  stage: proposed
+  stage: confirmed
   page: intents/bi-39.md
 - id: bi-40
   title: Decide how the product will be built
-  stage: proposed
+  stage: confirmed
   page: intents/bi-40.md
 - id: bi-41
   title: Break the work into small tasks
-  stage: proposed
+  stage: confirmed
   page: intents/bi-41.md
 - id: bi-42
   title: Build what was asked, and prove it with tests
-  stage: proposed
+  stage: confirmed
   page: intents/bi-42.md
 - id: bi-43
   title: Fix a defect at its cause
-  stage: proposed
+  stage: confirmed
   page: intents/bi-43.md
 - id: bi-44
   title: Have work reviewed by someone who did not write it
-  stage: proposed
+  stage: confirmed
   page: intents/bi-44.md
 - id: bi-45
   title: Land finished work safely
-  stage: proposed
+  stage: confirmed
   page: intents/bi-45.md
 - id: bi-46
   title: Check that the product does what was promised
-  stage: proposed
+  stage: confirmed
   page: intents/bi-46.md
 - id: bi-47
   title: Learn from each piece of work and use it in the next
-  stage: proposed
+  stage: confirmed
   page: intents/bi-47.md
 - id: bi-48
   title: See where the work stands
-  stage: proposed
+  stage: confirmed
   page: intents/bi-48.md
 - id: bi-49
   title: Run many pieces of work at once, across repositories
-  stage: proposed
+  stage: confirmed
   page: intents/bi-49.md
 - id: bi-50
   title: Set Garura up in a project, and take it out cleanly
-  stage: proposed
+  stage: confirmed
   page: intents/bi-50.md
 - id: bi-51
   title: Decide how much agents do alone, and trust what they did
-  stage: proposed
+  stage: confirmed
   page: intents/bi-51.md
 - id: bi-1
   title: A brief becomes a model its owner trusts
@@ -484,7 +484,7 @@ capabilities:
   - bi-51
   page: proving-work/prove-run/capability.md
   map: C19
-  stage: proposed
+  stage: confirmed - 2026-12-28
 - id: cap-set-how-work-runs
   domain: dom-settings
   intents:
@@ -519,14 +519,14 @@ capabilities:
   - bi-48
   page: seeing-work/view-executor/capability.md
   map: C23
-  stage: proposed
+  stage: confirmed - 2026-12-28
 - id: cap-view-orchestrator
   domain: dom-orchestrating
   intents:
   - bi-49
   page: orchestrating/view-orchestrator/capability.md
   map: C24
-  stage: proposed
+  stage: confirmed - 2026-12-28
 - id: cap-run-project-work
   domain: dom-orchestrating
   intents:
@@ -539,337 +539,337 @@ features:
   capability: cap-specify-product
   intents:
   - bi-38
-  stage: proposed
+  stage: confirmed
   page: product-engineering/specify-product/write-model-from-brief.md
 - id: fn-interview-owner
   capability: cap-specify-product
   intents:
   - bi-38
-  stage: proposed
+  stage: confirmed
   page: product-engineering/specify-product/interview-owner.md
 - id: fn-confirm-model
   capability: cap-specify-product
   intents:
   - bi-38
-  stage: proposed
+  stage: confirmed
   page: product-engineering/specify-product/confirm-model.md
 - id: fn-write-model-from-code
   capability: cap-specify-product
   intents:
   - bi-38
-  stage: proposed
+  stage: confirmed
   page: product-engineering/specify-product/write-model-from-code.md
 - id: fn-draw-screens-to-click-through
   capability: cap-design-ux
   intents:
   - bi-39
-  stage: proposed
+  stage: confirmed
   page: product-design/design-ux/draw-screens-to-click-through.md
 - id: fn-approve-screens
   capability: cap-design-ux
   intents:
   - bi-39
-  stage: proposed
+  stage: confirmed
   page: product-design/design-ux/approve-screens.md
 - id: fn-design-how-built
   capability: cap-design-tech
   intents:
   - bi-40
-  stage: proposed
+  stage: confirmed
   page: technical-design/design-tech/design-how-built.md
 - id: fn-set-quality-bar
   capability: cap-design-tech
   intents:
   - bi-40
-  stage: proposed
+  stage: confirmed
   page: technical-design/design-tech/set-quality-bar.md
 - id: fn-record-hard-choices
   capability: cap-design-tech
   intents:
   - bi-40
-  stage: proposed
+  stage: confirmed
   page: technical-design/design-tech/record-hard-choices.md
 - id: fn-approve-design
   capability: cap-design-tech
   intents:
   - bi-40
-  stage: proposed
+  stage: confirmed
   page: technical-design/design-tech/approve-design.md
 - id: fn-turn-feature-into-issue
   capability: cap-shape-work
   intents:
   - bi-41
-  stage: proposed
+  stage: confirmed
   page: work-planning/shape-work/turn-feature-into-issue.md
 - id: fn-break-work-into-tasks
   capability: cap-shape-work
   intents:
   - bi-41
-  stage: proposed
+  stage: confirmed
   page: work-planning/shape-work/break-work-into-tasks.md
 - id: fn-write-hidden-eval
   capability: cap-shape-work
   intents:
   - bi-41
-  stage: proposed
+  stage: confirmed
   page: work-planning/shape-work/write-hidden-eval.md
 - id: fn-approve-plan
   capability: cap-shape-work
   intents:
   - bi-41
-  stage: proposed
+  stage: confirmed
   page: work-planning/shape-work/approve-plan.md
 - id: fn-build-issue-tasks
   capability: cap-build-work
   intents:
   - bi-42
-  stage: proposed
+  stage: confirmed
   page: building/build-work/build-issue-tasks.md
 - id: fn-write-tests-then-code
   capability: cap-build-work
   intents:
   - bi-42
-  stage: proposed
+  stage: confirmed
   page: building/build-work/write-tests-then-code.md
 - id: fn-check-work-against-bar
   capability: cap-build-work
   intents:
   - bi-42
-  stage: proposed
+  stage: confirmed
   page: building/build-work/check-work-against-bar.md
 - id: fn-get-yes-before-risky-work
   capability: cap-build-work
   intents:
   - bi-42
-  stage: proposed
+  stage: confirmed
   page: building/build-work/get-yes-before-risky-work.md
 - id: fn-find-defect-cause
   capability: cap-fix-work
   intents:
   - bi-43
-  stage: proposed
+  stage: confirmed
   page: fixing/fix-work/find-defect-cause.md
 - id: fn-fix-defect-test-first
   capability: cap-fix-work
   intents:
   - bi-43
-  stage: proposed
+  stage: confirmed
   page: fixing/fix-work/fix-defect-test-first.md
 - id: fn-fix-review-finding
   capability: cap-fix-work
   intents:
   - bi-43
-  stage: proposed
+  stage: confirmed
   page: fixing/fix-work/fix-review-finding.md
 - id: fn-open-one-pull-request
   capability: cap-review-work
   intents:
   - bi-44
-  stage: proposed
+  stage: confirmed
   page: reviewing/review-work/open-one-pull-request.md
 - id: fn-review-and-give-verdict
   capability: cap-review-work
   intents:
   - bi-44
-  stage: proposed
+  stage: confirmed
   page: reviewing/review-work/review-and-give-verdict.md
 - id: fn-show-findings-to-person
   capability: cap-review-work
   intents:
   - bi-44
-  stage: proposed
+  stage: confirmed
   page: reviewing/review-work/show-findings-to-person.md
 - id: fn-commit-work-left-behind
   capability: cap-merge-work
   intents:
   - bi-45
-  stage: proposed
+  stage: confirmed
   page: merging/merge-work/commit-work-left-behind.md
 - id: fn-check-ready-to-merge
   capability: cap-merge-work
   intents:
   - bi-45
-  stage: proposed
+  stage: confirmed
   page: merging/merge-work/check-ready-to-merge.md
 - id: fn-approve-merge
   capability: cap-merge-work
   intents:
   - bi-45
-  stage: proposed
+  stage: confirmed
   page: merging/merge-work/approve-merge.md
 - id: fn-merge-and-clean-up
   capability: cap-merge-work
   intents:
   - bi-45
-  stage: proposed
+  stage: confirmed
   page: merging/merge-work/merge-and-clean-up.md
 - id: fn-run-hidden-eval
   capability: cap-validate-work
   intents:
   - bi-46
-  stage: proposed
+  stage: confirmed
   page: validating/validate-work/run-hidden-eval.md
 - id: fn-check-speed-accessibility-security
   capability: cap-validate-work
   intents:
   - bi-46
-  stage: proposed
+  stage: confirmed
   page: validating/validate-work/check-speed-accessibility-security.md
 - id: fn-give-qa-verdict
   capability: cap-validate-work
   intents:
   - bi-46
-  stage: proposed
+  stage: confirmed
   page: validating/validate-work/give-qa-verdict.md
 - id: fn-find-lessons
   capability: cap-learn-work
   intents:
   - bi-47
-  stage: proposed
+  stage: confirmed
   page: learning/learn-work/find-lessons.md
 - id: fn-update-context-and-model
   capability: cap-learn-work
   intents:
   - bi-47
-  stage: proposed
+  stage: confirmed
   page: learning/learn-work/update-context-and-model.md
 - id: fn-record-sign-off
   capability: cap-learn-work
   intents:
   - bi-47
-  stage: proposed
+  stage: confirmed
   page: learning/learn-work/record-sign-off.md
 - id: fn-show-issue-state
   capability: cap-view-work
   intents:
   - bi-48
-  stage: proposed
+  stage: confirmed
   page: seeing-work/view-work/show-issue-state.md
 - id: fn-list-all-open-work
   capability: cap-view-work
   intents:
   - bi-48
-  stage: proposed
+  stage: confirmed
   page: seeing-work/view-work/list-all-open-work.md
 - id: fn-install-garura
   capability: cap-install-garura
   intents:
   - bi-50
-  stage: proposed
+  stage: confirmed
   page: installing/install-garura/install-garura.md
 - id: fn-upgrade-garura
   capability: cap-install-garura
   intents:
   - bi-50
-  stage: proposed
+  stage: confirmed
   page: installing/install-garura/upgrade-garura.md
 - id: fn-take-garura-out
   capability: cap-uninstall-garura
   intents:
   - bi-50
-  stage: proposed
+  stage: confirmed
   page: installing/uninstall-garura/take-garura-out.md
 - id: fn-prove-run-steps
   capability: cap-prove-run
   intents:
   - bi-51
-  stage: proposed
+  stage: confirmed
   page: proving-work/prove-run/prove-run-steps.md
 - id: fn-keep-agents-to-limits
   capability: cap-prove-run
   intents:
   - bi-51
-  stage: proposed
+  stage: confirmed
   page: proving-work/prove-run/keep-agents-to-limits.md
 - id: fn-show-run-cost
   capability: cap-prove-run
   intents:
   - bi-51
-  stage: proposed
+  stage: confirmed
   page: proving-work/prove-run/show-run-cost.md
 - id: fn-set-depth
   capability: cap-set-how-work-runs
   intents:
   - bi-51
-  stage: proposed
+  stage: confirmed
   page: settings/set-how-work-runs/set-depth.md
 - id: fn-set-models-and-tries
   capability: cap-set-how-work-runs
   intents:
   - bi-51
-  stage: proposed
+  stage: confirmed
   page: settings/set-how-work-runs/set-models-and-tries.md
 - id: fn-choose-where-work-is-kept
   capability: cap-keep-work-in-tracker
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   page: tracking/keep-work-in-tracker/choose-where-work-is-kept.md
 - id: fn-keep-issue-current
   capability: cap-keep-work-in-tracker
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   page: tracking/keep-work-in-tracker/keep-issue-current.md
 - id: fn-merge-checked-pull-request
   capability: cap-keep-work-in-tracker
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   page: tracking/keep-work-in-tracker/merge-checked-pull-request.md
 - id: fn-say-where-code-is
   capability: cap-work-outside-home
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   recommended: R85
   page: repositories/work-outside-home/say-where-code-is.md
 - id: fn-give-session-own-copy
   capability: cap-work-outside-home
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   recommended: R87
   page: repositories/work-outside-home/give-session-own-copy.md
 - id: fn-finish-issue-in-every-repository
   capability: cap-issue-in-several-repositories
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   recommended: R92
   page: repositories/issue-in-several-repositories/finish-issue-in-every-repository.md
 - id: fn-set-up-project-work
   capability: cap-run-project-work
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   recommended: R84
   page: orchestrating/run-project-work/set-up-project-work.md
 - id: fn-follow-work-until-landed
   capability: cap-run-project-work
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   recommended: R84
   page: orchestrating/run-project-work/follow-work-until-landed.md
 - id: fn-show-issue-phases-and-tasks
   capability: cap-view-executor
   intents:
   - bi-48
-  stage: proposed
+  stage: confirmed
   recommended: R80
   page: seeing-work/view-executor/show-issue-phases-and-tasks.md
 - id: fn-show-project-work
   capability: cap-view-orchestrator
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   recommended: R81
   page: orchestrating/view-orchestrator/show-project-work.md
 - id: fn-group-and-order-next-work
   capability: cap-view-orchestrator
   intents:
   - bi-49
-  stage: proposed
+  stage: confirmed
   recommended: R83
   page: orchestrating/view-orchestrator/group-and-order-next-work.md

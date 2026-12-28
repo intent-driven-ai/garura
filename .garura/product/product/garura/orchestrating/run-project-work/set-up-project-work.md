@@ -2,7 +2,7 @@
 
 Recommended: R84, from the person
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The first time a person runs a project's work, the session proposes an order for it, brings the whole way of running work with it, and asks once for what only this project knows, so work can start at once and nothing is asked again [1] [2].

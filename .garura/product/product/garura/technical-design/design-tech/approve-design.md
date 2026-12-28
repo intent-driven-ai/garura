@@ -1,6 +1,6 @@
 # Feature: Approve the design on one page
 
-Serves: bi-40   ·   Stage: proposed
+Serves: bi-40   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A script and a reviewer with fresh eyes have checked the design before the person approves it, the quality bar and the waiting records once, on one page, when the design rests on Phoenix context or beyond or records wait [1].

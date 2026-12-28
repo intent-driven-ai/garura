@@ -2,7 +2,7 @@
 
 Recommended: R87, from the person
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Each session that works on an issue in a repository, an executor, has its own copy of that code, set up only with a yes, cleared once its work landed, and judged only by its own changes, so no session touches or answers for another's work [1] [2] [3] [4] [5].

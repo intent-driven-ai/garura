@@ -1,6 +1,6 @@
 # Feature: Get a yes before risky work
 
-Serves: bi-42   ·   Stage: proposed
+Serves: bi-42   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Before any test or code of a risky task, its builder writes the approach with what a revert would leave behind, fresh eyes doubt it and the person says yes, asked again only when that yes no longer counts [1].

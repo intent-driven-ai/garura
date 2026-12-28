@@ -1,6 +1,6 @@
 # Feature: Approve the plan on one page
 
-Serves: bi-41   ·   Stage: proposed
+Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 After a reviewer who did not write the plan has named what is wrong in it, the tech lead or developer approves it from one page that holds what the plan delivers, which task comes first and why, and every open question with its proposed answer, so they say yes once, knowing what they say yes to [1].

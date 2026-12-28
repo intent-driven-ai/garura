@@ -1,6 +1,6 @@
 # Feature: Show the findings to a person for their review
 
-Serves: bi-44   ·   Stage: proposed
+Serves: bi-44   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 The findings of a review are shown to a person, who decides for each whether it is fixed or the work goes on with their reason kept; Garura never accepts a finding by itself [1] [2] (A81).

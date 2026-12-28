@@ -1,6 +1,6 @@
 # Feature: Open, check and merge pull requests
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 A command opens the pull request of a branch, keeps it up to date, reads where it stands, and merges it only while its head is still the commit that was checked, in the same way on GitHub, on GitLab and on this machine, so what lands is what was reviewed [1] [2] [3] [4] [5].

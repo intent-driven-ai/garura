@@ -1,6 +1,6 @@
 # Feature: Show what each run used and cost
 
-Serves: bi-51   ·   Stage: proposed
+Serves: bi-51   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
 Each run keeps, from the session's record, the tokens, time and estimated cost of the command and of each start of an agent, and shows them at its close, so a person can see which jobs cost most and which make an agent compact [1] [2].
