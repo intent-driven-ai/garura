@@ -30,11 +30,13 @@ branch name (`feature/<n>-...`). On the default branch with none of these, ask f
 `python3 <C>/scripts/collect_lessons_input.py --scope [--issue <n>] [--pr <p>] [--commits <first>..<last> | --prs <list>] [--unfiled, when
 typed]`. It prints `issue_dir`, the `<I>` of this run: the issue typed, else the newest issue of the range. Not `ok`: say its `plain` line and stop.
 
-## Step 2: Start (S9, S12)
+## Step 2: Start (S9, S12, S13)
 
 `python3 <S>/run_check.py start --command learn-work --issue-dir <I> [--product <the product typed first>] [--depth <the level
 typed>]`. It prints `product` (the one typed, else the issue's, else the only one), `stop`, `evidence`, in `depth` what the
-settings come to (say that line), and the line that starts the lessons analyst. Not `ok`: tell the person its `plain` line and stop. When it prints `repositories`, read
+settings come to (say that line), and the line that starts the lessons analyst. Not `ok`: tell the person its `plain` line and stop. When it prints `look`, an earlier run ended after its lessons were drafted: run
+`python3 <S>/handoff.py next --command learn-work --issue-dir <I>` and follow the loop; at `go-on`, go to Step 4 and then to the page, and start no new
+lessons analyst (S13). When it prints `repositories`, read
 `<S>/code-apart.md` first: the code is in repositories of its own, and what landed in each comes from the issue's record (S22).
 
 ## Step 3: The lessons analyst collects and drafts (S1, S2, S5, S10, S11, S14, S15, S16)
@@ -71,10 +73,10 @@ python3 <C>/scripts/record_uat.py --issue <n> --issue-dir <I> --words "<their wo
 
 With `nothing: true`, skip this step. `python3 <S>/handoff.py page --command learn-work --issue-dir <I>`, by the setting `human.learn-work`:
 
-- **`on`:** a script makes the one page of at most 600 words, `<W>/stop.md`, checked as `python3 <S>/stop_page.py --command
+- **`on`:** a script makes the one page, `<W>/stop.md`, checked as `python3 <S>/stop_page.py --command
   learn-work` checks it, and says `ask` (S13): what the yes writes where, of each lesson its kind, what to do and what
   goes wrong without it, what is not learned and why, how many changed files were read whole, in part and only named, the sign-off as it would be posted, what is still owed and what QA did not check (S7, S14), every open question with its proposed answer, and links. Your reply is `show`,
-  exactly as it is. Then wait. Not `ok`: say its `plain` line and stop; a run too large for one page asks for a smaller range.
+  exactly as it is. Then wait. Not `ok`: say its `plain` line and stop.
 - **`off`:** nobody is asked, because the project learns without asking; the reply says so. The sign-off still needs the person's own words (S7).
 
 Only a plain yes goes on, also with words that only repeat it ("yes, write all of it"); "yes, but ...", "yes, all except L3", "sounds good" or
@@ -103,7 +105,7 @@ says, in place of all that (S21).
 
 What `evidence` says decides what is written:
 - `off`: nothing.
-- `summary`: `python3 <S>/run_check.py check --command learn-work --issue-dir <I> --summary "<at most 100 words: what was learned
+- `summary`: `python3 <S>/run_check.py check --command learn-work --issue-dir <I> --summary "<what was learned
   and where it went, or why nothing was, what waits for the person, what is left open>"` writes the run record and checks the run. Not `ok`:
   do the step it names and run it again, else the run is **incomplete** and the reply says so.
 - `full`: after each step `python3 <C>/scripts/lessons.py status --issue-dir <I> --step <step>`; with no `--uat`, `python3

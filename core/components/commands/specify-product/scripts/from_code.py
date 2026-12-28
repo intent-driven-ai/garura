@@ -112,6 +112,9 @@ PAGE_COVER = [
 ]
 
 
+literal = stop_page.literal  # an agent's or a person's words, as a page shows them
+
+
 class Wrong(Exception):
     """Something the one who called can put right."""
 
@@ -532,26 +535,20 @@ def map_page(run, data, state):
     rows = []
     for c in caps:
         places_ = sorted({SOURCE.fullmatch(e["source"])[2].split(":")[0] for e in c["reached_by"] + (c.get("through") or [])})
-        rows.append("- **%s %s**, for %s: %s. Through %s; %d test%s reach it%s." % (
+        rows.append(literal("- **%s %s**, for %s: %s. Through %s; %d test%s reach it%s." % (
             c["id"], c["name"], c.get("for") or "not said", "; ".join(e.get("what") or e["kind"] for e in c["reached_by"]),
             " and ".join(places_), len(c.get("tests") or []), "" if len(c.get("tests") or []) == 1 else "s",
-            ", and a document speaks of it" if c.get("documents") else ""))
+            ", and a document speaks of it" if c.get("documents") else "")))
     said = state.get("said")
     head = ["# Approve: the map of what the product does today", "", "## What you approve",
             "What a user or another system can reach in %s today, one capability on each line below, each with what it does and "
             "how it is reached. Each is written up next, one at a time, with its own short page. To leave one out, type for "
             "example \"yes, leave out %s\". When the map is wrong, say what is wrong." % (" and ".join(repos_of(data)), caps[-1]["id"]), ""]
-    tail = ["", "## What changed since last time", "You said: \"%s\". The map was drawn again." % said if said else "First time.",
+    tail = ["", "## What changed since last time", "You said: \"%s\". The map was drawn again." % literal(said) if said else "First time.",
             "", "## Assumptions that matter most", "None: the map says only what the code shows.", "", "## Open questions", "None.", "",
             "## Full files", "- [the whole map, with the file and line of each entry](%s/map.md)" % work]
-    left = ["", "Left out: " + "; ".join("%s (%s)" % (x.get("what"), x.get("why")) for x in data.get("left_out") or [])] if data.get("left_out") else []
-    shown = list(rows)
-    while True:
-        more = ["- And %d more, in the whole map." % (len(rows) - len(shown))] if len(shown) < len(rows) else []
-        text = "\n".join(head + shown + more + left + tail) + "\n"
-        if len(stop_page.LINK.sub(r"\1", text).split()) <= 560 or len(shown) <= 1:
-            return text
-        shown.pop()
+    left = ["", literal("Left out: " + "; ".join("%s (%s)" % (x.get("what"), x.get("why")) for x in data.get("left_out") or []))] if data.get("left_out") else []
+    return "\n".join(head + rows + left + tail) + "\n"
 
 
 # --- one capability ----------------------------------------------------------------------------------
@@ -645,11 +642,11 @@ def capability_page(run, state, cid, entry):
     name = name_of(texts, caps, entry)
     said = handoff.changed_lines(handoff.read(run), cid)  # what the person said of this page with --say, in their words (S18)
     corrected = ["You corrected this page, in your words:"] + said if said else []
-    lines = ["# Approve: %s %s, as the product does it today" % (cid, name), "", "## What you approve",
-             "%s, for %s: %s%s Reached by: %s. Each feature page says how it behaves today, from its code and tests; what "
-             "looks wrong is written as it behaves%s." % (
-                 name, entry.get("for") or "not said", summary, "" if summary.endswith(".") else ".",
-                 reached, " and named a suspected defect (%s)" % ", ".join(defects) if defects else ""),
+    lines = ["# Approve: %s %s, as the product does it today" % (cid, literal(name)), "", "## What you approve",
+             literal("%s, for %s: %s%s Reached by: %s. Each feature page says how it behaves today, from its code and tests; what "
+                     "looks wrong is written as it behaves%s." % (
+                         name, entry.get("for") or "not said", summary, "" if summary.endswith(".") else ".",
+                         reached, " and named a suspected defect (%s)" % ", ".join(defects) if defects else "")),
              "A plain yes confirms this capability's page as it stands, settles each question below as proposed and leaves each "
              "recommendation undecided. It confirms none of its features: once every capability is answered, each comes by name, on a page of its own. To "
              "answer a question otherwise, type for example \"%s, the rest yes\"%s." % (
@@ -664,20 +661,13 @@ def capability_page(run, state, cid, entry):
              "", "## Recommendations, to approve or reject",
              ("What a document lists and the code does not do today. Approved, it becomes a feature, proposed; rejected, it is "
               "kept with your reason and not recommended again.\n" + "\n".join(
-                  "- **%s**: %s. %s (%s)." % (r["id"], r["what"], r["found"].capitalize(), "; ".join("%s: %s" % kw for kw in r["sources"]))
+                  literal("- **%s**: %s. %s (%s)." % (r["id"], r["what"], r["found"].capitalize(), "; ".join("%s: %s" % kw for kw in r["sources"])))
                   for r in recs)) if recs else "None.",
              "", "## Open questions"]
     blocks = [b for q, b in handoff.written_questions(run) if q in asked]  # a feature's question is asked on its page (S32)
     tail = ["", "## Full files"] + ["- [%s](%s)" % (p.get("id"), os.path.join(product, p["page"])) for p in caps if p.get("page") in texts] + [
         "- [every question in full](%s/QUESTIONS.md)" % product] + (["- [every recommendation](%s/RECOMMENDATIONS.md)" % product] if recs else [])
-    shown = list(blocks)
-    while True:
-        also = [q for q in asked if q not in {re.match(r"### (Q\d+)", b)[1] for b in shown}]
-        part = "\n\n".join(shown + (["Also open, each with its proposed answer in the file: " + ", ".join(also)] if also else [])) or "None."
-        text = "\n".join(lines + [part] + tail) + "\n"
-        if len(stop_page.LINK.sub(r"\1", text).split()) <= 600 or not shown:
-            return text, asked, [r["id"] for r in recs]
-        shown.pop()
+    return "\n".join(lines + ["\n\n".join(blocks) or "None."] + tail) + "\n", asked, [r["id"] for r in recs]
 
 
 # --- the state of a run, and what comes next ----------------------------------------------------------

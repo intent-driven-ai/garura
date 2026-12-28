@@ -28,9 +28,9 @@ When the owner corrects or drops something at the last page, their words are app
 - Example: the owner types "drop the waiting list, nobody asked for it"; its page becomes one line saying so, and the page is shown again.
 
 ## Sources
-- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
-- [1] code: garura:core/components/commands/specify-product/SKILL.md:108-110
-- [2] code: garura:core/components/agents/product-manager.md:68-71
-- [3] code: garura:core/components/commands/specify-product/scripts/set_stage.py:85-91
-- [4] test: garura:core/components/commands/specify-product/scripts/test_set_stage.py:75-81
-- [5] code: garura:core/components/commands/specify-product/scripts/set_stage.py:65-66
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/specify-product/SKILL.md:122-131
+- [2] code: garura:core/components/agents/product-manager.md:71-74
+- [3] code: garura:core/components/commands/specify-product/scripts/set_stage.py:97-104
+- [4] test: garura:core/components/commands/specify-product/scripts/test_set_stage.py:108-114
+- [5] code: garura:core/components/commands/specify-product/scripts/set_stage.py:69-70

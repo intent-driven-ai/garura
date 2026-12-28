@@ -30,11 +30,11 @@ The hidden eval sits outside the plan's folder and nothing in the plan points to
 - Example: a plan that says "see evidence/eval/fn-book.feature" fails, and the line is named.
 
 ## Sources
-- Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
-- [1] code: garura:core/components/commands/shape-work/SKILL.md:116-127
-- [2] code: garura:core/components/commands/_shared/agent_limits.yaml:82-86
-- [3] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:479-490
-- [4] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:481-484
-- [5] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:485-489
-- [6] test: garura:core/components/commands/shape-work/scripts/test_run_manifest.py:212-220
-- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:709-721
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/shape-work/SKILL.md:119-130
+- [2] code: garura:core/components/commands/_shared/agent_limits.yaml:85-89
+- [3] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:501-512
+- [4] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:515-518
+- [5] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:519-523
+- [6] test: garura:core/components/commands/shape-work/scripts/test_run_manifest.py:213-221
+- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:741-753

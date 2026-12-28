@@ -727,7 +727,6 @@ class RollbackPlan(Repo):
         self.assertIn("a data migration (`db/migrations/0002_rooms.sql`): not known: decide before you merge", back["page"])
         self.assertIn("How long it takes: not measured.", back["page"])
         self.assertIn("not a release", back["page"])
-        self.assertLessEqual(len(back["page"].split()), 130)
         self.assertTrue(2 <= len(back["signs"]) <= 4)
         self.assertIn("filled in after the merge", self.text(back["file"]))
 
@@ -745,10 +744,28 @@ class RollbackPlan(Repo):
         text = self.page_text()
         judged = stop_page.check(text, {}, self.repo)
         self.assertEqual(judged["errors"], [], text)
-        self.assertLessEqual(judged["words"], 600)
         self.assertIn("## How to roll it back", text)
         self.assertLess(text.index("## How to roll it back"), text.index("## Open questions"))
         self.assertIn("The verdict: the reviewers approve it.", text)
+
+    def test_defect_an_open_question_stands_on_the_merge_page_in_full(self):
+        import stop_page
+        import handoff
+        path = os.path.join(self.repo, self.issue, "context", "grounding-questions.md")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(handoff.entry_of({"q": "Q1", "decides": "product", "question": "Is a late move counted like a late cancellation?", "propose": "No, a late move is free",
+                                       "matters": "A patient could move a visit late and then cancel it in time.", "example": "A clinic counts both; an airline counts each change."},
+                                      "merge-work", "tech-lead", "the brief, which speaks of cancelling only"))
+        before = os.getcwd()
+        os.chdir(self.repo)
+        self.addCleanup(os.chdir, before)
+        text = self.page_text()
+        for part in ("Is a late move counted like a late cancellation?", "No, a late move is free", "the brief, which speaks of cancelling only",
+                     "A patient could move a visit late and then cancel it in time.", "A clinic counts both; an airline counts each change."):
+            self.assertIn(part.rstrip("."), text)
+        self.assertNotIn("Also open", text)
+        self.assertEqual(stop_page.check(text, stop_page.open_questions(path), self.repo)["errors"], [])
 
     def test_S13_an_issue_with_no_notes_is_said_on_the_page_and_stops_nothing(self):
         import stop_page
@@ -771,6 +788,27 @@ class RollbackPlan(Repo):
         self.assertLess(text.index("The review asked for changes"), text.index("After your yes"))
         self.assertIn('type "accept F1 because <why>"', text)
         self.assertIn("`/fix-work --finding F1`", text)
+
+    def test_defect_code_in_a_finding_or_an_owed_item_is_no_link_on_the_merge_page(self):
+        import stop_page
+        from test_manifest_support import as_written
+        what = "a name nobody checked is run.\n\nhandlers[name](request) is called for it, seen in src/book.py"  # a finding may name a file, too
+        owed = "F2: handlers[name](request) still takes any name"
+        block = "this runs:\n```python\nx = 1\n\n## Full files\ntable[row](cell)\n```"
+        self.host.comments = []
+        write(self.repo, self.issue + "/context/merge-work/plan.json", json.dumps(self.run_it("plan")))
+        write(self.repo, self.issue + "/context/merge-work/ready.json", json.dumps({"go_on": True, "needs_acceptance": True,
+              "verdict": {"value": "changes_requested"}, "must_fix": [{"id": "F1", "severity": "Required", "what": what,
+                                                                       "needs_end_date": False},
+                                                                      {"id": "F3", "severity": "Required", "what": block, "needs_end_date": False}], "owed": [owed]}))
+        code, out = quiet(merge_run.main, ["page", "--issue-dir", self.issue, "--repo", self.repo])
+        self.assertEqual(code, 0, out)
+        text = self.text(out["draft"])
+        self.assertEqual(stop_page.check(text, {}, self.repo)["errors"], [], text)
+        as_written(self, text, what, owed)
+        self.assertIn("\n".join("  " + line if line else "" for line in block.split("\n")) + "\n\n", text)  # a code block is closed, and no word of it changed
+        self.assertLess(text.index("What the reviewers found"), text.index("src/book.py"))
+        self.assertIn('type "accept F1, F3 because', text.split("## What the reviewers found")[0])  # how to accept it stands first
 
     def test_S16_after_the_merge_the_plan_is_kept_with_a_command_that_really_takes_the_change_back(self):
         for style in ("squash", "merge", "rebase"):

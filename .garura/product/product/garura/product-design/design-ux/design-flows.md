@@ -1,6 +1,6 @@
 # Feature: Design a flow for every live feature
 
-Serves: bi-4, bi-5   ·   Stage: confirmed - 2026-12-21
+Serves: bi-4, bi-5   ·   Stage: proposed
 
 ## Intent
 Every live feature sits on a flow, one journey of one person toward one outcome, and every screen says what it is for and which features it serves.
@@ -21,7 +21,7 @@ Every live feature sits on a flow, one journey of one person toward one outcome,
   - A feature that is superseded or dropped gets no flow and may not be named [4].
   - In a flow of several features, each screen names the ones it serves [3].
   - A screen no live feature needs is not drawn [5].
-  - A flow is about 400 words; over 500 fails [6].
+  - A flow has no limit of words: the check neither fails nor warns about a long one [6] (proven by [12]).
 - Acceptance criteria:
   - Given a live feature on no flow, when the check runs, then it fails [4] (proven by [7])
   - Given a screen with no Error state, or a blank one, when the check runs, then it fails [3] (proven by [8])
@@ -31,15 +31,16 @@ Every live feature sits on a flow, one journey of one person toward one outcome,
 - Example: a patient books a visit in one flow: Pick a time, Check and book, Booked.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] code: garura:core/components/commands/design-ux/SKILL.md:46-55
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/design-ux/SKILL.md:47-56
 - [2] code: garura:core/components/commands/design-ux/scripts/build_screens.py:8-58
-- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:301-346
-- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:657-674
+- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:298-343
+- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:640-656
 - [5] code: garura:core/components/skills/author-ux-design/SKILL.md:119-125
-- [6] code: garura:core/components/commands/_shared/word_limits.py:14-19
 - [7] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:174-176
 - [8] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:315-321
 - [9] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:327-331
 - [10] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:178-184
 - [11] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:362-366
+- [6] person: statement-2026-12-28.md:4
+- [12] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:369-372

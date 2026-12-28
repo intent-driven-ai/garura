@@ -1,6 +1,6 @@
 # Feature: Write the plan to roll the merge back
 
-Serves: bi-19   ·   Stage: confirmed - 2026-12-21
+Serves: bi-19   ·   Stage: proposed
 
 ## Intent
 Each merge has a plan to take it back, made only from what the repository says.
@@ -12,7 +12,7 @@ Each merge has a plan to take it back, made only from what the repository says.
 - Out of scope: a release: Garura deploys nothing [1].
 
 ## Expectation
-- What the person sees and enters: on the page, about 130 words; after the merge, the whole plan [2] (proven by [3]).
+- What the person sees and enters: on the page, every sign to roll back on, everything the revert leaves behind and what to do for it [2] [15] (proven by [3] [16]).
 - When it is refused:
   - Keep the rollback plan > comment refused
 - What the product keeps: the rollback plan, as DATA.md names it [4] [5].
@@ -31,18 +31,20 @@ Each merge has a plan to take it back, made only from what the repository says.
 - Example: #42 adds a migration; the plan flags it, "not known: decide before you merge", and the time is "not measured".
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/_shared/rollback.py:14-24
-- [2] code: garura:core/components/commands/_shared/rollback.py:335-357
-- [3] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:716-733
-- [4] code: garura:core/components/commands/_shared/rollback.py:311-332
-- [5] code: garura:core/components/commands/merge-work/scripts/merge_run.py:277-298
-- [6] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:781-798
+- [2] code: garura:core/components/commands/_shared/rollback.py:336-348
+- [3] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:724-739
+- [4] code: garura:core/components/commands/_shared/rollback.py:312-333
+- [5] code: garura:core/components/commands/merge-work/scripts/merge_run.py:341-364
+- [6] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:815-832
 - [7] test: garura:core/components/commands/_shared/test_rollback.py:82-100
 - [8] test: garura:core/components/commands/_shared/test_rollback.py:110-116
 - [9] test: garura:core/components/commands/_shared/test_rollback.py:117-143
-- [10] code: garura:core/components/commands/_shared/rollback.py:274-281
+- [10] code: garura:core/components/commands/_shared/rollback.py:275-282
 - [11] test: garura:core/components/commands/_shared/test_rollback.py:160-165
 - [12] test: garura:core/components/commands/_shared/test_rollback.py:177-183
-- [13] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:758-780
+- [13] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:792-814
 - [14] test: garura:core/components/commands/_shared/test_rollback.py:148-152
+- [15] person: statement-2026-12-28.md:2
+- [16] test: garura:core/components/commands/_shared/test_rollback.py:184-199

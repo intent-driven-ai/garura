@@ -12,7 +12,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-6 A builder starts from the design without asking. Proof: every live action has an interface and every refusal one error code.
 - bi-7 A hard-to-undo choice holds only on a person's yes. Proof: every accepted record names who accepted it and when.
 - bi-8 Good enough to ship is a check, not a wish. Proof: every enforced row of the quality bar names its command.
-- bi-9 A builder takes one small task at a time. Proof: every live line of the planned features is covered by a task of one session.
+- bi-9 A builder takes one small task at a time. Proof: every live line of the planned features is covered by a task, and every task is an execution unit.
 - bi-10 A pass is judged by checks no builder saw. Proof: every planned line has a scenario or a reason, kept outside the plan.
 - bi-11 Code is built to what was asked, not to its tests. Proof: every committed task has a red result before its code and a green one after.
 - bi-12 Each task can be taken back on its own. Proof: no task's commit holds a file changed before it or one nobody placed.
@@ -35,7 +35,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-29 Each role decides from what its work needs. Proof: every section a role is given names its tier and version, and no lookup answers from another issue, a waiting draft or another role's answers.
 - bi-30 What the work learns reaches the right context, with guardrails. Proof: no role is given a draft, an answer that waits or one that was refused, and an approved answer only in its own issue until it is kept; no rule reaches Phoenix context's reviewer while it names the project, a person or a client.
 - bi-31 A person sees what each decision rested on. Proof: no decision is recorded on a source that is gone or changed, and the check names every step whose source changed or went.
-- bi-32 A person decides each stop on one short page. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed.
+- bi-32 A person decides each stop on one page. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed.
 - bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
 - bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 - bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
@@ -79,7 +79,7 @@ Garura gives a coding agent commands that take software from a written need to m
   - Keep the trace of each decision and name the ones whose source changed (C16): record a decision with its trace; name the person's approval a decision rests on; list an issue's decisions with their traces; name the decisions whose source changed; say where a section a role was given came from; record a run's decisions at its end; count what each role really used; approved and proposed, not built: see every decision with its trace in a review tool (R55).
   - Offer a lesson of the project to the shared Phoenix context (C17): show the project's lessons as the rules they would be; submit the chosen lessons on one plain yes; word an approved answer as a rule; draft what a worker learned as a rule; refuse a rule that names the project, a person or a client; submit a rule to Phoenix context's reviewer; see what became of each rule.
 - Human in the loop
-  - Decide what matters on one short page, and choose which stops the project needs (C18): set whether a command stops for a person; check the page before the person sees it; refuse a reply that decides nothing; record the answer in the person's own words; go on past a stop that is turned off; move the approvals given before the work had an issue; approved and proposed, not built: record every stop turned off, whenever evidence is on (R56); keep what each way past a stop leaves owed, as one list (R57); see the yeses no setting turns off (R58); answer a stop's page as cards in a review tool (R59).
+  - Decide what matters on one page, and choose which stops the project needs (C18): set whether a command stops for a person; check the page before the person sees it; refuse a reply that decides nothing; record the answer in the person's own words; go on past a stop that is turned off; move the approvals given before the work had an issue; approved and proposed, not built: record every stop turned off, whenever evidence is on (R56); keep what each way past a stop leaves owed, as one list (R57); see the yeses no setting turns off (R58); answer a stop's page as cards in a review tool (R59).
 - Proving the work
   - Trust that each run did every step, and that each agent saw only what it may (C19): start each run on record; give each agent one brief that holds nothing it must never receive; take an agent's work only as one thin form that fits; prove every step left its result, in this run and in order; find each agent that was told or opened what it may not; prove the person was shown the page and typed the answer; prove the run worked at the depth its settings or the person gave; prove each role asked what it must know and handed its work in; close the run as done or incomplete, in plain words, and never as done when the agents were not checked; write the run record the evidence setting asks for; say plainly what could not be checked; keep what each start of an agent used and cost.
 - Settings
@@ -120,6 +120,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 - No page of a product model names a technology or says how to build [4].
 - Nothing is confirmed without the person's explicit yes [4].
+- Every text a person reads is written in whole sentences that somebody understands at first reading, with what the person decides first and nothing said twice [212]. It has no limit of words or lines, and nothing is shortened or left out because of its length [211].
 
 ## Decisions
 
@@ -207,6 +208,8 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-25: a risk the person approved is not asked about again in the same issue, command and task or defect while what they approved is word for word the same; when it changed, the page says when they said yes and what is different. The yes counts only on the computer where it was given [208].
 - 2026-12-26: an issue by somebody who does not run the project starts only after the person has read its whole text as it stands now; a line under the project's checks that cannot be read as a command stops the start; and before the reviews a session runs the tests its change touches, or the whole test suite when the project's settings ask for that (C25) [209].
 - 2026-12-26: for work the project's sessions do, /review-work also reviews a fix that has no plan, and holds it to the defect as it was reported; it still opens the pull request, so it still needs the person's word or standing yes (C25) [210].
+- 2026-12-28: these texts have no limit of words or lines any more: the page at a stop, what stands on it, the pages of the model, the screens and the design, a task, a decision record and the short run record [211]. One rule for the writing stands in place of the numbers [212]. What stays: the limits on how many, such as 7 lessons in a run, 4 decision records, 4 technical areas in one round of questions and 3 assumptions on a page [213], and the limit of words on what agents pass only to each other [214]. The decision names neither the size of a screen drawn in text nor the five to eight lines of an interview's restatement, so both stand as they were (Q53).
+- 2026-12-28: a page never hides something that the yes writes [215]; the page of a review names every finding, the last page of a product model names every part its yes confirms, and all features of one capability stand on one page [217]. A /learn-work run whose lessons were drafted and judged goes on to its page without an agent making them again [216].
 
 ## Not asked for, may be needed
 
@@ -306,9 +309,9 @@ Q28, Q38, Q42 and Q47 to Q52 are open in QUESTIONS.md; the others are settled th
 - [9] code: garura:core/components/commands/specify-product/scripts/from_code.py:757-762
 - [10] document: answers-c1-2026-12-16.md:2
 - [11] document: garura:core/components/commands/design-ux/reference/ice.md:31
-- [12] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:636-638
+- [12] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:619-621
 - [13] person: Q3
-- [14] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:740-770
+- [14] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:721-751
 - [15] person: Q4
 - [16] document: garura:README.md:141
 - [17] document: garura:core/components/commands/design-tech/reference/ice.md:28
@@ -495,3 +498,10 @@ Q28, Q38, Q42 and Q47 to Q52 are open in QUESTIONS.md; the others are settled th
 - [208] person: statement-2026-12-25-approved-risk.md:5-23
 - [209] person: learned-1216-2026-12-26.md:5-7
 - [210] person: learned-1206-2026-12-26.md:5
+- [211] person: statement-2026-12-28.md:2-4
+- [212] person: statement-2026-12-28.md:5
+- [213] person: statement-2026-12-28.md:6
+- [214] person: statement-2026-12-28.md:7
+- [215] person: statement-2026-12-28.md:8
+- [216] person: statement-2026-12-28.md:9
+- [217] person: statement-2026-12-28.md:11

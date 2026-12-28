@@ -327,9 +327,9 @@ class Evidence(unittest.TestCase):
     def test_a_page_that_breaks_the_rules_of_a_page_approves_nothing_at_any_value(self):
         for value in ("off", "summary"):
             p = self.project("evidence: %s\n" % value)
-            out = self.answer(p, page=PAGE.replace("None.", "None. " + "word " * 800, 1))
+            out = self.answer(p, page=PAGE.replace("None.", "None. " + "word " * 800, 1).replace("## Full files", "## Other"))
             self.assertFalse(out["ok"])
-            self.assertIn("words", out["plain"])
+            self.assertIn("no part '## Full files'", out["plain"])
             self.assertEqual(self.runs(p), [])
             p.close()
 
@@ -343,7 +343,7 @@ class Evidence(unittest.TestCase):
         run_check.record_stop(p.run, "yes, approved")
         self.assertFalse(run_check.start(p.run, p.projects)["resumed"])
 
-    def test_at_summary_one_call_writes_a_record_of_at_most_150_words_and_checks_the_run(self):
+    def test_at_summary_one_call_writes_a_record_and_checks_the_run(self):
         p = self.project("evidence: summary\n")
         self.work(p)
         code, out = p.check("--summary", "word " * 100)
@@ -351,30 +351,37 @@ class Evidence(unittest.TestCase):
         self.assertEqual(self.runs(p), ["approvals.md", os.path.basename(out["record"])])
         with open(out["record"], encoding="utf-8") as fh:
             text = fh.read()
-        self.assertLessEqual(len(text.split()), 150)
         self.assertIn("every step was done, in order", text)
         self.assertEqual(p.closed_as()["step"], "done")
 
-    def test_at_summary_a_missing_step_is_found_and_the_record_stays_one_file_and_short(self):
+    def test_at_summary_a_missing_step_is_found_and_the_record_stays_one_file(self):
         p = self.project("evidence: summary\n")
         self.work(p, review=False)
         for _ in range(2):
             code, out = p.check("--summary", "word " * 100)
             self.assertEqual((code, [m["step"] for m in out["missing"]]), (1, ["review", "review"]))
         self.assertEqual(len(self.runs(p)), 2)
-        with open(out["record"], encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read().split()), 150)
         self.assertEqual(p.closed_as()["step"], "incomplete")
 
-    def test_at_summary_the_words_are_asked_for_and_held_short_and_full_wants_its_record(self):
+    def test_at_summary_the_words_are_asked_for_and_full_wants_its_record(self):
         p = self.project("evidence: summary\n")
-        for words in ((), ("--summary", "word " * 101)):
-            code, out = p.check(*words)
-            self.assertEqual(code, 1)
-            self.assertIn("at most 100 words", out["plain"])
+        code, out = p.check()
+        self.assertEqual(code, 1)
+        self.assertIn("--summary", out["plain"])
         p.close()
         p = self.project("evidence: full\n")
         self.assertIn("write the whole run record", p.check("--summary", "done")[1]["plain"])
+
+    def test_defect_a_record_of_300_words_is_written_with_all_its_words(self):
+        p = self.project("evidence: summary\n")
+        self.work(p)
+        said = " ".join("did%d" % n for n in range(1, 301))
+        code, out = p.check("--summary", said)
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        with open(out["record"], encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn(said, text)
+        self.assertIn("every step was done, in order", text)
 
     def test_at_full_a_step_with_no_record_is_still_missing(self):
         p = self.project("evidence: full\n")

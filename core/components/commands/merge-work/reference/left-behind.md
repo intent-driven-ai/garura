@@ -7,7 +7,7 @@ person answered about them in this run already: do what they said, and ask nothi
 **With `stop` on**, the person decides, with one short question a file:
 
 1. `python3 <C>/scripts/left_behind.py ask --issue-dir <I>` writes the question to `<W>/files/stop-draft.md`: a paragraph
-   for each file, at most 60 words, with what it is, what is proposed and why, and what to type.
+   for each file, with what it is, what is proposed and why, and what to type.
 2. `python3 <S>/stop_page.py --command merge-work --issue-dir <I> --files --draft <W>/files/stop-draft.md`, show
    `<W>/files/stop.md` exactly as it is, and wait. "Sounds good" decides nothing; ask again. Only when the person asks
    what an answer does: **commit it** puts the file into this work, to be reviewed and to land with it; **leave it out**

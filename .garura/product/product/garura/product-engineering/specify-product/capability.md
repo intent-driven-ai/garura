@@ -30,13 +30,13 @@ Serves: bi-1, bi-2, bi-3
 Messages as the code words them [4] [5] [6] [7] [8] [9].
 
 ## Sources
-- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/specify-product/SKILL.md:1-6
-- [2] document: garura:core/components/commands/specify-product/reference/ice.md:5-27
-- [3] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:17-70
-- [4] code: garura:core/components/commands/_shared/handoff.py:1242-1260
-- [5] code: garura:core/components/commands/_shared/run_check.py:334-361
-- [6] code: garura:core/components/commands/_shared/places.py:176-181
-- [7] code: garura:core/components/commands/_shared/run_check.py:510-511
-- [8] code: garura:core/components/commands/specify-product/scripts/from_code.py:671-697
-- [9] code: garura:core/components/commands/specify-product/scripts/set_stage.py:65-66
+- [2] document: garura:core/components/commands/specify-product/reference/ice.md:5-24
+- [3] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:17-74
+- [4] code: garura:core/components/commands/_shared/handoff.py:1427-1444
+- [5] code: garura:core/components/commands/_shared/run_check.py:388-415
+- [6] code: garura:core/components/commands/_shared/places.py:183-188
+- [7] code: garura:core/components/commands/_shared/run_check.py:626-627
+- [8] code: garura:core/components/commands/specify-product/scripts/from_code.py:1063-1101
+- [9] code: garura:core/components/commands/specify-product/scripts/set_stage.py:69-70

@@ -1,6 +1,6 @@
 ---
 name: author-tech-design
-description: 'Write DESIGN.md, the technical design a builder starts from without asking: the stack with a version and an official source for each choice (or UNVERIFIED), the structure, storage for every thing in DATA.md, one interface for each live Actions row with exactly one error code per refusal, how a retried change is recognised, the tests, what someone running it watches, and the risks. Follows the technology already chosen. Never over 350 lines or 3750 words. Returns at most four choices that are hard to undo and the open questions; never asks a person, never changes the product model.'
+description: 'Write DESIGN.md, the technical design a builder starts from without asking: the stack with a version and an official source for each choice (or UNVERIFIED), the structure, storage for every thing in DATA.md, one interface for each live Actions row with exactly one error code per refusal, how a retried change is recognised, the tests, what someone running it watches, and the risks. Follows the technology already chosen. Written in whole sentences somebody understands at first reading, nothing said twice. Returns at most four choices that are hard to undo and the open questions; never asks a person, never changes the product model.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch
@@ -58,7 +58,7 @@ never reading `<product>/sources/` as rules. Code, a lockfile or an earlier desi
 
 ## DESIGN.md
 
-About 300 lines and 3000 words; the check fails it over 350 lines or 3750 words, and over four ADRs. Say each thing once.
+Write whole sentences that somebody understands at first reading, and say each thing once. The check fails it over four ADRs.
 A check reads these headings:
 
 ```markdown

@@ -4,6 +4,7 @@
 
 **Changed**
 - /learn-work finds what the next builder must know, kind by kind, and not general rules (#1240)
+- No limit of words on what a person approves or reads: a page holds everything in full, and a judged `/learn-work` run goes on to its page (#1247)
 
 ## v3.1.0 — Garura becomes 11 commands (25 December 2026)
 

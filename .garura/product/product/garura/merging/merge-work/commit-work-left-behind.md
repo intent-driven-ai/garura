@@ -33,16 +33,16 @@ Every file of the work not yet committed goes into a commit of its kind before t
 - Example: on #42's branch a test for task 3 and the changelog are left; they become "feat: task 3, ... (#42)" and a "docs:" commit.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/merge-work/SKILL.md:27-36
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/merge-work/SKILL.md:31-38
 - [2] code: garura:core/components/commands/merge-work/scripts/left_behind.py:12-22
 - [3] code: garura:core/components/commands/merge-work/scripts/left_behind.py:33-37
-- [4] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:75-87
-- [5] code: garura:core/components/commands/merge-work/scripts/left_behind.py:318-330
-- [6] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:239-250
-- [7] code: garura:core/components/commands/merge-work/scripts/left_behind.py:67-70
-- [8] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:71-74
+- [4] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:76-88
+- [5] code: garura:core/components/commands/merge-work/scripts/left_behind.py:338-352
+- [6] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:240-251
+- [7] code: garura:core/components/commands/merge-work/scripts/left_behind.py:71-74
+- [8] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:72-75
 - [9] code: garura:core/components/commands/merge-work/reference/left-behind.md:7-18
 - [10] test: garura:core/components/commands/merge-work/scripts/test_run_manifest.py:43-52
-- [11] code: garura:core/components/commands/merge-work/scripts/left_behind.py:156-158
-- [12] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:147-162
+- [11] code: garura:core/components/commands/merge-work/scripts/left_behind.py:170-172
+- [12] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:148-163

@@ -61,6 +61,32 @@ class Case(unittest.TestCase):
         return p.cli("hand-in", "--role", role, text=form)[1]
 
 
+class AReviewersForm(Case):
+    command = "review-work"
+
+    def review(self, **more):
+        p = RoleProject(self.command, level="standard", config="evidence: full\n")  # a command with no lead starts no agent by itself
+        self.addCleanup(p.close)
+        self.assertTrue(run_check.start(p.run, p.projects)["ok"])
+        brief, _ = p.brief("code-reviewer", "review", "--input", "the work=.garura/product/product/fn-book.md")
+        return p.cli("hand-in", "--role", "code-reviewer", "--brief", brief, text={"status": "done", "says": "Read it.", **more})[1]
+
+    def test_2000_words_of_findings_are_taken_because_a_person_reads_them(self):
+        out = self.review(findings=[{"where": "src/book.py:4", "what": "word " * 2000, "breaks": "fn-book criterion 1"}])
+        self.assertTrue(out["ok"], out)
+
+    def test_1000_words_of_notes_are_taken_and_1600_are_refused(self):
+        out = self.review(notes=["word " * 1000])
+        self.assertTrue(out["ok"], out)
+        out = self.review(notes=["word " * 1600])
+        self.assertFalse(out["ok"], out)
+        self.assertIn("at most 1500", out["plain"])
+
+    def test_defect_why_an_earlier_finding_is_not_fixed_is_read_by_a_person_and_not_counted(self):
+        out = self.review(earlier=[{"id": "F%d" % n, "fixed": False, "why": "word " * 400} for n in range(1, 5)])
+        self.assertTrue(out["ok"], out)
+
+
 class HowAnAgentStarts(Case):
     def test_the_brief_says_the_role_the_commands_and_what_to_cover_and_names_no_page(self):
         p = self.project()
@@ -131,7 +157,34 @@ class TheForm(Case):
         p = self.project()
         p.ask("tech-lead")
         out = self.hand(p, {"status": "done", "says": "word " * 501, "product": "x", "approve": "y"})
-        self.assertIn("has 504 words, and at most 500", out["plain"])
+        self.assertRegex(out["plain"], r"has 50\d words, and at most 500")
+
+    def test_defect_what_a_person_reads_is_not_counted_among_the_words_for_agents(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+
+        def said(word, n):
+            return " ".join("%s%d" % (word, k) for k in range(1, n + 1))
+
+        form = {"status": "needs-person", "says": said("done", 100), "product": "a clinic's bookings", "approve": said("approve", 200),
+                "assumptions": [{"says": said("assumed%d-" % n, 50), "rests_on": ".garura/product/product/README.md:1"} for n in range(3)],
+                "ask": [p.choice(because=said("because", 200)), owner("Who receives the alerts?", said("alert", 150))]}
+        out = self.hand(p, form)
+        self.assertTrue(out["ok"], out)
+
+    def test_600_words_of_notes_that_only_agents_read_are_refused(self):
+        p = self.project()
+        p.ask("tech-lead")
+        out = self.hand(p, {"status": "done", "says": "x", "product": "x", "approve": "y", "notes": ["word " * 600]})
+        self.assertFalse(out["ok"])
+        self.assertIn("at most 500", out["plain"])
+
+    def test_a_lead_with_long_decisions_is_taken(self):
+        p = self.project()
+        p.ask("tech-lead")
+        out = self.hand(p, {"status": "done", "says": "x", "product": "x", "approve": "y",
+                            "decisions": [{"decision": "word " * 700, "rests_on": [".garura/product/product/fn-book.md:3"]}]})
+        self.assertTrue(out["ok"], out)
 
     def test_a_refused_form_is_kept_and_corrected_with_a_small_edit(self):
         p = self.project()
@@ -301,11 +354,32 @@ class HowItAsksAnArchitect(Case):
         self.assertTrue(self.hand(p, form)["ok"])
         self.assertIn("The tech lead's own reading, so say which one is wrong:\n- One clinic only (.garura/product/product/README.md:1)", p.cli("next")[1]["show"])
 
-    def test_a_page_that_is_too_long_says_how_many_words_each_area_has(self):
+    def test_of_five_assumptions_the_page_holds_the_first_three(self):
         p = self.project()
         p.ask("tech-lead", "What is the back end built with?")
-        out = self.hand(p, {"status": "needs-person", "says": "x", "ask": [p.choice(because="word " * 472)]})
-        self.assertRegex(out["plain"], r"ask at most four areas.* Words in each entry of `ask`: back end 4\d\d")
+        says = ["One clinic only", "Visits last half an hour", "Nobody books by phone", "One diary for all", "No patient pays online"]
+        out = self.hand(p, {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice()],
+                            "assumptions": [{"says": s, "rests_on": ".garura/product/product/README.md:1"} for s in says]})
+        self.assertTrue(out["ok"], out)
+        page = p.cli("next")[1]["show"]
+        self.assertEqual([s for s in says if s in page], says[:3])
+
+    def test_defect_a_long_reason_for_an_area_is_taken_and_shown_whole(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        because = " ".join("why%d" % n for n in range(1, 701))
+        out = self.hand(p, {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice(because=because)]})
+        self.assertTrue(out["ok"], out)
+        self.assertIn(because, p.cli("next")[1]["show"])
+
+    def test_five_technical_areas_in_one_round_are_refused(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        areas = ["back end", "front end", "data", "deployment and runtime", "operations"]
+        more = [dict(p.choice(decides=a), ids=[], rejected=[{"name": "Node", "why": "the group does not know it"}]) for a in areas[1:]]
+        out = self.hand(p, {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice()] + more})
+        self.assertFalse(out["ok"], out)
+        self.assertRegex(out["plain"], r"(?i)\b(four|4)\b.{0,20}areas")
 
     def test_what_the_person_says_about_the_questions_goes_to_the_context(self):
         p = self.project()
@@ -543,19 +617,66 @@ class WhatIsLeftOpen(Case):
         self.assertNotIn("refreshes every minute", page)
         self.assertNotIn("## Open questions\nNone.", page)
 
-    def test_what_does_not_fit_is_named_on_the_also_open_line(self):
+    def test_defect_many_long_open_points_each_stand_on_the_last_page_in_full(self):
         p = self.project()
         prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
-        many = [owner("Question %d about the clinic, said at some length so that it takes room?" % n, "An answer that also takes some room on the page, " * 4) for n in range(1, 15)]
-        p.write_it(prompt, ask=many[:7])
+        many = [owner("Question %d about the clinic, said at some length so that it takes room?" % n, "Answer %d, which also takes some room on the page: %s" % (n, "and more of it, " * 8))
+                for n in range(1, 13)]
+        p.write_it(prompt, ask=many)
         page = p.cli("page")[1]["show"]
-        self.assertIn("Also open, each with its proposed answer in the file:", page)
-        self.assertIn("Question 7 about the clinic", page)
+        for q in many:
+            self.assertIn(q["question"], page)
+            self.assertIn(q["propose"].rstrip(" ,."), page)
+        self.assertEqual((page.count(many[0]["matters"]), page.count(many[0]["example"])), (12, 12))
+        self.assertNotIn("Also open", page)
 
     def test_a_list_named_open_is_refused_so_nothing_for_a_person_hides_in_it(self):
         p = self.project()
         out = self.hand(p, {"status": "done", "says": "x", "open": ["Who receives the alerts is not named."]})
         self.assertIn("`open`, which no form has", out["plain"])
+
+
+class OneNumberTwoQuestions(Case):
+    def test_the_commands_own_question_and_an_agents_question_with_the_same_number_are_both_on_the_page(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        kept = ".garura/product/product/QUESTIONS.md"
+        write(kept, "# Questions\n\n## Q1 — Late moves\n- Question: Is a late move counted?\n- Proposed answer: No.\n- Rests on: fn-book.md:3\n"
+              "- Why it matters: a patient could move a visit late\n- Example: a clinic; a salon\n")
+        ask = dict(owner("Who receives the alerts?", "The clinic's owner, by email."), q="Q1")
+        page, ids = handoff.made_page(p.run, {"role": "tech-lead"}, ["# Approve: x", "", "## What you approve", "y"], [ask], [],
+                                      [handoff.ready_file(p.run), kept])
+        self.assertIn("Who receives the alerts?", page)
+        self.assertIn("Is a late move counted?", page)
+        self.assertEqual(ids, ["Q1", "Q1"])
+
+
+class CodeInAPersonsWords(Case):
+    def test_defect_a_correction_that_holds_code_reaches_the_last_page(self):
+        p = self.project()
+        p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])
+        said = "The page is wrong.\n\nhandlers[name](request) is called for a name nobody checked."
+        out = p.cli("fix", "--say", said)[1]
+        self.assertEqual(out["next"], "start", out)
+        p.fixed(out["prompt"])
+        out = p.cli("page")[1]
+        refused = "" if out["next"] == "ask" else read(sorted(glob.glob(p.work + "/to-tech-lead-[0-9].json"))[-1])
+        self.assertEqual(out["next"], "ask", "the page was refused and handed back: %s" % refused)
+        self.assertIn("handlers[name](request) is called", out["show"].replace("\\", "").replace("`", ""))
+        from test_manifest_support import as_written
+        as_written(self, out["show"], said)
+
+    def test_defect_an_assumption_of_two_paragraphs_that_holds_code_reaches_the_page(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        says = "One clinic only.\n\nhandlers[name](request) is called for a name nobody checked."
+        out = self.hand(p, {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice()],
+                            "assumptions": [{"says": says, "rests_on": ".garura/product/product/README.md:1"}]})
+        self.assertTrue(out["ok"], out)
+        out = p.cli("next")[1]
+        self.assertEqual(out["next"], "ask", "the page was refused: %s" % out)
+        from test_manifest_support import as_written
+        as_written(self, out["show"], says.rstrip("."))  # the page puts the full stop after the source
 
 
 class AfterTheYes(Case):
@@ -997,13 +1118,12 @@ class TheLastPageAsItStands(unittest.TestCase):
         self.assertNotIn("A2", assumptions)  # replaced, so left out
         self.assertIn("- [what you said, in full](%s/context/corrections/%s.md)" % (p.run.dir, p.run.command), page)
 
-    def test_S18_a_long_correction_is_cut_on_the_page_and_whole_in_its_file(self):
+    def test_S18_a_long_correction_stands_whole_on_the_page_and_in_its_file(self):
         p, _ = self.project()
-        said = " ".join("word%d" % n for n in range(1, 41))
+        said = " ".join("word%d" % n for n in range(1, 81))
         self.correct(p, said)
         page = p.cli("page")[1]["show"]
-        self.assertIn('- "%s ..."' % " ".join("word%d" % n for n in range(1, 26)), page)
-        self.assertNotIn("word26", page)
+        self.assertIn('- "%s"' % said, page)
         kept = read(os.path.join(p.run.dir, "context", "corrections", p.run.command + ".md"))
         self.assertTrue(kept.startswith("# What you said, in full\n\n- "), kept)
         self.assertIn(', on the last page: "%s"' % said, kept)

@@ -132,7 +132,7 @@ its basis, from what the scripts printed and the agents handed in. They answer, 
 
 First the checkpoint check, when tasks were done since the last one (S10). A run that stopped to ask is not closed. Else, as `evidence`
 says. `off`: write nothing; commit `<evidence>` when it holds a new approval.
-- `summary`: `python3 <S>/run_check.py check --command build-work --issue-dir <I> --summary "<at most 100 words: the
+- `summary`: `python3 <S>/run_check.py check --command build-work --issue-dir <I> --summary "<the
   tasks, what was decided, what was seen and left alone, what is left open>"` writes the run record and checks the run.
   Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.
 - `full`: the status after each step (`mode`, `task`, `step`, `round`, `start_head`) and the run record, by `_shared/keeping-records.md`:

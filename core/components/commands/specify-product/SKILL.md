@@ -112,7 +112,7 @@ the loop: with findings, a new product manager puts them right.
 
 `python3 <S>/handoff.py page --command specify-product --issue-dir <I>`, then by the setting `human.specify-product` (S5, S32):
 
-- **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command specify-product` does,
+- **`on`:** it makes the one page, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command specify-product` does,
   and says `ask`: what the person approves, in README's summary as it stands, naming each part its yes confirms (from code each capability still
   proposed) and each it leaves proposed, what changed with each correction in their words, the assumptions that matter most as ASSUMPTIONS.md holds
   them now, and every open question of `<product>/QUESTIONS.md` with its proposed answer and what it rests on (S7, S18). Show it exactly as it is, and wait.
@@ -134,7 +134,7 @@ answer with `python3 <C>/scripts/features.py answer --issue-dir <I> --answer "<t
 
 What `evidence` says decides what is written:
 - `off`: nothing. Go to the reply.
-- `summary`: `python3 <S>/run_check.py check --command specify-product --issue-dir <I> --summary "<at most 100 words: what
+- `summary`: `python3 <S>/run_check.py check --command specify-product --issue-dir <I> --summary "<what
   was written, decided and left open>"` writes the run record and checks the run. Not `ok`: do the step it names and run it
   again, else the run is **incomplete** and the reply says so.
 - `full`: the status after each step and the run record, by `_shared/keeping-records.md`: the way of working the product

@@ -28,14 +28,14 @@ A team sets how many rounds a builder gets on a task or a fix before it comes ba
 - Example: a team whose tests run for an hour sets /build-work's tries to 2, so a task that cannot pass reaches a person sooner.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/config.yaml:162-166
-- [2] document: garura:README.md:248-249
-- [3] code: garura:core/components/commands/_shared/run_check.py:473-475
-- [4] code: garura:core/components/commands/fix-work/scripts/fix_run.py:137-139
-- [5] document: garura:core/components/commands/build-work/reference/ice.md:48
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/config.yaml:201-205
+- [2] document: garura:README.md:256-257
+- [3] code: garura:core/components/commands/_shared/run_check.py:589-591
+- [4] code: garura:core/components/commands/fix-work/scripts/fix_run.py:208-210
+- [5] document: garura:core/components/commands/build-work/reference/ice.md:47
 - [6] document: garura:core/components/commands/fix-work/reference/ice.md:49
-- [7] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:509-516
-- [8] test: garura:core/components/commands/build-work/scripts/test_run_checks.py:172-179
-- [9] code: garura:core/components/commands/build-work/scripts/run_checks.py:453
+- [7] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:641-648
+- [8] test: garura:core/components/commands/build-work/scripts/test_run_checks.py:243-250
+- [9] code: garura:core/components/commands/build-work/scripts/run_checks.py:530
 - [10] code: garura:core/components/commands/fix-work/SKILL.md:128

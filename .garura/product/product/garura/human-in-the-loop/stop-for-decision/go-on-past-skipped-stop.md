@@ -29,11 +29,11 @@ With a command's stop off, the work goes on without a page or a yes, and nothing
 - Example: a team turns /specify-product off; the model is written and checked, its pages stay proposed, and the reply says nobody was asked.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/handoff.py:1462-1463
-- [2] code: garura:core/components/commands/_shared/run_check.py:938-950
-- [3] code: garura:core/components/commands/_shared/run_check.py:39
-- [4] code: garura:core/components/commands/specify-product/SKILL.md:117-118
-- [5] test: garura:core/components/commands/_shared/test_settings.py:362-369
-- [6] test: garura:core/components/commands/_shared/test_run_check.py:239-241
-- [7] test: garura:core/components/commands/_shared/test_run_check.py:203-204
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/handoff.py:1634-1635
+- [2] code: garura:core/components/commands/_shared/run_check.py:1175-1187
+- [3] code: garura:core/components/commands/_shared/run_check.py:41
+- [4] code: garura:core/components/commands/specify-product/SKILL.md:119-120
+- [5] test: garura:core/components/commands/_shared/test_settings.py:392-399
+- [6] test: garura:core/components/commands/_shared/test_run_check.py:286-288
+- [7] test: garura:core/components/commands/_shared/test_run_check.py:250-251

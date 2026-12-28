@@ -3,4 +3,5 @@ the design and the quality bar (CONSTRAINTS.md). List each: a live acceptance cr
 too big to make, test and check in one focused session, or with more than three criteria; a task
 with no check, or a check that cannot fail; a dependency cycle, or a task placed before what it
 needs; a task that changes something no feature asks for; a "To set up" tool no early task
-installs. Give the file and line for each. If you find nothing, say so.
+installs. Also list what is said twice, and each sentence that somebody cannot understand at first reading.
+Give the file and line for each. If you find nothing, say so.

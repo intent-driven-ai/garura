@@ -31,8 +31,6 @@ What `check` tests:
   - every refusal of a live feature page is named in an Error or Empty state of a flow that names
     the feature, by its row of the Actions table, "Book a visit > the time is taken", and the row is
     there; no flow copies the message, which stays in that one row (S2);
-  - a flow page is at most 400 words, the design-system page 450, an open question 110 and a settled
-    one 40: over the limit is a warning, over 1.25 times it an error (S11);
   - <ux>/NO-SURFACE.md, when present, is the only file under <ux> (S3);
   - nothing under <product> changed: against the hash list when given, else against git (S4);
   - every flow page has an Accessibility section that states the keyboard path, the focus
@@ -67,7 +65,6 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
 import depth as depths  # noqa: E402
 import places  # noqa: E402
-import word_limits  # noqa: E402
 import build_screens  # noqa: E402
 from actions import norm, quoted  # noqa: E402
 
@@ -356,11 +353,6 @@ def check_pages(ux, built, errors):
             errors += ["%s: %s (S15)" % (path, f) for f in build_screens.faults(read(full), os.path.dirname(full))]
 
 
-def drawn_words(text):
-    """The words of a source: the signs that only place things (|, ->, -) are no words."""
-    return " ".join(w for w in text.split() if re.search(r"\w", w))
-
-
 def check_parts(rel, text, parts, what, scenario, errors):
     heads, lines = headings(text)
     titles = {}
@@ -390,18 +382,10 @@ def shared_states(text):
     return out
 
 
-def check_questions(rel, text, errors, warnings):
+def check_questions(rel, text, errors):
     heads, lines = headings(text)
-    for line in lines:
-        m = re.match(r"^\s*[-*]\s+\**(Q\d+)\b", line)
-        if m:
-            word_limits.judge("settled question", "%s: %s" % (rel, m.group(1)), line, errors, warnings)
     for k, (lv, t, _i) in enumerate(heads):
         if lv == 2 and re.match(r"^q\d+", plain(t)):
-            whole = t + "\n" + section_body(heads, lines, k)
-            settled = re.search(r"^\s*[-*]\s+\**(?:Decided|Answer \((?!proposed))", whole, re.I | re.M)
-            word_limits.judge("settled question" if settled else "open question", "%s: question '%s'" % (rel, t),
-                              whole, errors, warnings)
             body = section_body(heads, lines, k).lower()
             if not re.search(r"proposed answer\W*:", body):
                 errors.append("%s: question '%s' has no proposed answer (S6)" % (rel, t))
@@ -599,7 +583,6 @@ def check_screens_page(product, ux, off, wired, errors, warnings):
                           "the person can do (S12)" % r[0].strip())
     if wired:
         check_wires(product, {i: f for i, f in off.items() if i in wired}, rows[1:], wires, text, errors, warnings)
-    word_limits.judge("screens page", "SCREENS.md", text, errors, warnings)
 
 
 def check(product, ux, hash_file=None, run_record=None, decided=None):
@@ -659,7 +642,6 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
         ids = flow_features(text)
         if not ids:
             errors.append("%s: no 'Features:' line naming the features it covers (S1)" % rel)
-        word_limits.judge("flow page", rel, drawn_words(text) if flow else text, errors, warnings)
         err_text = check_source(rel, flow, errors, shared, system_text) if flow else check_flow(rel, text, errors, shared)
         flow_texts[rel] = (text, err_text)
         for fid in ids:
@@ -676,13 +658,12 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
     check_refusals(product, {i: f for i, f in live.items() if i in need or i in had}, errors_by_feature, flow_texts, errors, warnings)
 
     if os.path.isfile(system):
-        word_limits.judge("design-system page", "DESIGN-SYSTEM.md", read(system), errors, warnings)
         check_parts("DESIGN-SYSTEM.md", read(system), SYSTEM_PARTS, "the design system", "S9", errors)
     else:
         errors.append("%s does not exist (S9)" % system)
     questions = os.path.join(ux, "QUESTIONS.md")
     if os.path.isfile(questions):
-        check_questions("QUESTIONS.md", read(questions), errors, warnings)
+        check_questions("QUESTIONS.md", read(questions), errors)
     return finish(result)
 
 

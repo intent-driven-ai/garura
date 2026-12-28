@@ -1,6 +1,6 @@
 # Feature: Record each hard-to-undo choice
 
-Serves: bi-7   ·   Stage: confirmed - 2026-12-21
+Serves: bi-7   ·   Stage: proposed
 
 ## Intent
 Each choice that is hard to undo, at most four in a run, is written as one proposed decision record with why, what lost and what it replaces, so the person sees all of it before accepting.
@@ -21,7 +21,7 @@ Each choice that is hard to undo, at most four in a run, is written as one propo
   - Hard to undo means the platform or language, the primary store, where it runs and sign-in [2].
   - A record takes the next free number, retired ones counted, in the folder of records already there [3] [4].
   - A record names each older one it replaces or amends, in full or in part, and never edits it [3].
-  - A proposed record is about 350 words; over 1.25 times that the check fails [5].
+  - A record has no limit of words [11] (proven by [9]).
 - Acceptance criteria:
   - Given a record with a missing or misplaced part, when it is linted, then each problem is named [6] (proven by [7])
   - Given a new record, when its number is taken, then it is the next free one [4] (proven by [8])
@@ -31,14 +31,15 @@ Each choice that is hard to undo, at most four in a run, is written as one propo
 - Example: the run records "Keep appointments in one shared store", which replaces an older record in part.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/agents/tech-lead.md:51-66
 - [2] code: garura:core/components/skills/author-tech-design/SKILL.md:31-32
 - [3] code: garura:core/components/skills/author-decision/SKILL.md:10-67
 - [4] code: garura:core/components/skills/author-decision/scripts/adr.py:98-102
-- [5] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:463-487
+- [5] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:459-477
 - [6] code: garura:core/components/skills/author-decision/scripts/adr.py:194-244
 - [7] test: garura:core/components/skills/author-decision/scripts/test_adr.py:138-169
 - [8] test: garura:core/components/skills/author-decision/scripts/test_adr.py:114-137
-- [9] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:405-435
-- [10] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:541-545
+- [9] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:420-445
+- [10] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:554-558
+- [11] person: statement-2026-12-28.md:4

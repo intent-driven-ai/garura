@@ -29,13 +29,13 @@ When a person answers otherwise than proposed, the command that heard them hands
 - Example: The product owner of issue 7 answers "say modular monolith or microservices, and how many deployables"; the tech lead is given it at once.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/learning.py:7-8
-- [2] code: garura:core/components/commands/_shared/handoff.py:1319-1321
+- [2] code: garura:core/components/commands/_shared/handoff.py:1485-1487
 - [3] code: garura:core/tools/context/learning.py:73-74
 - [4] code: garura:core/tools/context/learning.py:43-44
-- [5] code: garura:core/components/commands/_shared/handoff.py:1515-1516
-- [6] code: garura:core/components/commands/_shared/handoff.py:1348-1349
+- [5] code: garura:core/components/commands/_shared/handoff.py:1691-1692
+- [6] code: garura:core/components/commands/_shared/handoff.py:1514-1515
 - [7] test: garura:core/tools/context/test_learning.py:230-238
 - [8] code: garura:core/tools/context/learning.py:65-66
 - [9] test: garura:core/tools/context/test_learning.py:240-243

@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -130,9 +131,15 @@ class Page(unittest.TestCase):
         code, out = self.run_page()
         self.assertEqual((out["context_notes"], stop_page.standing(self.work)), (0, (None, PAGE)))
 
-    def test_over_600_words_is_refused_and_takes_the_older_page_away(self):
+    def test_defect_a_page_of_2000_words_is_kept(self):
+        long = PAGE.replace("First time.", "word " * 2000)
+        code, out = self.run_page(long)
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        self.assertEqual(stop_page.standing(self.work), (None, long.strip() + "\n"))
+
+    def test_a_refused_long_page_takes_the_older_page_away(self):
         self.run_page()
-        self.refused(PAGE.replace("First time.", "word " * 600), "at most 600")
+        self.refused(PAGE.replace("First time.", "word " * 2000).replace("## Full files", "## Other"), "no part '## Full files'")
         self.assertIn("not written", stop_page.standing(self.work)[0])
 
     def test_each_part_must_be_there_filled_and_in_order(self):
@@ -173,8 +180,12 @@ class Page(unittest.TestCase):
         self.refused(PAGE, "Q3 is open and is not on the page")
         also = PAGE.replace("## Full files", "Also open, each with its proposed answer in the file: Q2, Q3\n\n## Full files")
         self.refused(also, "Q2 is only named")
+        # no other page asks Q2 or Q3, so naming them is not enough, however well their file backs them
         self.put(".garura/product/product/QUESTIONS.md", QUESTIONS.replace("none: no source gives a number", "20 euros\n- Rests on: brief.md:3"))
-        self.assertEqual(self.run_page(also)[0], 0)
+        self.refused(also, "Q3")
+        full = "".join("### %s: One more thing to decide?\n- Answer (proposed): Yes.\n- Rests on: brief.md:3\n- Why it matters: It changes the work.\n"
+                       "- Example: A clinic, a shop, a bank.\n\n" % q for q in ("Q2", "Q3"))
+        self.assertEqual(self.run_page(PAGE.replace("## Full files", full + "## Full files"))[0], 0)
 
     def test_the_other_commands_keep_their_questions_with_the_issue(self):
         self.put(".garura/project/issues/9/context/grounding-questions.md",
@@ -195,6 +206,34 @@ class Page(unittest.TestCase):
         out = stop_page.keep("design-ux", ".garura/project/issues/9", "draft.md")
         self.assertIn("does not link .garura/product/ux/index.html", " ".join(out["errors"]))
         self.assertNotIn(".garura/product/ux", " ".join(stop_page.keep("design-tech", ".garura/project/issues/9", "draft.md")["errors"]))
+
+    def test_a_question_whose_lines_run_on_is_shown_with_all_of_them(self):
+        self.put("QUESTIONS.md", "## Q1 — Late moves\n- Question: Is a late move counted?\n- Proposed answer: No.\n  A second move on the same day is counted.\n"
+                 "- Rests on: change.md:6\n  and the call with the clinic.\n- Why it matters: a patient could move a visit late\n"
+                 "- Example: a clinic counts both;\n  a salon allows one late move.\n")
+        shown = stop_page.questions_in_full("QUESTIONS.md")["Q1"]
+        for part in ("No. A second move on the same day is counted.", "change.md:6 and the call with the clinic.",
+                     "a clinic counts both; a salon allows one late move."):
+            self.assertIn(part, shown)
+
+    def test_a_question_another_page_of_this_run_asks_may_be_named_only(self):
+        self.put(".garura/product/product/QUESTIONS.md", QUESTIONS.split("## Q3")[0])
+        self.put(self.work + "/run.json", json.dumps({"command": "specify-product", "started": 1700000000}))
+        second = "### Q2: How large is the fee?\n- Answer: none proposed, because no source gives a number.\n- Why it matters: It is charged.\n- Example: A clinic, a shop.\n\n"
+        self.put("first.md", PAGE.replace("## Full files", second + "## Full files"))
+        kept = stop_page.keep("specify-product", ".garura/project/issues/9", "first.md", beside="choices")
+        self.assertTrue(kept["ok"], kept)
+        named = PAGE.replace("## Full files", "Also open: Q2\n\n## Full files")
+        code, out = self.run_page(named)
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        os.utime(self.work + "/choices/stop.md", (1600000000, 1600000000))  # a page of an earlier run
+        self.refused(named, "Q2 is only named")
+
+    def test_defect_a_dead_link_under_open_questions_is_refused_and_code_in_backticks_is_not(self):
+        asked = "Is a late move counted like a late cancellation?"
+        self.refused(PAGE.replace(asked, asked + " See [the line](gone.md)."), "gone.md leads to no file")
+        code, out = self.run_page(PAGE.replace(asked, asked + " The code is `x[a](b)`."))
+        self.assertEqual((code, out["ok"]), (0, True), out)
 
     def test_a_link_leads_somewhere(self):
         self.refused(PAGE.replace(".garura/product/product/README.md", ".garura/product/product/GONE.md"), "leads to no file")
@@ -223,15 +262,56 @@ class AboutFiles(unittest.TestCase):
         self.assertEqual((code, out["ok"]), (0, True), out)
         self.assertEqual(stop_page.standing(self.work + "/files"), (None, ASK))
 
-    def test_a_heading_too_many_words_a_file_left_out_or_no_word_to_type_is_refused(self):
+    def test_a_heading_a_file_left_out_or_no_word_to_type_is_refused(self):
         self.put(self.work + "/left.json", json.dumps({"unsure": [{"file": "notes/todo.txt"}, {"file": "debug.log"}]}))
         two = ASK + "\n`debug.log` is what a tool wrote. I propose to ignore it, because tools make such files. Type: commit it, leave it out, or ignore it.\n"
         self.assertEqual(self.ask(two)[0], 0)
-        for text, words in ((ASK, "debug.log"), ("# Approve\n\n" + two, "heading"), (two.replace("ignore it.\n", "\n"), "ignore it"),
-                            (two.replace("a shopping note", "a shopping note " + "word " * 60), "60 words")):
+        for text, words in ((ASK, "debug.log"), ("# Approve\n\n" + two, "heading"), (two.replace("ignore it.\n", "\n"), "ignore it")):
             code, out = self.ask(text)
             self.assertEqual(code, 1, words)
             self.assertIn(words, " ".join(out["errors"]))
+
+    def test_defect_a_question_about_a_file_with_a_long_reason_is_asked_as_it_is(self):
+        long = ASK.replace("because no task names it", "because " + "no task names it and " * 20 + "it is a note")
+        self.assertGreater(len(long.split()), 100)
+        code, out = self.ask(long)
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        self.assertEqual(stop_page.standing(self.work + "/files"), (None, long))
+
+
+COMPONENTS = os.path.join(HERE, "..", "..")
+COMMANDS_WITH_INTENT = ("build-work", "design-tech", "design-ux", "fix-work", "learn-work", "merge-work", "review-work", "shape-work",
+                        "specify-product", "validate-work")
+
+
+class WhatTheTextsAskFor(unittest.TestCase):
+    """#1247: what a person approves is as long as it has to be; the texts ask for clear writing, never for a number of words."""
+
+    def text(self, *path):
+        return " ".join(stop_page.read(os.path.join(COMPONENTS, *path)).split())
+
+    def test_defect_the_rule_for_asking_a_person_names_no_number_of_words(self):
+        said = self.text("skills", "_shared", "asking-a-person.md")
+        self.assertNotRegex(said, r"(?i)\b[\d,]+ words")
+        for asked in (r"whole sentences?", r"first reading|first read", r"(decides?\b.{0,30}\bfirst)|(first\b.{0,40}\bdecides?)",
+                      r"twice|repeat"):
+            self.assertRegex(said, "(?i)" + asked)
+
+    def test_defect_no_commands_intent_names_a_number_of_words_for_a_page(self):
+        page = r"(?i)\bpage"
+        sized = r"(?i)\b(at most|about|over|under) [\d,]+ words|\b[\d,]+ words a file"
+        found = [(command, clause.strip()) for command in COMMANDS_WITH_INTENT
+                 for line in stop_page.read(os.path.join(COMPONENTS, "commands", command, "reference", "ice.md")).splitlines()
+                 for clause in re.split(r"[;.] ", line)
+                 if re.search(sized, clause) and (re.search(page, clause) or re.search(r"(?i)a task block|the source of a flow|words a file", clause))]
+        self.assertEqual(found, [])
+
+    def test_defect_the_fresh_reviewer_of_a_document_is_asked_for_what_is_said_twice_and_what_cannot_be_understood(self):
+        for command in ("specify-product", "design-ux", "design-tech", "shape-work"):
+            with self.subTest(command):
+                said = self.text("commands", command, "reference", "review-questions.md")
+                self.assertRegex(said, r"(?i)\btwice\b|more than once|repeat")
+                self.assertRegex(said, r"(?i)understand|understood|unclear")
 
 
 # A correction round wrote Q6, Q7 and Q8 below '## Settled' (#1160).

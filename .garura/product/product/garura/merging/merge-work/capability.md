@@ -36,19 +36,19 @@ Finished work goes from its branch to its base with one command and one yes, wit
 "Person" is the developer or tech lead. Messages shortened from the code.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/merge-work/SKILL.md:10-14
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/merge-work/SKILL.md:10-13
 - [2] document: garura:README.md:147
-- [3] document: garura:core/components/commands/merge-work/reference/ice.md:33
-- [4] code: garura:core/components/commands/merge-work/SKILL.md:133-140
-- [5] code: garura:core/components/commands/merge-work/SKILL.md:42-44
+- [3] document: garura:core/components/commands/merge-work/reference/ice.md:32
+- [4] code: garura:core/components/commands/merge-work/SKILL.md:143-150
+- [5] code: garura:core/components/commands/merge-work/SKILL.md:44-46
 - [6] code: garura:core/components/commands/_shared/rollback.py:24
 - [7] test: garura:core/components/commands/merge-work/scripts/test_run_manifest.py:63-74
-- [8] code: garura:core/config.yaml:126-127
-- [9] document: garura:core/components/commands/merge-work/reference/ice.md:17-18
-- [10] code: garura:core/config.yaml:168-169
-- [11] document: garura:core/components/commands/merge-work/reference/ice.md:19
-- [12] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:680-715
-- [13] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:950-963
-- [14] code: garura:core/components/commands/merge-work/SKILL.md:105-107
-- [15] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:844-862
+- [8] code: garura:core/config.yaml:164-165
+- [9] document: garura:core/components/commands/merge-work/reference/ice.md:16-17
+- [10] code: garura:core/config.yaml:207-208
+- [11] document: garura:core/components/commands/merge-work/reference/ice.md:18
+- [12] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:688-723
+- [13] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:1011-1024
+- [14] code: garura:core/components/commands/merge-work/scripts/merge_run.py:41-43
+- [15] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:878-896

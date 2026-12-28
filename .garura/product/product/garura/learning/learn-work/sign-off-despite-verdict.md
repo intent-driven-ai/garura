@@ -29,11 +29,11 @@ When QA did not pass, or never ran, the sign-off is recorded only when the perso
 - Example: QA of #42 failed on one speed number; Priya says she signs off despite the failure, and the comment names it.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/learn-work/SKILL.md:62-63
-- [2] code: garura:core/components/commands/learn-work/scripts/record_uat.py:193
-- [3] code: garura:core/components/commands/learn-work/scripts/record_uat.py:104-113
-- [4] code: garura:core/components/commands/learn-work/scripts/record_uat.py:171-178
-- [5] code: garura:core/components/commands/learn-work/SKILL.md:95-96
-- [6] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:149-160
-- [7] code: garura:core/components/commands/learn-work/SKILL.md:133
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/learn-work/SKILL.md:69-70
+- [2] code: garura:core/components/commands/learn-work/scripts/record_uat.py:217
+- [3] code: garura:core/components/commands/learn-work/scripts/record_uat.py:118-127
+- [4] code: garura:core/components/commands/learn-work/scripts/record_uat.py:191-198
+- [5] code: garura:core/components/commands/learn-work/SKILL.md:100-102
+- [6] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:150-161
+- [7] code: garura:core/components/commands/learn-work/SKILL.md:139

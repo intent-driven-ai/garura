@@ -31,9 +31,9 @@ Each run writes one named product's model in its own folder, so one repository h
 - Example: with a shop and a back office, the owner types the shop's name, and only its model changes.
 
 ## Sources
-- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
-- [1] code: garura:core/components/commands/specify-product/SKILL.md:33-41
-- [2] code: garura:core/components/commands/_shared/run_check.py:334-365
-- [3] code: garura:core/components/commands/_shared/places.py:165-182
-- [4] test: garura:core/components/commands/specify-product/scripts/test_run_manifest.py:102-113
-- [5] test: garura:core/components/commands/_shared/test_manifest_support.py:494-516
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/specify-product/SKILL.md:34-42
+- [2] code: garura:core/components/commands/_shared/run_check.py:388-419
+- [3] code: garura:core/components/commands/_shared/places.py:172-189
+- [4] test: garura:core/components/commands/specify-product/scripts/test_run_manifest.py:125-136
+- [5] test: garura:core/components/commands/_shared/test_manifest_support.py:661-683

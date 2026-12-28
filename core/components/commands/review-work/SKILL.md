@@ -118,7 +118,7 @@ It posts once for each commit, and again only when a rerun went deeper.
 
 What `evidence` says decides what is written:
 - `off`: nothing. The verdict is on the pull request.
-- `summary`: `python3 <S>/run_check.py check --command review-work --issue-dir <I> --summary "<at most 100 words: the
+- `summary`: `python3 <S>/run_check.py check --command review-work --issue-dir <I> --summary "<the
   verdict, why, what is left open>"` writes the run record and checks the run. Not `ok`: do the step it names and run it
   again, else the run is **incomplete** and the reply says so.
 - `full`: the status after each step (`step`, `head`, `pr`, `verdict`; keep `posted` and `last`) and the run record, by

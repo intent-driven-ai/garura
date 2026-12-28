@@ -34,8 +34,7 @@ when it cannot run (no product folder or no DESIGN.md). Each problem names its s
   S12 an Enforced row whose command scans the whole repository history (for example `gitleaks git .`
       with no range): an outside check runs on the change since the base branch, never on the
       history, for example `gitleaks git --log-opts="<base>..HEAD" --redact`
-  S11 size budget: DESIGN.md is at most 350 lines, ## Decisions links at most four ADRs, and an ADR
-      that is still Proposed is at most 350 words (a warning over it, an error over 1.25 times it)
+  S11 ## Decisions links at most four ADRs
   S20 no file a person or a builder reads (DESIGN.md, CONSTRAINTS.md, the ADRs ## Decisions links) names an id of the context
       tool, such as c0-482cfd33edc5: it cites the subject and section, a product page and line, an official address, or UNVERIFIED
   S17 ## Watching it run holds two to four questions someone running the product will ask, one a
@@ -67,7 +66,6 @@ import actions as actions_table  # noqa: E402
 import issue_id  # noqa: E402
 import places  # noqa: E402
 import where as code_folders  # noqa: E402  (`where` names a place in the checks below)
-import word_limits  # noqa: E402
 from actions import cells, split_refusals as refusals  # noqa: E402
 
 SKIP_DIRS = {"sources", "__pycache__", ".git", "node_modules"}
@@ -77,7 +75,6 @@ CODE = re.compile(r"^[A-Z][A-Z0-9_]+$")
 URL = re.compile(r"https?://\S+")
 CONTEXT_ID = re.compile(r"\bc(?:\d+|%s)-[0-9a-f]{12}\b" % issue_id.KEY)  # the id of a part the context tool gave (handoff.py PART)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-MAX_DESIGN_LINES = 350
 MAX_ADRS = 4
 
 HISTORY_SCANNERS = (
@@ -356,13 +353,6 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
     design_path = os.path.join(design_dir, "DESIGN.md")
     design = read(design_path)
 
-    # S11: a design a product owner can review in about 20 minutes
-    n_lines = len(design.splitlines())
-    if n_lines > MAX_DESIGN_LINES:
-        err("S11", "DESIGN.md is %d lines; the most is %d. Use one table for each capability's "
-            "interfaces, one table for the refusal codes, and one line in the Decisions table for "
-            "each choice that is easy to undo" % (n_lines, MAX_DESIGN_LINES))
-
     # S1, S9: an interface for every action, one code per refusal, one error list
     iface = section(design, "Interfaces")
     subs = sections(iface, 3) if iface is not None else []
@@ -485,18 +475,6 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
             m = re.search(r"(?m)^\*\*Status:\*\*\s*(\w+)", read(path))
             if not m or m.group(1).lower() not in ("proposed", "accepted"):
                 err("S5", "%s is not Proposed or Accepted" % link)
-            elif m.group(1).lower() == "proposed":
-                long, near = [], []
-                word_limits.judge("ADR", link, read(path), long, near)
-                for msg in long:
-                    err("S11", msg)
-                warnings += [{"scenario": "S11", "problem": w} for w in near]
-
-    long, near = [], []
-    word_limits.judge("DESIGN.md", design_path, design, long, near)
-    for msg in long:
-        err("S11", msg)
-    warnings += [{"scenario": "S11", "problem": w} for w in near]
 
     # S4: the quality bar
     if constraints is not None:

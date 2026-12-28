@@ -83,6 +83,36 @@ class LensRun(unittest.TestCase):
         self.assertEqual(judged["errors"], [])
         self.assertIn("performance: fail", text)
 
+    def test_defect_an_open_question_stands_on_the_qa_page_in_full(self):
+        import handoff
+        path = ISSUE + "/context/grounding-questions.md"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(handoff.entry_of({"q": "Q1", "decides": "product", "question": "Is a late move counted like a late cancellation?", "propose": "No, a late move is free",
+                                       "matters": "A patient could move a visit late and then cancel it in time.", "example": "A clinic counts both; an airline counts each change."},
+                                      "validate-work", "tech-lead", "the brief, which speaks of cancelling only"))
+        self.hand(PERFORMANCE, SECURITY)
+        lens_run.reports(ISSUE)
+        self.collect()
+        with open(lens_run.page(ISSUE, "9")["draft"], encoding="utf-8") as fh:
+            text = fh.read()
+        for part in ("Is a late move counted like a late cancellation?", "No, a late move is free", "the brief, which speaks of cancelling only",
+                     "A patient could move a visit late and then cancel it in time.", "A clinic counts both; an airline counts each change."):
+            self.assertIn(part.rstrip("."), text)
+        self.assertNotIn("Also open", text)
+        self.assertEqual(stop_page.check(text, stop_page.open_questions(path), self.root)["errors"], [])
+
+    def test_defect_code_in_the_reason_of_a_lens_is_no_link_on_the_qa_page(self):
+        from test_manifest_support import as_written
+        why = "handlers[name](request) could not be reached without a sign-in"
+        self.hand(PERFORMANCE, dict(SECURITY, skipped=why))
+        lens_run.reports(ISSUE)
+        self.collect()
+        with open(lens_run.page(ISSUE, "9")["draft"], encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(stop_page.check(text, {}, self.root)["errors"], [])
+        as_written(self, text, why)
+
     def test_the_records_are_committed_on_the_issues_branch_only(self):
         for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"],
                      ["commit", "-q", "--allow-empty", "-m", "start"]):

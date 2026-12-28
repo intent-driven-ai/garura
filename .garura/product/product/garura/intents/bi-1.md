@@ -10,8 +10,8 @@
 **Source:** [1], [2], [3], [4]
 
 ## Sources
-- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
-- [1] document: garura:core/components/commands/specify-product/reference/ice.md:5-14
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] document: garura:core/components/commands/specify-product/reference/ice.md:5-13
 - [2] document: garura:README.md:16-21
-- [3] document: garura:core/components/commands/specify-product/reference/ice.md:26
+- [3] document: garura:core/components/commands/specify-product/reference/ice.md:23
 - [4] document: garura:README.md:32-33

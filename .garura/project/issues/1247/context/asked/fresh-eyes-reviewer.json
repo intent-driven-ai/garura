@@ -1,0 +1,301 @@
+{
+ "issue": 1247,
+ "role": "fresh-eyes-reviewer",
+ "asked": [
+  {
+   "work": "Review the product model against its sources after a change that removes the limit of words on the pages a person reads to approve.",
+   "project": "Garura is a set of commands an engineer runs in Claude Code to take software from a written need to merged and accepted code; a person approves at stops; it has no screens of its own decided in these files.",
+   "want": [
+    "engineering-practices",
+    "domain-knowledge",
+    "project-decisions"
+   ],
+   "questions": [
+    "How does a fresh reviewer doubt a product model and its sources?",
+    "What must a page a person approves show?"
+   ],
+   "search": "full",
+   "topics": [],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-28T09:56:09Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1247-b17b080fd683",
+     "subject": "Feature: Review the model with fresh eyes",
+     "heading": "Intent",
+     "text": "A reviewer who never saw how the model was made compares it with its sources and lists only what is wrong, and a new author puts it right.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-f07518647552",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/product-engineering/specify-product/review-with-fresh-eyes.md",
+      "version": "text-f07518647552",
+      "start": 6,
+      "end": 6,
+      "quote": "A reviewer who never saw how the model was made compares it with its sources and lists only what is wrong, and a new author puts it right.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1247-a7ad92dff536",
+     "subject": "Feature: Review the model with fresh eyes",
+     "heading": "Context",
+     "text": "- Who: the product, as the project's review setting says [1].\n- Depends on: none.\n- Read first: Check the model before anyone reads it.\n- Out of scope: the owner's own reading, at the last page.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-f07518647552",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/product-engineering/specify-product/review-with-fresh-eyes.md",
+      "version": "text-f07518647552",
+      "start": 9,
+      "end": 12,
+      "quote": "- Who: the product, as the project's review setting says [1].\n- Depends on: none.\n- Read first: Check the model before anyone reads it.\n- Out of scope: the owner's own reading, at the last page.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1247-15bd19f08dcb",
+     "subject": "Feature: Review the model with fresh eyes",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters: nothing; the findings go to a new author [1].\n- When it is refused:\n  - nothing is refused\n- What the product keeps: the reviewer's findings, in the run's folder [2].\n- What it sends: the model, its sources and the review questions to the reviewer [1] [3].\n- Rules:\n  - No round at off, one at risky and once, two at twice [1].\n  - It also lists what is said twice, and each sentence nobody understands at first reading [3] [9].\n  - From code, the reviewer also gets each cited line as it read at the commit its page records [1] [4].\n- Acceptance criteria:\n  - Given a run at the light depth, when the model passes its check, then no review runs [1] (proven by [5])\n  - Given a model from code, when the review starts, then the cited lines are quoted as they read at each page's commit [4] (proven by [6])\n  - Given findings, when the review ends, then a new author puts them right [1] (not proven by a test)\n  - Must never: the reviewer receives what the author handed in, or its reasoning [1] [7] (proven by [8])\n  - Must never: the reviewer receives another reviewer's findings [7] (not proven by a test)\n- Example: a reviewer finds a page that names a fee the brief never mentions; a new author moves it to \"Not asked for, may be needed\".",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-f07518647552",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/product-engineering/specify-product/review-with-fresh-eyes.md",
+      "version": "text-f07518647552",
+      "start": 15,
+      "end": 30,
+      "quote": "- What the person sees and enters: nothing; the findings go to a new author [1].\n- When it is refused:\n  - nothing is refused\n- What the product keeps: the reviewer's findings, in the run's folder [2].\n- What it sends: the model, its sources and the review questions to the reviewer [1] [3].\n- Rules:\n  - No round at off, one at risky and once, two at twice [1].\n  - It also lists what is said twice, and each sentence nobody understands at first reading [3] [9].\n  - From code, the reviewer also gets each cited line as it read at the commit its page records [1] [4].\n- Acceptance criteria:\n  - Given a run at the light depth, when the model passes its check, then no review runs [1] (proven by [5])\n  - Given a model from code, when the review starts, then the cited lines are quoted as they read at each page's commit [4] (proven by [6])\n  - Given findings, when the review ends, then a new author puts them right [1] (not proven by a test)\n  - Must never: the reviewer receives what the author handed in, or its reasoning [1] [7] (proven by [8])\n  - Must never: the reviewer receives another reviewer's findings [7] (not proven by a test)\n- Example: a reviewer finds a page that names a fee the brief never mentions; a new author moves it to \"Not asked for, may be needed\".",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1247-51a846828817",
+     "subject": "Feature: Check the page before the person sees it",
+     "heading": "Intent",
+     "text": "A page a person approves is whole, in their words and clear at first reading; one that fails its check is never kept.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-9d6aa04a8697",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/human-in-the-loop/stop-for-decision/check-stop-page.md",
+      "version": "text-9d6aa04a8697",
+      "start": 6,
+      "end": 6,
+      "quote": "A page a person approves is whole, in their words and clear at first reading; one that fails its check is never kept.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1247-caee4c754c84",
+     "subject": "Feature: Check the page before the person sees it",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters: one page, shown exactly as it is, its title saying what they approve [1] [2].\n- When it is refused:\n  - Check the page of a stop > a part missing or blank\n  - Check the page of a stop > a question incomplete\n  - Check the page of a stop > a question left off\n  - Check the page of a stop > a question only named\n  - Check the page of a stop > a file named first\n  - Check the page of a stop > a dead link\n- What the product keeps: the page approved at a stop [3].\n- What it sends: nothing.\n- Rules:\n  - A product question has an answer, what it rests on, why it matters and an example; with nothing behind an answer it says \"none proposed, because\" and why. A technical choice has its own six parts [1].\n  - Only a question another page asks may be just named, under \"Also open\" [1] [9].\n- Acceptance criteria:\n  - Given a whole page, when it is checked, then it is kept and stands until it is changed [1] (proven by [4])\n  - Given a first part that names a file, when it is checked, then it is refused [1] (proven by [5])\n  - Given an open question neither shown nor asked on another page, when it is checked, then it is refused [1] (proven by [6])\n  - Given an older page, when a new one fails, then the older is taken away [3] (proven by [7])\n  - Must never: a page is refused or cut for its length [9] (proven by [10])\n  - Must never: a question with no proposed answer stands without saying why [1] (proven by [8])\n- Example: a 2000-word page is kept whole; one without Q3 is refused.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-9d6aa04a8697",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/human-in-the-loop/stop-for-decision/check-stop-page.md",
+      "version": "text-9d6aa04a8697",
+      "start": 15,
+      "end": 35,
+      "quote": "- What the person sees and enters: one page, shown exactly as it is, its title saying what they approve [1] [2].\n- When it is refused:\n  - Check the page of a stop > a part missing or blank\n  - Check the page of a stop > a question incomplete\n  - Check the page of a stop > a question left off\n  - Check the page of a stop > a question only named\n  - Check the page of a stop > a file named first\n  - Check the page of a stop > a dead link\n- What the product keeps: the page approved at a stop [3].\n- What it sends: nothing.\n- Rules:\n  - A product question has an answer, what it rests on, why it matters and an example; with nothing behind an answer it says \"none proposed, because\" and why. A technical choice has its own six parts [1].\n  - Only a question another page asks may be just named, under \"Also open\" [1] [9].\n- Acceptance criteria:\n  - Given a whole page, when it is checked, then it is kept and stands until it is changed [1] (proven by [4])\n  - Given a first part that names a file, when it is checked, then it is refused [1] (proven by [5])\n  - Given an open question neither shown nor asked on another page, when it is checked, then it is refused [1] (proven by [6])\n  - Given an older page, when a new one fails, then the older is taken away [3] (proven by [7])\n  - Must never: a page is refused or cut for its length [9] (proven by [10])\n  - Must never: a question with no proposed answer stands without saying why [1] (proven by [8])\n- Example: a 2000-word page is kept whole; one without Q3 is refused.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1247-8df07c83df8e",
+     "subject": "A person decides each stop on one page",
+     "heading": "",
+     "text": "**Outcome:** At each place a command waits for a person, they read one page, whatever its length, that they understand at first reading [12] [13], with what they approve, what changed, the guesses that matter and every open question, and their answer is kept in their own words, with who and when; the project's settings say which commands wait [1] [2] [3] [4].\n**Why:** People make the decisions; Garura keeps each one quick to make and keeps the work to it [5].\n**Asked by:** a person who approves, and a team that sets which commands wait [1] [3]\n**Proof it is met:**\n- No answer is recorded without a checked page of this run, unchanged since, and no page is shown with an open question left out, or refused for its length (proven by [6] [7] [8]).\n- Every yes is kept with who, when and the words as typed, at every evidence setting (proven by [9]).\n**Must not:** take a reply that decides nothing for a yes, or skip a stop whose switch is on [10] [11].\n**Stage:** proposed\n**Source:** [1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [13]",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-89687762f12b",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/intents/bi-32.md",
+      "version": "text-89687762f12b",
+      "start": 3,
+      "end": 11,
+      "quote": "**Outcome:** At each place a command waits for a person, they read one page, whatever its length, that they understand at first reading [12] [13], with what they approve, what changed, the guesses that matter and every open question, and their answer is kept in their own words, with who and when; the project's settings say which commands wait [1] [2] [3] [4].\n**Why:** People make the decisions; Garura keeps each one quick to make and keeps the work to it [5].\n**Asked by:** a person who approves, and a team that sets which commands wait [1] [3]\n**Proof it is met:**\n- No answer is recorded without a checked page of this run, unchanged since, and no page is shown with an open question left out, or refused for its length (proven by [6] [7] [8]).\n- Every yes is kept with who, when and the words as typed, at every evidence setting (proven by [9]).\n**Must not:** take a reply that decides nothing for a yes, or skip a stop whose switch is on [10] [11].\n**Stage:** proposed\n**Source:** [1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [13]",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1247-0c635083d733",
+     "subject": "Feature: Check the model before anyone reads it",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters: nothing while it passes; when it still fails after its round, what fails [2].\n- When it is refused:\n  - Specify a product > the check still fails after its one round of fixes\n- What the product keeps: the check's answer, in the run's folder [3].\n- What it sends: every problem, at once, to one new author [1] [2].\n- Rules:\n  - The label of the criteria is exactly \"Acceptance criteria:\" on its own line [3].\n  - No page, assumption or question has a limit of words [9]; an assumption stands on one line with its basis [3].\n- Acceptance criteria:\n  - Given a longer label for the criteria, when the check runs, then it fails, naming the page and the label [3] (proven by [4])\n  - Given a long page, assumption or open question, when the check runs, then it neither fails nor warns about the length [9] (proven by [5])\n  - Given a refusal worded differently on a page, when the check runs, then it fails, and a copy warns [3] (proven by [6])\n  - Given the check still failing after one round of fixes, when the author ends, then the run stops and shows what fails [2] (proven by [7])\n  - Must never: a second round of fixes in one pass [2] (proven by [7])\n  - Must never: a capability page with no Actions table passes [3] (proven by [8])\n- Example: a refusal worded on a feature page is named; a new author names the row instead.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-b8590f7a73ef",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/product-engineering/specify-product/check-model.md",
+      "version": "text-b8590f7a73ef",
+      "start": 15,
+      "end": 30,
+      "quote": "- What the person sees and enters: nothing while it passes; when it still fails after its round, what fails [2].\n- When it is refused:\n  - Specify a product > the check still fails after its one round of fixes\n- What the product keeps: the check's answer, in the run's folder [3].\n- What it sends: every problem, at once, to one new author [1] [2].\n- Rules:\n  - The label of the criteria is exactly \"Acceptance criteria:\" on its own line [3].\n  - No page, assumption or question has a limit of words [9]; an assumption stands on one line with its basis [3].\n- Acceptance criteria:\n  - Given a longer label for the criteria, when the check runs, then it fails, naming the page and the label [3] (proven by [4])\n  - Given a long page, assumption or open question, when the check runs, then it neither fails nor warns about the length [9] (proven by [5])\n  - Given a refusal worded differently on a page, when the check runs, then it fails, and a copy warns [3] (proven by [6])\n  - Given the check still failing after one round of fixes, when the author ends, then the run stops and shows what fails [2] (proven by [7])\n  - Must never: a second round of fixes in one pass [2] (proven by [7])\n  - Must never: a capability page with no Actions table passes [3] (proven by [8])\n- Example: a refusal worded on a feature page is named; a new author names the row instead.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1247-2b6bf6235f6f",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Show one page",
+     "text": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 39,
+      "quote": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1247-3e4c8d604364",
+     "subject": "Feature Page",
+     "heading": "Length",
+     "text": "A feature page is about 350 words. The check warns over that and fails over 437. What makes a page\nlong is said elsewhere: the message of a refusal (the Actions table), a rule of the whole capability\n(its page), a rule of the whole product (the README), what another feature does (its own page). When\nit is still too long, it holds two things a person does. No fact a builder or a check needs is dropped\nto make it shorter.\n\nAn assumption is one line with its basis, at most 35 words. A question that is settled is one line:\nthe question, the answer, the date and the assumption it became.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 40,
+      "end": 47,
+      "quote": "A feature page is about 350 words. The check warns over that and fails over 437. What makes a page\nlong is said elsewhere: the message of a refusal (the Actions table), a rule of the whole capability\n(its page), a rule of the whole product (the README), what another feature does (its own page). When\nit is still too long, it holds two things a person does. No fact a builder or a check needs is dropped\nto make it shorter.\n\nAn assumption is one line with its basis, at most 35 words. A question that is settled is one line:\nthe question, the answer, the date and the assumption it became.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1247-fbee70262b45",
+     "subject": "Feature Page",
+     "heading": "Trace or label",
+     "text": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 61,
+      "end": 63,
+      "quote": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1247-e74be07302cb",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "What the reviewer does",
+     "text": "You are the fresh reader. You were not told why the work is as it is, and you do not guess.\n\n- Read the contract first, every rule and every source line. Then read the work from its start to its end.\n- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an\n  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and\n  something in the work that no line of the contract asks for.\n- Open every citation. A line that only sounds like the claim does not back it.\n- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you\n  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.\n- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 87,
+      "end": 96,
+      "quote": "You are the fresh reader. You were not told why the work is as it is, and you do not guess.\n\n- Read the contract first, every rule and every source line. Then read the work from its start to its end.\n- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an\n  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and\n  something in the work that no line of the contract asks for.\n- Open every citation. A line that only sounds like the claim does not back it.\n- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you\n  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.\n- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.",
+      "rank": 11
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "With the word limit gone, what keeps an approval page short?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "Left out of the finder's view by the word search: What home, code, copy and executor mean; Read a kept permission in one exact form, and let any other line take it back; Treat another tool's own record as something that may be late, missing or changed; Land a change to every command in parts, and have the commands not done yet refuse; Outside a command's run, a shared script reads the project's own setting; Test each promise of a script in a made-up folder, and keep the full runs few; Tie a person's yes to the exact text they read; Tie a kept \"done\" to the commit it covers; Run the touched tests while building, and leave the full run to a release; How this project writes its release notes; Assumptions; Garura: the product model; Recommendations; Domain: Building; Feature: Ask before building an unclear task; Feature: Build the code from what still fails; Feature: Build every open task in one run; Feature: Build the tasks of the branch's issue in turn; Feature: Build a set-up task by its own check; Capability: Build the tasks of the branch's issue test first, one commit per task; Feature: Check the whole change at each checkpoint; Feature: End each task in a commit of its own; Feature: Hold a feature fixed once its build has started; Feature: Name what a revert leaves behind; Feature: Pick the next open task; Feature: Go on after a stop; Feature: Send the writing and running of tests to another service; Feature: Tidy the code of a task; Feature: Write every test of the work before any of its code; Feature: Write the failing tests first; Feature: Write the tests and the code in one session; Feature: Write the usage guide the hidden eval reaches the work by; Domain: Context; Feature: Answer a request again from what the role was given; Capability: Give each role the practice and project knowledge its work needs; Feature: Choose how the finder searches; Feature: Copy a run's practice pages once at its start; Feature: Download Phoenix context the first time it is needed; Feature: Hold the coding tool's own memory for a project to a written rule; Feature: Keep apart what roles must not share; Feature: Find and search the tiers in order; Feature: Mark what the project has not decided; Feature: Name a page that is out of date before an agent uses it; Feature: Read Phoenix context only at its approved version; Feature: Read exact lines of one tier; Feature: Read the project's context and the model of the product the work is on; Feature: Read only the issue's own short-term context; Feature: Say plainly when a tier or the finder cannot be reached; Feature: See what the context offers; Feature: Count what each role really used; Feature: List an issue's decisions with their traces; Feature: Name the person's approval a decision rests on; Feature: Name the decisions whose source changed; Feature: Record a decision with its trace; Feature: Record a run's decisions at its end; Feature: See every agent decision with its trace in a review tool; Feature: Say where a section a role was given came from; Capability: Learn while the work runs, into the right context, with guardrails; Feature: Decide a context update once; Feature: Decide each waiting context update in a review tool; Feature: Give an approved answer only in its own issue; Feature: Hand over what a person says is right; Feature: Hand over an answer from the web or the model; Feature: Keep an approved answer for the project; Feature: List the context updates by state; Feature: Raise a context update when no tier answers; Capability: Offer a lesson of the project to the shared Phoenix context; Feature: Draft what a worker learned as a rule; Feature: See what became of each rule; Feature: Refuse a rule that names the project, a person or a client; Feature: Show the project's lessons as the rules they would be; Feature: Submit the chosen lessons on one plain yes; Feature: Submit a rule to Phoenix context's reviewer; Feature: Word an approved answer as a rule; Capability: Fix a reported defect, or a review finding, with a test that fails first; Feature: Commit the test and the fix together; Feature: Find the root cause of a defect; Feature: Find the tests a defect already has, and why they pass; Feature: Fix the cause inside the named scope; Feature: Pick the review findings to fix; Feature: Prove a missing test by breaking the line it guards; Feature: Put a lowered quality bar back from git; Feature: Send the writing and running of a fix's tests to another service; Feature: Show the defect with a test that fails first; Feature: Start a fix from a reported defect; Feature: Stop and ask before a fix that cannot go on; Feature: Understand the defect again when the tries run out; Feature: Write the defect's test and the fix in one session; Feature: Answer a stop's page as cards in a review tool; Capability: Decide what matters on one page, and choose which stops the project needs; Feature: Go on past a stop that is turned off; Feature: Keep what each way past a stop leaves owed, as one list; Feature: See the yeses that no setting turns off; Feature: Move the approvals given before the work had an issue; Feature: Record the answer in the person's own words; Feature: Record every stop that is turned off, whenever evidence is on; Feature: Refuse a reply that decides nothing; Feature: Set whether a command stops for a person; Domain: Installing Garura; Capability: Install or upgrade Garura in a project; Feature: Check that the context tool runs and reaches the project; Feature: Choose a kind of install; Feature: Cut each release with notes on what it changes; Feature: Follow a renamed part in the settings; Feature: Keep each run's own files out of the project's history; Feature: Install Garura from a clone with the admin tool; Feature: Install Garura with one line in the project's folder; Feature: Keep a person's edits to an installed part; Feature: Keep the person's own instructions, agents and skills beside Garura's; Feature: Keep the person's settings and add only what they lack; Feature: Lay the commands, skills and agents where the coding tool finds them; Feature: Lay the context tool and its guide, with no practice pages; Feature: Lay guardrails with the install; Feature: Lay the two side panels beside the commands; Feature: Lay the tools, and stop when one does not load; Feature: Move aside the parts of a Garura before the 11 commands; Feature: Move earlier work into Garura's folder, never changing it; Feature: Name where issues live from the project's own remote; Feature: Install through one engine from either way in; Feature: Prepare Phoenix context in the background; Feature: Record what the install laid; Feature: Bring a copy of Phoenix context on the machine up to its source; Feature: Take out the parts the version dropped or renamed; Feature: Show what an upgrade changes and wait for a yes; Capability: Remove exactly what an install placed; Feature: Keep what the team made; Feature: Remove the coding tool's machine-wide settings only when asked; Feature: Give the person back what the install kept beside; Feature: Take out the context tool with its guide; Feature: Show what goes and what stays, and remove on a yes; Feature: Take out only the parts the install record names; Feature: Reverse a record an older install wrote; Feature: Show what an uninstall would remove, changing nothing; Feature: Take Garura out through the one line; A brief becomes a model its owner trusts; A pass is judged by checks no builder saw; Code is built to what was asked, not to its tests; Each task can be taken back on its own; Work git cannot undo waits for a person's yes; A defect is fixed at its cause, proved by a test that failed first; A review finding is fixed where it was found; A change is judged by reviewers who did not write it; A finding a person accepts stays owed; Only ready reviewed work lands, on one yes; Every merge can be taken back from its plan; Nothing of the work stays behind and no secret lands; The team knows whether the built work does what was promised; Speed, accessibility and security are measured, never guessed; What merged work taught reaches the next issue; The person's acceptance of the work is on record; Anyone knows where the work stands and what comes next; A team puts Garura in its project in one step; An upgrade keeps everything the team made; A team takes Garura out and keeps its own work; Each role decides from what its work needs; A product that exists gets its model from its code; What the work learns reaches the right context, with guardrails; A person sees what each decision rested on; A person can trust what a run says it did; A team chooses how much each run checks and what it costs; A team keeps its work where it already tracks it; One person runs a project's work in several sessions; Garura supports orchestrated ways of working across multiple repositories; A person sees each screen before saying yes; A builder builds each screen without asking; A builder starts from the design without asking; A hard-to-undo choice holds only on a person's yes; Good enough to ship is a check, not a wish; A builder takes one small task at a time; Domain: Learning; Feature: Approve the lessons on one page; Capability: Learn from merged work, append the changelog and record the UAT sign-off; Feature: Check the lessons by script; Feature: Collect what happened in the merged work; Feature: Show what is still owed; Feature: Draft a decision record for a hard-to-undo choice; Feature: Draft each lesson as a rule with its evidence; Feature: Keep the learning run on record as the evidence setting says; Feature: Move an approved answer up to the project's context on a person's yes; Feature: Name the docs that drifted from the changed code; Feature: Put the model right after work landed; Feature: Record the sign-off only on an explicit yes; Feature: Say plainly when there is nothing to learn from; Feature: Sign off despite the QA verdict; Feature: Write the approved lessons to the project's context; Domain: Merging; Feature: Accept findings by name at the merge; Feature: Approve the merge on one page; Feature: Ask once about each file nobody can place; Feature: Bring a branch that is behind up to date; Capability: Merge finished work to its base with one yes and a rollback plan; Feature: Check by script that the change is ready; Feature: Commit the work left uncommitted; Feature: Give back the files a person left out; Feature: Keep the docs and command pages in step with each change; Feature: Keep the merge on record; Feature: Land several ready issues in one change; Feature: Merge only the commit that was checked; Feature: Review a head that has no verdict; Feature: Scan every push for client, company and personal references; Feature: Land nothing when the review asks for changes; Feature: Stop on a file that looks like a secret; Feature: Tidy up after the merge; Feature: Write the plan to roll the merge back; Domain: Orchestrating a project's work; Feature: Ask once for what is particular to a project; Capability: Run a project's work across its sessions, on the person's word; Feature: Hand a group of work to a session of its own; Feature: Land ready work, whatever still waits; Feature: Name in the issue what the work serves; Feature: Open one session for each repository of an issue; Feature: Set up a project the first time; Feature: Tell the person first what waits on them; Feature: Run the work Garura's way in any project; Capability: See a project's work across its sessions, in the orchestrator panel; Feature: Show the work to come in groups, by the capability it changes; Feature: Keep the list and the notes in the person's own profile; Feature: List what comes next as a tree of intents; Feature: List what landed, what was reported and what is left for later; Feature: Name a group of issues yourself; Feature: Open the panel on all of a project's work; Feature: Open a piece of work to see all of it; Feature: Show the groups of work in their order; Feature: Show which parts of the model each piece of work has; Feature: Show who each piece of work waits on; Feature: Show the work of now under the business intent it serves; Feature: Show the work to come by the project's own rule; Capability: Design the screens and flows; Feature: Decide whether the product has a screen; Feature: Design a flow for every live feature; Feature: Draw screens a person clicks through; Feature: Draw the screens in text; Feature: Count a flow written before as words; Feature: Review the screens with fresh eyes; Feature: Show the screens in the product's own look; Feature: Show each refusal where it happens; Feature: State the accessibility floor of each flow; Feature: Write the design system the screens follow; Domain: Product engineering; Feature: Apply a change of mind; Capability: Specify the product; Feature: Confirm the model on one page; Feature: Correct the model at the last page; Feature: Interview the owner when the input is thin; Feature: Name the product a run writes; Feature: Refine an idea into a one-pager; Feature: Write one capability from its code; Domain: Proving the work; Capability: Trust that each run did every step, and that each agent saw only what it may; Feature: Close the run as done or incomplete, in plain words; Feature: Find each agent that was told or opened what it may not; Feature: Keep what each start of an agent used and cost; Feature: Prove the run worked at the depth its settings or the person gave; Feature: Prove each role asked what it must know and handed its work in; Feature: Prove every step left its result, in this run and in order; Feature: Prove the person was shown the page and typed the answer; Feature: Say plainly what could not be checked; Feature: Start each run on record; Feature: Take an agent's work only as one thin form that fits; Feature: Give each agent one brief that holds nothing it must never receive; Feature: Write the run record the evidence setting asks for; Domain: Working across repositories; Feature: Build only the tasks of the session's repository; Capability: Take one issue through each repository it needs; Feature: Check the work of each repository; Feature: Close the issue when its last repository has landed; Feature: Go on with an issue that landed; Feature: Rest the sign-off on the worst verdict; Feature: Split an issue's work by repository; Feature: Allow a repository's set-up command; Capability: Work on code that lives outside the home; Feature: Clear the copy of landed work; Feature: Find an issue's commits; Feature: Give each executor its own copy; Feature: Judge an executor by its own changes; Feature: Name an issue only where its id means something; Feature: Read the code of each repository while designing; Feature: Say where the code is; Feature: Stop on a wrong code folder; Domain: Reviewing; Feature: Accept a finding as it is, kept as owed; Capability: Review the committed work and give it a verdict by rule, without merging; Feature: Check the whole built work against its standards; Feature: Check the whole work again as the product changes; Feature: Check the work is ready before anything is pushed; Feature: Start as many reviewers as the depth asks; Feature: Decide the verdict by rule; Feature: Find a weakened quality bar in the change; Feature: Hand each reviewer only what it may see; Feature: Report a problem found twice once; Feature: Let the project's rubric say when a verdict stands without a person; Feature: Open the work's one pull request; Feature: Post the verdict once, and never merge; Feature: Review again only what changed since the last verdict; Feature: Review the change in fresh contexts, apart; Feature: Review a fix that has no plan; Feature: Send each finding to whoever can fix it; Feature: Send a finding that keeps coming back to a person; Feature: Show the verdict to the person before it is posted; Feature: Make a missing test must-fix only for a promised criterion; Domain: Seeing the work; Capability: See one issue's phases and tasks, in the executor panel; Feature: Keep the panel's notes of an issue; Feature: Show the tasks of work that no command does; Feature: List the usual tasks of a phase; Feature: Move through the panel by keyboard or click; Feature: Open the panel on the issue a session works on; Feature: Put the next command in the prompt for the person to send; Feature: Put the phase right by naming it; Feature: Set up an issue the first time the panel opens on it; Feature: Show the tasks this piece of work needs as they appear; Feature: Show the state of each task as the work runs; Feature: Show where each of the six phases stands; Capability: See where an issue's work stands and which command comes next; Feature: Choose which piece of work is worked next; Feature: Draw each plan's branch against main; Feature: List every open issue with a branch or a plan; Feature: List the open work of one product; Feature: List what is still owed; Feature: Name the next command from the fixed table; Feature: Pick the issue the view shows; Feature: Print the view by script, the same every time; Feature: Say plainly when there is nothing to show; Feature: Set the status of each item and of its plan in one approved session; Feature: Show the last run of each command; Feature: Show the open questions of the work; Feature: Show one plan as a tree; Feature: Show where the pull request stands; Feature: Show the QA verdict; Feature: Show the task list with its ticks; Feature: Show the view from the files when the tracker is down; Feature: Show what a person approved; Domain: Settings; Capability: Set how deep the commands work, which model does each job and how many tries a builder gets; Feature: Change the model of any part in the settings; Feature: Choose each step's model and effort by its job when it runs; Feature: Give each agent the effort its job needs; Feature: Keep all of a run's evidence, or none, by one switch; Feature: Keep every other settings file in one folder; Feature: Move a part to another model on the record of its runs; Feature: Pick another depth for one run; Feature: Give a risky part the standard checks at light; Feature: Refuse a setting or a value Garura does not know; Feature: Say in one line what the run's settings come to; Feature: Say who reads each setting, and fail a setting nobody reads; Feature: Set how many tries a builder gets; Feature: Set how deep the commands work; Feature: Set how finished work lands on its base; Feature: Set which model does each job; Feature: Set one check on its own beside the depth; Feature: Set when an agent that stopped is woken again; answers c1 2026 12 16; answers c2 2026 12 16; answers c3 2026 12 16; answers c4 c5 2026 12 17; answers c4 q5 2026 12 16; answers c5 2026 12 17; What the design leaves open, answered by the one who designed it ( 1206, 1207); Answers to what the fresh-eyes review of 2026-12-25 asked ( 1206, 1155); Design (approved 2026-12-24): Garura's home and the team's code apart ( 1206), and commits that name an issue only when its id means something ( 1207); interview 2026 12 24; What merged work taught the product model, 2026-12-26; statement 2026 12 16 c4b; statement 2026 12 16; statement 2026 12 17 c10; statement 2026 12 17 c12; statement 2026 12 17 c17; statement 2026 12 17 c7; statement 2026 12 17 q13; statement 2026 12 17 q14; statement 2026 12 17 q8; statement 2026 12 18 c18; statement 2026 12 21 c20; statement 2026 12 21 c21 recs; statement 2026 12 21 c21; statement 2026 12 21 c22; statement 2026 12 21 last; What the product owner said, for 1206 and 1207; statement 2026 12 24 colours; statement 2026 12 24 named group; statement 2026 12 24 next colour; statement 2026 12 24 next; statement 2026 12 24 panels; statement 2026 12 24 parts; statement 2026 12 24 review; statement 2026 12 24; What was asked and approved for 1209; statement 2026 12 25 own files; statement 2026 12 25 who does what; Bring the product model up to date with what 1206 built (2026-12-25); Feature: Accept a record only on a person's yes; Feature: Approve the design on one page; Capability: Choose the technical design, the quality bar and the hard-to-undo decisions; Feature: Check the design before anyone reads it; Feature: Choose the stack; Feature: Give every action an interface; Feature: Go on past a missing architecture choice; Feature: Store every thing the product keeps; Feature: Name the test and build commands; Feature: Record each hard-to-undo choice; Feature: Review the design with fresh eyes; Feature: Say how the running product is watched; Feature: Set the quality bar; Feature: Settle the open areas of the architecture first; Feature: Update the architecture as the project changes; Domain: Tracking; Capability: Keep issues and pull requests on GitHub, GitLab or as plain files in the repository; Feature: Choose where issues and pull requests are kept; Feature: File a defect under the story that brought it in; Feature: Find the folder of the issue the work is on; Feature: Find every pull request of an issue or a branch; Feature: Keep an issue up to date as the work moves; Feature: Keep issues in Jira, ADO or Linear; Feature: Keep the local tracker's files out of git; Feature: Keep a pull request up to date; Feature: Land each approved tracker write once; Feature: Link each piece of work to its intent across trackers; Feature: Merge only the head that was checked; Feature: Merge on this machine without touching the person's files; Feature: Number local issues and pull requests; Feature: Open the one pull request of a branch; Feature: Open an issue with its kind; Feature: Read every changed file's name from git as it is; Feature: Read an issue, the open issues, or those that match words; Feature: Read the tracker an older settings file names; Feature: Read the checks of a pull request; Feature: Rename a place inside its own part of Garura's folder; Feature: Say what each kind of work item means; Feature: See the issues worth attention now; Feature: See where a pull request stands; Feature: Let a plan item's status follow its own issue; Feature: Stop plainly on a tracker that is not built yet; Domain: Validating; Feature: Approve the verdict before it is posted; Capability: Check by script and by auditors whether the built work does what was promised; Feature: Leave the work as it was found; Feature: Check accessibility against WCAG 2.2 AA; Feature: Check security on the code or the running product; Feature: Give one verdict per lens and overall, by script; Feature: Keep each auditor apart from the eval and the others; Feature: Keep the run on record as the evidence setting says; Feature: List what the eval could not run, never as a pass; Feature: Measure speed against the quality bar's numbers; Feature: Measure speed under the load the quality bar names; Feature: Name what the eval acts on, from the names alone; Feature: Plan which lenses run; Feature: Post the verdict as one comment; Feature: Run the checks again as the product changes; Feature: Run the hidden eval by script; Feature: Run the project's own tests when the hidden tests are off; Feature: Say what was checked and what was not; Feature: Send each failure back as a symptom and a way back; Feature: Skip a lens it cannot check, with its reason; Feature: Trust a pass only when no build read the hidden eval; Feature: Walk the work with a keyboard alone and with a screen reader; Domain: Work planning; Feature: Add a step library for a kind of surface; Feature: Approve the plan on one page; Capability: Turn the features a person wants to work on into one issue and its plan; Feature: Commit what the earlier commands left; Feature: Cover every promised line with a task; Feature: Cut the work into vertical slices, one story per feature; Feature: Find or open the work's one issue; Feature: Never overwrite an open plan of other work; Feature: Keep the eval from everyone who builds; Feature: Keep each task small; Feature: Keep the work items in step with the model; Feature: Order the tasks riskiest first; Feature: Put the work on its own branch; Feature: Review the plan with fresh eyes; Feature: Split every task until it is an execution unit; Feature: Write the hidden eval of each planned feature; Feature: Write the plan in the shape every command reads."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.086662,
+    "seconds": 8.0,
+    "tokens_in": 19439,
+    "tokens_out": 891
+   }
+  }
+ ]
+}

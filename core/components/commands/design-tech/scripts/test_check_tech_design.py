@@ -407,10 +407,12 @@ class TestCompactInterfaces(Fixture):
 
 
 class TestSizeBudget(Fixture):
-    def test_S11_a_design_over_350_lines_is_an_error(self):
+    def test_defect_a_design_of_500_long_lines_is_not_refused_or_warned_about(self):
         path = os.path.join(self.design, "DESIGN.md")
-        self.edit(path, "- Time zones.", "- Time zones.\n" + "- more\n" * 400)
-        self.assertTrue(any("350" in p for p in self.problems(self.run_check(), "S11")))
+        self.edit(path, "- Time zones.", "- Time zones.\n" + "- one more thing to watch about the time zones\n" * 500)
+        result = self.run_check()
+        self.assertEqual(self.problems(result, "S11"), [])
+        self.assertEqual([w for w in result["warnings"] if w["scenario"] == "S11"], [])
 
     def test_S11_a_design_of_350_lines_or_fewer_is_fine(self):
         self.assertEqual(self.problems(self.run_check(), "S11"), [])
@@ -425,15 +427,12 @@ class TestSizeBudget(Fixture):
         self.edit(path, "## Risks", extra + "\n## Risks")
         self.assertTrue(any("most is 4" in p for p in self.problems(self.run_check(), "S11")))
 
-    def test_S11_a_long_proposed_adr_warns_then_fails_and_an_accepted_one_is_left_alone(self):
+    def test_defect_a_long_proposed_adr_is_not_refused_or_warned_about(self):
         path = os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md")
-        for words, errors, warned in ((400, 0, 1), (500, 1, 0)):
-            write(path, ADR + "word " * (words - len(ADR.split())))
-            result = self.run_check()
-            self.assertEqual(len(self.problems(result, "S11")), errors, result)
-            self.assertEqual(len([w for w in result["warnings"] if w["scenario"] == "S11"]), warned)
-        write(path, ADR.replace("Proposed", "Accepted") + "word " * 900)
-        self.assertEqual(self.problems(self.run_check(), "S11"), [])
+        write(path, ADR + "word " * 2000)
+        result = self.run_check()
+        self.assertEqual(self.problems(result, "S11"), [], result)
+        self.assertEqual([w for w in result["warnings"] if w["scenario"] == "S11"], [])
 
     def test_S11_four_adrs_are_fine(self):
         path = os.path.join(self.design, "DESIGN.md")
@@ -538,10 +537,11 @@ class TestCommandSteps(unittest.TestCase):
         self.assertIn("reference/review-questions.md", self.skill)
         self.assertIn("Never pass it", self.skill)
 
-    def test_S11_the_command_states_the_size_budget(self):
-        self.assertIn("never over 350", self.skill)
-        self.assertIn("350 lines", self.design)
+    def test_S11_the_command_states_the_most_decision_records_and_no_size(self):
+        self.assertIn("at most four", self.skill)
         self.assertIn("at most four", self.lead)
+        self.assertNotRegex(self.skill, r"\b\d[\d,]* (lines|words)\b")
+        self.assertNotRegex(self.design, r"\b\d[\d,]* (lines|words)\b")
 
     def test_S12_the_command_scopes_outside_checks_to_the_change(self):
         self.assertIn("S12", self.skill)

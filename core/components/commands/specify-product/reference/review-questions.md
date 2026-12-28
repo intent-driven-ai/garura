@@ -6,4 +6,5 @@ source asks for and no stated need requires; an assumption that narrows, widens,
 to, or puts a time limit on a rule a source states; a feature a builder could not start without
 asking (say what they would ask); any "how to build"; two pages that contradict each other, or a
 page that contradicts an assumption or DATA.md; an action, fact or state a feature uses that
-DATA.md or the Actions tables do not hold. Give the file and line for each.
+DATA.md or the Actions tables do not hold. Also list what is said twice, and each sentence that somebody
+cannot understand at first reading. Give the file and line for each.

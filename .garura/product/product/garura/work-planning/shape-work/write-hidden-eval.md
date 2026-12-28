@@ -33,15 +33,15 @@ Before any code exists, each planned feature gets an eval of its every line, wri
 - Example: the reminder's "Must never" line is Untestable until a text provider's test account exists.
 
 ## Sources
-- Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
-- [1] code: garura:core/components/commands/shape-work/SKILL.md:84-90
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/shape-work/SKILL.md:86-92
 - [2] code: garura:core/components/commands/shape-work/scripts/hidden_eval.py:96-108
-- [3] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:425-476
-- [4] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:722-741
+- [3] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:447-498
+- [4] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:754-770
 - [5] code: garura:core/components/commands/shape-work/scripts/hidden_eval.py:1-20
-- [6] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:448-451
-- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:452-456
-- [8] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:462-466
-- [9] test: garura:core/components/commands/shape-work/scripts/test_run_manifest.py:204-210
-- [10] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:457-461
-- [11] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:475-480
+- [6] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:482-485
+- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:486-490
+- [8] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:496-500
+- [9] test: garura:core/components/commands/shape-work/scripts/test_run_manifest.py:205-211
+- [10] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:491-495
+- [11] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:509-514

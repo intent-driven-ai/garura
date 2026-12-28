@@ -32,12 +32,12 @@ At the close, the command's stop is shown to have been answered in words the per
 - Example: the owner typed "yes, confirm C19"; the close finds it.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/run_check.py:65-67
-- [2] code: garura:core/components/commands/_shared/run_check.py:938-974
-- [3] code: garura:core/components/commands/_shared/session_reads.py:95-119
-- [4] test: garura:core/components/commands/_shared/test_run_check.py:187-195
-- [5] test: garura:core/components/commands/_shared/test_run_check.py:217-233
-- [7] test: garura:core/components/commands/_shared/test_run_check.py:197-202
-- [8] test: garura:core/components/commands/_shared/test_run_check.py:234-237
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/run_check.py:71-73
+- [2] code: garura:core/components/commands/_shared/run_check.py:1175-1211
+- [3] code: garura:core/components/commands/_shared/session_reads.py:120-144
+- [4] test: garura:core/components/commands/_shared/test_run_check.py:234-242
+- [5] test: garura:core/components/commands/_shared/test_run_check.py:264-280
+- [7] test: garura:core/components/commands/_shared/test_run_check.py:244-249
+- [8] test: garura:core/components/commands/_shared/test_run_check.py:281-284
 - [9] person: statement-2026-12-25-approved-risk.md:6, 13-16

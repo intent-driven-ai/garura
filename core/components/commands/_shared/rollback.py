@@ -7,7 +7,7 @@ to say before any code what a revert of the task would leave behind.
 
     facts(git, span, base, root)             everything the plan says, read before the merge
     render(facts, how, title, ...)           the whole plan, one file
-    page(facts, how)                         the part on the page a person approves, about 120 words
+    page(facts, how)                         the part on the page a person approves
     command(style, merge_id, before)         the one git command that undoes the merge
     flags_in(paths)                          what a revert would not undo, judged by file names alone
 
@@ -38,7 +38,6 @@ import tasks as tasklist
 
 FILE = os.path.join(places.in_issue("evidence"), "rollback.md")
 MARK = "<!-- merge-work:rollback %s -->"
-WORDS = 130          # the part on the page
 ASK = "not known: decide before you merge"
 ASKED = "not known at the merge (what you said at your yes is in approvals.md): decide"  # the same, once it has landed
 SKIP = (".garura/", ".claude/", "docs/", ".git/")
@@ -335,25 +334,15 @@ def render(f, how, title, pr=None, merged=None):
 
 
 def page(f, how):
-    """The part of the page the person approves. What is not known is always on it; the signs give way first."""
-    def build(shown, short=False):
-        out = ["## How to roll it back", "", "Roll back when:"] + ["- %s" % s for s in f["signs"][:shown]]
-        if shown < len(f["signs"]):
-            out.append("- %d more in the whole plan" % (len(f["signs"]) - shown))
-        out += ["", "How: `%s` on `%s`%s." % (how["command"], f["base"], ", as its own pull request" if how["hosted"] else ""), ""]
-        if f["flags"] is None:
-            out.append(UNREAD)
-        elif not f["flags"]:
-            out.append("The revert undoes all of it: no migration, deleted data, interface, package, setting or deployment file was found.")
-        else:
-            out += ["The revert does not undo:"]
-            for x in f["flags"]:
-                held = x["names"] or x["files"]
-                out.append("- %s (`%s`%s): %s" % (x["says"], held[0], " and %d more" % (len(held) - 1) if len(held) > 1 else "",
-                                                  ASK if short and not x["known"] else x["needs"].split(";")[0]))
-        return "\n".join(out + ["", "How long it takes: %s. This covers the code and what is named here, not a release."
-                                % (took(f) or "not measured")]) + "\n"
-    shown = len(f["signs"])
-    while shown > 2 and len(build(shown).split()) > WORDS:
-        shown -= 1
-    return build(shown, len(build(shown).split()) > WORDS)
+    """The part of the page the person approves: every sign, everything a revert leaves behind, and what else to do for it."""
+    out = ["## How to roll it back", "", "Roll back when:"] + ["- %s" % s for s in f["signs"]]
+    out += ["", "How: `%s` on `%s`%s." % (how["command"], f["base"], ", as its own pull request" if how["hosted"] else ""), ""]
+    if f["flags"] is None:
+        out.append(UNREAD)
+    elif not f["flags"]:
+        out.append("The revert undoes all of it: no migration, deleted data, interface, package, setting or deployment file was found.")
+    else:
+        out += ["The revert does not undo:"] + ["- %s (%s%s): %s." % (
+            x["says"], ", ".join("`%s`" % p for p in x["files"]), "; new: %s" % ", ".join("`%s`" % n for n in x["names"]) if x["names"] else "",
+            x["needs"].rstrip(".")) for x in f["flags"]]
+    return "\n".join(out + ["", "How long it takes: %s. This covers the code and what is named here, not a release." % (took(f) or "not measured")]) + "\n"

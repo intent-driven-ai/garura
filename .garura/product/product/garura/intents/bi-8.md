@@ -10,10 +10,10 @@
 **Source:** [1], [2], [3], [4], [5], [6]
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/skills/author-quality-floor/SKILL.md:10-13
 - [2] code: garura:core/components/commands/_shared/constraints.py:1-6
 - [3] document: garura:core/components/commands/design-tech/reference/ice.md:28-29
-- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:495-522
-- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:449-464
-- [6] code: garura:core/components/skills/author-quality-floor/SKILL.md:174-178
+- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:479-506
+- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:461-476
+- [6] code: garura:core/components/skills/author-quality-floor/SKILL.md:185-189

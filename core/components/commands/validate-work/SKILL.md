@@ -117,7 +117,7 @@ the issue's status file. It answers with `waits`: follow `_shared/sending-to-the
    and stop; never undo it by hand (S13).
 2. What `evidence` says decides what is written:
    - `off`: nothing. The verdict is in the comment.
-   - `summary`: `python3 <S>/run_check.py check --command validate-work --issue-dir <I> --summary "<at most 100 words,
+   - `summary`: `python3 <S>/run_check.py check --command validate-work --issue-dir <I> --summary "<what was checked,
      with 'Overall verdict: <verdict>.', why, and 'Not checked: <not_checked>.'>"` writes the run record and checks the
      run. Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.
    - `full`: the status after each step, and by `_shared/keeping-records.md` the record that `python3

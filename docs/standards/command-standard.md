@@ -68,7 +68,7 @@ command does. An agent never calls another agent; only the command composes them
    was skipped and goes on. Every yes, with who gave it, when and in which words, is kept in the issue's
    `<evidence>/approvals.md` (`_shared/approvals.py`), at every value of `evidence`. Two stops are beside it: the yes before risky work
    (`_shared/doubt-check.md`), one yes however often it was doubted, which no setting skips, and the one for uncommitted files nobody can place, which `merge-work`
-   asks for only when there are any, in one short question a file (at most 60 words) and no page. Merging to `main` is `on` unless the project turns it off.
+   asks for only when there are any, in one question, a paragraph for each file, and no page. Merging to `main` is `on` unless the project turns it off.
 8. **Every decision names what it rests on.** A rule cites the line of the source it came from;
    a guess carries an assumption tag; a decision that rests on a practice page names the page and the lines in
    `<W>/rests-on/<who>.json`, and the run check records it through the context tool's `cite`. The trace of a decision to a
@@ -76,7 +76,7 @@ command does. An agent never calls another agent; only the command composes them
    No script commits a file that looks like a secret (`_shared/secret_check.py`), and a verdict or an acceptance on a
    pull request counts only from someone who may write to the repository (`_shared/review_record.py`).
 9. **What a run writes down is a setting.** `evidence` is `off` (no run record, no status after a step, no check at the
-   end), `summary` (one run record of at most 150 words and one check, in one call at the end) or `full` (the status in
+   end), `summary` (one short run record and one check, in one call at the end) or `full` (the status in
    `<checkpoint>/<command>.json`, local and never committed, after each step; the run record in
    `<evidence>/<command>-<time>.md`, committed; every step proved). How `full` is done is in
    `_shared/keeping-records.md`, which no run at another value opens. At every value these stay: the product pages, the
@@ -120,15 +120,17 @@ command does. An agent never calls another agent; only the command composes them
     closes as incomplete and names what is missing. A session record that cannot be read is reported
     as "not checked", never as a pass.
 
-14. **One page at every stop.** The person approves one page, never a set of files: at most 600
-    words, in plain words, with what they approve, what changed since last time, the assumptions that
+14. **One page at every stop.** The person approves one page, never a set of files, in
+    plain words, with what they approve, what changed since last time, the assumptions that
     matter most, every open question with its proposed answer and what it rests on, and links to the
     full files. The page of `/design-ux` links the screens and says how to open them. The shape is in
     `_shared/asking-a-person.md`. `_shared/stop_page.py` checks the page and
     keeps it as `<W>/stop.md`: at `evidence: full` before it is shown, else when the answer is recorded, which is refused
     when the page breaks a rule. The command shows exactly that page, and the run check accepts an answer
-    only when the page was there, unchanged and shown. What is behind the page is short too: the limits
-    are in `_shared/word_limits.py`, a warning over the limit and an error over 1.25 times it. A refusal
+    only when the page was there, unchanged and shown. The page, and every file a person
+    reads, has no limit of length and one rule for its writing: whole sentences that somebody understands at first reading,
+    what the person decides first, nothing said twice. The reviewer in a fresh context reports what breaks it. A question
+    another page asks may be named only. A refusal
     has one message, in its row of the Actions table, and every other page names the row.
 15. **How much a run does is a setting, decided by one script.** `depth:` in `.garura/core/config.yaml` is `light`,
     `standard` (the default) or `deep`, and `--depth` after a command sets it for one run. It is a preset for `evidence`, the

@@ -23,7 +23,7 @@ Agents work out of sight, so nothing is taken on their word [1]. At a run's end 
 |Write an agent's brief|the command|agent, job, inputs, words|the brief and its label [10]|an input it never receives: "No brief was written: <path> (<agent> never receives <what>)"; a folder holding one: "No brief was written: <path> (the folder holds <file>, and <agent> never receives <what>)"; words naming one: "No brief was written: <path> (the words name it, and <agent> never receives <what>)"; an input not there: "No brief was written: <path> (it does not exist)"|
 |Hand in an agent's work|an agent at work|the form|the form taken [11]|it does not fit: "It was not taken: <what is wrong>. What you handed in is kept in <file>: change only what is wrong there, and run the same command with --form <file> and no standard input."|
 |Leave out an optional step|the command|the step, why|the step left out [12]|not optional: "<step> is not an optional step of <command>; do it."; no reason: "Say why the step was left out."|
-|Check the run|the command|the issue, a summary or record|the run check's result [3] [7]|never started: "The run is incomplete. It was never started with run_check.py start, so nothing shows what it did."; no summary or too long: "Say with --summary, in at most 100 words, what the run did, decided and left open (it has <n>). Nothing was checked yet."; a summary at full: "Evidence is full for this run: write the whole run record and name it with --record. Nothing was checked yet."; something missing: "The run is incomplete. <each thing missing>."|
+|Check the run|the command|the issue, a summary or record|the run check's result [3] [7]|never started: "The run is incomplete. It was never started with run_check.py start, so nothing shows what it did."; no summary: "Say with --summary what the run did, decided and left open. Nothing was checked yet." [15]; a summary at full: "Evidence is full for this run: write the whole run record and name it with --record. Nothing was checked yet."; something missing: "The run is incomplete. <each thing missing>."|
 |Keep what a run used|the product|nothing|what a run used [13]|the record cannot be read: no message, because a run never fails for want of these numbers|
 
 ## Sources
@@ -42,3 +42,4 @@ Agents work out of sight, so nothing is taken on their word [1]. At a run's end 
 - [12] code: garura:core/components/commands/_shared/run_check.py:597-607
 - [13] code: garura:core/components/commands/_shared/usage.py:173-181
 - [14] person: statement-2026-12-21-c20.md:1
+- [15] person: statement-2026-12-28.md:4

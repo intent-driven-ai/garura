@@ -30,8 +30,8 @@ Every live action of the product model gets one interface, and every refusal a p
 - Example: "Cancel an appointment" gets one row; its refusal "the visit has started" maps to one code, and a repeat with the same key returns the first answer.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/skills/author-tech-design/SKILL.md:36-45
-- [2] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:364-421
-- [3] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:261-268
-- [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:250-298
+- [2] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:356-413
+- [3] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:262-269
+- [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:251-299

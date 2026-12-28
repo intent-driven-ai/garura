@@ -54,5 +54,6 @@ of problems, worst first, and nothing else: no summary, no praise, no rewrite of
 If you looked at every question and found nothing, say exactly that: "I checked every question
 against every source and found no problem."
 
-Report only problems that change what a reader or a builder would understand or do, never taste or
-wording.
+Report only problems that change what a reader or a builder would understand or do. What is said twice, and a
+sentence that somebody cannot understand at first reading, are such problems. Taste is none, and neither is a
+sentence you would only word differently.

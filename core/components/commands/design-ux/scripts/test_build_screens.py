@@ -365,10 +365,13 @@ class Sources(Base):
         self.assertFound(self.check(), "'Pick a time' has no Loading state", "'Check and book' has no Job line", "does not say why its Loading state does not apply",
                          "'Check and book' has a blank Empty state")
 
-    def test_S11_the_signs_that_place_things_are_no_words_and_a_long_flow_fails(self):
-        self.assertEqual(cux.drawn_words("- tiles Free times\n  - 10:15 | Tuesday -> Check"), "tiles Free times 10:15 Tuesday Check")
-        write(self.ux, "screens/book.md", BOOK.replace("Job: find a free time.", "Job: find a free time " + "word " * 420))
-        self.assertFound(self.check(), "a flow page is at most 400")
+    def test_S11_a_long_flow_passes_and_its_page_shows_every_word(self):
+        label = "Show the next day " + " ".join("word%d" % n for n in range(1, 421))
+        write(self.ux, "screens/book.md", BOOK.replace("Show the next day", label))
+        result = self.check()
+        self.assertEqual(result["errors"], [])
+        self.assertEqual([w for w in result["warnings"] if "words" in w], [])
+        self.assertIn(label, self.text("screens/book.html"))
 
     def test_S18_a_flow_written_as_words_before_still_counts_until_its_source_is_there(self):
         source = self.text("screens/cancel.md")
@@ -440,6 +443,11 @@ class Wires(Base):
         self.assertFound(self.wires(("| 10:15  [[ Book ]]  |", "| 10:15  [[ Book ]]  |\n" + "|\n" * 26)), "28 lines long")
         words = self.wires(("| 10:15  [[ Book ]]  |", "\n".join(["| 10:15  [[ Book ]]  |"] + ["a b c d e f g h i j k l m n o p q r s t u v w x y z"] * 19)))
         self.assertNotIn("SCREENS.md is", " ".join(words["warnings"] + words["errors"]))
+
+    def test_defect_a_long_page_of_screens_is_not_refused_or_warned_about(self):
+        r = self.wires(("### Pick", "word " * 2000 + "\n\n### Pick"))
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertEqual([w for w in r["warnings"] if "words" in w], [])
 
     def test_S12_off_is_the_table_alone_and_a_risky_feature_at_light_gets_its_wireframe(self):
         table = WIRES.split("### Pick")[0]

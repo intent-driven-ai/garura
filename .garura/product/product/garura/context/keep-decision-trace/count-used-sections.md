@@ -31,10 +31,10 @@ When a run is whole, the Phoenix context pages behind what each role rested its 
 - Example: in issues 41 and 42 the builder rested its work on the Phoenix page on test first; on issue 43 a quick search brings that page, saying the role used it in 2 finished works.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/handoff.py:1575-1585
-- [2] code: garura:core/components/commands/_shared/run_check.py:1215-1216
-- [3] code: garura:core/tools/context/asking.py:256-263
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/handoff.py:1751-1761
+- [2] code: garura:core/components/commands/_shared/run_check.py:1459-1460
+- [3] code: garura:core/tools/context/asking.py:270-277
 - [4] code: garura:core/tools/context/search.py:383-393
 - [5] code: garura:core/tools/context/contract/v5.json:1424
 - [6] code: garura:core/tools/context/search.py:398-400

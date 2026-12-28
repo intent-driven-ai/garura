@@ -21,11 +21,11 @@ finds the product the same way: the name typed first (`/design-tech argus`), els
 (`<checkpoint>/product.json`, which `start` writes), else the repository's only product. With several and none
 named, `start` stops and names them. With none, `/specify-product` asks for a name, the repository's folder name by
 default, and makes the folder; `/specify-product --product <name>` starts another product.
-What else a run writes down is the setting `evidence`: nothing (`off`), one record of at most 150 words
+What else a run writes down is the setting `evidence`: nothing (`off`), one short record
 (`summary`), or a status after each step and a full record (`full`), in
 `<evidence>/<command>-<time>.md`. Each stop for a person has a key under
 `human:` in `.garura/core/config.yaml`; the default is given below. At a stop the person approves one
-page of at most 600 words. Each command also works at a depth, `light`, `standard` (the default) or
+page, with every open question in full. Each command also works at a depth, `light`, `standard` (the default) or
 `deep`, set by `depth:` in the config or `--depth` after the command, with a setting for each check beside it;
 what each one changes is in the [usage guide](../usage/README.md#how-deep-to-work), and below is what `standard` does.
 
@@ -45,7 +45,7 @@ These files are shared by the commands, in `commands/_shared/`, each with its te
 - `settings.py`: the settings, their values and what the depth gives each; `depth.py`: what each one comes to in
   a run and for each part, and what is raised because it is risky;
 - `approvals.py`: what the person approved, who and when;
-- `stop_page.py`: the one page of a stop; `word_limits.py`: how long each thing a person reads may be;
+- `stop_page.py`: the one page of a stop;
 - `agent_brief.py` with `agent_limits.yaml`, `run_check.py` and `session_reads.py`: what each agent is
   given and how hard a reviewer thinks, the one call a run starts with, and the proof that it did every step;
 - `keeping-records.md`: how a run keeps its record at `evidence: full`;

@@ -1,6 +1,6 @@
 # Feature: Keep the merge on record
 
-Serves: bi-18   ·   Stage: confirmed - 2026-12-21
+Serves: bi-18   ·   Stage: proposed
 
 ## Intent
 The merge, its commit, the person's yes and the rollback plan stay on record on the base, and the run writes about itself only what the project's records setting asks.
@@ -21,7 +21,7 @@ The merge, its commit, the person's yes and the rollback plan stay on record on 
 - What it sends: one commit on the base, "docs(runs): merge-work run for #<n>", pushed without force [4].
 - Rules:
   - At "off" the yes and the plan are committed alone [3] (proven by [5]).
-  - At "summary" the record is at most 100 words of the command's; at "full" a status follows each step [1] (proven by [6]).
+  - At "summary" the record holds the command's own words, with no limit [8]; at "full" a status follows each step [1] (proven by [6]).
   - At "summary" and "full", a run whose check fails is incomplete, and the reply says so [1].
   - A refused push, or no remote, leaves the record committed here, and the reply says so [2].
 - Acceptance criteria:
@@ -32,11 +32,12 @@ The merge, its commit, the person's yes and the rollback plan stay on record on 
 - Example: at "summary", #42's record says what landed, merge commit 9c1e4d2 and that F2 is owed, and is pushed to main.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/merge-work/SKILL.md:115-128
-- [2] code: garura:core/components/commands/merge-work/SKILL.md:127-131
-- [3] code: garura:core/components/commands/merge-work/scripts/merge_run.py:474-488
-- [4] code: garura:core/components/commands/merge-work/scripts/merge_run.py:452-471
-- [5] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:601-624
-- [6] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:923-940
-- [7] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:941-949
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/merge-work/SKILL.md:122-135
+- [2] code: garura:core/components/commands/merge-work/SKILL.md:134-141
+- [3] code: garura:core/components/commands/merge-work/scripts/merge_run.py:611-628
+- [4] code: garura:core/components/commands/merge-work/scripts/merge_run.py:586-608
+- [5] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:604-627
+- [6] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:984-1001
+- [7] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:1002-1010
+- [8] person: statement-2026-12-28.md:4

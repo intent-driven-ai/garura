@@ -26,12 +26,11 @@ this script, and then shows <W>/stop.md to the person exactly as it is. The page
     - Rejected: **<alternative>**: <why it lost>; ...
     - Revisit when: <...>
     - Source: <where the options come from, and who recommends>
-    Also open, each with its proposed answer in the file: Q7, Q8
+    Also open, and asked on another page: Q7, Q8
     ## Full files
     - [<what it is>](<path from the project's root, or an address>)
 
 What it checks:
-  - at most 600 words, the targets of links left out;
   - every part is there, in this order, and none is blank ("None." and "First time." are answers);
   - the first part names no file: what the person decides comes first, in their words;
   - every question has its answer, what the answer rests on, why it matters and an example; a
@@ -39,10 +38,10 @@ What it checks:
     has a "To decide" or a "Recommendation" line, has the six parts of its own form instead;
   - no open question is left out. The open questions are read from --questions, else from the file
     the command keeps them in: <product>/QUESTIONS.md for specify-product, <ux>/QUESTIONS.md for
-    design-ux, <I>/context/grounding-questions.md for the others. Each is on the page in full or on
-    the "Also open" line, and one that is only on that line has a proposed answer and what it rests
-    on in its file;
-  - every link leads to a file that exists, or is an address, and there is at least one.
+    design-ux, <I>/context/grounding-questions.md for the others. Each is on the page in full. Only one
+    that another page of this run asks may be named on the "Also open" line instead;
+  - every link leads to a file that exists, or is an address, and there is at least one. What stands in backticks is code and no link, and
+    a script that quotes an agent or a person writes their words with `literal`, so nothing they say turns into a link.
 
 With --doubt it is the page before risky work (doubt-check.md): it also has a part "## What the doubt check
 found", and with --task it is kept in <W>/task-<id>/. After two looks that part says what the first look and the
@@ -55,14 +54,15 @@ rests on. handoff.py writes it and keeps it in <W>/choices/ (`beside`).
 
 With --files it is no page: it is merge-work's question about uncommitted files nobody can place, kept in
 <W>/files/. One short paragraph for each file <W>/left.json is not sure about, with no heading: what the file
-is, what is proposed and why, and what to type ("commit it", "leave it out" or "ignore it"), in at most 60 words
-a file.
+is, what is proposed and why, and what to type ("commit it", "leave it out" or "ignore it").
+
+A page has no limit of length: how it is written stands in asking-a-person.md.
 
 Under "Assumptions that matter most" the script itself adds one line for each ask of this run (in <I>/context/asked/, kept after the
 run's start) that the finder did not answer itself: one the plain word search answered (degraded), or one nothing answered
 (unanswered_because). It adds them after the check, so they never stop a run, and says how many in "context_notes".
 
-It writes <W>/stop.md and <W>/stop.json ({"ok", "words", "sha256", "questions"}, with --doubt also "covers", what
+It writes <W>/stop.md and <W>/stop.json ({"ok", "sha256", "questions"}, with --doubt also "covers", what
 the page is about) and prints one line
 of JSON. With a problem it writes no page and takes away an older one, so a person never approves a
 page that was not checked: {"ok": false, "errors": [...]}, exit 1. Exit 2: the draft cannot be read.
@@ -75,6 +75,7 @@ Python 3 with PyYAML.
 """
 import argparse
 import datetime
+import glob
 import hashlib
 import json
 import os
@@ -87,7 +88,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import places  # noqa: E402
-import word_limits  # noqa: E402
 
 PARTS = ("What you approve", "What changed since last time", "Assumptions that matter most", "Open questions",
          "Full files")
@@ -102,11 +102,34 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 FILE_NAME = re.compile(r"[\w-]+\.(?:md|json|ya?ml|py|ts|tsx|js|feature)\b")
 QID = r"Q(?:-[\w-]+|\d+)"
 NONE = re.compile(r"^\s*none proposed\W+because\s+\S", re.I)
+# code of Markdown: a block between fences, or what stands between two equal runs of backticks inside one paragraph or list item
+_CODE = (r"^[ \t]*(?P<fence>`{3,})[^`\n]*\n(?:.*\n)*?[ \t]*(?P=fence)`*[ \t]*$"
+         r"|(?<![\\`])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*(?:\n|[#>|]|[-*+][ \t]|\d+[.)][ \t]))[\s\S])+?(?<!`)(?P=ticks)(?!`)")
+CODE = re.compile(_CODE, re.M)
+_CODE_OR_LINK = re.compile(_CODE + r"|\]\((?=(?:(?P<target>[^)\s]+)\))?)", re.M)
+# where a real link leads: an address, a path with a folder in it, or the name of a file
+A_PLACE = re.compile(r"[a-z][a-z0-9+.-]*://\S+$|(?:[\w.~@%+-]*/)+[\w.~@%+-]*(?:#\S*)?$|[\w.@%+-]+\.(?:md|json|ya?ml|toml|py|tsx?|jsx?|feature|html?|"
+                     r"css|txt|csv|pdf|png|svg|sh|sql|xml|go|rs|rb|java|kt|cs|php)(?:#\S*)?$", re.I)
 
 
 def read(path):
     with open(path, encoding="utf-8") as fh:
         return fh.read()
+
+
+def literal(text, links=False):
+    """Words of an agent or a person as a page shows them: just as written, so that `handlers[name](request)` is no link. With
+    `links`, for a field that may hold a real link, one that leads to an address or a file stays a link."""
+    def shown(m):
+        if m["fence"] or m["ticks"] or links and m["target"] and A_PLACE.match(m["target"]):
+            return m[0]
+        return "]\\("
+    return _CODE_OR_LINK.sub(shown, str(text or ""))
+
+
+def links_of(text):
+    """Where each link of a page, or of a part of it, leads."""
+    return [target for _, target in LINK.findall(CODE.sub("`", text))]
 
 
 def sections(text, mark):
@@ -121,8 +144,18 @@ def sections(text, mark):
 
 
 def part(body, pattern):
-    m = re.search(r"^\s*[-*]\s+(?:\*\*)?%s(?:\*\*)?\s*:(?:\*\*)?[ \t]*(.*)$" % pattern, body, re.I | re.M)
-    return m.group(1).strip() if m else None
+    """What a line such as "- Rests on: ..." says, with the lines it runs on over; None when there is no such line."""
+    m = re.search(r"^([ \t]*)[-*]\s+(?:\*\*)?%s(?:\*\*)?\s*:(?:\*\*)?[ \t]*(.*)$" % pattern, body, re.I | re.M)
+    if not m:
+        return None
+    said, blank = [m.group(2).strip()], False
+    for line in body[m.end():].split("\n")[1:]:
+        deeper = len(line) - len(line.lstrip()) > len(m.group(1))
+        if line.strip() and not deeper and (blank or not said[0] or re.match(r"\s*(?:[-*]\s|#|```)", line)):
+            break
+        blank = not line.strip()
+        said.append(line.strip())
+    return " ".join(s for s in said if s)
 
 
 # --- the questions that are open -----------------------------------------------------------------
@@ -176,29 +209,79 @@ def below_settled(path):
 def open_questions(path):
     """{question id: is it backed}, for each question of a file that waits for an answer. Backed: it
     has a proposed answer and says what the answer rests on."""
-    if not os.path.isfile(path):
-        return {}
-    text = read(path)
     out = {}
     for qid, body in question_blocks(path).items():
         answer = part(body, r"proposed answer") or ""
         out[qid] = bool(answer and not answer.lower().startswith("none") and part(body, r"rests on"))
+    out.update({str(q["id"]): bool(q.get("proposed_answer") and q.get("basis")) for q in listed_questions(path)})
+    return out
+
+
+def listed_questions(path):
+    """Each open question a file holds as an item of a list, the way handoff.py writes one."""
+    if not os.path.isfile(path):
+        return []
+    text, out = read(path), []
     for block in [text] + re.findall(r"```ya?ml\n(.*?)```", text, re.S):
         try:
             data = yaml.safe_load(block)
         except yaml.YAMLError:
             continue
-        for q in data if isinstance(data, list) else []:
-            if isinstance(q, dict) and q.get("id") and q.get("user_answer") in (None, "") and \
-                    q.get("user_decision") in (None, "", "deferred"):
-                out[str(q["id"])] = bool(q.get("proposed_answer") and q.get("basis"))
+        out += [q for q in (data if isinstance(data, list) else []) if isinstance(q, dict) and q.get("id") and
+                q.get("user_answer") in (None, "") and q.get("user_decision") in (None, "", "deferred")]
     return out
+
+
+def part_or_blank(block, name):
+    return part(block, name) or ""
+
+
+def item_line(q, key):
+    """What an item of a list says under one key, on one line."""
+    return " ".join(str(q.get(key) or "").split())
+
+
+def questions_in_full(path, missing=""):
+    """{question id: the question as a page shows it} of each open question of a file: the question, the proposed answer or why
+    none is, what it rests on, why it matters and an example. `missing` stands where the file does not say one of them: a page
+    made by a script that nobody can send back says so, and any other page is refused for it."""
+    out = {}
+    for qid, block in question_blocks(path).items():
+        head = HEAD.match(block)
+        question, *rest = [part_or_blank(block, name) for name in (
+            "question", "proposed answer", "rests on", "why it matters", "examples?", "options(?:, and when each fits)?")]
+        out[qid] = in_full(qid, question or head[2].strip(), *rest, missing)
+    for q in listed_questions(path):
+        out[str(q["id"])] = in_full(q["id"], *[item_line(q, key) for key in (
+            "question", "proposed_answer", "basis", "impact_if_unknown", "example", "options")], missing)
+    return out
+
+
+def in_full(qid, question, answer, rests_on, matters, example, options, missing):
+    question, answer, matters, example, options = (literal(t) for t in (question, answer, matters, example, options))
+    rests_on = literal(rests_on, links=True)
+    lines = ["### %s: %s" % (qid, question or "the file does not say what it asks")]
+    if not answer or answer.lower().startswith("none"):
+        lines.append("- Answer: none proposed, because %s" % (re.sub(r"(?i)^none\W*(?:proposed\W*)?(?:because\s+)?", "", answer) or "nothing backs one"))
+    else:
+        lines += ["- Answer (proposed): %s" % answer, "- Rests on: %s" % (rests_on or missing)]
+    lines += ["- Options: %s" % options] if options else []
+    return "\n".join(lines + ["- Why it matters: %s" % (matters or missing), "- Example: %s" % (example or missing)])
+
+
+NOT_SAID = "not said where the question is kept"  # for a page made by a script, whose questions nobody can send back
+
+
+def open_part(path):
+    """The part "Open questions" of a page a script makes: every open question of a file, in full."""
+    return "\n\n".join(questions_in_full(path, missing=NOT_SAID).values()) or "None."
 
 
 # --- the check -----------------------------------------------------------------------------------
 
-def check(text, waiting, root="."):
-    errors, warnings = [], []
+def check(text, waiting, root=".", elsewhere=()):
+    """`waiting`: the open questions the page must hold; `elsewhere`: those another page asks, which this one may only name."""
+    errors = []
     if not re.search(r"^#\s+\S", text, re.M):
         errors.append("the page has no title that says what the person approves (a line that starts with '# ')")
     found = sections(text, "##")
@@ -212,7 +295,6 @@ def check(text, waiting, root="."):
     known = [t.lower() for t in titles if t.lower() in [p.lower() for p in PARTS]]
     if known != [p.lower() for p in PARTS if p.lower() in known]:
         errors.append("the parts come in this order: %s" % ", ".join(PARTS))
-    words = word_limits.judge("stop page", "the page", LINK.sub(r"\1", text), errors, warnings)
 
     named = FILE_NAME.search(A_TECHNOLOGY.sub("", body.get("what you approve", "")))
     if named:
@@ -239,37 +321,29 @@ def check(text, waiting, root="."):
             errors.append("%s has no proposed answer and does not say why: write 'none proposed, because ...'" % m.group(1))
     also = re.search(r"^\W*Also open\b[^\n]*", asked, re.M | re.I)
     listed = re.findall(QID, also.group(0)) if also else []
-    for qid, backed in waiting.items():
-        if qid in shown:
-            continue
-        if qid not in listed:
+    for qid in waiting:
+        if qid not in shown + listed:
             errors.append("%s is open and is not on the page" % qid)
-        elif not backed:
-            errors.append("%s is only named, and its file gives no proposed answer with what it rests on: show it "
-                          "in full" % qid)
+        elif qid not in shown and qid not in elsewhere:
+            errors.append("%s is only named, and no other page asks it: show it in full" % qid)
 
-    links = LINK.findall(body.get("full files", ""))
-    if not links and "full files" in body:
+    if not links_of(body.get("full files", "")) and "full files" in body:
         errors.append("'Full files' holds no link, such as [the product model](%s/README.md)" % places.path("product", root))
-    for _, target in LINK.findall(text):
+    for target in links_of(text):
         if "://" not in target and not os.path.exists(os.path.join(root, target.split("#")[0])):
             errors.append("the link %s leads to no file" % target)
-    return {"ok": not errors, "words": words, "questions": shown, "also_open": listed, "errors": errors}
+    return {"ok": not errors, "questions": shown, "also_open": listed, "errors": errors}
 
 
-WORDS_A_FILE = 60
 TO_TYPE = ("commit it", "leave it out", "ignore it")
 
 
 def check_files(text, files):
-    """The question about files nobody can place: short, plain, and about every one of them."""
-    errors, words = [], len(LINK.sub(r"\1", text).split())
+    """The question about files nobody can place: a plain paragraph about every one of them."""
+    errors = []
     if re.search(r"(?m)^#", text):
         errors.append("it has a heading; ask in one short paragraph for each file, and no page around it")
     blocks = [b for b in re.split(r"\n\s*\n", text) if b.strip()]
-    if words > WORDS_A_FILE * max(len(files), 1) or any(
-            len(b.split()) > WORDS_A_FILE * max(1, sum(f in b for f in files)) for b in blocks):
-        errors.append("it has %d words; at most %d words a file" % (words, WORDS_A_FILE))
     for name in files:
         about = next((b for b in blocks if name in b), None)
         if about is None:
@@ -278,7 +352,7 @@ def check_files(text, files):
         missing = [t for t in TO_TYPE if t not in about.lower()]
         if missing:
             errors.append("for %s it does not say that the person can type: %s" % (name, ", ".join(missing)))
-    return {"ok": not errors, "words": words, "questions": files, "errors": errors}
+    return {"ok": not errors, "questions": files, "errors": errors}
 
 
 def answers_of(decided):
@@ -291,7 +365,7 @@ def screens_problem(text, root="."):
     index, wires = places.path("ux", root) + "/index.html", places.path("ux", root) + "/SCREENS.md"
     for path, what in ((index, "the screens, which the person looks at before they say yes"), (wires, "the page of screens")):
         if os.path.isfile(os.path.join(root, path)):
-            line = next((ln for ln in text.splitlines() if path in [t for _, t in LINK.findall(ln)]), None)
+            line = next((ln for ln in text.splitlines() if path in links_of(ln)), None)
             if line is None:
                 return "the page does not link %s, %s" % (path, what)
             if path == index and not re.search(r"(?i)double-click|\bopen\b", LINK.sub("", line)):
@@ -303,12 +377,17 @@ def finder_failed(reason):
     return "the finder reached its spending cap" if "budget cap" in reason else "the finder could not run (%s)" % reason.rstrip(".")
 
 
+def started_at(command, issue_dir, root="."):
+    """When the command's run started; 0 when nothing says so."""
+    try:
+        return json.loads(read(os.path.join(root, folder_of(command, issue_dir), "run.json"))).get("started") or 0
+    except (OSError, ValueError, AttributeError):
+        return 0
+
+
 def asks_of_run(issue_dir, command, root="."):
     """[(role, kept ask)] of each ask of this run that the finder did not answer itself: degraded, or with unanswered_because."""
-    try:
-        started = json.loads(read(os.path.join(root, folder_of(command, issue_dir), "run.json"))).get("started") or 0
-    except (OSError, ValueError, AttributeError):
-        started = 0
+    started = started_at(command, issue_dir, root)
     folder = os.path.join(root, places.path("asked", root, issue_dir=issue_dir))
     out = []
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
@@ -379,8 +458,19 @@ def folder_of(command, issue_dir, task=None, files=False, beside=None):
     return os.path.join(work, "task-%s" % task if task else "files") if task or files else work
 
 
-def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False, beside=None):
-    """Check the draft and keep it as <W>/stop.md; with a problem, keep no page and take an older one away."""
+def asked_beside(work, page, started=0):
+    """The questions the other pages of this run ask in full, which this page may only name."""
+    out = set()
+    for other in glob.glob(os.path.join(work, "stop.md")) + glob.glob(os.path.join(work, "*", "stop.md")):
+        if os.path.abspath(other) != os.path.abspath(page) and os.path.getmtime(other) + 1 >= started and standing(os.path.dirname(other))[0] is None:
+            with open(os.path.join(os.path.dirname(other), "stop.json"), encoding="utf-8") as fh:
+                out |= set(json.load(fh).get("questions") or [])
+    return out
+
+
+def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False, beside=None, elsewhere=()):
+    """Check the draft and keep it as <W>/stop.md; with a problem, keep no page and take an older one away. `elsewhere`: the
+    questions that a page still to come asks."""
     place = folder_of(command, issue_dir, task, files, beside)
     work = os.path.join(root, place)
     page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
@@ -389,10 +479,8 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
         left = json.loads(read(os.path.join(root, folder_of(command, issue_dir), "left.json")))
         result = check_files(text, [u["file"] for u in left["unsure"]])
     else:
-        waiting = {}
-        for path in questions or [default_questions(command, issue_dir)]:
-            waiting.update(open_questions(os.path.join(root, path)))
-        result = check(text, waiting, root)
+        waiting = [q for path in questions or [default_questions(command, issue_dir)] for q in open_questions(os.path.join(root, path))]
+        result = check(text, waiting, root, set(elsewhere) | asked_beside(os.path.join(root, folder_of(command, issue_dir)), page, started_at(command, issue_dir, root)))
     if doubt and not dict(sections(text, "##")).get(DOUBTED):
         result["errors"].append("the page has no part '## %s'; say each finding and what changed, or that it found no fault" % DOUBTED)
         result["ok"] = False
@@ -414,9 +502,9 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
                 os.remove(path)
         return result
     os.makedirs(work, exist_ok=True)
-    text = with_notes(text, notes)
+    text = with_notes(text, [literal(n) for n in notes])
     differs = doubts.changed(own, task, root) if doubt else None
-    text = with_notes(text, ["- " + differs], PARTS[1]) if differs else text
+    text = with_notes(text, ["- " + literal(differs)], PARTS[1]) if differs else text
     with open(page, "w", encoding="utf-8") as fh:
         fh.write(text)
     result.update(page=os.path.join(place, "stop.md"), sha256=digest(text))

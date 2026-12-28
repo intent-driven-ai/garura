@@ -30,9 +30,9 @@ A team turns evidence on or off once, for the whole project: on keeps all of it,
 - Example: a shop's checkout team turns evidence on; at light, a run that skips /validate-work's stop keeps its record and the skip, as a run at deep would.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] person: statement-2026-12-21-c20.md:1
-- [2] code: garura:core/components/commands/_shared/settings.py:34
-- [3] code: garura:core/config.yaml:60-63
-- [4] code: garura:core/components/commands/_shared/run_check.py:938-946
+- [2] code: garura:core/components/commands/_shared/settings.py:49
+- [3] code: garura:core/config.yaml:83-86
+- [4] code: garura:core/components/commands/_shared/run_check.py:1175-1183
 - [5] person: statement-2026-12-21-last.md:2

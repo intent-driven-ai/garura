@@ -31,13 +31,13 @@ An agent hands over what it found outside for a question nothing answered, with 
 - Example: The tech lead of issue 12 reads a regulator's page on where customer data may be kept and hands the answer over with that address; it waits for the product owner.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/handoff.py:96
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/handoff.py:106
 - [2] code: garura:core/tools/context/learning.py:62-75
 - [3] code: garura:core/tools/context/learning.py:70-72
 - [4] code: garura:core/tools/context/learning.py:40-45
-- [5] code: garura:core/components/commands/_shared/handoff.py:1513-1514
-- [6] code: garura:core/tools/context/library.py:327-328
-- [7] document: garura:core/tools/context/README.md:353-354
+- [5] code: garura:core/components/commands/_shared/handoff.py:1689-1690
+- [6] code: garura:core/tools/context/library.py:328-329
+- [7] document: garura:core/tools/context/README.md:358-359
 - [8] test: garura:core/tools/context/test_learning.py:300-307
 - [9] test: garura:core/tools/context/test_learning.py:331-340

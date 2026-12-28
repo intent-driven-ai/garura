@@ -27,9 +27,9 @@ Every thing the product model says the product keeps gets its own place in the d
 - Example: the model keeps an appointment; its entry says the start and the physiotherapist together are unique, and that no note about health is stored.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/skills/author-tech-design/SKILL.md:33-35
 - [2] document: garura:core/components/commands/design-tech/reference/ice.md:44
-- [3] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:442-450
-- [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:322-325
-- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:235-240
+- [3] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:434-442
+- [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:323-326
+- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:236-241

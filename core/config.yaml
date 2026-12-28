@@ -82,7 +82,7 @@ depth: standard
 # What a run writes down about itself: auto, off, summary or full. auto: off at light, summary at
 # standard, full at deep.
 #   off      no run record and no check at the end; nothing shows later which steps were done
-#   summary  one run record of at most 150 words, and one check at the end
+#   summary  one short run record, and one check at the end
 #   full     a status after each step, a full run record, and every step proved at the end
 # At every value the product pages, the design, the ADRs, your approvals, the verdicts and what you
 # accepted are kept.

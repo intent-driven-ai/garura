@@ -29,15 +29,15 @@ Each decision an agent makes is kept in its issue with the steps that led to it 
 Messages as the code words them.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/citations.py:6-15
-- [2] code: garura:core/components/commands/_shared/handoff.py:1588-1609
+- [2] code: garura:core/components/commands/_shared/handoff.py:1764-1785
 - [3] code: garura:core/tools/context/asking.py:16
-- [4] code: garura:core/tools/context/context.py:336-348
+- [4] code: garura:core/tools/context/context.py:340-352
 - [5] document: garura:docs/adr/037-agent-decisions-keep-a-trace-and-the-review-tool-has-five-sections.md:33-35
 - [6] code: garura:core/tools/context/contract/v5.json:2046-2052
-- [7] test: garura:core/tools/context/test_context.py:1006-1012
-- [8] test: garura:core/tools/context/test_context.py:907-917
-- [9] code: garura:core/tools/context/citations.py:92-95
-- [10] code: garura:core/components/commands/_shared/settings.py:33-35
+- [7] test: garura:core/tools/context/test_context.py:1048-1054
+- [8] test: garura:core/tools/context/test_context.py:949-959
+- [9] code: garura:core/tools/context/citations.py:93-96
+- [10] code: garura:core/components/commands/_shared/settings.py:48-50
 - [11] document: garura:docs/adr/078-how-much-a-run-checks-and-writes-down-is-a-setting.md:8

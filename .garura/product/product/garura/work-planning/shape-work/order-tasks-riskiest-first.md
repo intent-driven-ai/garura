@@ -32,12 +32,12 @@ The tasks run in an order a builder can follow: what others depend on first, the
 - Example: storing the clinic's opening hours comes first, the uncertain reminder by text second, booking third, then a checkpoint.
 
 ## Sources
-- Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
-- [1] code: garura:core/components/commands/shape-work/SKILL.md:63-72
-- [2] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:332-373
-- [3] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:367-373
-- [4] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:378-387
-- [5] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:388-397
-- [6] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:412-419
-- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:398-407
-- [8] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:408-411
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/shape-work/SKILL.md:65-74
+- [2] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:354-395
+- [3] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:401-407
+- [4] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:412-421
+- [5] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:422-431
+- [6] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:446-453
+- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:432-441
+- [8] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:442-445

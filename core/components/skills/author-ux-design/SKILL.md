@@ -51,8 +51,8 @@ When there is a surface, say so in one line and go on in `write` or `screens` mo
 
 ### 2b. Screens mode: one page for the features with no flow
 
-Write `<ux>/SCREENS.md` for every live feature whose `screen-flows` is `wires` or `off`, at most 900 words without
-the drawings, from the feature pages alone (their "What the person sees and enters" and the Actions table); read no
+Write `<ux>/SCREENS.md` for every live feature whose `screen-flows` is `wires` or `off`, in whole
+sentences that somebody understands at first reading and with nothing said twice, from the feature pages alone (their "What the person sees and enters" and the Actions table); read no
 practice page for it:
 
 - two or three lines first: how a person moves between the screens, what every screen shares, and the shape
@@ -92,7 +92,7 @@ exists. When you find nothing, say so, and propose the smallest set that does th
 
 ### 4. Write `DESIGN-SYSTEM.md`
 
-Short: about 450 words. The script reads the values from it, so write them in these forms:
+Whole sentences that somebody understands at first reading, and nothing said twice. The script reads the values from it, so write them in these forms:
 
 - `## Follows` — what in the repository this follows (paths), or "Nothing found".
 - `## Layout grid` — mobile first: one column on a phone, the breakpoints the repository uses
@@ -177,8 +177,8 @@ by its file, or to `<flow>#<screen>`; a main button with no arrow does what Succ
 
 Rules for the screens and states:
 
-- **About 400 words a flow**, signs not counted. The check warns over that and fails over 500. A flow that is still too
-  long holds two journeys: make it two.
+- **Whole sentences** that somebody understands at first reading, and nothing said twice: what every screen shares stands
+  once, in DESIGN-SYSTEM.md. A flow that holds two journeys is two flows.
 - **Every state is written**: Empty, Loading, Error, Success, or `does not apply: <why>`; `Partial` or `Permission` when
   data can lag or a person may lack the right. Words in quotes are on the screen, the rest is a note for the builder.
   `Empty, <label>:` changes that part alone; things drawn under a state take its place.

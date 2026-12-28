@@ -42,8 +42,6 @@ The checks of `check`:
   [criteria]     no task covers more than three acceptance criteria, counted across features
                  ("Must never" ids are not counted), and a task that lists its own
                  acceptance criteria lists at most three                                    (S5)
-  [task-size]    a task block is at most 110 words, the set-up task left out: a warning over it, an
-                 error over 1.25 times it                                                 (S19)
   [files]        no task touches more than five files                                       (S5)
   [task-count]   (warning) the plan holds more than twice as many tasks as planned features, the
                  set-up task left out: aim for about one task per feature                 (S13)
@@ -88,7 +86,6 @@ import issue_id  # noqa: E402
 import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import where  # noqa: E402
-import word_limits  # noqa: E402
 
 LIVE_OFF = ("superseded", "dropped")
 SIZES = ("XS", "S", "M")
@@ -300,8 +297,6 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings, featur
             errors.append("[size] %s is %s; split it: a task is M or smaller" % (name, size))
         elif size and size not in SIZES:
             errors.append("[size] %s: size %r is not one of XS, S, M" % (name, size))
-        if not t["setup"]:
-            word_limits.judge("task", name, t["section"], errors, warnings, "[task-size] ")
         files = t["files"]
         if len(files) > FILES_FOR["M"]:
             errors.append("[files] %s touches %d files; split it: a task touches at most five" % (name, len(files)))

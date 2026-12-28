@@ -33,18 +33,18 @@ Serves: bi-6, bi-7, bi-8
 Messages as the code words them [4] [7] [10].
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/design-tech/SKILL.md:1-16
 - [2] document: garura:core/components/commands/design-tech/reference/ice.md:5-29
-- [3] code: garura:core/components/commands/design-tech/SKILL.md:103-106
-- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:524-568
-- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:483-490
+- [3] code: garura:core/components/commands/design-tech/SKILL.md:104-107
+- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:508-552
+- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:495-502
 - [6] code: garura:core/components/commands/_shared/places.py:6-8
-- [7] code: garura:core/components/commands/_shared/handoff.py:1242-1260
+- [7] code: garura:core/components/commands/_shared/handoff.py:1427-1444
 - [8] test: garura:core/components/commands/design-tech/scripts/test_run_manifest.py:45-53
-- [9] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:436-448
+- [9] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:448-460
 - [10] code: garura:core/components/skills/author-decision/scripts/adr.py:353-363
-- [11] code: garura:core/components/commands/_shared/handoff.py:316-342
+- [11] code: garura:core/components/commands/_shared/handoff.py:329-355
 - [12] code: garura:core/tools/context/context.py:38-42
 - [13] document: answers-c4-q5-2026-12-16.md:1
 - [14] person: Q6

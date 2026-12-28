@@ -30,14 +30,14 @@ A decision record is accepted only on a person's yes, naming them and the date, 
 - Example: the data record and the sign-in record wait as proposed; both are accepted on the last "yes", naming the tech lead and the date.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] code: garura:core/components/commands/design-tech/SKILL.md:75-88
-- [2] code: garura:core/components/commands/_shared/handoff.py:1439-1446
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/design-tech/SKILL.md:76-89
+- [2] code: garura:core/components/commands/_shared/handoff.py:1628-1635
 - [3] code: garura:core/components/skills/author-decision/scripts/adr.py:299-384
-- [4] code: garura:core/components/commands/_shared/handoff.py:1405-1472
+- [4] code: garura:core/components/commands/_shared/handoff.py:1594-1665
 - [5] code: garura:core/components/skills/author-decision/scripts/adr.py:172-181
 - [6] test: garura:core/components/skills/author-decision/scripts/test_adr.py:265-279
 - [7] test: garura:core/components/skills/author-decision/scripts/test_adr.py:250-264
-- [8] test: garura:core/components/commands/_shared/test_handoff.py:371-381
+- [8] test: garura:core/components/commands/_shared/test_handoff.py:414-424
 - [9] document: answers-c4-q5-2026-12-16.md:1
 - [10] person: Q6

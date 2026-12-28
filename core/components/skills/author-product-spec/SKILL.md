@@ -44,11 +44,11 @@ You are given:
 2. **Only what was asked.** Write a feature only when a source asks for it or a need it states
    cannot work without it. Anything else the product may need goes in README under "Not asked
    for, may be needed", one line each, never as a page.
-3. **Say it once, and short.** A rule for the whole product ("store nothing about health") is written
+3. **Say it once, so that it is understood.** A rule for the whole product ("store nothing about health") is written
    once, in README, and a rule of a capability once, on its page. A refusal has exactly one message,
-   in its Actions row; every other page names the row. A feature page is about 350 words, an
-   assumption one line. The check warns over the limit and fails over 1.25 times it. Cut what is said
-   elsewhere, never a fact a builder or a check needs.
+   in its Actions row; every other page names the row. Write whole sentences that
+   somebody understands at first reading, with what the person decides first. No page has a number of
+   words: cut what is said elsewhere, never a fact a builder or a check needs.
 4. **One truth.** When something is replaced, its page shrinks to a stub, and no other page
    still states the old rule as current.
 5. **A builder can start.** Each feature settles the product decisions a builder would otherwise
@@ -176,8 +176,8 @@ then, in this order, each under its own heading: Intents (one line each: outcome
 features), Who uses it, Rules for the whole product, Decisions (each with its date and source), Not asked for, may be
 needed, Open questions (pointing to `QUESTIONS.md`). Keep it to one page for every six intents.
 
-`ASSUMPTIONS.md`: one line each, at most 35 words, `- A<n> — <the assumption>. Basis: <what it rests on>`.
-Two assumptions are two lines.
+`ASSUMPTIONS.md`: one line each, however long, `- A<n> — <the assumption>. Basis: <what it rests on>`.
+Two assumptions are two lines. Each is a whole sentence that somebody understands at first reading.
 
 `QUESTIONS.md`: only what no source, answer or assumption settles, and only what would change
 what you write. Each question, by the shared rule for asking a person:
@@ -194,7 +194,7 @@ what you write. Each question, by the shared rule for asking a person:
 ```
 
 A proposed answer with nothing behind it is not written: write `none` and why. An open question stands above
-`## Settled`. Once it is settled, it is one line under `## Settled`, at most 40 words, and its block goes (git keeps it):
+`## Settled`. Once it is settled, it is one line under `## Settled`, in whole sentences, and its block goes (git keeps it):
 `- Q<n> — <the question>: <the answer>. Decided <date> (A<n>)`.
 
 ### Change mode: when the person changes something

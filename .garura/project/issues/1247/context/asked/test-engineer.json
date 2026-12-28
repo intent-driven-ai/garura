@@ -1,0 +1,255 @@
+{
+ "issue": 1247,
+ "role": "test-engineer",
+ "asked": [
+  {
+   "work": "Write tests showing that Garura's commands refuse, cut or shorten pages a person approves because of word limits, though the person should see every item whole.",
+   "project": "Garura is a public set of Claude Code commands, written in Python scripts and Markdown skills, that developers and product owners run in their own repositories; a person approves pages the scripts make.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "How is a defect shown by a test before the fix?",
+    "How are this project's script promises tested?"
+   ],
+   "search": "full",
+   "topics": [
+    "defect test first",
+    "word limit",
+    "correcting old tests"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-28T07:29:31Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1247-a964f39f90a0",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1247-5e3fc412180e",
+     "subject": "Run the touched tests while building, and leave the full run to a release",
+     "heading": "Recommendation",
+     "text": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-4b7772d0ebb2",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/touched-tests-while-building.md",
+      "version": "text-4b7772d0ebb2",
+      "start": 25,
+      "end": 25,
+      "quote": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1247-5c9e19f7cb0a",
+     "subject": "Tie a person's yes to the exact text they read",
+     "heading": "Recommendation",
+     "text": "When the script refuses because the person has not read the text, give back the whole text and a digest of it. Take that digest back as the value of the flag that says the person read it, never a plain on-or-off flag. Read the text again before acting and work out its digest anew. When the two differ, refuse, say that this is not the text that was shown before, and show the new text with its new digest. Write a test that changes the text between the reading and the act.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-413c44194ba3",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/tie-a-yes-to-the-text-that-was-read.md",
+      "version": "text-413c44194ba3",
+      "start": 25,
+      "end": 25,
+      "quote": "When the script refuses because the person has not read the text, give back the whole text and a digest of it. Take that digest back as the value of the flag that says the person read it, never a plain on-or-off flag. Read the text again before acting and work out its digest anew. When the two differ, refuse, say that this is not the text that was shown before, and show the new text with its new digest. Write a test that changes the text between the reading and the act.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1247-47954a60cc89",
+     "subject": "Test First",
+     "heading": "The cycle: red, green, tidy",
+     "text": "1. **Red.** Write the test. Run it. It must fail, and fail for the reason you expect (the behaviour\n   is missing), not because of a typo or a missing import.\n2. **Green.** Write the least code that makes it pass. Nothing beyond what the test asks.\n3. **Tidy.** With the test green, improve names, remove duplication and extract shared logic,\n   without changing behaviour. Run the tests after each step (\"Simplification: same behaviour, easier to read\").\n\n**A test that passes on its first run is a red flag.** It may test nothing, test the wrong thing, or\nthe behaviour may already exist. Find out which before going on.\n\nWhere the command keeps the tests from the builder (\"Builder Isolation\"), the test writer does\nred, and the builder does green and tidy against the failing tests it can run but not read.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 31,
+      "end": 41,
+      "quote": "1. **Red.** Write the test. Run it. It must fail, and fail for the reason you expect (the behaviour\n   is missing), not because of a typo or a missing import.\n2. **Green.** Write the least code that makes it pass. Nothing beyond what the test asks.\n3. **Tidy.** With the test green, improve names, remove duplication and extract shared logic,\n   without changing behaviour. Run the tests after each step (`knowledge/review/simplification.md`).\n\n**A test that passes on its first run is a red flag.** It may test nothing, test the wrong thing, or\nthe behaviour may already exist. Find out which before going on.\n\nWhere the command keeps the tests from the builder (`builder-isolation.md`), the test writer does\nred, and the builder does green and tidy against the failing tests it can run but not read.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1247-95518589ed81",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1247-2e10890f40b1",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "1. Reproduce",
+     "text": "Make the failure happen on demand. Run the one failing test alone, with verbose output, then in\nisolation to rule out leaked state. When it will not reproduce, ask which kind it is:\n\n| Kind | What to try |\n|------|-------------|\n| Timing | timestamps in the logs near the suspect code; artificial delays; run under load |\n| Environment | compare runtime versions, operating system, environment variables, data (empty against full); try in CI |\n| State | look for state leaked between tests or requests, globals, singletons, shared caches; run the case alone and after others |\n| Truly random | defensive logging at the suspect place, an alert on the error's signature; write down the conditions and revisit |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 41,
+      "end": 49,
+      "quote": "Make the failure happen on demand. Run the one failing test alone, with verbose output, then in\nisolation to rule out leaked state. When it will not reproduce, ask which kind it is:\n\n| Kind | What to try |\n|------|-------------|\n| Timing | timestamps in the logs near the suspect code; artificial delays; run under load |\n| Environment | compare runtime versions, operating system, environment variables, data (empty against full); try in CI |\n| State | look for state leaked between tests or requests, globals, singletons, shared caches; run the case alone and after others |\n| Truly random | defensive logging at the suspect place, an alert on the error's signature; write down the conditions and revisit |",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1247-94e9b03b3375",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "5. Guard against recurrence",
+     "text": "Keep the failing test from \"Show the bug first\" as the regression test. It fails without the fix and\npasses with it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 72,
+      "end": 73,
+      "quote": "Keep the failing test from \"Show the bug first\" as the regression test. It fails without the fix and\npasses with it.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1247-3e4c8d604364",
+     "subject": "Feature Page",
+     "heading": "Length",
+     "text": "A feature page is about 350 words. The check warns over that and fails over 437. What makes a page\nlong is said elsewhere: the message of a refusal (the Actions table), a rule of the whole capability\n(its page), a rule of the whole product (the README), what another feature does (its own page). When\nit is still too long, it holds two things a person does. No fact a builder or a check needs is dropped\nto make it shorter.\n\nAn assumption is one line with its basis, at most 35 words. A question that is settled is one line:\nthe question, the answer, the date and the assumption it became.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 40,
+      "end": 47,
+      "quote": "A feature page is about 350 words. The check warns over that and fails over 437. What makes a page\nlong is said elsewhere: the message of a refusal (the Actions table), a rule of the whole capability\n(its page), a rule of the whole product (the README), what another feature does (its own page). When\nit is still too long, it holds two things a person does. No fact a builder or a check needs is dropped\nto make it shorter.\n\nAn assumption is one line with its basis, at most 35 words. A question that is settled is one line:\nthe question, the answer, the date and the assumption it became.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1247-523577c42922",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "What goes in the file",
+     "text": "- Numbers the run guessed: limits, quotas, scale, how long a link lasts.\n- Scope decisions: is X in? is Y for later?\n- Words to confirm: is this the right name for the thing?\n- Choices of an outside service: which sign-in providers, which payment provider.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 101,
+      "end": 104,
+      "quote": "- Numbers the run guessed: limits, quotas, scale, how long a link lasts.\n- Scope decisions: is X in? is Y for later?\n- Words to confirm: is this the right name for the thing?\n- Choices of an outside service: which sign-in providers, which payment provider.",
+      "rank": 12
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "Which pages and word limits are in scope for showing items whole?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.085656,
+    "seconds": 4.2,
+    "tokens_in": 20725,
+    "tokens_out": 276
+   }
+  }
+ ]
+}

@@ -29,14 +29,14 @@ A product owner's brief becomes a product model they recognise as what they aske
 - Example: a clinic owner types two paragraphs on booking; the cancellation limit cites the brief's line that states it.
 
 ## Sources
-- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
-- [1] document: garura:core/components/commands/specify-product/reference/ice.md:26
-- [2] code: garura:core/components/commands/specify-product/SKILL.md:30-32
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] document: garura:core/components/commands/specify-product/reference/ice.md:23
+- [2] code: garura:core/components/commands/specify-product/SKILL.md:30-33
 - [3] code: garura:core/components/skills/author-product-spec/SKILL.md:59-62
 - [4] code: garura:core/components/commands/specify-product/reference/run.yaml:10-14
-- [5] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:17-56
-- [6] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:196-200
-- [7] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:426-428
-- [8] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:468-471
-- [9] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:409-416
-- [10] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:494-497
+- [5] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:17-55
+- [6] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:198-202
+- [7] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:433-435
+- [8] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:475-478
+- [9] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:416-423
+- [10] test: garura:core/components/commands/specify-product/scripts/test_check_product_model.py:512-515

@@ -30,10 +30,10 @@ The design names what the product is built with, each part with its version and 
 - Example: a repository already uses a web framework at version 4; the design keeps it, cites its official page, and marks one small library UNVERIFIED.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/skills/author-tech-design/SKILL.md:23-30
-- [2] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:251-330
-- [3] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:423-433
-- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:435-440
-- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:300-305
-- [6] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:306-320
+- [2] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:250-329
+- [3] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:415-425
+- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:427-432
+- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:301-306
+- [6] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:307-321

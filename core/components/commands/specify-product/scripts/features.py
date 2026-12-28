@@ -9,7 +9,7 @@ Usage (from the project's root; <I> is the issue's folder, <W> its working folde
     python3 features.py named  --issue-dir <I>
 
 next    from a brief, once the person's yes to the last page confirmed the business intents and capabilities it named:
-        one page for each capability, or several in order when its features do not fit in 600 words. A page lists the
+        one page for each capability. A page lists the
         capability's proposed features one line each, labelled F1, F2 ...: its title, what it does and, from code,
         whether a test proves it; each question about a feature is asked under the label of that feature. It prints `ask`
         with the page, `start` for a new product manager after an answer that changes the model, and `go-on` when every
@@ -59,12 +59,13 @@ import stop_page  # noqa: E402
 import from_code  # noqa: E402
 
 COMMAND = "specify-product"
-WORDS = 600
-MOST_NAMED = 30  # parts named on the last page; the others are in its file of what is not confirmed
 YES = re.compile(r"^\s*(?:yes|yep|confirm(?:ed)?|approved?)\s*[.!]?\s*$", re.I)
 SAYS_YES = re.compile(r"^\s*(?:yes|yep|approved?|confirm(?:ed)?)\b", re.I)
 NO = re.compile(r"^\s*(?:no|drop(?:\s+it)?|reject(?:ed)?)\b[\s,.:;-]*(.*)$", re.I | re.S)
 KINDS = (("intents", "business intent"), ("capabilities", "capability"), ("features", "feature"))
+
+
+literal = stop_page.literal  # an agent's or a person's words, as a page shows them
 
 
 class Wrong(Exception):
@@ -271,8 +272,8 @@ def waiting(run, folder):
 # --- a feature page -----------------------------------------------------------------------------------------
 
 def feature_page(run, g):
-    """(the page, the labels it shows, the questions it asks): as many of the features still to show as fit in 600 words,
-    each in one line, and each question about one of them under its label."""
+    """(the page, the labels it shows, the questions it asks): every feature still to show, each in one line, and each question
+    about one of them, in full, under its label."""
     rel = places.path("product", run.root)
     product = os.path.join(run.root, rel)
     feats = {f["id"]: f for f in entries(product)["features"]}
@@ -281,43 +282,34 @@ def feature_page(run, g):
         raise Wrong("no feature of %s is left to put to the person" % g["name"])
     qs = about(question_blocks(product), [feats[g["labels"][lb]] for lb in todo])
     written = dict(handoff.written_questions(run))
-    shown = list(todo)
-    while True:
-        text, asked = draw(g, shown, feats, qs, written, product, rel, more=len(shown) < len(todo))
-        if len(stop_page.LINK.sub(r"\1", text).split()) <= WORDS or len(shown) == 1:
-            break
-        shown.pop()
-    if len(stop_page.LINK.sub(r"\1", text).split()) > WORDS:  # one feature whose questions do not fit: they are named, and stand in full in the file
-        text, asked = draw(g, shown, feats, qs, written, product, rel, more=len(shown) < len(todo), inline=False)
-    return text, shown, asked
+    text, asked = draw(g, todo, feats, qs, written, product, rel)
+    return text, todo, asked
 
 
-def draw(g, labels, feats, qs, written, product, rel, more=False, inline=True):
+def draw(g, labels, feats, qs, written, product, rel):
     lines, asked, blocks = [], [], []
     for lb in labels:
         f = feats[g["labels"][lb]]
-        text, title = read(os.path.join(product, f["page"])), title_of(product, f)
+        text, title = read(os.path.join(product, f["page"])), literal(title_of(product, f))
         mine = [q for q in qs.get(f["id"], []) if q in written]
-        lines.append("- **%s %s**: %s%s%s" % (lb, title, does_of(text), " " + proof_of(text) if g.get("coded") else "",
+        lines.append("- **%s %s**: %s%s%s" % (lb, title, literal(does_of(text)), " " + proof_of(text) if g.get("coded") else "",
                                                " Asked about it: %s." % ", ".join(mine) if mine else ""))
         asked += mine
         blocks += [re.sub(r"^### (Q\d+): ", lambda m: "### %s: about %s %s: " % (m[1], lb, title), written[q], count=1) for q in mine]
-    first = labels[0]
-    head = ["# Approve: the features of %s, each by name" % g["name"], "", "## What you approve",
+    first, name = labels[0], literal(g["name"])
+    head = ["# Approve: the features of %s, each by name" % name, "", "## What you approve",
             "Each feature of %s that waits for your word, one line each: what it does%s. Answer each by its label: \"%s: yes\" "
             "confirms it, \"%s: no, <why>\" drops it and keeps your reason, \"%s: <your answer>\" answers the question asked about "
             "it, and a plain \"yes\" confirms every feature you do not name. Only a feature you say yes to is confirmed; one you "
-            "neither name nor cover by a yes stays proposed." % (g["name"], " and whether a test proves it" if g.get("coded") else "",
-                                                                  first, first, first), ""] + lines + (
-        ["", "More of its features follow on the next page."] if more else [])
+            "neither name nor cover by a yes stays proposed." % (name, " and whether a test proves it" if g.get("coded") else "",
+                                                                  first, first, first), ""] + lines
     leaned = sorted({a for lb in labels for a in re.findall(r"\bA\d+\b", read(os.path.join(product, feats[g["labels"][lb]]["page"])))},
                     key=lambda a: int(a[1:]))
-    part = "\n\n".join(blocks) if inline and blocks else (
-        "Also open, each with its proposed answer in the file: " + ", ".join(asked) if asked else "None.")
+    part = "\n\n".join(blocks) or "None."
     body = head + ["", "## What changed since last time", g.get("note") or "First time.", "", "## Assumptions that matter most",
                    "These features lean on %s; each is one line in the assumptions file." % ", ".join(leaned) if leaned else "None new.",
                    "", "## Open questions", part, "", "## Full files"]
-    body += ["- [%s %s](%s/%s)" % (lb, title_of(product, feats[g["labels"][lb]]), rel, feats[g["labels"][lb]]["page"]) for lb in labels]
+    body += ["- [%s %s](%s/%s)" % (lb, literal(title_of(product, feats[g["labels"][lb]])), rel, feats[g["labels"][lb]]["page"]) for lb in labels]
     body += ["- [every question in full](%s/QUESTIONS.md)" % rel]
     return "\n".join(body) + "\n", asked
 
@@ -490,7 +482,7 @@ def named(issue_dir, root="."):
         except set_stage.Refused as exc:
             raise Wrong("the business intents could not be confirmed: %s" % exc) from exc
         every = entries(product)
-        caps = [e for e in every["capabilities"] if live(e) and proposed(e, "capabilities")][:MOST_NAMED]
+        caps = [e for e in every["capabilities"] if live(e) and proposed(e, "capabilities")]
         confirm = [str(e.get("id")) for e in caps]
         follow = [e for e in every["intents"] if live(e) and proposed(e, "intents") and serves(every, e, confirm)]
         shown = [("capability", e) for e in caps] + [("business intent", e) for e in follow]
@@ -501,30 +493,18 @@ def named(issue_dir, root="."):
             "and each business intent with every capability that serves it."]
         ids = {str(e.get("id")) for _, e in shown}
         left = [x for x in unconfirmed(product) if str(x[1]) not in ids]
-        room = max(MOST_NAMED - len(shown), 0)
         lines += ["Still not confirmed, each by name; this yes does not confirm it, and it stays proposed until you name it:"] + [
-            "- the %s %s (%s)" % (w, t, i) for w, i, t in left[:room]] if left[:room] else []
-        rest = left[room:]
+            "- the %s %s (%s)" % (w, t, i) for w, i, t in left] if left else []
     else:
-        parts = [(word, e) for kind, word in KINDS[:2] for e in every[kind] if live(e) and proposed(e, kind)]
-        shown = parts[:MOST_NAMED]
+        shown = [(word, e) for kind, word in KINDS[:2] for e in every[kind] if live(e) and proposed(e, kind)]
         lines = ["This yes confirms the business intents and capabilities below, each by name, and nothing else. It confirms no "
-                 "feature: each capability's features come next, on a page of their own, where you answer each feature by name."] if parts else [
+                 "feature: each capability's features come next, on a page of their own, where you answer each feature by name."] if shown else [
             "This yes confirms nothing new: no business intent or capability waits for your word."]
         lines += ["- the %s %s (%s)" % (w, title_of(product, e), e.get("id")) for w, e in shown]
         confirm = [e.get("id") for _, e in shown]
-        rest = [(w, e.get("id"), title_of(product, e)) for w, e in parts[MOST_NAMED:]]
-    files = []
-    if rest:
-        lines.append("And %d more, which this yes does not confirm, each by name in the list of what is not confirmed." % len(rest))
-        path = os.path.join(work, "not-confirmed.md")
-        os.makedirs(os.path.join(root, work), exist_ok=True)
-        with open(os.path.join(root, path), "w", encoding="utf-8") as fh:
-            fh.write("# Not confirmed by this yes\n\n" + "".join("- the %s %s (%s)\n" % (w, t, i) for w, i, t in rest))
-        files.append({"what": "every part this yes does not confirm", "path": path})
     write_json(os.path.join(root, work, "last-named.json"), {"confirm": confirm})
     summary = from_code.summary_of(read(os.path.join(product, "README.md")))  # what the product does, as README says it now (S18)
-    return {"ok": True, "summary": summary, "approve": lines, "files": files, "assumptions": assumptions(product, every)}
+    return {"ok": True, "summary": summary, "approve": lines, "files": [], "assumptions": assumptions(product, every)}
 
 
 def main(argv=None):

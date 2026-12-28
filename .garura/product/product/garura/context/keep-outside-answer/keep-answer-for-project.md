@@ -32,12 +32,12 @@ Whoever runs the context tool writes an approved answer into the project's conte
 - Example: The product owner approved issue 7's answer on customer data; a tech lead keeps it, and issue 9's builder is given it the next day.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/context.py:25-27
 - [2] code: garura:core/tools/context/learning.py:124-129
 - [3] code: garura:core/tools/context/learning.py:106-111
-- [4] code: garura:core/components/commands/_shared/handoff.py:108
+- [4] code: garura:core/components/commands/_shared/handoff.py:120
 - [5] test: garura:core/tools/context/test_learning.py:353-362
-- [6] code: garura:core/tools/context/library.py:359-362
+- [6] code: garura:core/tools/context/library.py:360-363
 - [7] test: garura:core/tools/context/test_learning.py:230-238
 - [8] test: garura:core/tools/context/test_learning.py:321-329

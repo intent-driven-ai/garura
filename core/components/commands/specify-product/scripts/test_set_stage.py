@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for set_stage.py. Run: python3 test_set_stage.py"""
+import importlib
 import json
 import os
 import shutil
@@ -196,6 +197,32 @@ class IntentsWithTheirCapabilities(unittest.TestCase):
         code, out = run(self.base, "--approve", "--date", "2026-12-21", "--issue-dir", self.issue)
         self.assertEqual((code, out["changed"], out["intents"]), (0, ["cap-booking"], ["bi-1"]), out)
         self.assertIn('a product owner, for business intent bi-1, confirmed with its capabilities cap-booking: "cap-booking: yes, approved"', self.approvals())
+
+
+class TheLastPageOfAManyPartedProduct(unittest.TestCase):
+    """#1247: the last page of a product from a brief names every part its yes confirms, however many there are."""
+
+    def test_defect_the_last_page_names_all_40_proposed_parts(self):
+        model = valid_model()
+        self.addCleanup(shutil.rmtree, model, ignore_errors=True)
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        product = os.path.join(root, ".garura", "product", "product")
+        shutil.copytree(model, product)
+        path = os.path.join(product, "_index.yaml")
+        with open(path, encoding="utf-8") as fh:
+            index = yaml.safe_load(fh)
+        first = index["capabilities"][0]
+        index["capabilities"] = [dict(first, id="cap-area-%d" % n, title="Area %d of the clinic" % n, stage="proposed") for n in range(1, 41)]
+        with open(path, "w", encoding="utf-8") as fh:
+            yaml.safe_dump(index, fh)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(root)
+        features = importlib.import_module("features")
+        said = "\n".join(features.named(".garura/project/issues/9")["approve"])
+        for n in range(1, 41):
+            self.assertIn("Area %d of the clinic (cap-area-%d)" % (n, n), said)
+        self.assertNotRegex(said, r"And \d+ more")
 
 
 if __name__ == "__main__":

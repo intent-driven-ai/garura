@@ -34,12 +34,12 @@ Each agent's words and opened files are held against its limits, so a builder th
 - Example: a builder reads tests/test_book.py; the incomplete run names it.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/run_check.py:61-64
-- [2] code: garura:core/components/commands/_shared/run_check.py:1080-1088
-- [3] code: garura:core/components/commands/_shared/run_check.py:863-911
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/run_check.py:66-70
+- [2] code: garura:core/components/commands/_shared/run_check.py:1323-1334
+- [3] code: garura:core/components/commands/_shared/run_check.py:1018-1079
 - [4] code: garura:core/components/commands/_shared/session_reads.py:10-16
-- [5] code: garura:core/components/commands/_shared/run_check.py:1143-1146
-- [6] test: garura:core/components/commands/_shared/test_run_check.py:280-330
-- [7] test: garura:core/components/commands/_shared/test_run_check.py:402-478
+- [5] code: garura:core/components/commands/_shared/run_check.py:1394-1397
+- [6] test: garura:core/components/commands/_shared/test_run_check.py:327-377
+- [7] test: garura:core/components/commands/_shared/test_run_check.py:449-605
 - [8] person: statement-2026-12-25-own-files.md:3-6

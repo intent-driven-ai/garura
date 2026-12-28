@@ -555,25 +555,29 @@ class Refusals(Base):
 class Sizes(Base):
     """S16: what a person has to read stays short: warned over the limit, refused over 1.25 times it."""
 
-    def test_S16_a_long_feature_page_warns_then_fails(self):
-        path = os.path.join(self.base, "care/booking/book-visit.md")
-        with open(path, encoding="utf-8") as fh:
-            size = len(fh.read().split())
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write("word " * (360 - size))
-        self.assertEqual(self.errors(), [])
-        self.assertTrue([w for w in cpm.check(self.base)["warnings"] if "is 360 words" in w])
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write("word " * 80)
-        self.assertFails("[size]")
+    def assertNothingAboutLength(self):
+        result = cpm.check(self.base)
+        self.assertEqual(result["errors"], [])
+        self.assertEqual([w for w in result["warnings"] if "words" in w or "at most" in w], [])
+
+    def test_defect_a_long_feature_page_and_a_long_capability_page_are_not_refused_or_warned_about(self):
+        for page in ("care/booking/book-visit.md", "care/booking/capability.md"):
+            with open(os.path.join(self.base, page), "a", encoding="utf-8") as fh:
+                fh.write("word " * 2000)
+        self.assertNothingAboutLength()
+
+    def test_defect_a_long_assumption_and_a_long_open_question_are_not_refused_or_warned_about(self):
+        replace(self.base, "ASSUMPTIONS.md", "Basis: brief.md:3 names the calls.", "word " * 200 + "Basis: brief.md:3 names the calls.")
+        replace(self.base, "QUESTIONS.md", "- Blocking: no", "- Note: " + "word " * 300 + "\n- Blocking: no")
+        self.assertNothingAboutLength()
 
     def test_S16_an_assumption_is_one_line_with_its_basis(self):
         replace(self.base, "ASSUMPTIONS.md", " Basis: brief.md:3 names the calls.", "")
         self.assertFails("[size]")
 
-    def test_S16_a_settled_question_is_one_line(self):
-        replace(self.base, "QUESTIONS.md", "- Blocking: no", "- Blocking: no\n- Decided: no fee, on 2026-12-13 (A1)")
-        self.assertFails("[size]")
+    def test_defect_a_long_settled_question_is_not_refused_or_warned_about(self):
+        replace(self.base, "QUESTIONS.md", "- Blocking: no", "- Blocking: no\n- Decided: no fee, %s on 2026-12-13 (A1)" % ("word " * 100))
+        self.assertNothingAboutLength()
 
 
 class CommandText(unittest.TestCase):

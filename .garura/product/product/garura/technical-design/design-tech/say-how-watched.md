@@ -28,8 +28,8 @@ The design says which questions someone running the product will ask and what an
 - Example: "Why was a booking refused?" is answered by a log of each refusal with its code; "How slow is booking?" by a measure of each booking's time.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] code: garura:core/components/skills/author-tech-design/SKILL.md:48-51
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/skills/author-tech-design/SKILL.md:50-53
 - [2] document: garura:core/components/commands/design-tech/reference/ice.md:53
-- [3] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:144-158
-- [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:333-352
+- [3] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:143-157
+- [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:334-353

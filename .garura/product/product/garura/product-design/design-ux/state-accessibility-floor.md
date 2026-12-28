@@ -29,10 +29,10 @@ Each flow says how it meets the accessibility floor with its own controls: the k
 - Example: a booking flow says Tab goes from the times to the name to Book, and focus lands on the first wrong field after an error.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/skills/author-ux-design/SKILL.md:195-211
-- [2] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:339-345
-- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:291-298
+- [2] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:336-342
+- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:288-295
 - [4] document: garura:core/components/commands/design-ux/reference/ice.md:18
 - [5] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:295-297
 - [6] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:299-302

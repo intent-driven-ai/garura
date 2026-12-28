@@ -123,7 +123,7 @@ Files set aside in Step 2 go back now: `python3 <C>/scripts/left_behind.py back 
 
 What `evidence` says decides what is written:
 - `off`: nothing. The merge, the verdict, the approval and the rollback plan are on record already.
-- `summary`: `python3 <S>/run_check.py check --command merge-work --issue-dir <I> --summary "<at most 100 words: what
+- `summary`: `python3 <S>/run_check.py check --command merge-work --issue-dir <I> --summary "<what
   landed, the merge commit id, what is still owed>"` writes the run record and checks the run. Not `ok`: do the step it
   names and run it again, else the run is **incomplete** and the reply says so.
 - `full`: after each step `python3 <C>/scripts/merge_run.py status --issue-dir <I> --step <step> [--set key=value ...]`,
