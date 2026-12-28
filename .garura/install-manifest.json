@@ -61,6 +61,7 @@
     "config": ".garura/core/config.yaml",
     "global_files": [],
     "tools": [
+      ".garura/core/tools/argus",
       ".garura/core/tools/lint-components"
     ],
     "kept": [],
@@ -144,8 +145,6 @@
       }
     },
     "tools_gitignore": ".garura/core/tools/.gitignore",
-    "retired": [
-      ".garura/core/tools/argus"
-    ]
+    "retired": []
   }
 }
