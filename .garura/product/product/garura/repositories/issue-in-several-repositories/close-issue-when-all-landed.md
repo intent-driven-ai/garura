@@ -10,7 +10,7 @@ An issue counts as done only when every repository it needs has landed, and each
 ## Context
 - Who: the product, when a developer's /merge-work lands one repository (A10) [2].
 - Depends on: A10, A42, A73.
-- Read first: the capability's rules; fn-tidy-up-after-merge; fn-find-issue-commits.
+- Read first: the capability's rules; fn-merge-and-clean-up; fn-find-issue-commits.
 - Out of scope: how a request is merged (C8).
 
 ## Expectation

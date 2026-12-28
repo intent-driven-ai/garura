@@ -18,7 +18,7 @@ An issue says which features it serves, on the person's yes, so the panel can sh
 - When it is refused:
   - Name what an issue serves > no yes
 - What the product keeps: nothing beside the line in the issue.
-- What it sends: one line in the issue, such as "Serves: garura fn-check-lessons" [3].
+- What it sends: one line in the issue, such as "Serves: garura fn-find-lessons" [3].
 - Rules:
   - It proposes when it takes an issue in or files one, and only parts the model holds [2] [4].
   - With no feature yet, the line names the capability or the intent the work belongs to [3].

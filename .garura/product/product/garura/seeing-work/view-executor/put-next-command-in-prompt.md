@@ -10,7 +10,7 @@ The person gets the next command ready to send, and only they send it [1].
 ## Context
 - Who: the person whose session does the work, at the coding tool in the project [2].
 - Depends on: A14.
-- Read first: Show where each of the six phases stands; Name the next command from the fixed table.
+- Read first: Show where each of the six phases stands; Show where an issue stands and which command comes next.
 - Out of scope: running the command.
 
 ## Expectation

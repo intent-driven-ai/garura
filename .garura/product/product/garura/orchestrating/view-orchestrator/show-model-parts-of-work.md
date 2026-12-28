@@ -21,7 +21,7 @@ A person sees at a glance whether the model holds the intent, the capability and
 - Rules:
   - Intent, capability and feature there: three green. No feature: F red. The intent alone: C and F red. Nothing: all red [3].
   - When an issue names several features, F is green only when all of them are in the model [4].
-  - What an issue serves is taken from the latest record: its plan, then the cause of its fix, then its approvals, then the line in the issue, such as "Serves: garura fn-check-lessons" [5] [11]. With none of these, the issue shows a gap [9].
+  - What an issue serves is taken from the latest record: its plan, then the cause of its fix, then its approvals, then the line in the issue, such as "Serves: garura fn-find-lessons" [5] [11]. With none of these, the issue shows a gap [9].
 - Acceptance criteria:
   - Given an issue whose features are all in the model, when it shows, then its I, C and F are green [6]
   - Given an issue that names a capability with no feature, when it shows, then I and C are green, F is red, and the work can go on [7]

@@ -306,7 +306,7 @@
 - Who may change it: only the script that collects it [134].
 
 ## A lesson
-- Facts: its id, its issue, its one place (the project's context, a decision record or the changelog), what it is about (the design, the UX or the ways of working) [142], its rule, the evidence it cites; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects; for the changelog its part, its line and its issue [135].
+- Facts: its id, its issue, its one place (the project's context or a decision record), what it is about (the design, the UX or the ways of working) [142], its rule, the evidence it cites; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects [135].
 - States: drafted -> a context update waiting for a person -> written to the project's context, by the person's plain yes [136].
 - Who may change it: the lessons analyst drafts it; only a script writes it to its place [136].
 
@@ -322,17 +322,12 @@
 - States: tried -> posted as one comment on the issue; or refused, with its reason [139].
 
 ## The record of a learning run
-- Facts: the issues and pull requests, the stop and the person's reply, what it read and its problems, each lesson with where it went and its evidence, the changelog lines, the decision records drafted, the sign-off and what was left open [140].
+- Facts: the issues and pull requests, the stop and the person's reply, what it read and its problems, each lesson with where it went and its evidence, the decision records drafted, the sign-off and what was left open [140].
 
 ## An answer moved up to the project's context (recommended, R33)
 - Facts: the approved answer, the issue it came from, the person's yes or no, who and their words [143].
 - States: approved in one issue's short-term context -> in the project's context, on a person's yes; or left where it is, with the no recorded [143].
 - Who may change it: only a person moves it up [143].
-
-## The plan of a business intent (recommended, R34, R35, R36)
-- Facts: the work toward one business intent as a tree of its work items, each with its status (Not Started, In Progress, Now, Blocked, Done or Dropped); the plan's Status (Not Started, In Progress, Paused, Done or Dropped) and Direction (next, next in line, later, or none); its branch, or none; the plans it needs [151] [152] [153].
-- States: each status and the direction change only when a person sets them in a session and says "approved"; an item whose own issue closed is put on that list as Done [152] [154].
-- Who may change it: only a person; nothing works a status out from the work under it [152] [155].
 
 ## The view of one issue (printed, never kept)
 - Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, each note [144], and, where code repositories are set, for each one the issue needs its branch, its request and whether it landed (A60); the QA verdict is that of the one repository the view looks at (A68, Q50).
@@ -764,11 +759,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [148] code: garura:core/components/commands/view-work/scripts/view.py:144-151
 - [149] code: garura:core/components/commands/_shared/places.py:143-152
 - [150] code: garura:core/components/commands/view-work/scripts/view.py:124-141
-- [151] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:8
-- [152] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:9
-- [153] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:10
-- [154] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:25
-- [155] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:79
 - [156] code: garura:core/components/plays/install-garura/SKILL.md:72-75
 - [157] code: garura:core/components/plays/install-garura/scripts/install.py:285-300
 - [158] code: garura:core/components/plays/install-garura/scripts/install.py:481-490

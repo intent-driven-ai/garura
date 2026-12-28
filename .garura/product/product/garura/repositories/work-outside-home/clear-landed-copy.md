@@ -11,7 +11,7 @@ An executor's copy goes with its branch at once when its work landed, and never 
 - Who: the product, when a developer's /merge-work ends (A10) [1]. Proposed by the builder [3].
 - Depends on: A10, A55, A62, A71, Q51.
 - Read first: the capability's rules; fn-give-executor-own-copy.
-- Out of scope: the branch on the host (fn-tidy-up-after-merge).
+- Out of scope: the branch on the host (fn-merge-and-clean-up).
 
 ## Expectation
 - What the person sees and enters: which build folders went with the copy [2], or why it is kept [4].

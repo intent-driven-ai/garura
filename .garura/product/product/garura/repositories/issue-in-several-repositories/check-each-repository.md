@@ -10,7 +10,7 @@ A person can have the work of each repository checked, before or after it landed
 ## Context
 - Who: a tester, a tech lead or a developer, who types /validate-work in the home (A10) [1].
 - Depends on: A10, A54, A67.
-- Read first: the capability's rules; fn-give-verdict-by-rule; fn-allow-setup-command.
+- Read first: the capability's rules; fn-give-qa-verdict; fn-allow-setup-command.
 - Out of scope: what each lens checks (C9); the sign-off (fn-rest-sign-off-on-worst-verdict).
 
 ## Expectation

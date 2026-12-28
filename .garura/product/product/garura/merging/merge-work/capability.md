@@ -32,6 +32,8 @@ Finished work goes from its branch to its base with one command and one yes, wit
 |Tidy up|product|merge commit|branch gone, issue closed|no merge id: "no merge commit id"; kept: "is kept"; still there: "still there"; issue open: "still open"; base not pulled: "did not pull"; base push refused: "The merge is on"|
 |Keep the rollback plan|product|the plan|file, comment|comment refused: "did not take it"|
 |Keep the record|product|the record|one commit|a secret: "not committed"; no branch: "not on a branch"; push refused: "but the push"|
+|Append the changelog|product|the changelog lines|lines added|a rewrite: "would change or remove an existing line; nothing was written"; changed since: "an existing line was changed or removed"; deleted: "the changelog was deleted"|
+|Set the merge style|team lead|squash, merge or rebase|how work lands|none|
 
 "Person" is the developer or tech lead. Messages shortened from the code.
 

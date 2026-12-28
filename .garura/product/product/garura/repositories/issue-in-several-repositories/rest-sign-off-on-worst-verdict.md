@@ -10,7 +10,7 @@ Who signs off an issue in several repositories sees the worst verdict of them al
 ## Context
 - Who: a product owner, a tech lead or a developer, who types /learn-work with their sign-off (A10).
 - Depends on: A10, A66.
-- Read first: the capability's rules; fn-record-sign-off; fn-sign-off-despite-verdict.
+- Read first: the capability's rules; fn-record-sign-off.
 - Out of scope: checking a repository (fn-check-each-repository).
 
 ## Expectation

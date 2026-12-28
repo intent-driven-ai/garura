@@ -10,7 +10,7 @@ Work that landed ahead of the model stays in sight until the model has caught up
 ## Context
 - Who: the person who runs the project's work, at the coding tool in the project [13].
 - Depends on: A14, A38.
-- Read first: Show which parts of the model each piece of work has; Put the model right after work landed.
+- Read first: Show which parts of the model each piece of work has; Update the project context and the product model on a person's yes.
 - Out of scope: changing the model.
 
 ## Expectation

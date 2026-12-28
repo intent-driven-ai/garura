@@ -6,7 +6,7 @@ The public installer, run in the project's folder, or the admin tool, run from a
 
 **For:** a team setting up a project; people who build Garura install from a clone [4] [1].
 **Out:** taking Garura out, which uninstall does; filling the project's own context, which starts empty [5].
-**Recommended, not built, approved:** one engine (R44); kinds of install (R38); guardrails (R39); upgrades shown first (R40); release notes (R41); edits kept (R42); the model's shape moved (R43); renamed settings (R46); side panels (R80).
+**Recommended, not built, approved:** one engine (R44); guardrails (R39); upgrades shown first (R40); edits kept (R42); the model's shape moved (R43); renamed settings (R46); side panels (R80).
 **Never:** writes over the project's instructions file or a setting a person set; deletes earlier work; takes out a part no install recorded, apart from D18 [6] [7].
 
 ## Rules

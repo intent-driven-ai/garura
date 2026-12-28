@@ -26,7 +26,7 @@ Each run is judged only by its own changes, so nobody is blamed for another's wo
   - What one issue's executors share, such as the plan, is only added to or ticked, one writer at a time (A46).
   - A run commits only its own records, on the home's current branch; a home with no git keeps files (A47).
   - One run at a time changes a product's model [2] (Q46).
-  - With the code apart, the install lets background sessions write in the home: one line in the coding tool's settings, said, not asked, the one exception to fn-lay-guardrails [2] (A41).
+  - With the code apart, the install lets background sessions write in the home: one line in the coding tool's settings, said, not asked, the one exception to fn-install-garura [2] (A41).
 - Acceptance criteria:
   - Given two executors, of one issue or two, when one is checked, then its result leaves out the other's changes and records [1] (A46)
   - Given another run or a person wrote in the home, when this run is checked, then it passes, naming that change [2]

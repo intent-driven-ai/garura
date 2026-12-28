@@ -13,7 +13,7 @@
 - Question: A group keeps a commit for each issue, so one can be taken back alone. The merge joins them into one, unless the project's setting keeps them. What happens for a group?
 - Feature: fn-land-checked-work
 - Proposed answer: The commits are kept. At the first set-up you are asked once to change the project's setting so that merges keep them.
-- Rests on: statement-2026-12-24-next.md:7; Set how finished work lands on its base
+- Rests on: statement-2026-12-24-next.md:7; Merge the work and clean up after it
 - Why it matters: Otherwise taking back one issue takes back the whole group.
 - Example: #17 and #19 land together; #19 turns out wrong and is taken back, and #17 stays.
 - Blocking: no
@@ -56,7 +56,7 @@
 
 ## Q50 — The verdicts the view shows
 - Question: An issue is in several repositories. Does /view-work show the QA verdict of each?
-- Feature: fn-show-qa-verdict
+- Feature: fn-show-issue-state
 - Proposed answer: Yes, one for each repository, by name, and "none yet" where nobody checked.
 - Rests on: statement-2026-12-25.md:13, each repository gets its own verdict. Today the view shows one, of the repository it looks at
 - Why it matters: One pass could hide the fail of another repository.
@@ -96,6 +96,15 @@
 - Rests on: statement-2026-12-28-intents.md:22, your words for the outcome; statement-2026-12-28-capabilities.md:3 deletes the capability and leaves the intent as it is
 - Why it matters: Otherwise the intent promises something that no part of the model describes, and nobody who builds from the model finds how the stops work. A no takes the stops out of the intent too.
 - Example: A clinic's team wants a page to approve before each merge; the intent says they can set that, and no page says how.
+- Blocking: no
+
+## Q56 — The notes of each release, before an upgrade
+- Question: You deleted the feature that writes notes with each release of Garura. Does the page before an upgrade still show the notes of each release between the two versions?
+- Feature: fn-upgrade-garura
+- Proposed answer: Yes. It shows the notes of each release that has some, and says so for a release that has none.
+- Rests on: statement-2026-12-28-features-8-to-13.md:11, which keeps "Show what an upgrade changes and wait for a yes" as it was, with its notes, and deletes "Cut each release with notes on what it changes"
+- Why it matters: Without notes the person sees only which files change, not what the new version does for them.
+- Example: A clinic's project is two releases behind. One release has notes and one has none; the page shows the first and says that the second has none.
 - Blocking: no
 
 ## Settled
