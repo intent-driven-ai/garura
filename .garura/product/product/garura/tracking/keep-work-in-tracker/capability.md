@@ -6,7 +6,7 @@ One setting says where issues and pull requests live: local, GitHub or GitLab; a
 
 **For:** a team lead (A9); a developer whose commands use it (A10).
 **Out:** what commands write (C4 to C11); merge style (C20); product name (C1); host guessed at install (C12).
-**Recommended, approved:** R67 to R73.
+**Recommended, approved:** R67 to R69, R71 to R73; R70 rejected.
 **Never:** picks the host from the git remote; deletes a branch on a merge [6] [7].
 
 ## Rules

@@ -1,6 +1,6 @@
 # Capability: Work on code that lives outside the home
 
-Serves: bi-49   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 A person says once where the code is; every command works in the right repository [1].
 

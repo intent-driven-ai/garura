@@ -8,7 +8,7 @@ A person lays Garura in a project, with one line run in its folder or with the a
 ## Context
 - Who: a person at a terminal in the project's folder, who runs the one line; a person who builds Garura, at a terminal in the clone, who runs the admin tool [3]; the product does the rest [6].
 - Depends on: A3, A23, A41, Q15.
-- Read first: bi-50; the capability's rules; Open the panel on the issue a session works on; Open the panel on all of a project's work.
+- Read first: bi-50; the capability's rules; Show the phases and tasks of the issue a session works on; Show all of a project's work in one panel.
 - Out of scope: moving a project to a new version and keeping what the person had (Upgrade Garura and keep what the team made); taking Garura out, which uninstall does; Phoenix context itself, which the tool downloads on first need [7]; what a run records to keep; what the panels show and what each guardrail stops.
 
 ## Expectation
@@ -108,7 +108,7 @@ A person lays Garura in a project, with one line run in its folder or with the a
 
   **Guardrails**
   - R39, approved and not built yet: Every install lays the guardrails, in every project [18].
-  - R39, approved and not built yet: The install changes the team's own coding tool settings only on the person's yes [18]. One exception: where code repositories are set, it adds the line fn-judge-executor-by-own-changes names, and says so [87] (A41).
+  - R39, approved and not built yet: The install changes the team's own coding tool settings only on the person's yes [18]. One exception: where code repositories are set, it adds the line fn-give-session-own-copy names, and says so [87] (A41).
 
   **The two side panels (R80, recommended and approved)**
   - R80, recommended and approved: The panels are laid beside the commands, and Garura's commands do not know they exist [88] [89].

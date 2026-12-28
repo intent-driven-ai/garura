@@ -57,7 +57,7 @@ The planned features become small tasks in an order a builder can follow, riskie
   - The plan starts with "Source spec:" naming the product model, and "Issue: #<n>" [18].
   - It holds an overview, decisions, a dependency graph, risks, open questions, and a block per task and checkpoint in build order [18].
   - The task list holds one line per task and checkpoint, once, in the same order; each disagreement is named [5] [18].
-  - With several code repositories set, each task and checkpoint names the one it works in [19] (fn-split-work-by-repository).
+  - With several code repositories set, each task and checkpoint names the one it works in [19] (fn-finish-issue-in-every-repository).
   - A later command ticks one line and nothing else [5].
 - Acceptance criteria:
 

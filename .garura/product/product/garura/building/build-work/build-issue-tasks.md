@@ -9,7 +9,7 @@ One run builds the tasks /shape-work made for the current branch's issue in depe
 - Who: a developer or tech lead types /build-work, on the issue's branch or naming the issue [4] [3] [5]; the product picks and ends each task [6]; the builder sets up a set-up task [7]; an agent that finds a task unclear hands it back, and the command asks [8] [9].
 - Depends on: none.
 - Read first: bi-42; the capability's rules; the plan and the task list of the issue; Get a yes before risky work.
-- Out of scope: how a task's tests and code are written; code repositories (fn-build-own-repositorys-tasks); pushing, and the run record's commit; work someone else left in the tree; writing or running the hidden eval; what comes after abandoned work.
+- Out of scope: how a task's tests and code are written; code repositories (fn-finish-issue-in-every-repository); pushing, and the run record's commit; work someone else left in the tree; writing or running the hidden eval; what comes after abandoned work.
 
 ## Expectation
 - What the person sees and enters:

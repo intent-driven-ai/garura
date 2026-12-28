@@ -9,7 +9,7 @@ Once the work is seen to be committed, finished and ahead of its base, the branc
 - Who: a developer or a tech lead types /review-work on the issue's branch [2]; the product opens the pull request once the check passes [3].
 - Depends on: A73.
 - Read first: bi-44; the capability's rules.
-- Out of scope: building an open task, which is /build-work; the verdict; merging; an issue in several repositories (fn-close-issue-when-all-landed); the request of a fix that has no plan, which Review the work with agents who did not write it, and give one verdict by rule covers.
+- Out of scope: building an open task, which is /build-work; the verdict; merging; an issue in several repositories (fn-finish-issue-in-every-repository); the request of a fix that has no plan, which Review the work with agents who did not write it, and give one verdict by rule covers.
 
 ## Expectation
 - What the person sees and enters:

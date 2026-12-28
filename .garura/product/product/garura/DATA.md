@@ -123,7 +123,7 @@
 - Who may use it: the runs on the computer where the yes was given; on another the person is asked once more [324].
 
 ## The commit of a task
-- Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56]. The line names the issue only as fn-name-issue-where-id-means says [313].
+- Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56]. The line names the issue only as fn-say-where-code-is says [313].
 
 ## The approval of a build's start
 - Facts: the person's words as typed, who and when, when the stop of /build-work is on [57].
@@ -172,10 +172,10 @@
 - Facts: the files the finding may change, what was put back, the places left for a hand, whether the guard is clean, and what it still finds [70].
 
 ## The commit of a fix
-- Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-name-issue-where-id-means says [313].
+- Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-say-where-code-is says [313].
 
 ## The pull request of the work
-- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77], which stands there only when no other repository of the issue waits [322] (A42). It names the issue only as fn-name-issue-where-id-means says [313]. For a fix with no plan, its title is what the commit says now works, and its text says what the commits say and, when one is named, the promise that was broken (A61).
+- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77], which stands there only when no other repository of the issue waits [322] (A42). It names the issue only as fn-say-where-code-is says [313]. For a fix with no plan, its title is what the commit says now works, and its text says what the commits say and, when one is named, the promise that was broken (A61).
 - States: opened -> updated by a later review; merged only by /merge-work, on a person's yes unless the project turned that stop off [76] [78] [113] (Q9).
 
 ## The self-review
@@ -366,7 +366,7 @@
 ## The settings of a run
 - Facts: the command; the depth and where it came from (what the person typed, the config or the default); each risky part with the word that made it risky; each part raised to standard and why; for each setting its value, who decided it (the team, the depth or the default), its value for each part and the most any part needs; what each setting the command uses comes to, and all of it in one plain line [252].
 - States: written at the start of a run, and again each time a step of the run asks; the depth typed at the start is asked for again [253].
-- Who may change it: only the command's scripts [253]; one changed by hand is named at the run's close (fn-prove-depth-kept).
+- Who may change it: only the command's scripts [253]; one changed by hand is named at the run's close (fn-prove-run-steps).
 
 ## The project's instructions from Garura
 - Facts: the project's rules for working with Garura, under the project's name [167].
@@ -489,7 +489,12 @@
 
 ## The local tracker's ignore lines
 - Facts: the issue file, the comments file and the pull request file of any issue, under one line naming them, in the repository's own ignore list [268].
+- States: decided on 2026-12-21, not delivered yet: the three files are committed and these lines go, or no one else finds them (Q25) [329].
 - Who may change it: the product adds a missing line; a person may edit the list [268].
+
+## An item of a plan (recommended, R68)
+- Facts: a piece of work of the plan, its own issue, and its status, among them In Progress, Done and Dropped [330].
+- States: it becomes Done when its own issue closes as done, and Dropped when that closes as not planned; it never follows from the items under it [330] [331].
 
 ## The record of approved tracker writes (recommended, R69)
 - Facts: each write a person approved in one session, in order, and for each whether it is made yet, with the issue it made [274].
@@ -896,3 +901,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [317] code: garura:core/components/commands/_shared/agent_limits.yaml:24-47
 - [318] person: statement-2026-12-25-own-files.md:4-5
 - [328] person: statement-2026-12-28.md:4
+- [329] person: statement-2026-12-28-features-19-to-26.md:7
+- [330] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:29
+- [331] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:44

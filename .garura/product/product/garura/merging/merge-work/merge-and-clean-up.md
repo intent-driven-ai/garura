@@ -9,7 +9,7 @@ The merge lands exactly the commit that was checked, in the project's style, wit
 - Who: the product, a script [2] [3] [4]; a team lead, who sets the style of a merge once in the project's settings of Garura, with no sign-in [5] [6].
 - Depends on: A9, Q12.
 - Read first: bi-45; the capability's rules; Approve the merge, with a rollback plan ready.
-- Out of scope: files left out; the review's own record; releasing a version; code repositories (fn-close-issue-when-all-landed, fn-clear-landed-copy). For what is approved and not built: where an issue sits in a plan [7].
+- Out of scope: files left out; the review's own record; releasing a version; code repositories (fn-finish-issue-in-every-repository, fn-give-session-own-copy). For what is approved and not built: where an issue sits in a plan [7].
 
 ## Expectation
 - What the person sees and enters:

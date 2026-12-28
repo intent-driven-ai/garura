@@ -9,7 +9,7 @@ Before anything lands, the person reads one page of what will land, its verdict,
 - Who: a developer or a tech lead types their answer [2] [3]; the product, a script, writes the page and the plan to take the merge back [2] [4].
 - Depends on: none.
 - Read first: bi-45; bi-44; the capability's rules; Show the findings to a person for their review.
-- Out of scope: the files nobody can place; a failing check or a conflict, which nobody accepts; a release, because Garura deploys nothing [4]; an issue in several repositories (fn-close-issue-when-all-landed).
+- Out of scope: the files nobody can place; a failing check or a conflict, which nobody accepts; a release, because Garura deploys nothing [4]; an issue in several repositories (fn-finish-issue-in-every-repository).
 
 ## Expectation
 - What the person sees and enters:

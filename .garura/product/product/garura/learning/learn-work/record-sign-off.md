@@ -9,7 +9,7 @@ The person's acceptance of the work goes on the issue as one comment, only when 
 - Who: the person who typed /learn-work with their sign-off, by their name in the repository's settings or the one they give [5]; the product, a script, collects what is owed [6].
 - Depends on: Q11.
 - Read first: bi-47; the capability's rules; Give one verdict, say what failed, and show it to a person for their review.
-- Out of scope: fixing what is owed, or letting the work go on with a finding (/fix-work, /review-work); running QA again (/validate-work); several repositories (fn-rest-sign-off-on-worst-verdict).
+- Out of scope: fixing what is owed, or letting the work go on with a finding (/fix-work, /review-work); running QA again (/validate-work); several repositories (fn-finish-issue-in-every-repository).
 
 ## Expectation
 - What the person sees and enters:

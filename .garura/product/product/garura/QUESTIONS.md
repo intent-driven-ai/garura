@@ -2,7 +2,7 @@
 
 ## Q28 — High priority, low in Next
 - Question: An issue has the highest priority in the tracker, but only annoys. Does it stand low in Next, below work that stops a person?
-- Feature: fn-order-groups-of-work
+- Feature: fn-group-and-order-next-work
 - Proposed answer: Yes. Next goes by what can start, harm and size. The priority in the tracker does not count.
 - Rests on: statement-2026-12-24-next.md:10-14, the later decision; Q14, which put priority first
 - Why it matters: You decided priority first on 2026-12-17, and another order on 2026-12-24.
@@ -11,7 +11,7 @@
 
 ## Q38 — A commit for each issue after the merge
 - Question: A group keeps a commit for each issue, so one can be taken back alone. The merge joins them into one, unless the project's setting keeps them. What happens for a group?
-- Feature: fn-land-checked-work
+- Feature: fn-follow-work-until-landed
 - Proposed answer: The commits are kept. At the first set-up you are asked once to change the project's setting so that merges keep them.
 - Rests on: statement-2026-12-24-next.md:7; Merge the work and clean up after it
 - Why it matters: Otherwise taking back one issue takes back the whole group.
@@ -20,7 +20,7 @@
 
 ## Q42 — Who finds the pages that landed work made untrue
 - Question: Who finds the pages that landed work made untrue: the session that did the work, or the one that runs the project?
-- Feature: fn-hold-drift-until-model-catches-up
+- Feature: fn-show-project-work
 - Proposed answer: The session that did the work names them, and the other notes them in its list.
 - Rests on: statement-2026-12-25-who-does-what.md:3; before, statement-2026-12-24-review.md:1 gave it to the session with the panel
 - Why it matters: If each leaves it to the other, a page stays wrong and Drift does not show it.
@@ -29,7 +29,7 @@
 
 ## Q51 — When a landed copy stays
 - Question: An issue needs two repositories and one has landed. Does the copy of the landed one stay until the issue is closed?
-- Feature: fn-clear-landed-copy
+- Feature: fn-give-session-own-copy
 - Proposed answer: No. It goes at once when its work landed. It stays only when it holds something unsaved, or when this was the last repository and its issue could not be closed yet.
 - Rests on: A71, the builder's word on what is built. Against it: statement-2026-12-25.md:12 says that a copy stays while its issue is not closed
 - Why it matters: A no clears your machine sooner; a yes changes what the product does today.
@@ -38,7 +38,7 @@
 
 ## Q48 — The one list two sessions share
 - Question: Two sessions on one issue never write in one file. Does that hold for the shared task list too, where each ticks its own tasks?
-- Feature: fn-build-own-repositorys-tasks
+- Feature: fn-finish-issue-in-every-repository
 - Proposed answer: No, the task list is the one exception. Each session keeps its own working files, and they tick the one list one at a time, each only its own tasks.
 - Rests on: A72, the builder's word. Against it: statement-2026-12-25.md:8 names no exception
 - Why it matters: A yes changes what the product does today.
@@ -47,7 +47,7 @@
 
 ## Q49 — More work while the landed copy is still there
 - Question: The copy of landed work was kept, and more work starts on the same issue. Does it get a new copy beside the kept one?
-- Feature: fn-go-on-after-landing
+- Feature: fn-finish-issue-in-every-repository
 - Proposed answer: No. It goes on in the kept copy; only when that is gone does it get a new one, from the newest base. Either way it gets its own request, review and yes.
 - Rests on: A69, the builder's word. Against it: statement-2026-12-25.md:11 gives later work a new copy
 - Why it matters: Work in the kept copy does not start from the newest code.
@@ -65,7 +65,7 @@
 
 ## Q47 — Hidden text inside an agent's own file
 - Question: An agent saves the output of a script, and that output shows lines of a test it may not see. It reads its file back. Is that still a leak?
-- Feature: fn-find-agent-leaks
+- Feature: fn-keep-agents-to-limits
 - Proposed answer: Yes. Its own file is free to read, but hidden text shown from it is still named.
 - Rests on: statement-2026-12-25-own-files.md:5
 - Why it matters: Otherwise a builder can see the hidden tests through a saved file, and nothing names it.

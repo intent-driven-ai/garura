@@ -8,7 +8,7 @@ The person sees on one page, in full, what their yes writes where; on a plain ye
 ## Context
 - Who: the person who typed /learn-work, by their typed reply [2]; the product, a script, writes the lessons [3]; a new lessons analyst, started fresh for this one job, drafts the decision records [4].
 - Depends on: A14, A22, Q6, Q33.
-- Read first: bi-47; the capability's rules; Find the lessons in the merged work; List what landed and the model does not say yet.
+- Read first: bi-47; the capability's rules; Find the lessons in the merged work; Show all of a project's work in one panel.
 - Out of scope: the sign-off's own words, which only the person gives; submitting a lesson to Phoenix context; accepting a decision record, which is the person's act (C3); the panels, which only show the drift [5]. For what is approved and not built: deciding an answer inside its issue, and choosing what was learned in use [6].
 
 ## Expectation
