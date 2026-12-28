@@ -29,9 +29,9 @@ A person or a check learns, from the id of one section a role was given, where i
 - Example: a reviewer traces the section "the back end is Java 21" given to the tech lead in issue 7 and sees it came from the project's decision record 003, still there.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/asking.py:16
 - [2] code: garura:core/tools/context/contract/v5.json:1316
-- [3] code: garura:core/tools/context/asking.py:266-280
-- [4] code: garura:core/components/commands/_shared/handoff.py:1599-1601
-- [5] test: garura:core/tools/context/test_finder.py:550-558
+- [3] code: garura:core/tools/context/asking.py:280-294
+- [4] code: garura:core/components/commands/_shared/handoff.py:1775-1777
+- [5] test: garura:core/tools/context/test_finder.py:559-567

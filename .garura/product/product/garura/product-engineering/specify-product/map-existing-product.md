@@ -30,14 +30,14 @@ Before any page is written, the owner approves a map of what a user or another s
 - Example: a shop's checkout and its payment job are one capability, placing an order, citing both.
 
 ## Sources
-- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
-- [1] code: garura:core/components/commands/specify-product/SKILL.md:60-71
-- [2] code: garura:core/components/commands/specify-product/scripts/from_code.py:384-428
-- [3] code: garura:core/components/commands/specify-product/scripts/from_code.py:652-661
-- [4] code: garura:core/components/commands/specify-product/scripts/from_code.py:323-381
-- [5] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:328-334
-- [6] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:342-347
-- [7] code: garura:core/components/commands/specify-product/scripts/from_code.py:598-624
-- [8] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:430-450
-- [9] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:408-428
-- [10] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:358-363
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/specify-product/SKILL.md:61-82
+- [2] code: garura:core/components/commands/specify-product/scripts/from_code.py:510-548
+- [3] code: garura:core/components/commands/specify-product/scripts/from_code.py:1001-1010
+- [4] code: garura:core/components/commands/specify-product/scripts/from_code.py:446-507
+- [5] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:416-422
+- [6] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:430-435
+- [7] code: garura:core/components/commands/specify-product/scripts/from_code.py:881-907
+- [8] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:757-777
+- [9] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:503-528
+- [10] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:446-451

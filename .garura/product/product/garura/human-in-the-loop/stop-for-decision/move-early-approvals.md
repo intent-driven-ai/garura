@@ -28,7 +28,7 @@ What a person approved before the work had an issue number, such as the product 
 - Example: the product owner confirmed the model with no issue yet; /shape-work opens issue 12, and its approvals now begin with that yes.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/run_check.py:404-405
-- [2] code: garura:core/components/commands/_shared/approvals.py:59-68
-- [3] test: garura:core/components/commands/_shared/test_settings.py:381-386
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/run_check.py:509-510
+- [2] code: garura:core/components/commands/_shared/approvals.py:81-90
+- [3] test: garura:core/components/commands/_shared/test_settings.py:411-416

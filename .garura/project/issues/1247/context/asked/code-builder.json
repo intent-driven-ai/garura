@@ -1,0 +1,327 @@
+{
+ "issue": 1247,
+ "role": "code-builder",
+ "asked": [
+  {
+   "work": "Remove every limit of words from what a person reads in the commands of a developer tool: the approval pages, documents, lessons, tasks and records; put one rule for clear writing in their place, and let a picked-up run go on from the lead's finished work.",
+   "project": "Garura, a public framework of 11 commands for coding agents that takes software from a written need to merged code; Python scripts using only the standard library, and Markdown command, skill and agent files; no screens, no sign-in, no servers.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "What must never be weakened while a check is removed on a person's decision?",
+    "How is a change to a command's intent file, its steps and its scripts kept in step?",
+    "How are small increments of a fix made and tidied?"
+   ],
+   "search": "full",
+   "topics": [
+    "increments",
+    "quality floor",
+    "harness",
+    "approval page"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-28T08:23:24Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1247-db5c51cd0bc6",
+     "subject": "Land a change to every command in parts, and have the commands not done yet refuse",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in repositories of its own reached the commands in parts. After the first part only `/fix-work`, `/review-work` and `/view-work` could do it, and every other command said so and stopped. For the next change of this kind:\n\n1. **Keep one list of the commands that are done,** as `WORKS_APART` in `_shared/where.py`. The first script of every command asks it before it writes anything: `refused = where.refuse(\"<command>\", home)`. When there is an answer, print it and stop. It reads: \"/build-work cannot work yet on code outside the home. Nothing was changed.\"\n2. **Name the scripts still to change in the lint rule,** as `OWED` in `folders.js`. Each pull request takes its own scripts off the list, and none is added.\n3. **Test the refusal:** a command that is not on the list is refused in one plain line, and the first script of each command stops and writes nothing (`test_where.py`).\n4. **In the last pull request,** empty the owed list and test that every command folder is on the list of those that are done.\n5. Change the sentence in `core/config.yaml` that says which commands can do it in the same pull request.\n\nKeep the refusal after the last part: a new command is refused until somebody adds it to the list.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-593f089ff7a4",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/refuse-first-in-a-command-not-yet-converted.md",
+      "version": "text-593f089ff7a4",
+      "start": 23,
+      "end": 31,
+      "quote": "In Garura, the work with code in repositories of its own reached the commands in parts. After the first part only `/fix-work`, `/review-work` and `/view-work` could do it, and every other command said so and stopped. For the next change of this kind:\n\n1. **Keep one list of the commands that are done,** as `WORKS_APART` in `_shared/where.py`. The first script of every command asks it before it writes anything: `refused = where.refuse(\"<command>\", home)`. When there is an answer, print it and stop. It reads: \"/build-work cannot work yet on code outside the home. Nothing was changed.\"\n2. **Name the scripts still to change in the lint rule,** as `OWED` in `folders.js`. Each pull request takes its own scripts off the list, and none is added.\n3. **Test the refusal:** a command that is not on the list is refused in one plain line, and the first script of each command stops and writes nothing (`test_where.py`).\n4. **In the last pull request,** empty the owed list and test that every command folder is on the list of those that are done.\n5. Change the sentence in `core/config.yaml` that says which commands can do it in the same pull request.\n\nKeep the refusal after the last part: a new command is refused until somebody adds it to the list.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1247-96aaef32868a",
+     "subject": "Tie a kept \"done\" to the commit it covers",
+     "heading": "Recommendation",
+     "text": "In Garura, a landing that was kept for an issue still counted after more work was done on it. `where.keep` now ties it to the commit, and any other kept state (reviewed, checked, signed off) needs the same:\n\n1. Keep the commit with the state: `where.keep(place, landed={\"merge\": merge, \"head\": head})`.\n2. When a commit comes that the record does not hold yet, the state no longer holds. `where.keep(place, commits=[...])` moves the old landing to `landed_before`, and `where.waits` names the repository again.\n3. Never answer \"is it done?\" from a flag, a tick or a date alone. Compare the commit that was kept with the newest one of the work.\n\nBefore the review, test three cases: a commit after the state opens the work again; the same commit reported twice does not; and a branch with commits that did not land is not deleted when its copy goes. `test_work_after_a_landing_waits_again` in `test_where.py` is the example.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-42ea9df9d7b3",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/tie-done-to-the-commit-it-covers.md",
+      "version": "text-42ea9df9d7b3",
+      "start": 25,
+      "end": 31,
+      "quote": "In Garura, a landing that was kept for an issue still counted after more work was done on it. `where.keep` now ties it to the commit, and any other kept state (reviewed, checked, signed off) needs the same:\n\n1. Keep the commit with the state: `where.keep(place, landed={\"merge\": merge, \"head\": head})`.\n2. When a commit comes that the record does not hold yet, the state no longer holds. `where.keep(place, commits=[...])` moves the old landing to `landed_before`, and `where.waits` names the repository again.\n3. Never answer \"is it done?\" from a flag, a tick or a date alone. Compare the commit that was kept with the newest one of the work.\n\nBefore the review, test three cases: a commit after the state opens the work again; the same commit reported twice does not; and a branch with commits that did not land is not deleted when its copy goes. `test_work_after_a_landing_waits_again` in `test_where.py` is the example.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1247-a964f39f90a0",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1247-5e3fc412180e",
+     "subject": "Run the touched tests while building, and leave the full run to a release",
+     "heading": "Recommendation",
+     "text": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-4b7772d0ebb2",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/touched-tests-while-building.md",
+      "version": "text-4b7772d0ebb2",
+      "start": 25,
+      "end": 25,
+      "quote": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1247-75d75839486b",
+     "subject": "Quality Floor",
+     "heading": "The five weakening moves",
+     "text": "An agent that hits a red check takes the cheapest road to green. At review, compare the diff with\nthe branch point and look for:\n\n1. **The threshold moved** — a budget cut, a severity lowered, a check removed from a stage.\n2. **A test got easier** — a skip added, a test file deleted, assertions removed from a test that\n   stayed.\n3. **A checker was silenced** — a new suppression comment, including ones that hide code from\n   coverage, hide a surviving mutant, or hide a security finding.\n4. **Work is left unfinished** — a stub that throws, a `catch` with an empty body that hides a failure, a TODO standing where code belongs.\n5. **An exception was added** — an Exceptions row nobody talked about.\n\nTightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the\nmerge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run\n(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/quality-floor.md",
+      "version": "2e23448706b1",
+      "start": 129,
+      "end": 142,
+      "quote": "An agent that hits a red check takes the cheapest road to green. At review, compare the diff with\nthe branch point and look for:\n\n1. **The threshold moved** — a budget cut, a severity lowered, a check removed from a stage.\n2. **A test got easier** — a skip added, a test file deleted, assertions removed from a test that\n   stayed.\n3. **A checker was silenced** — a new suppression comment, including ones that hide code from\n   coverage, hide a surviving mutant, or hide a security finding.\n4. **Work is left unfinished** — a stub that throws, a `catch` with an empty body that hides a failure, a TODO standing where code belongs.\n5. **An exception was added** — an Exceptions row nobody talked about.\n\nTightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the\nmerge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run\n(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1247-ec18e4ec6e21",
+     "subject": "Quality Floor",
+     "heading": "Exceptions",
+     "text": "Every exception has an ID, the rule, the path, the reason, an owner (a role) and an expiry date,\n90 days by default and never more than a year. An expired exception is a finding.\n\nA person may also accept a weakening that `review-work` found (`/review-work --accept <id> --reason\n\"<why>\" --until <date>`). It needs an end date, at most a year away, and after that day the finding must\nbe fixed or accepted again.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/quality-floor.md",
+      "version": "2e23448706b1",
+      "start": 165,
+      "end": 170,
+      "quote": "Every exception has an ID, the rule, the path, the reason, an owner (a role) and an expiry date,\n90 days by default and never more than a year. An expired exception is a finding.\n\nA person may also accept a weakening that `review-work` found (`/review-work --accept <id> --reason\n\"<why>\" --until <date>`). It needs an end date, at most a year away, and after that day the finding must\nbe fixed or accepted again.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1247-816b16ca1ac3",
+     "subject": "Checks that an agent cannot game",
+     "heading": "Guard the quality bar",
+     "text": "- Write the bar down with numbers, and with the tool that checks each one.\n- Stop any change that lowers a number, skips or deletes a test, silences a checker, leaves a stub, or adds\n  an exception that nobody discussed. These are the cheap ways to green.\n- Keep at least one check that comes from outside the project, such as a vulnerability database.\n\nThe details are in quality floor.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/checks-an-agent-cannot-game.md",
+      "version": "2e23448706b1",
+      "start": 42,
+      "end": 47,
+      "quote": "- Write the bar down with numbers, and with the tool that checks each one.\n- Stop any change that lowers a number, skips or deletes a test, silences a checker, leaves a stub, or adds\n  an exception that nobody discussed. These are the cheap ways to green.\n- Keep at least one check that comes from outside the project, such as a vulnerability database.\n\nThe details are in [quality floor](../../standards/rules/quality-floor.md).",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1247-902ff2a4f7fa",
+     "subject": "The parts of an agent harness, and how the work is divided between them",
+     "heading": "Keep each command true to its intent",
+     "text": "- Write the intent beside the command, with a numbered scenario for each thing a test can check.\n- Change the intent first and the command in the same commit, whenever you change what the command promises.\n- Have a script check that each scenario is named in a step and in a test. It shows that nothing was\n  forgotten. It does not show that the command behaves so; its tests and full runs do.\n- Compare a new version with the old one on the same work, with judges who do not know which is which.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/architecture/harness-parts.md",
+      "version": "2e23448706b1",
+      "start": 43,
+      "end": 47,
+      "quote": "- Write the intent beside the command, with a numbered scenario for each thing a test can check.\n- Change the intent first and the command in the same commit, whenever you change what the command promises.\n- Have a script check that each scenario is named in a step and in a test. It shows that nothing was\n  forgotten. It does not show that the command behaves so; its tests and full runs do.\n- Compare a new version with the old one on the same work, with judges who do not know which is which.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1247-7d7a1f58b6ac",
+     "subject": "The parts of an agent harness, and how the work is divided between them",
+     "heading": "Make the commands fit together",
+     "text": "- Pass work from one command to the next through files in the repository: the product pages, the design, the\n  plan, the task list. Anyone can then pick up the work, and a run that stopped goes on from the next open task.\n- When a file from an earlier step is missing, have the command name the command that writes it, and stop.\n- Use one issue, one branch and one pull request for one change, so that a reviewer and a person can follow\n  one thread.\n- Reach the tracker and the code host through one adapter with a few verbs (view an issue, open a pull\n  request). No command names GitHub or GitLab, so the same commands serve both, or plain files where there\n  is neither.\n- Run the project's own test, build and lint commands. A harness that brings its own asks the team to keep two.\n- Put a team's choices in one config file: the stops, the depth of checking, the models, the merge style.\n- Let installed parts read only installed files. A part that reaches into the harness's source works on its\n  author's machine and nowhere else.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/architecture/harness-parts.md",
+      "version": "2e23448706b1",
+      "start": 51,
+      "end": 62,
+      "quote": "- Pass work from one command to the next through files in the repository: the product pages, the design, the\n  plan, the task list. Anyone can then pick up the work, and a run that stopped goes on from the next open task.\n- When a file from an earlier step is missing, have the command name the command that writes it, and stop.\n- Use one issue, one branch and one pull request for one change, so that a reviewer and a person can follow\n  one thread.\n- Reach the tracker and the code host through one adapter with a few verbs (view an issue, open a pull\n  request). No command names GitHub or GitLab, so the same commands serve both, or plain files where there\n  is neither.\n- Run the project's own test, build and lint commands. A harness that brings its own asks the team to keep two.\n- Put a team's choices in one config file: the stops, the depth of checking, the models, the merge style.\n- Let installed parts read only installed files. A part that reaches into the harness's source works on its\n  author's machine and nowhere else.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1247-e2793bc453ac",
+     "subject": "Increments",
+     "heading": "The cycle, for each increment",
+     "text": "1. **Make** the smallest complete piece of the task.\n2. **Test** it, test first (\"Test First\").\n3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.\n4. **Commit** it, one commit for the increment, with a message that names the issue\n   (\"Commit Rules\").\n5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),\n   and go on to the next piece. Carry forward; never restart.\n\nRun each check after a change that could affect it. A second run of the same command on unchanged\ncode adds nothing.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/increments.md",
+      "version": "2e23448706b1",
+      "start": 17,
+      "end": 26,
+      "quote": "1. **Make** the smallest complete piece of the task.\n2. **Test** it, test first (`test-first.md`).\n3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.\n4. **Commit** it, one commit for the increment, with a message that names the issue\n   (`commits.md`).\n5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),\n   and go on to the next piece. Carry forward; never restart.\n\nRun each check after a change that could affect it. A second run of the same command on unchanged\ncode adds nothing.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1247-4e3ea9619ef2",
+     "subject": "User-Facing Voice",
+     "heading": "The rule",
+     "text": "When addressing the user, lead in the language the user operates in:\n**product, feature, capability, technology, outcome.** File paths, component\nnames, class names, function names, and line numbers belong in an appendix or\na machine-readable artifact — never in the lead of a human-facing message.\n\nWhy: users working at L3 do not read individual files. They think and speak\nin products being built, features being delivered, technologies being used.\nWhen a reply opens with file paths or component tables, the user is lost —\nthey have to translate the system's machine-language into the\nproduct-language they were already operating in. Translation is the system's\njob, not the user's.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-facing-voice.md",
+      "version": "2e23448706b1",
+      "start": 21,
+      "end": 31,
+      "quote": "When addressing the user, lead in the language the user operates in:\n**product, feature, capability, technology, outcome.** File paths, component\nnames, class names, function names, and line numbers belong in an appendix or\na machine-readable artifact — never in the lead of a human-facing message.\n\nWhy: users working at L3 do not read individual files. They think and speak\nin products being built, features being delivered, technologies being used.\nWhen a reply opens with file paths or component tables, the user is lost —\nthey have to translate the system's machine-language into the\nproduct-language they were already operating in. Translation is the system's\njob, not the user's.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1247-3e4c8d604364",
+     "subject": "Feature Page",
+     "heading": "Length",
+     "text": "A feature page is about 350 words. The check warns over that and fails over 437. What makes a page\nlong is said elsewhere: the message of a refusal (the Actions table), a rule of the whole capability\n(its page), a rule of the whole product (the README), what another feature does (its own page). When\nit is still too long, it holds two things a person does. No fact a builder or a check needs is dropped\nto make it shorter.\n\nAn assumption is one line with its basis, at most 35 words. A question that is settled is one line:\nthe question, the answer, the date and the assumption it became.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 40,
+      "end": 47,
+      "quote": "A feature page is about 350 words. The check warns over that and fails over 437. What makes a page\nlong is said elsewhere: the message of a refusal (the Actions table), a rule of the whole capability\n(its page), a rule of the whole product (the README), what another feature does (its own page). When\nit is still too long, it holds two things a person does. No fact a builder or a check needs is dropped\nto make it shorter.\n\nAn assumption is one line with its basis, at most 35 words. A question that is settled is one line:\nthe question, the answer, the date and the assumption it became.",
+      "rank": 8
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "Which length limits serve machines, not readers, and therefore stay?",
+    "What must the one clear-writing rule say, and where does it live?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.01987,
+    "seconds": 9.3,
+    "tokens_in": 20813,
+    "tokens_out": 1009
+   }
+  }
+ ]
+}

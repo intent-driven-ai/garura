@@ -1,6 +1,6 @@
 # Feature: Draw the screens in text
 
-Serves: bi-4   ·   Stage: confirmed - 2026-12-21
+Serves: bi-4   ·   Stage: proposed
 
 ## Intent
 The features with no flow share one page of screens, a row for each screen, and with wires each screen is drawn in text a person reads at a glance.
@@ -20,7 +20,8 @@ The features with no flow share one page of screens, a row for each screen, and 
 - Rules:
   - When screen flows are off, the rows alone; the run names the page and ends [2] [4].
   - A feature with no flow says on its own feature page what the person sees and enters [5].
-  - A feature a flow already shows needs no row [6]; the page is about 900 words, drawings not counted [7].
+  - A feature a flow already shows needs no row [6].
+  - The page of screens has no limit of words [7] (proven by [13]).
 - Acceptance criteria:
   - Given wires, when a screen of the rows is not drawn or marks no main action, then the check fails [3] (proven by [8])
   - Given screen flows off, when the page holds the rows alone, then the check passes [2] (proven by [9])
@@ -30,16 +31,17 @@ The features with no flow share one page of screens, a row for each screen, and 
 - Example: at light, Pick a time and My visits stand as two rows, each drawn in text.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/skills/author-ux-design/SKILL.md:52-83
-- [2] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:581-602
-- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:535-579
-- [4] code: garura:core/components/commands/design-ux/SKILL.md:66-67
-- [5] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:505-512
-- [6] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:632-635
-- [7] code: garura:core/components/commands/_shared/word_limits.py:19
-- [8] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:422-428
-- [9] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:444-455
-- [10] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:414-420
-- [11] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:430-433
-- [12] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:435-442
+- [2] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:565-585
+- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:519-563
+- [4] code: garura:core/components/commands/design-ux/SKILL.md:67-68
+- [5] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:489-496
+- [6] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:615-618
+- [8] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:425-431
+- [9] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:452-463
+- [10] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:412-418
+- [11] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:433-436
+- [12] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:438-445
+- [7] person: statement-2026-12-28.md:4
+- [13] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:447-450

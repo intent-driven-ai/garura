@@ -30,11 +30,11 @@ Every refusal of a live feature shows in an error or empty state of a flow that 
 - Example: a patient's chosen time is taken; the Pick a time screen shows the row's message above the free times, and focus moves there.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/skills/author-ux-design/SKILL.md:185-188
 - [2] code: garura:core/components/commands/design-ux/scripts/build_screens.py:762-795
-- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:466-502
-- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:535-579
+- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:450-486
+- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:519-563
 - [5] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:194-196
 - [6] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:249-251
 - [7] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:238-244

@@ -30,10 +30,10 @@ Each stop a team turned off leaves one record in the issue's own folder whenever
 - Example: In a bank's statements app, a team turns off the stop of /validate-work; next week the lead opens the issue and sees "validate-work: skipped by human.validate-work off, 2026-12-18 10:42".
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:39
-- [2] document: garura:core/config.yaml:117
-- [3] document: garura:core/components/commands/learn-work/reference/ice.md:50
-- [4] code: garura:core/components/commands/_shared/run_check.py:938-946
+- [2] document: garura:core/config.yaml:155
+- [3] document: garura:core/components/commands/learn-work/reference/ice.md:43
+- [4] code: garura:core/components/commands/_shared/run_check.py:1175-1183
 - [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:47
 - [6] person: statement-2026-12-21-c20.md:1

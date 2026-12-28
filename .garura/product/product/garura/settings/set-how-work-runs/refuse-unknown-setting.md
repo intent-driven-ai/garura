@@ -34,15 +34,15 @@ A mistyped setting, or a value no setting takes, stops the run before any work a
 - Example: a team writes "fresh-reviews: once"; /shape-work stops and asks whether they meant checks.fresh-review.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/_shared/settings.py:12
-- [2] code: garura:core/components/commands/_shared/settings.py:141-151
-- [3] code: garura:core/components/commands/_shared/settings.py:161-164
-- [4] code: garura:core/components/commands/_shared/depth.py:466-478
-- [5] code: garura:core/components/commands/_shared/settings.py:186-192
-- [6] code: garura:core/components/commands/_shared/settings.py:46-47
-- [7] test: garura:core/components/commands/_shared/test_settings.py:422-425
-- [8] test: garura:core/components/commands/_shared/test_settings.py:150-158
-- [9] test: garura:core/components/commands/_shared/test_settings.py:141-148
-- [10] test: garura:core/components/commands/_shared/test_settings.py:126-135
-- [11] code: garura:core/components/commands/_shared/settings.py:135-138
+- [2] code: garura:core/components/commands/_shared/settings.py:189-199
+- [3] code: garura:core/components/commands/_shared/settings.py:209-212
+- [4] code: garura:core/components/commands/_shared/depth.py:503-516
+- [5] code: garura:core/components/commands/_shared/settings.py:234-240
+- [6] code: garura:core/components/commands/_shared/settings.py:63-64
+- [7] test: garura:core/components/commands/_shared/test_settings.py:452-455
+- [8] test: garura:core/components/commands/_shared/test_settings.py:173-181
+- [9] test: garura:core/components/commands/_shared/test_settings.py:164-171
+- [10] test: garura:core/components/commands/_shared/test_settings.py:128-137
+- [11] code: garura:core/components/commands/_shared/settings.py:183-186

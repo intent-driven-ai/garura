@@ -33,16 +33,16 @@ At the close, every step of the run is shown to have left its result, made in th
 - Example: two tasks ticked in one commit are named at the close.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/run_check.py:58-60
-- [2] code: garura:core/components/commands/_shared/run_check.py:597-607
-- [3] code: garura:core/components/commands/_shared/run_check.py:1069-1091
-- [4] code: garura:core/components/commands/_shared/run_check.py:727-778
-- [5] code: garura:core/components/commands/_shared/run_check.py:812-850
-- [6] code: garura:core/components/commands/_shared/run_check.py:709-725
-- [7] code: garura:core/components/commands/_shared/run_check.py:1029-1038
-- [8] test: garura:core/components/commands/_shared/test_run_check.py:79-84
-- [9] test: garura:core/components/commands/_shared/test_run_check.py:98-104
-- [10] test: garura:core/components/commands/_shared/test_manifest_support.py:568-590
-- [11] test: garura:core/components/commands/_shared/test_run_check.py:153-157
-- [12] test: garura:core/components/commands/_shared/test_run_check.py:159-168
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/run_check.py:63-65
+- [2] code: garura:core/components/commands/_shared/run_check.py:746-756
+- [3] code: garura:core/components/commands/_shared/run_check.py:1312-1339
+- [4] code: garura:core/components/commands/_shared/run_check.py:879-933
+- [5] code: garura:core/components/commands/_shared/run_check.py:967-1005
+- [6] code: garura:core/components/commands/_shared/run_check.py:858-877
+- [7] code: garura:core/components/commands/_shared/run_check.py:1272-1281
+- [8] test: garura:core/components/commands/_shared/test_run_check.py:88-93
+- [9] test: garura:core/components/commands/_shared/test_run_check.py:122-128
+- [10] test: garura:core/components/commands/_shared/test_manifest_support.py:735-757
+- [11] test: garura:core/components/commands/_shared/test_run_check.py:177-181
+- [12] test: garura:core/components/commands/_shared/test_run_check.py:183-214

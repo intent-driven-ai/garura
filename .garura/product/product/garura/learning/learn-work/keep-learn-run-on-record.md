@@ -1,6 +1,6 @@
 # Feature: Keep the learning run on record as the evidence setting says
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-23   ·   Stage: proposed
 
 ## Intent
 A run writes down about itself what the evidence setting asks, and commits what it wrote on the issue's branch.
@@ -18,7 +18,7 @@ A run writes down about itself what the evidence setting asks, and commits what 
 - What the product keeps: the record of a learning run, as DATA.md names it [3]; the approval at every setting [4].
 - What it sends: nothing.
 - Rules:
-  - Evidence off: no record; summary: one record of at most 100 words and one check; full: a status after each step and a full record [1] [3].
+  - Evidence off: no record; summary: one short record, with no limit of words [11], and one check; full: a status after each step and a full record [1] [3].
   - A run that skipped a step, or whose stop the person neither answered nor turned off, closes as incomplete and names it; a sign-off not given is recorded as skipped [5] [9] [10] (proven by [6]).
   - On the issue's branch, what the run wrote is committed by name; on the default branch nothing is, and the reply says so [7].
 - Acceptance criteria:
@@ -41,3 +41,4 @@ A run writes down about itself what the evidence setting asks, and commits what 
 - [8] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:323-350
 - [9] code: garura:core/components/commands/learn-work/reference/run.yaml:1-3
 - [10] code: garura:core/components/commands/learn-work/reference/run.yaml:60-64
+- [11] person: statement-2026-12-28.md:4

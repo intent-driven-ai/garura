@@ -31,13 +31,13 @@ A team names the model of each job, so judgment gets a strong model and the rest
 - Example: a team sets the product manager's ask step to sonnet; collecting what the model needs costs less, while writing the pages stays on opus.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/config.yaml:131-136
-- [2] code: garura:core/config.yaml:137-154
-- [3] code: garura:core/components/commands/_shared/handoff.py:458-467
-- [4] code: garura:core/components/commands/_shared/run_check.py:465-467
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/config.yaml:170-175
+- [2] code: garura:core/config.yaml:176-193
+- [3] code: garura:core/components/commands/_shared/handoff.py:484-493
+- [4] code: garura:core/components/commands/_shared/run_check.py:581-583
 - [5] code: garura:core/components/plays/install-garura/scripts/config_system.py:15-16
-- [6] document: garura:README.md:246
-- [7] test: garura:core/components/commands/_shared/test_settings.py:437-447
-- [8] test: garura:core/components/commands/_shared/test_settings.py:427-435
+- [6] document: garura:README.md:254
+- [7] test: garura:core/components/commands/_shared/test_settings.py:467-477
+- [8] test: garura:core/components/commands/_shared/test_settings.py:457-465
 - [9] person: statement-2026-12-21-c20.md:1

@@ -282,7 +282,7 @@
 - Facts: the person's words as typed, who and when, when the project turned the stop on; else that the stop was skipped [126].
 
 ## The record of a QA run
-- Facts: the issue, the overall verdict, what the run read, each lens's verdict, where the verdict went, and what was left open; at "summary" at most 100 words [127].
+- Facts: the issue, the overall verdict, what the run read, each lens's verdict, where the verdict went, and what was left open [127]; at "summary" in the command's own words, with no limit [328].
 
 ## The way back of a QA failure (recommended, R28)
 - Facts: for each failure, what the product does wrong as a symptom, the way back, and where it went: the developer, the product owner or the defect fix; never the line it guards, its id, the scenario or the check [129].
@@ -511,7 +511,7 @@
 - Facts: for each step of a run, the model and effort chosen by its job [257].
 
 ## A run record
-- Facts: at summary, the command and the issue, the command's words, the depth, what was turned off, the check, whether the agents were checked, and what each role was told, in at most 150 words; at full, the command's whole record with the depth, the practice pages or what each role was told, the decisions recorded and the run check, each once [244] [245].
+- Facts: at summary, the command and the issue, the command's words, the depth, what was turned off, the check, whether the agents were checked, and what each role was told, whole, with no limit of words [328]; at full, the command's whole record with the depth, the practice pages or what each role was told, the decisions recorded and the run check, each once [244] [245].
 - States: one for a run, written again at each check [244] [246].
 
 ## What a run used
@@ -658,16 +658,16 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [2] code: garura:core/components/skills/author-product-spec/SKILL.md:199-212
 - [3] code: garura:core/components/agents/product-manager.md:87
 - [4] code: garura:core/components/skills/author-product-spec/SKILL.md:59-62
-- [5] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:49-51
+- [5] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:44-49
 - [6] code: garura:core/components/commands/specify-product/scripts/set_stage.py:111-151
 - [7] code: garura:core/components/commands/specify-product/scripts/from_code.py:30-39
 - [8] code: garura:core/components/commands/specify-product/scripts/from_code.py:671-691
 - [9] code: garura:core/components/commands/specify-product/scripts/from_code.py:652-661
 - [10] code: garura:core/components/commands/design-ux/scripts/build_screens.py:8-58
-- [11] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:301-346
-- [12] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:740-770
+- [11] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:298-343
+- [12] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:721-751
 - [13] code: garura:core/components/skills/author-ux-design/SKILL.md:93-113
-- [14] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:581-602
+- [14] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:565-585
 - [15] code: garura:core/components/skills/author-ux-design/SKILL.md:213-226
 - [16] code: garura:core/components/skills/author-ux-design/SKILL.md:47-49
 - [17] code: garura:core/components/commands/design-ux/scripts/build_screens.py:1037-1088
@@ -976,3 +976,4 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [308] person: statement-2026-12-25-who-does-what.md:15
 - [317] code: garura:core/components/commands/_shared/agent_limits.yaml:24-47
 - [318] person: statement-2026-12-25-own-files.md:4-5
+- [328] person: statement-2026-12-28.md:4

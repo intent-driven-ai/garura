@@ -30,20 +30,20 @@ One run builds the tasks /shape-work made for the current branch's issue in depe
 - Example: tasks 3 to 5 of the branch's issue are open; /build-work builds them, one commit each.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] document: answers-c5-2026-12-17.md:1
 - [2] document: answers-c5-2026-12-17.md:2
 - [3] code: garura:core/components/commands/build-work/SKILL.md:22-24
-- [4] code: garura:core/components/commands/build-work/scripts/task_step.py:292-295
+- [4] code: garura:core/components/commands/build-work/scripts/task_step.py:387-391
 - [5] code: garura:core/components/commands/build-work/SKILL.md:34-38
-- [6] code: garura:core/config.yaml:116-123
-- [7] document: garura:core/components/commands/build-work/reference/ice.md:54
-- [8] code: garura:core/components/commands/build-work/scripts/task_step.py:286-290
-- [9] test: garura:core/components/commands/build-work/scripts/test_task_step.py:102-109
-- [10] code: garura:core/components/commands/build-work/scripts/task_step.py:235
-- [11] code: garura:core/components/commands/build-work/scripts/task_step.py:238-242
+- [6] code: garura:core/config.yaml:154-161
+- [7] document: garura:core/components/commands/build-work/reference/ice.md:53
+- [8] code: garura:core/components/commands/build-work/scripts/task_step.py:376-385
+- [9] test: garura:core/components/commands/build-work/scripts/test_task_step.py:105-112
+- [10] code: garura:core/components/commands/build-work/scripts/task_step.py:274
+- [11] code: garura:core/components/commands/build-work/scripts/task_step.py:280-284
 - [12] test: garura:core/components/commands/build-work/scripts/test_next_task.py:99-106
-- [13] test: garura:core/components/commands/build-work/scripts/test_task_step.py:110-124
+- [13] test: garura:core/components/commands/build-work/scripts/test_task_step.py:113-127
 - [14] test: garura:core/components/commands/build-work/scripts/test_stage_task.py:55-64
-- [15] test: garura:core/components/commands/build-work/scripts/test_run_manifest.py:175-187
-- [16] code: garura:core/components/commands/_shared/places.py:105-110
+- [15] test: garura:core/components/commands/build-work/scripts/test_run_manifest.py:199-211
+- [16] code: garura:core/components/commands/_shared/places.py:109-117

@@ -28,9 +28,9 @@ A polite reply that hands the choice back is never taken for a yes, and the pers
 - Example: at the plan's stop the tech lead types "sure"; the command shows what each choice changes and asks again; the tech lead types "yes, plan it" and that is kept.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/run_check.py:510-511
-- [2] code: garura:core/components/commands/_shared/run_check.py:156-157
-- [3] code: garura:core/components/commands/_shared/run_check.py:184-185
-- [4] code: garura:core/components/commands/_shared/run_check.py:548-549
-- [5] test: garura:core/components/commands/_shared/test_run_check.py:203-207
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/run_check.py:626-627
+- [2] code: garura:core/components/commands/_shared/run_check.py:169-170
+- [3] code: garura:core/components/commands/_shared/run_check.py:197-198
+- [4] code: garura:core/components/commands/_shared/run_check.py:681-682
+- [5] test: garura:core/components/commands/_shared/test_run_check.py:250-254

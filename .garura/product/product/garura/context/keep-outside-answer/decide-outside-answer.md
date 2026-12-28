@@ -33,13 +33,13 @@ The command that asked a person about an answer from outside approves or refuses
 - Example: The product owner types "yes" to issue 12's answer on customer data; it is written in issue 12.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/learning.py:9-10
-- [2] code: garura:core/components/commands/_shared/handoff.py:1324-1341
-- [3] code: garura:core/components/commands/_shared/handoff.py:58-59
-- [4] code: garura:core/components/commands/_shared/handoff.py:1338-1342
+- [2] code: garura:core/components/commands/_shared/handoff.py:1490-1507
+- [3] code: garura:core/components/commands/_shared/handoff.py:64-65
+- [4] code: garura:core/components/commands/_shared/handoff.py:1504-1508
 - [5] code: garura:core/tools/context/learning.py:85-95
-- [6] code: garura:core/components/commands/_shared/handoff.py:703
+- [6] code: garura:core/components/commands/_shared/handoff.py:734
 - [7] code: garura:core/tools/context/learning.py:35
 - [8] code: garura:core/tools/context/learning.py:88-91
 - [9] code: garura:core/tools/context/updates.py:141-146

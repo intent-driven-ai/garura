@@ -29,8 +29,8 @@ Before any code, the run names what a revert of the task's files would leave beh
 - Example: a task lists a migration of visits; the flag says the data stays as the migration made it.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/build-work/scripts/task_step.py:113-114
-- [2] code: garura:core/components/commands/_shared/doubt-check.md:9-12
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/build-work/scripts/task_step.py:144-145
+- [2] code: garura:core/components/commands/_shared/doubt-check.md:17-20
 - [3] code: garura:core/components/commands/_shared/rollback.py:18-70
-- [4] test: garura:core/components/commands/build-work/scripts/test_task_step.py:297-302
+- [4] test: garura:core/components/commands/build-work/scripts/test_task_step.py:304-309

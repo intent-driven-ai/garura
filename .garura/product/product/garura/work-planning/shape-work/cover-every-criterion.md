@@ -31,14 +31,14 @@ Every acceptance criterion and "Must never" line of each planned feature is cove
 - Example: the clinic's booking feature has three criteria and two "Must never" lines; task 2 covers two of them, task 3 the other three.
 
 ## Sources
-- Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
-- [1] code: garura:core/components/commands/shape-work/SKILL.md:63-72
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/shape-work/SKILL.md:65-74
 - [2] code: garura:core/components/commands/shape-work/reference/run.yaml:7-25
-- [3] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:114-171
-- [4] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:565-577
-- [5] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:267-316
-- [6] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:283-288
-- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:298-305
-- [8] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:315-325
-- [9] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:306-314
-- [10] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:326-330
+- [3] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:119-176
+- [4] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:603-615
+- [5] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:272-338
+- [6] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:285-290
+- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:300-307
+- [8] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:317-327
+- [9] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:308-316
+- [10] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:328-332

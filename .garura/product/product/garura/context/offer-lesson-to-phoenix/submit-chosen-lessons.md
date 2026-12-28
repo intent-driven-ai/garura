@@ -33,12 +33,12 @@ On one plain yes, each chosen lesson that names nobody goes to Phoenix context's
 - Example: the tech lead answers "yes"; "Compare dates as dates, never as text" goes with its link, and the lesson naming Blue Falcon is refused.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/learn-work/SKILL.md:124-126
-- [2] code: garura:core/components/commands/learn-work/scripts/lessons.py:426-427
-- [3] code: garura:core/components/commands/learn-work/scripts/lessons.py:428-444
-- [4] code: garura:core/components/commands/learn-work/scripts/lessons.py:320-321
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/learn-work/SKILL.md:129-131
+- [2] code: garura:core/components/commands/learn-work/scripts/lessons.py:628-629
+- [3] code: garura:core/components/commands/learn-work/scripts/lessons.py:630-646
+- [4] code: garura:core/components/commands/learn-work/scripts/lessons.py:475-476
 - [5] code: garura:core/tools/context/learning.py:202-203
-- [6] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:297-306
-- [7] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:308-315
+- [6] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:612-621
+- [7] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:623-630
 - [8] person: statement-2026-12-17-c17.md:1

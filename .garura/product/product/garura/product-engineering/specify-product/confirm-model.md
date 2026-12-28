@@ -1,9 +1,9 @@
 # Feature: Confirm the model on one page
 
-Serves: bi-1   ·   Stage: confirmed - 2026-12-21
+Serves: bi-1   ·   Stage: proposed
 
 ## Intent
-The owner reads one short page with every open question and its proposed answer, and only their explicit yes confirms the model.
+The owner reads one page with every open question and its proposed answer, and only their explicit yes confirms the model.
 
 ## Context
 - Who: a product owner at the keyboard [1].
@@ -12,7 +12,7 @@ The owner reads one short page with every open question and its proposed answer,
 - Out of scope: the pages asked from code for each capability, which Write one capability from its code covers.
 
 ## Expectation
-- What the person sees and enters: one page of at most 600 words: what they approve, what changed, the assumptions that matter most, each open question with its proposed answer and what it rests on, and links to the full files [1] [2]. They type yes, or answer a question otherwise.
+- What the person sees and enters: one page, whole [8]: what they approve, naming every part their yes confirms [9], what changed, the assumptions that matter most, each open question with its proposed answer and what it rests on, and links to the full files [1] [2]. They type yes, or answer a question otherwise.
 - When it is refused:
   - Confirm the model > the reply decides nothing
 - What the product keeps: their words, who and when; each proposed part confirmed with the date; each question with a proposed answer settled as one line [1] [3].
@@ -37,3 +37,5 @@ The owner reads one short page with every open question and its proposed answer,
 - [5] test: garura:core/components/commands/specify-product/scripts/test_run_manifest.py:156-168
 - [6] test: garura:core/components/commands/specify-product/scripts/test_run_manifest.py:170-177
 - [7] test: garura:core/components/commands/specify-product/scripts/test_set_stage.py:64-68
+- [8] person: statement-2026-12-28.md:2
+- [9] person: statement-2026-12-28.md:11

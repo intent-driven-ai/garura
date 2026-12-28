@@ -1,6 +1,6 @@
 # Feature: Write one capability from its code
 
-Serves: bi-3   ·   Stage: confirmed - 2026-12-21
+Serves: bi-3   ·   Stage: proposed
 
 ## Intent
 Each approved capability is written by a new author, every claim citing its test, code or document line at a recorded commit, and its questions asked once, on its own page.
@@ -20,6 +20,7 @@ Each approved capability is written by a new author, every claim citing its test
 - What it sends: nothing.
 - Rules:
   - Code and document agree: cite both; only code: one question, features or accidents; only a document: asked for, not built; they disagree: a question proposing today's code; code that looks wrong: a suspected defect, as it behaves; unclear: asked, never guessed [4].
+  - All features of one capability stand on one page [11].
   - Each criterion notes the test that proves it, or none; a missing test is never a failure [3].
 - Acceptance criteria:
   - Given a claim with no source, when the check runs, then it fails [3] (proven by [5])
@@ -41,3 +42,4 @@ Each approved capability is written by a new author, every claim citing its test
 - [8] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:260-264
 - [9] code: garura:core/components/commands/specify-product/scripts/from_code.py:13-21
 - [10] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:408-428
+- [11] person: statement-2026-12-28.md:11

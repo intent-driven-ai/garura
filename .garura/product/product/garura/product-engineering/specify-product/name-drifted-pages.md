@@ -29,7 +29,7 @@ The owner learns which pages of a model written from code may no longer say what
 - Example: a shop's payment rule now tries once more; the order page that cites it is named.
 
 ## Sources
-- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
-- [1] code: garura:core/components/commands/specify-product/SKILL.md:123-124
-- [2] code: garura:core/components/commands/specify-product/scripts/from_code.py:754-769
-- [3] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:293-303
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/specify-product/SKILL.md:144-145
+- [2] code: garura:core/components/commands/specify-product/scripts/from_code.py:1174-1189
+- [3] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:381-391

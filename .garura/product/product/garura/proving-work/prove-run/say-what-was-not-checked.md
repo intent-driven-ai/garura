@@ -30,13 +30,13 @@ When the session's record cannot be read, or an agent's own record is gone, the 
 - Example: a session record cannot be read at the close; /design-tech closes "The run is incomplete. What the agents opened was not checked: the session record cannot be read."
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/run_check.py:1080-1085
-- [2] code: garura:core/components/commands/_shared/run_check.py:1126-1129
-- [3] code: garura:core/components/commands/_shared/run_check.py:963-965
-- [4] code: garura:core/components/commands/_shared/run_check.py:1174-1175
-- [5] code: garura:core/components/commands/_shared/run_check.py:1086
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/run_check.py:1323-1328
+- [2] code: garura:core/components/commands/_shared/run_check.py:1374-1377
+- [3] code: garura:core/components/commands/_shared/run_check.py:1200-1202
+- [4] code: garura:core/components/commands/_shared/run_check.py:1425-1426
+- [5] code: garura:core/components/commands/_shared/run_check.py:1332
 - [6] document: garura:README.md:56-58
-- [7] test: garura:core/components/commands/_shared/test_run_check.py:451-459
-- [8] test: garura:core/components/commands/_shared/test_run_check.py:441-449
+- [7] test: garura:core/components/commands/_shared/test_run_check.py:498-506
+- [8] test: garura:core/components/commands/_shared/test_run_check.py:488-496
 - [9] person: statement-2026-12-21-c20.md:1

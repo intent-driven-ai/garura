@@ -10,8 +10,8 @@
 **Source:** [1], [2], [3], [4]
 
 ## Sources
-- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
-- [1] document: garura:core/components/commands/specify-product/reference/ice.md:5-18
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] document: garura:core/components/commands/specify-product/reference/ice.md:5-17
 - [2] document: garura:docs/adr/075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md:66-68
-- [3] document: garura:core/components/commands/specify-product/reference/ice.md:26
-- [4] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:58-70
+- [3] document: garura:core/components/commands/specify-product/reference/ice.md:23
+- [4] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:57-74

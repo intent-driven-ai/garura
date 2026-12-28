@@ -29,11 +29,11 @@ A team says, one command at a time, whether the command waits for a person, and 
 - Example: a team sets /review-work to on; the next review waits for a person's yes before its verdict is posted, while /build-work, still off, goes on.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/config.yaml:116-129
-- [2] code: garura:core/components/commands/_shared/tracker.py:169-172
-- [3] code: garura:core/components/commands/_shared/run_check.py:506-507
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/config.yaml:154-168
+- [2] code: garura:core/components/commands/_shared/tracker.py:193-196
+- [3] code: garura:core/components/commands/_shared/run_check.py:622-623
 - [4] test: garura:core/components/commands/_shared/test_tracker.py:55-56
 - [5] test: garura:core/components/commands/_shared/test_tracker.py:58-61
-- [6] code: garura:core/components/commands/_shared/run_check.py:508-509
-- [7] test: garura:core/components/commands/_shared/test_run_check.py:203-205
+- [6] code: garura:core/components/commands/_shared/run_check.py:624-625
+- [7] test: garura:core/components/commands/_shared/test_run_check.py:250-252

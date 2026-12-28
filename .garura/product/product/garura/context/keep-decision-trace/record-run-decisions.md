@@ -31,12 +31,12 @@ When a run closes with the evidence setting at full, each decision its roles res
 - Example: at deep, /design-tech's tech lead decides "build on Java 21" from the project's record 003; the close lists it as recorded.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/handoff.py:1533-1535
-- [2] code: garura:core/components/commands/_shared/run_check.py:1017
-- [3] code: garura:core/components/commands/_shared/handoff.py:107
-- [4] code: garura:core/components/commands/_shared/handoff.py:1588-1609
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/handoff.py:1709-1711
+- [2] code: garura:core/components/commands/_shared/run_check.py:1254
+- [3] code: garura:core/components/commands/_shared/handoff.py:119
+- [4] code: garura:core/components/commands/_shared/handoff.py:1764-1785
 - [5] code: garura:core/components/commands/_shared/gather.py:444-490
-- [6] test: garura:core/components/commands/_shared/test_handoff.py:846-852
+- [6] test: garura:core/components/commands/_shared/test_handoff.py:920-926
 - [7] test: garura:core/components/commands/_shared/test_gather.py:287-300
 - [8] test: garura:core/components/commands/_shared/test_gather.py:227-233

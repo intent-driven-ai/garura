@@ -32,12 +32,12 @@ Where home and code are one folder, the issue's work sits on one branch named af
 - Example: issue #12 "Patients book their own visits" gets feature/12-patients-book-their-own-visits, cut from a freshly pulled main.
 
 ## Sources
-- Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
-- [1] code: garura:core/components/commands/shape-work/SKILL.md:44-49
-- [2] code: garura:core/components/commands/shape-work/scripts/resolve_issue.py:84-92
-- [3] code: garura:core/components/commands/shape-work/scripts/resolve_issue.py:120-138
-- [4] test: garura:core/components/commands/shape-work/scripts/test_resolve_issue.py:284-290
-- [5] test: garura:core/components/commands/shape-work/scripts/test_resolve_issue.py:296-297
-- [6] test: garura:core/components/commands/shape-work/scripts/test_resolve_issue.py:292-294
-- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:670-677
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/shape-work/SKILL.md:46-51
+- [2] code: garura:core/components/commands/shape-work/scripts/resolve_issue.py:89-97
+- [3] code: garura:core/components/commands/shape-work/scripts/resolve_issue.py:124-139
+- [4] test: garura:core/components/commands/shape-work/scripts/test_resolve_issue.py:298-304
+- [5] test: garura:core/components/commands/shape-work/scripts/test_resolve_issue.py:310-311
+- [6] test: garura:core/components/commands/shape-work/scripts/test_resolve_issue.py:306-308
+- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:702-709
 - [8] person: statement-2026-12-25.md:9

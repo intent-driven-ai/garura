@@ -29,9 +29,9 @@ At the close, the depth the run worked by is shown to be the one the settings gi
 - Example: a builder sets the depth to light in the run's settings to skip the test writer; the close names that the file does not say what the settings give.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/run_check.py:978-988
-- [2] code: garura:core/components/commands/_shared/run_check.py:1148-1152
-- [3] test: garura:core/components/commands/_shared/test_run_check.py:273-276
-- [4] test: garura:core/components/commands/_shared/test_run_check.py:258-271
-- [5] test: garura:core/components/commands/_shared/test_run_check.py:249-256
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/run_check.py:1215-1225
+- [2] code: garura:core/components/commands/_shared/run_check.py:1399-1403
+- [3] test: garura:core/components/commands/_shared/test_run_check.py:320-323
+- [4] test: garura:core/components/commands/_shared/test_run_check.py:305-318
+- [5] test: garura:core/components/commands/_shared/test_run_check.py:296-303

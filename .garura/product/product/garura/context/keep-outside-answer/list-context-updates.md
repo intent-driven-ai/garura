@@ -28,10 +28,10 @@ A person or a script sees the context updates of every issue, oldest first, or o
 - Example: The product owner lists the waiting updates and sees issue 12's answer on customer data, marked as blocking.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/context.py:5-10
-- [2] code: garura:core/components/commands/_shared/handoff.py:227-237
+- [2] code: garura:core/components/commands/_shared/handoff.py:239-249
 - [3] code: garura:core/tools/context/updates.py:138-139
 - [4] code: garura:core/tools/context/updates.py:126-133
 - [5] code: garura:core/tools/context/updates.py:51-63
-- [6] test: garura:core/tools/context/test_context.py:749-756
+- [6] test: garura:core/tools/context/test_context.py:791-798

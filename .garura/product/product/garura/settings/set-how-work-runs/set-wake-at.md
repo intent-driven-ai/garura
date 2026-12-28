@@ -29,9 +29,9 @@ A team sets one number of tokens under which an agent that stopped in the middle
 - Example: a team whose sessions grow slow on long contexts sets the number to 300000; a product manager that holds more than that hands over to a new one with its handoff.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/config.yaml:156-160
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/config.yaml:195-199
 - [2] document: garura:README.md:87-90
-- [3] code: garura:core/components/commands/_shared/handoff.py:475-489
-- [4] test: garura:core/components/commands/_shared/test_handoff.py:556-561
-- [5] code: garura:core/components/commands/_shared/handoff.py:508-509
+- [3] code: garura:core/components/commands/_shared/handoff.py:501-515
+- [4] test: garura:core/components/commands/_shared/test_handoff.py:630-635
+- [5] code: garura:core/components/commands/_shared/handoff.py:534-535

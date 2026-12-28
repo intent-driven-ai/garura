@@ -28,11 +28,11 @@ Before anything leaves the project, the person sees each lesson of the project's
 - Example: a tech lead sees "Compare dates as dates, never as text" ready, and a lesson naming Blue Falcon with its problem.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/learn-work/SKILL.md:118-121
-- [2] code: garura:core/components/commands/learn-work/scripts/lessons.py:389-413
-- [3] code: garura:core/components/commands/learn-work/scripts/lessons.py:414-425
-- [4] code: garura:core/components/commands/learn-work/scripts/lessons.py:344-355
-- [5] code: garura:core/components/commands/learn-work/scripts/lessons.py:381-386
-- [6] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:286-295
-- [7] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:316-318
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/learn-work/SKILL.md:123-126
+- [2] code: garura:core/components/commands/learn-work/scripts/lessons.py:591-615
+- [3] code: garura:core/components/commands/learn-work/scripts/lessons.py:616-627
+- [4] code: garura:core/components/commands/learn-work/scripts/lessons.py:537-544
+- [5] code: garura:core/components/commands/learn-work/scripts/lessons.py:581-588
+- [6] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:601-610
+- [7] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:631-633

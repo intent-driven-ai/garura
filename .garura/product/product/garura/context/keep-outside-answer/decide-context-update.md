@@ -31,11 +31,11 @@ A person's approval or refusal of a waiting context update is recorded once, wit
 - Example: The tech lead types "yes" to two lessons of issue 31; both updates are approved in a session, and nothing is written yet.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/learn-work/scripts/lessons.py:264
-- [2] code: garura:core/tools/context/context.py:589-590
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/learn-work/scripts/lessons.py:396
+- [2] code: garura:core/tools/context/context.py:593-594
 - [3] code: garura:core/tools/context/updates.py:141-151
-- [4] test: garura:core/tools/context/test_context.py:672-680
+- [4] test: garura:core/tools/context/test_context.py:714-722
 - [5] code: garura:core/tools/context/updates.py:153-160
-- [6] test: garura:core/tools/context/test_context.py:714-719
-- [7] test: garura:core/tools/context/test_context.py:710-712
+- [6] test: garura:core/tools/context/test_context.py:756-761
+- [7] test: garura:core/tools/context/test_context.py:752-754

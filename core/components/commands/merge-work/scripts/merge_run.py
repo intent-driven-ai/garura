@@ -658,7 +658,9 @@ def page(repo, issue_dir):
     out += ["", literal(planned["changelog"], links=True)] if planned.get("changelog") else []
     if must:  # a part of its own: a finding often names a file, and what a person approves never does
         out += ["", "## What the reviewers found", ""]
-        out += [literal("- %s (%s): %s. That is what could happen if it lands as it is." % (f["id"], f["severity"], f["what"].rstrip("."))) for f in must]
+        for f in must:  # the finding on lines of its own, set in, so that a code block or a heading in it stays its own
+            out += ["- %s (%s). This is what could happen if it lands as it is:" % (f["id"], f["severity"]), "",
+                    literal("\n".join("  " + line if line.strip() else "" for line in f["what"].strip().split("\n"))), ""]
     if planned.get("closing_lines"):  # a part of its own: what a person approves is said in words, never in file names
         out += ["", "## The lines that write to the tracker", "They run in plain sight after the merge, one at a time:", "", "```"] + planned["closing_lines"] + ["```"]
     import stop_page as pages

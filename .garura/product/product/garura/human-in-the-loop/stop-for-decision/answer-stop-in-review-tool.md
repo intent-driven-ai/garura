@@ -2,7 +2,7 @@
 
 Recommended: R59, from a document
 
-Serves: bi-32   ·   Stage: confirmed - 2026-12-21
+Serves: bi-32   ·   Stage: proposed
 
 ## Intent
 A person answers each stop's page as cards in a review tool, on a phone or a laptop, rather than in the terminal [1].
@@ -21,7 +21,7 @@ A person answers each stop's page as cards in a review tool, on a phone or a lap
 - What the product keeps: the answer, with who and when [3].
 - What it sends: nothing.
 - Rules:
-  - The page is the same checked page of at most 600 words; the cards change how it is shown, not what it holds [1] [2].
+  - The page is the same checked page, whole; the cards change how it is shown, not what it holds [1] [2].
   - Today the page is shown in the terminal [1].
 - Acceptance criteria:
   - Given a checked page with two open questions, when the person opens it in the review tool, then each part and each question shows as a card [1] [2]
@@ -30,8 +30,8 @@ A person answers each stop's page as cards in a review tool, on a phone or a lap
 - Example: In a delivery firm's routing app, a product owner on a train answers the plan's open question on her phone, and the work goes on.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] document: garura:README.md:112-116
-- [2] code: garura:core/components/commands/_shared/stop_page.py:8-45
-- [3] code: garura:core/components/commands/_shared/approvals.py:1-10
-- [4] code: garura:core/components/commands/_shared/run_check.py:513-525
+- [2] code: garura:core/components/commands/_shared/stop_page.py:8-43
+- [3] code: garura:core/components/commands/_shared/approvals.py:1-13
+- [4] code: garura:core/components/commands/_shared/run_check.py:629-641

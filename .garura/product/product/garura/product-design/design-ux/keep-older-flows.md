@@ -28,9 +28,9 @@ A design made before the flows had sources still passes: each older flow page co
 - Example: a clinic's Cancel a visit was written as words last year; it still counts until a run writes its source.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/design-ux/scripts/build_screens.py:1013-1015
-- [2] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:241-289
-- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:653-655
-- [4] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:373-405
+- [2] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:238-286
+- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:636-638
+- [4] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:376-408
 - [5] document: garura:core/components/commands/design-ux/reference/ice.md:58

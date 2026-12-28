@@ -28,11 +28,11 @@ A project offers what it learned to every project as a rule for Phoenix context'
 |See what became of each rule|person, script|nothing|each rule, its state and the reviewer's reason|none|
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/learning.py:12-16
 - [2] code: garura:core/tools/context/submissions.py:10-15
-- [3] code: garura:core/components/commands/learn-work/SKILL.md:118-127
-- [4] code: garura:core/components/commands/_shared/handoff.py:108
+- [3] code: garura:core/components/commands/learn-work/SKILL.md:123-132
+- [4] code: garura:core/components/commands/_shared/handoff.py:120
 - [5] code: garura:core/tools/context/context.py:28-31
 - [6] code: garura:core/tools/context/rules.py:164-172
 - [7] code: garura:core/tools/context/learning.py:18-19
@@ -41,4 +41,4 @@ A project offers what it learned to every project as a rule for Phoenix context'
 - [10] code: garura:core/tools/context/rules.py:51-52
 - [11] code: garura:core/tools/context/learning.py:217-221
 - [12] document: garura:README.md:101-102
-- [13] document: garura:core/tools/context/README.md:364-365
+- [13] document: garura:core/tools/context/README.md:369-370

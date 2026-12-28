@@ -10,9 +10,9 @@
 **Source:** [1], [2], [3], [4], [5]
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] document: garura:core/components/commands/design-ux/reference/ice.md:5-13
 - [2] document: garura:README.md:23-26
 - [3] document: garura:core/components/commands/design-ux/reference/ice.md:31
-- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:581-674
-- [5] code: garura:core/components/commands/design-ux/SKILL.md:79-94
+- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:565-656
+- [5] code: garura:core/components/commands/design-ux/SKILL.md:80-95

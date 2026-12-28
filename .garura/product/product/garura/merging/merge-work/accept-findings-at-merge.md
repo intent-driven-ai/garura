@@ -31,13 +31,13 @@ A person who lands the change with its must-fix findings as they are names each 
 - Example: at #42's page the person types "accept F2 because the old report goes next month"; it lands with F2 owed.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/merge-work/SKILL.md:80-89
-- [2] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:745-757
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/merge-work/SKILL.md:86-95
+- [2] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:779-791
 - [3] test: garura:core/components/commands/merge-work/scripts/test_run_manifest.py:25-42
 - [4] code: garura:core/components/commands/merge-work/scripts/ready_check.py:25-29
-- [5] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:345-353
-- [6] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:354-359
-- [7] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:369-372
-- [8] code: garura:core/components/commands/merge-work/scripts/ready_check.py:197-198
-- [9] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:423-433
+- [5] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:348-356
+- [6] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:357-362
+- [7] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:372-375
+- [8] code: garura:core/components/commands/merge-work/scripts/ready_check.py:228-229
+- [9] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:426-436

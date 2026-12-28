@@ -32,9 +32,9 @@ A drafted rule goes to Phoenix context's reviewer as one request to look at it; 
 - Example: "Customer data stays in the country" reaches the reviewer.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/context.py:30
-- [2] code: garura:core/components/commands/learn-work/SKILL.md:124-126
+- [2] code: garura:core/components/commands/learn-work/SKILL.md:129-131
 - [3] code: garura:core/tools/context/learning.py:210-221
 - [4] code: garura:core/tools/context/learning.py:223-228
 - [5] code: garura:core/tools/context/submissions.py:10-15

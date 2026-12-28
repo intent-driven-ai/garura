@@ -1,0 +1,14 @@
+The product owner approved this design for #1247 on 2026-12-28 ("yes, remove the other limits too, push and PR covered"):
+1. The page a person approves has no limit of words in any command. No run stops, shortens or leaves out something because of length. Every open question stands on its page in full; one that another page asks may still be named only.
+2. What goes on the page has no limit of words either: the parts of a lesson (25 and 15), the parts of a question, a technical choice and an assumption, the person's corrections (cut at 25 words today), and the question about files nobody can place (60 a file).
+3. The other limits on text that people read go too: feature page, capability page, flow page, design-system page, screens page, assumption, open question, settled question, task, decision record, DESIGN.md (words and its 350 lines), and the short run record (150, and 100 of the command). word_limits.py goes.
+4. In place of the numbers stands one rule for the writing, in the text every command follows: whole sentences that somebody understands at first reading, what the person decides first, and nothing said twice. The reviewer who already reads a document in a fresh context also reports what is said twice or cannot be understood.
+5. The limits on how many stay: 7 lessons in a run, 4 decision records, 4 technical areas in one round of questions, 3 assumptions on the page.
+6. The limit of 500 words on what agents pass only to each other stays (1500 for a reviewer, 500 for a handoff note); what a form holds that lands on a page a person reads is not counted.
+7. A page never hides something that the yes writes.
+8. A /learn-work run whose drafts were made and judged goes on to its page without an agent making them again; today the resume says "start the agent again".
+On the page of the fix the product owner said "yes, write the tests and the fix", which also covers:
+9. The page of a review names every finding, not the worst three. The last page of a product model names every part its yes confirms, not at most 30. All features of one capability stand on one page.
+
+What is asked now: every page of Garura's product model that still promises a limit of words or lines, or a run that stops, shortens or leaves out because of length, says what is decided above. The decisions replace the old statements wherever they stand (features, capabilities, domains, business intents, DATA.md, assumptions, questions). The code already does it: commit e0a7c5a9 on this branch. That commit also moved lines, so a source line that a page cites is put right where it moved. No new feature and no new rule beyond these decisions. The limits on how many stay as they are.
+Pages whose cited lines changed since they were read are named by: python3 .claude/skills/specify-product/scripts/from_code.py drift

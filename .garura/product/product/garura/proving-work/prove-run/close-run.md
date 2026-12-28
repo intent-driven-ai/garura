@@ -33,16 +33,16 @@ Each run ends with one verdict, done or incomplete, decided by a written rule an
 - Example: /review-work closes "The run is incomplete. no agent was started from code-reviewer-2.md."
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/run_check.py:1204-1208
-- [2] code: garura:core/components/commands/_shared/run_check.py:1116-1134
-- [3] code: garura:core/components/commands/_shared/run_check.py:1137-1147
-- [4] code: garura:core/components/commands/_shared/run_check.py:1086-1091
-- [5] code: garura:core/components/commands/_shared/run_check.py:73-77
-- [6] code: garura:core/components/commands/_shared/run_check.py:1192-1195
-- [7] test: garura:core/components/commands/_shared/test_run_check.py:79-84
-- [8] test: garura:core/components/commands/_shared/test_run_check.py:169-173
-- [9] test: garura:core/components/commands/_shared/test_run_check.py:461-467
-- [10] test: garura:core/components/commands/_shared/test_run_check.py:181-183
-- [11] test: garura:core/components/commands/_shared/test_manifest_support.py:556-590
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/run_check.py:1448-1452
+- [2] code: garura:core/components/commands/_shared/run_check.py:1364-1385
+- [3] code: garura:core/components/commands/_shared/run_check.py:1388-1398
+- [4] code: garura:core/components/commands/_shared/run_check.py:1332-1339
+- [5] code: garura:core/components/commands/_shared/run_check.py:79-83
+- [6] code: garura:core/components/commands/_shared/run_check.py:1438-1441
+- [7] test: garura:core/components/commands/_shared/test_run_check.py:88-93
+- [8] test: garura:core/components/commands/_shared/test_run_check.py:216-220
+- [9] test: garura:core/components/commands/_shared/test_run_check.py:508-514
+- [10] test: garura:core/components/commands/_shared/test_run_check.py:228-230
+- [11] test: garura:core/components/commands/_shared/test_manifest_support.py:723-757
 - [12] person: statement-2026-12-21-c20.md:1

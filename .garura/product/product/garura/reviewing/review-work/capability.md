@@ -34,18 +34,18 @@ Committed work goes up as one pull request, and reviewers who did not write it g
 Messages shortened from the code.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/review-work/SKILL.md:1-6
 - [2] document: garura:core/components/commands/review-work/reference/ice.md:34
 - [3] code: garura:core/components/commands/review-work/SKILL.md:131-134
 - [4] history: garura:a6d0b21f:core/components/commands/review-work/SKILL.md:146-150
-- [5] code: garura:core/components/commands/review-work/SKILL.md:74-75
+- [5] code: garura:core/components/commands/review-work/SKILL.md:75-76
 - [6] test: garura:core/components/commands/review-work/scripts/test_reviewer_inputs.py:92-102
-- [7] code: garura:core/components/commands/review-work/scripts/reviewer_inputs.py:83-94
+- [7] code: garura:core/components/commands/review-work/scripts/reviewer_inputs.py:89-100
 - [8] test: garura:core/components/commands/review-work/scripts/test_reviewer_inputs.py:79-91
 - [9] code: garura:core/components/commands/_shared/garura_install.py:1-12
-- [10] test: garura:core/components/commands/review-work/scripts/test_reviewer_inputs.py:197-214
-- [11] code: garura:core/components/commands/_shared/handoff.py:316-342
+- [10] test: garura:core/components/commands/review-work/scripts/test_reviewer_inputs.py:220-237
+- [11] code: garura:core/components/commands/_shared/handoff.py:329-355
 - [12] document: answers-c3-2026-12-16.md:1
 - [13] code: garura:core/components/skills/open-pr/scripts/open_pr.py:21-23
 - [14] test: garura:core/components/skills/open-pr/scripts/test_open_pr.py:64-74

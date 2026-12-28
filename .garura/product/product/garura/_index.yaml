@@ -36,7 +36,7 @@ intents:
   page: intents/bi-8.md
 - id: bi-9
   title: A builder takes one small task at a time
-  stage: confirmed
+  stage: proposed
   page: intents/bi-9.md
 - id: bi-10
   title: A pass is judged by checks no builder saw
@@ -127,8 +127,8 @@ intents:
   stage: confirmed
   page: intents/bi-31.md
 - id: bi-32
-  title: A person decides each stop on one short page
-  stage: confirmed
+  title: A person decides each stop on one page
+  stage: proposed
   page: intents/bi-32.md
 - id: bi-33
   title: A person can trust what a run says it did
@@ -414,7 +414,7 @@ capabilities:
   - bi-32
   page: human-in-the-loop/stop-for-decision/capability.md
   map: C18
-  stage: confirmed - 2026-12-18
+  stage: proposed
 - id: cap-prove-run
   domain: dom-proving-work
   intents:
@@ -423,7 +423,7 @@ capabilities:
   - bi-11
   page: proving-work/prove-run/capability.md
   map: C19
-  stage: confirmed - 2026-12-18
+  stage: proposed
 - id: cap-set-how-work-runs
   domain: dom-settings
   intents:
@@ -505,20 +505,20 @@ features:
   - bi-1
   - bi-2
   - bi-3
-  stage: confirmed
+  stage: proposed
   page: product-engineering/specify-product/check-model.md
 - id: fn-review-with-fresh-eyes
   capability: cap-specify-product
   intents:
   - bi-1
   - bi-3
-  stage: confirmed
+  stage: proposed
   page: product-engineering/specify-product/review-with-fresh-eyes.md
 - id: fn-confirm-model
   capability: cap-specify-product
   intents:
   - bi-1
-  stage: confirmed
+  stage: proposed
   page: product-engineering/specify-product/confirm-model.md
 - id: fn-correct-at-last-page
   capability: cap-specify-product
@@ -543,7 +543,7 @@ features:
   capability: cap-specify-product
   intents:
   - bi-3
-  stage: confirmed
+  stage: proposed
   page: product-engineering/specify-product/write-capability-from-code.md
 - id: fn-name-drifted-pages
   capability: cap-specify-product
@@ -562,7 +562,7 @@ features:
   intents:
   - bi-4
   - bi-5
-  stage: confirmed
+  stage: proposed
   page: product-design/design-ux/design-flows.md
 - id: fn-show-refusals-on-screens
   capability: cap-design-ux
@@ -580,7 +580,7 @@ features:
   capability: cap-design-ux
   intents:
   - bi-5
-  stage: confirmed
+  stage: proposed
   page: product-design/design-ux/write-design-system.md
 - id: fn-draw-clickable-screens
   capability: cap-design-ux
@@ -598,19 +598,19 @@ features:
   capability: cap-design-ux
   intents:
   - bi-4
-  stage: confirmed
+  stage: proposed
   page: product-design/design-ux/draw-screens-in-text.md
 - id: fn-review-screens-fresh-eyes
   capability: cap-design-ux
   intents:
   - bi-5
-  stage: confirmed
+  stage: proposed
   page: product-design/design-ux/review-screens-fresh-eyes.md
 - id: fn-approve-screens
   capability: cap-design-ux
   intents:
   - bi-4
-  stage: confirmed
+  stage: proposed
   page: product-design/design-ux/approve-screens.md
 - id: fn-keep-older-flows
   capability: cap-design-ux
@@ -669,7 +669,7 @@ features:
   capability: cap-design-tech
   intents:
   - bi-7
-  stage: confirmed
+  stage: proposed
   page: technical-design/design-tech/record-hard-choices.md
 - id: fn-accept-records-on-yes
   capability: cap-design-tech
@@ -683,13 +683,13 @@ features:
   - bi-6
   - bi-7
   - bi-8
-  stage: confirmed
+  stage: proposed
   page: technical-design/design-tech/check-design.md
 - id: fn-review-design-fresh-eyes
   capability: cap-design-tech
   intents:
   - bi-6
-  stage: confirmed
+  stage: proposed
   page: technical-design/design-tech/review-design-fresh-eyes.md
 - id: fn-approve-design
   capability: cap-design-tech
@@ -697,7 +697,7 @@ features:
   - bi-6
   - bi-7
   - bi-8
-  stage: confirmed
+  stage: proposed
   page: technical-design/design-tech/approve-design.md
 - id: fn-update-architecture
   capability: cap-design-tech
@@ -755,7 +755,7 @@ features:
   capability: cap-shape-work
   intents:
   - bi-9
-  stage: confirmed
+  stage: proposed
   page: work-planning/shape-work/keep-tasks-small.md
 - id: fn-order-tasks-riskiest-first
   capability: cap-shape-work
@@ -773,7 +773,7 @@ features:
   capability: cap-shape-work
   intents:
   - bi-9
-  stage: confirmed
+  stage: proposed
   page: work-planning/shape-work/review-plan-fresh-eyes.md
 - id: fn-write-hidden-eval
   capability: cap-shape-work
@@ -792,7 +792,7 @@ features:
   intents:
   - bi-9
   - bi-10
-  stage: confirmed
+  stage: proposed
   page: work-planning/shape-work/approve-plan.md
 - id: fn-link-plan-on-issue
   capability: cap-shape-work
@@ -1124,7 +1124,7 @@ features:
   capability: cap-review-work
   intents:
   - bi-16
-  stage: confirmed
+  stage: proposed
   page: reviewing/review-work/show-verdict-before-posting.md
 - id: fn-post-verdict-once
   capability: cap-review-work
@@ -1188,7 +1188,7 @@ features:
   capability: cap-merge-work
   intents:
   - bi-20
-  stage: confirmed
+  stage: proposed
   page: merging/merge-work/ask-about-unplaced-files.md
 - id: fn-give-back-left-out-files
   capability: cap-merge-work
@@ -1238,13 +1238,13 @@ features:
   intents:
   - bi-18
   - bi-19
-  stage: confirmed
+  stage: proposed
   page: merging/merge-work/approve-merge-on-one-page.md
 - id: fn-write-rollback-plan
   capability: cap-merge-work
   intents:
   - bi-19
-  stage: confirmed
+  stage: proposed
   page: merging/merge-work/write-rollback-plan.md
 - id: fn-merge-checked-commit
   capability: cap-merge-work
@@ -1263,7 +1263,7 @@ features:
   capability: cap-merge-work
   intents:
   - bi-18
-  stage: confirmed
+  stage: proposed
   page: merging/merge-work/keep-merge-on-record.md
 - id: fn-land-plan-with-evidence
   capability: cap-merge-work
@@ -1380,7 +1380,7 @@ features:
   capability: cap-validate-work
   intents:
   - bi-21
-  stage: confirmed
+  stage: proposed
   page: validating/validate-work/approve-verdict.md
 - id: fn-post-qa-verdict
   capability: cap-validate-work
@@ -1398,7 +1398,7 @@ features:
   capability: cap-validate-work
   intents:
   - bi-21
-  stage: confirmed
+  stage: proposed
   page: validating/validate-work/keep-run-on-record.md
 - id: fn-send-way-back-of-failure
   capability: cap-validate-work
@@ -1479,7 +1479,7 @@ features:
   intents:
   - bi-23
   - bi-24
-  stage: confirmed
+  stage: proposed
   page: learning/learn-work/approve-lessons.md
 - id: fn-write-lessons-to-project-context
   capability: cap-learn-work
@@ -1515,7 +1515,7 @@ features:
   capability: cap-learn-work
   intents:
   - bi-23
-  stage: confirmed
+  stage: proposed
   page: learning/learn-work/keep-learn-run-on-record.md
 - id: fn-move-approved-answer-up
   capability: cap-learn-work
@@ -2112,7 +2112,7 @@ features:
   capability: cap-stop-for-decision
   intents:
   - bi-32
-  stage: confirmed
+  stage: proposed
   page: human-in-the-loop/stop-for-decision/check-stop-page.md
 - id: fn-refuse-reply-that-decides-nothing
   capability: cap-stop-for-decision
@@ -2163,7 +2163,7 @@ features:
   capability: cap-stop-for-decision
   intents:
   - bi-32
-  stage: confirmed
+  stage: proposed
   recommended: R59
   page: human-in-the-loop/stop-for-decision/answer-stop-in-review-tool.md
 - id: fn-start-run-on-record
@@ -2184,7 +2184,7 @@ features:
   capability: cap-prove-run
   intents:
   - bi-33
-  stage: confirmed
+  stage: proposed
   page: proving-work/prove-run/take-agent-form.md
 - id: fn-prove-steps-in-order
   capability: cap-prove-run
@@ -2228,7 +2228,7 @@ features:
   capability: cap-prove-run
   intents:
   - bi-33
-  stage: confirmed
+  stage: proposed
   page: proving-work/prove-run/write-run-record.md
 - id: fn-say-what-was-not-checked
   capability: cap-prove-run

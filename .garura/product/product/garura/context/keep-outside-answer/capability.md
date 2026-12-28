@@ -28,13 +28,13 @@ What the work learns while it runs goes into the right context, with guardrails 
 |Write an approved update|command|id|the context update, applied, and what was written|written already: "Context update <id> is already applied."; not approved: "Context update <id> is <state>: only an update a person approved is written."; its place changed: "<place> changed after the update was proposed; propose again from the current text."|
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/tools/context/learning.py:3-19
-- [2] code: garura:core/components/commands/_shared/handoff.py:96
+- [2] code: garura:core/components/commands/_shared/handoff.py:106
 - [3] code: garura:core/tools/context/context.py:25-27
 - [4] code: garura:core/tools/context/updates.py:5-16
 - [5] code: garura:core/tools/context/updates.py:120-125
-- [6] code: garura:core/tools/context/library.py:323-328
+- [6] code: garura:core/tools/context/library.py:324-329
 - [7] code: garura:core/tools/context/learning.py:124-129
-- [8] code: garura:core/components/commands/_shared/handoff.py:58-59
-- [9] code: garura:core/components/commands/_shared/handoff.py:1513-1516
+- [8] code: garura:core/components/commands/_shared/handoff.py:64-65
+- [9] code: garura:core/components/commands/_shared/handoff.py:1689-1692

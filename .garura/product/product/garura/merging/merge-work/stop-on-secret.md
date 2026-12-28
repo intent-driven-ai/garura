@@ -31,16 +31,16 @@ A file that looks like a secret or an environment file stops the run with nothin
 - Example: prod.env is left in #42's tree: "prod.env looks like a secret: its name is the name of a secret or an environment file"; nothing is committed.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/secret_check.py:2-20
-- [2] code: garura:core/components/commands/_shared/secret_check.py:118-121
-- [3] code: garura:core/components/commands/merge-work/SKILL.md:29-31
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/secret_check.py:2-22
+- [2] code: garura:core/components/commands/_shared/secret_check.py:150-153
+- [3] code: garura:core/components/commands/merge-work/SKILL.md:31-33
 - [4] test: garura:core/components/commands/_shared/test_secret_check.py:53-56
 - [5] test: garura:core/components/commands/_shared/test_secret_check.py:57-60
-- [6] test: garura:core/components/commands/_shared/test_secret_check.py:61-76
-- [7] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:126-131
-- [8] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:98-112
-- [9] code: garura:core/components/commands/merge-work/scripts/merge_run.py:459-461
-- [10] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:941-949
-- [11] test: garura:core/components/commands/_shared/test_secret_check.py:77-95
-- [12] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:251-267
+- [6] test: garura:core/components/commands/_shared/test_secret_check.py:68-83
+- [7] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:127-132
+- [8] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:99-113
+- [9] code: garura:core/components/commands/merge-work/scripts/merge_run.py:596-598
+- [10] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:1002-1010
+- [11] test: garura:core/components/commands/_shared/test_secret_check.py:84-102
+- [12] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:252-268

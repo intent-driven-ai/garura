@@ -81,6 +81,15 @@
 - Example: With check and stop off, a fix deletes double refunds with no page; a task deleting old visits shows one.
 - Blocking: no
 
+## Q53 — How long the restatement of an interview may be
+- Question: After an interview you say yes to a restatement of what you want, of five to eight lines. Does that limit go too?
+- Feature: fn-interview-owner
+- Proposed answer: No. It stays at five to eight lines.
+- Rests on: statement-2026-12-28.md:4, whose list of limits that go does not name it. Against it: statement-2026-12-28.md:2 says a page a person approves has no limit of words
+- Why it matters: A yes changes what the product does today.
+- Example: A bakery owner reads back six lines: who orders, what they want, why now, and what is left out.
+- Blocking: no
+
 ## Settled
 - Q44 — One issue in several repositories: it is planned once and worked by one session for each repository; the first limit to one repository is over. Decided 2026-12-25
 - Q45 — More work after a landing: it goes on in a new copy from the newest base, with a request, a review and a yes of its own; while the landed copy is still there: Q49. Decided 2026-12-25

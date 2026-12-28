@@ -33,15 +33,15 @@ A decision is kept with each step that led to it and the exact lines behind each
 - Example: an agent of issue 7 decides "a reset link lasts one hour" from line 5 of the sign-in page; the record keeps that line, lines 2 to 5 around it, and the page's version.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/handoff.py:1603-1604
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/handoff.py:1779-1780
 - [2] code: garura:core/tools/context/context.py:15
 - [3] code: garura:core/tools/context/contract/v5.json:357-400
-- [4] code: garura:core/tools/context/citations.py:162-187
-- [5] code: garura:core/tools/context/citations.py:153-161
-- [6] code: garura:core/tools/context/citations.py:99-109
-- [7] test: garura:core/tools/context/test_context.py:823-827
-- [8] test: garura:core/tools/context/test_context.py:856-868
-- [9] test: garura:core/tools/context/test_context.py:829-837
-- [10] code: garura:core/tools/context/context.py:336-348
-- [11] test: garura:core/tools/context/test_context.py:1006-1012
+- [4] code: garura:core/tools/context/citations.py:163-188
+- [5] code: garura:core/tools/context/citations.py:154-162
+- [6] code: garura:core/tools/context/citations.py:100-110
+- [7] test: garura:core/tools/context/test_context.py:865-869
+- [8] test: garura:core/tools/context/test_context.py:898-910
+- [9] test: garura:core/tools/context/test_context.py:871-879
+- [10] code: garura:core/tools/context/context.py:340-352
+- [11] test: garura:core/tools/context/test_context.py:1048-1054

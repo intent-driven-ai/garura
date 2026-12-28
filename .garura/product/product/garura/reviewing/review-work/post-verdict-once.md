@@ -31,9 +31,9 @@ The verdict goes on the pull request as one comment for each commit, so readers 
 - Example: commit 3f2a1b9c of #42 gets one "changes requested" comment; a rerun at the same depth posts nothing.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/review-work/SKILL.md:112-115
-- [2] code: garura:core/components/commands/review-work/scripts/merge_findings.py:705-706
+- [2] code: garura:core/components/commands/review-work/scripts/merge_findings.py:708-709
 - [3] code: garura:core/components/commands/review-work/SKILL.md:131-134
 - [4] code: garura:core/components/commands/review-work/scripts/merge_findings.py:66-69
 - [5] test: garura:core/components/commands/review-work/scripts/test_merge_findings.py:582-589
@@ -42,6 +42,6 @@ The verdict goes on the pull request as one comment for each commit, so readers 
 - [8] test: garura:core/components/commands/review-work/scripts/test_merge_findings.py:575-581
 - [9] test: garura:core/components/commands/review-work/scripts/test_merge_findings.py:605-610
 - [10] code: garura:core/components/commands/review-work/scripts/review_run.py:21-23
-- [11] test: garura:core/components/commands/review-work/scripts/test_review_run.py:121-137
+- [11] test: garura:core/components/commands/review-work/scripts/test_review_run.py:153-169
 - [12] history: garura:a6d0b21f:core/components/commands/review-work/SKILL.md:146-150
 - [13] test: garura:core/components/commands/review-work/scripts/test_merge_findings.py:611-620

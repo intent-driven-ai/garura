@@ -30,14 +30,14 @@ At the close, each agent is shown to have asked the context tool in its own role
 - Example: at a checkpoint the builder never asks; the close names "the code-builder never asked what it must know".
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/handoff.py:1497-1528
-- [2] code: garura:core/components/commands/_shared/handoff.py:1530-1547
-- [3] code: garura:core/components/commands/_shared/handoff.py:1503-1518
-- [4] code: garura:core/components/commands/_shared/handoff.py:1550-1572
-- [5] code: garura:core/components/commands/_shared/run_check.py:992-1008
-- [6] test: garura:core/components/commands/build-work/scripts/test_run_manifest.py:103-112
-- [7] test: garura:core/components/commands/build-work/scripts/test_run_manifest.py:114-121
-- [8] test: garura:core/components/commands/_shared/test_handoff.py:757-769
-- [9] test: garura:core/components/commands/_shared/test_handoff.py:777-783
-- [10] test: garura:core/components/commands/_shared/test_handoff.py:784-793
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/handoff.py:1673-1704
+- [2] code: garura:core/components/commands/_shared/handoff.py:1706-1723
+- [3] code: garura:core/components/commands/_shared/handoff.py:1679-1694
+- [4] code: garura:core/components/commands/_shared/handoff.py:1726-1748
+- [5] code: garura:core/components/commands/_shared/run_check.py:1229-1245
+- [6] test: garura:core/components/commands/build-work/scripts/test_run_manifest.py:127-136
+- [7] test: garura:core/components/commands/build-work/scripts/test_run_manifest.py:138-145
+- [8] test: garura:core/components/commands/_shared/test_handoff.py:831-843
+- [9] test: garura:core/components/commands/_shared/test_handoff.py:851-857
+- [10] test: garura:core/components/commands/_shared/test_handoff.py:858-867

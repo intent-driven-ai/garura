@@ -30,12 +30,12 @@ A defect or review finding is traced to its cause, shown by a failing test, comm
 Messages shortened from the code; features cite their lines [9].
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/fix-work/SKILL.md:1-6
 - [2] document: garura:core/components/commands/fix-work/reference/ice.md:30
 - [3] code: garura:core/components/commands/fix-work/SKILL.md:127-150
-- [4] code: garura:core/components/commands/fix-work/SKILL.md:80-87
-- [5] test: garura:core/components/commands/fix-work/scripts/test_run_manifest.py:31-40
-- [7] code: garura:core/components/commands/_shared/handoff.py:316-342
+- [4] code: garura:core/components/commands/fix-work/SKILL.md:79-86
+- [5] test: garura:core/components/commands/fix-work/scripts/test_run_manifest.py:32-41
+- [7] code: garura:core/components/commands/_shared/handoff.py:329-355
 - [8] document: answers-c3-2026-12-16.md:1
 - [9] person: statement-2026-12-25-approved-risk.md:15, 17, 23

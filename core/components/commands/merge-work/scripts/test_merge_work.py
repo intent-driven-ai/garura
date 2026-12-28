@@ -794,18 +794,21 @@ class RollbackPlan(Repo):
         from test_manifest_support import as_written
         what = "a name nobody checked is run.\n\nhandlers[name](request) is called for it, seen in src/book.py"  # a finding may name a file, too
         owed = "F2: handlers[name](request) still takes any name"
+        block = "this runs:\n```python\nx = 1\n\n## Full files\ntable[row](cell)\n```"
         self.host.comments = []
         write(self.repo, self.issue + "/context/merge-work/plan.json", json.dumps(self.run_it("plan")))
         write(self.repo, self.issue + "/context/merge-work/ready.json", json.dumps({"go_on": True, "needs_acceptance": True,
               "verdict": {"value": "changes_requested"}, "must_fix": [{"id": "F1", "severity": "Required", "what": what,
-                                                                       "needs_end_date": False}], "owed": [owed]}))
+                                                                       "needs_end_date": False},
+                                                                      {"id": "F3", "severity": "Required", "what": block, "needs_end_date": False}], "owed": [owed]}))
         code, out = quiet(merge_run.main, ["page", "--issue-dir", self.issue, "--repo", self.repo])
         self.assertEqual(code, 0, out)
         text = self.text(out["draft"])
         self.assertEqual(stop_page.check(text, {}, self.repo)["errors"], [], text)
         as_written(self, text, what, owed)
+        self.assertIn("\n".join("  " + line if line else "" for line in block.split("\n")) + "\n\n", text)  # a code block is closed, and no word of it changed
         self.assertLess(text.index("What the reviewers found"), text.index("src/book.py"))
-        self.assertIn('type "accept F1 because', text.split("## What the reviewers found")[0])  # how to accept it stands first
+        self.assertIn('type "accept F1, F3 because', text.split("## What the reviewers found")[0])  # how to accept it stands first
 
     def test_S16_after_the_merge_the_plan_is_kept_with_a_command_that_really_takes_the_change_back(self):
         for style in ("squash", "merge", "rebase"):

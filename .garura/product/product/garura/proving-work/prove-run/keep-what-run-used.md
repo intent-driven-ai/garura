@@ -31,15 +31,15 @@ Each run keeps, from the session's record, the tokens, time and estimated cost o
 - Example: /design-tech at standard closes with "3 starts of an agent, 0 of them by waking it; about 5.39 US dollars and 1062 seconds".
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/_shared/usage.py:1-27
 - [2] code: garura:core/components/commands/_shared/usage.py:173-199
 - [3] code: garura:core/components/commands/_shared/usage.py:205-229
 - [4] code: garura:core/components/commands/_shared/prices.yaml:1-2
 - [5] code: garura:core/components/commands/_shared/usage.py:127-144
 - [6] code: garura:core/components/commands/_shared/usage.py:156-164
-- [7] test: garura:core/components/commands/_shared/test_handoff.py:861-870
-- [8] test: garura:core/components/commands/_shared/test_handoff.py:871-886
-- [9] test: garura:core/components/commands/_shared/test_handoff.py:887-899
+- [7] test: garura:core/components/commands/_shared/test_handoff.py:935-944
+- [8] test: garura:core/components/commands/_shared/test_handoff.py:945-960
+- [9] test: garura:core/components/commands/_shared/test_handoff.py:961-973
 - [10] code: garura:core/components/commands/_shared/usage.py:69-70
-- [11] test: garura:core/components/commands/_shared/test_handoff.py:900-923
+- [11] test: garura:core/components/commands/_shared/test_handoff.py:974-992

@@ -1,6 +1,6 @@
 # Feature: Ask once about each file nobody can place
 
-Serves: bi-20   ·   Stage: confirmed - 2026-12-21
+Serves: bi-20   ·   Stage: proposed
 
 ## Intent
 A file no task names and the branch never changed is the person's to decide, once, with a proposed answer, before the review.
@@ -12,7 +12,7 @@ A file no task names and the branch never changed is the person's to decide, onc
 - Out of scope: the work's own files.
 
 ## Expectation
-- What the person sees and enters: one paragraph a file, at most 60 words: what it is, the proposal and why, and what to type: commit it, leave it out, or ignore it [1] (proven by [2]).
+- What the person sees and enters: one paragraph a file, with no limit of words [11]: what it is, the proposal and why, and what to type: commit it, leave it out, or ignore it [1] (proven by [2]).
 - When it is refused:
   - Answer about the files > vague
 - What the product keeps: each file's state, proposal and what it rests on; the person's words [3] [4].
@@ -30,14 +30,15 @@ A file no task names and the branch never changed is the person's to decide, onc
 - Example: notes.txt, 12 lines, no task names it: "I propose to leave it out, because no task names it and nothing this work changes is near it."
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/merge-work/reference/left-behind.md:7-25
-- [2] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:268-301
-- [3] code: garura:core/components/commands/merge-work/scripts/left_behind.py:172-174
-- [4] code: garura:core/components/commands/merge-work/reference/run.yaml:13-16
-- [5] code: garura:core/components/commands/merge-work/scripts/left_behind.py:133-141
-- [6] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:88-97
+- [2] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:269-302
+- [3] code: garura:core/components/commands/merge-work/scripts/left_behind.py:187-189
+- [4] code: garura:core/components/commands/merge-work/reference/run.yaml:18-21
+- [5] code: garura:core/components/commands/merge-work/scripts/left_behind.py:147-155
+- [6] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:89-98
 - [7] test: garura:core/components/commands/merge-work/scripts/test_run_manifest.py:43-52
 - [8] code: garura:core/components/commands/merge-work/scripts/left_behind.py:42-43
-- [9] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:132-146
-- [10] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:163-174
+- [9] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:133-147
+- [10] test: garura:core/components/commands/merge-work/scripts/test_left_behind.py:164-175
+- [11] person: statement-2026-12-28.md:3

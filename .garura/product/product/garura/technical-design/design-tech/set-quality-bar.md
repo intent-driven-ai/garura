@@ -31,10 +31,10 @@ The project gets one quality bar, each enforced number backed by a real tool and
 - Example: the bar enforces the project's tests, adds a dependency scan of the change, and holds coverage at today's 62%.
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] code: garura:core/components/skills/author-quality-floor/SKILL.md:27-156
-- [2] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:81-90
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/skills/author-quality-floor/SKILL.md:27-166
+- [2] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:80-89
 - [3] code: garura:core/components/commands/_shared/constraints.py:1-6
-- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:495-522
-- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:449-464
-- [6] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:465-482
+- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:479-506
+- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:461-476
+- [6] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:477-494

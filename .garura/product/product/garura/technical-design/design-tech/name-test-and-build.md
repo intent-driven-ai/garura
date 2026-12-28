@@ -29,10 +29,10 @@ The design names the one command that runs the project's tests and the one that 
 - Example: a tool a person runs on their machine has a test command and "Build command: none - nothing is compiled".
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] code: garura:core/components/skills/author-tech-design/SKILL.md:46-47
-- [2] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:452-457
-- [3] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:353-356
-- [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:358-360
-- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:362-369
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/skills/author-tech-design/SKILL.md:46-49
+- [2] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:444-449
+- [3] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:354-357
+- [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:359-361
+- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:363-370
 - [6] person: statement-2026-12-25.md:14

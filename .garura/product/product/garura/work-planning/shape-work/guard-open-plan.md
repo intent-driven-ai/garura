@@ -29,9 +29,9 @@ Before anything is planned, the run looks at the plan already in the issue's fol
 - Example: issue #12 still has three open tasks when /shape-work starts on #13; the run stops and names #12 with its three open tasks.
 
 ## Sources
-- Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
-- [1] code: garura:core/components/commands/shape-work/SKILL.md:54-61
-- [2] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:525-543
-- [3] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:528-534
-- [4] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:535-537
-- [5] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:538-548
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/shape-work/SKILL.md:56-63
+- [2] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:563-581
+- [3] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:560-566
+- [4] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:567-569
+- [5] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:570-580

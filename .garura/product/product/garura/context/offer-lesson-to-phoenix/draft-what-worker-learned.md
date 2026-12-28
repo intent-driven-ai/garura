@@ -31,15 +31,15 @@ An agent that learned something while it worked saves it in one call as a draft 
 - Example: a code reviewer drafts "A code is limited": when sign-in is with a code, limit the tries, because a code can be guessed.
 
 ## Sources
-- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] code: garura:core/components/commands/_shared/handoff.py:1511-1514
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/_shared/handoff.py:1687-1690
 - [2] code: garura:core/tools/context/learning.py:170-174
 - [3] code: garura:core/tools/context/learning.py:186-188
 - [4] code: garura:core/tools/context/learning.py:204
-- [5] code: garura:core/components/commands/_shared/handoff.py:1531-1532
-- [6] code: garura:core/components/commands/_shared/handoff.py:775-779
+- [5] code: garura:core/components/commands/_shared/handoff.py:1707-1708
+- [6] code: garura:core/components/commands/_shared/handoff.py:810-814
 - [7] code: garura:core/tools/context/learning.py:197-201
 - [8] test: garura:core/tools/context/test_learning.py:269-276
 - [9] test: garura:core/tools/context/test_learning.py:278-285
-- [10] test: garura:core/components/commands/_shared/test_handoff.py:352-357
+- [10] test: garura:core/components/commands/_shared/test_handoff.py:395-400
 - [11] test: garura:core/tools/context/test_learning.py:293-296

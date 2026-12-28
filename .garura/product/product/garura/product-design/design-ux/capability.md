@@ -28,18 +28,18 @@ Serves: bi-4, bi-5
 Messages as the code words them [4] [7] [10].
 
 ## Sources
-- Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] code: garura:core/components/commands/design-ux/SKILL.md:46-62
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
+- [1] code: garura:core/components/commands/design-ux/SKILL.md:47-63
 - [2] document: garura:core/components/commands/design-ux/reference/ice.md:5-18
-- [3] code: garura:core/components/commands/design-ux/SKILL.md:111-116
-- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:709-719
-- [5] code: garura:core/components/commands/_shared/settings.py:44
+- [3] code: garura:core/components/commands/design-ux/SKILL.md:112-117
+- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:690-700
+- [5] code: garura:core/components/commands/_shared/settings.py:61
 - [6] code: garura:core/components/commands/_shared/depth.py:12-15
-- [7] code: garura:core/components/commands/_shared/handoff.py:1242-1260
+- [7] code: garura:core/components/commands/_shared/handoff.py:1427-1444
 - [8] code: garura:core/components/commands/design-ux/reference/run.yaml:24-25
 - [9] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:274-281
-- [10] code: garura:core/components/commands/_shared/run_check.py:510-511
-- [11] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:437-462
-- [12] code: garura:core/components/commands/_shared/handoff.py:316-342
+- [10] code: garura:core/components/commands/_shared/run_check.py:626-627
+- [11] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:421-446
+- [12] code: garura:core/components/commands/_shared/handoff.py:329-355
 - [13] code: garura:core/tools/context/context.py:38-42
 - [14] test: garura:core/tools/context/test_context.py:60-69

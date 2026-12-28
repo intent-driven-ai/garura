@@ -33,15 +33,15 @@ The plan and the task list have one shape every later command reads alike, so al
 - Example: the clinic's plan holds three tasks and two checkpoints; the task list, the same five lines.
 
 ## Sources
-- Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
+- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/shape-work/SKILL.md:15-16
-- [2] code: garura:core/components/commands/_shared/tasks.py:1-50
-- [3] code: garura:core/components/commands/shape-work/SKILL.md:92-99
-- [4] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:546-590
-- [5] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:436-441
-- [6] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:442-446
-- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:421-427
+- [2] code: garura:core/components/commands/_shared/tasks.py:1-51
+- [3] code: garura:core/components/commands/shape-work/SKILL.md:94-101
+- [4] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:584-629
+- [5] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:470-475
+- [6] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:476-480
+- [7] test: garura:core/components/commands/shape-work/scripts/test_check_task_plan.py:455-461
 - [8] test: garura:core/components/commands/_shared/test_tasks.py:131-153
-- [9] test: garura:core/components/commands/_shared/test_tasks.py:206-222
+- [9] test: garura:core/components/commands/_shared/test_tasks.py:206-218
 - [10] test: garura:core/components/commands/_shared/test_tasks.py:94-99
 - [11] person: statement-2026-12-25.md:7
