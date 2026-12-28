@@ -17,7 +17,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-48 See where the work stands: anyone on the team is able to see where an issue stands and which command comes next [218]. Proof: for /view-work, the next command shown is always the fixed table's for the facts shown, and no run changes a file, a branch or the tracker; with the executor's panel open every command leaves the same files.
 - bi-49 Run many pieces of work at once, across repositories: an orchestrator is able to review the current work through a product tracker, and run it across several sessions and repositories [218]. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before its own session tested it and others reviewed it [193], or without the person's word or standing yes [191]; two executors finish work in two repositories at once, and nobody steers them [194]; one piece of work goes from its issue to its lesson with no tracker and no remote, and nothing guesses the host from the git remote [158] [159]; with the orchestrator's panel open every command leaves the same files.
 - bi-50 Set Garura up in a project, and take it out cleanly: a user of Garura is able to install, update and remove it in their own product or a project folder [218]. Proof: an install ends well only when the context tool reaches the project and every tool loads; every line a person set in the settings is still there after an upgrade; after an uninstall nothing the install record names is left, and every file of the team's own is where it was.
-- bi-51 Decide how much agents do alone, and trust what they did: a builder or an orchestrator is able to set how deep the work goes and where it stops for a person, and see proof that each run followed those settings [218]. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed; no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147]; every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
+- bi-51 Decide how much agents do alone, and trust what they did: a builder or an orchestrator is able to set how deep the work goes, and see proof that each run followed those settings [218] [253]. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed; no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147]; every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 
 ## Tree
 
@@ -193,6 +193,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-28: seeing the issues worth attention now is no longer a feature, and its recommendation R70 is rejected [245].
 - 2026-12-28: the product owner's decision of 2026-12-21 stands: the files of a project with no tracker are committed; the page on where issues are kept says that this is not delivered yet [245].
 - 2026-12-28: no page names a replaced feature or an old intent any more, save a line of history that says what was replaced [252].
+- 2026-12-28: the outcome of bi-51 no longer says that a builder or an orchestrator defines where the work stops for a person, because the capability behind those words was deleted [253]. The limit on a stop that the team has switched on left the intent with them; the proofs that a person answered a run's stop stay (A84).
 
 ## Not asked for, may be needed
 
@@ -273,7 +274,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42, Q47 to Q53, Q55 and Q56 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42, Q47 to Q53 and Q56 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -499,3 +500,4 @@ Q28, Q38, Q42, Q47 to Q53, Q55 and Q56 are open in QUESTIONS.md; the others are 
 - [250] person: statement-2026-12-28-features-19-to-26.md:12
 - [251] person: statement-2026-12-28-features-19-to-26.md:15-20
 - [252] person: statement-2026-12-28-features-19-to-26.md:21
+- [253] person: statement-2026-12-28-outcome.md:3-5

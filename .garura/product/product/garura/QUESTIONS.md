@@ -90,14 +90,6 @@
 - Example: A bakery owner reads back six lines: who orders, what they want, why now, and what is left out.
 - Blocking: no
 
-## Q55 — Where the work stops for a person
-- Question: You deleted the capability that decides where the work stops for a person. The intent "Decide how much agents do alone, and trust what they did" still says a builder or an orchestrator defines that. Does the intent keep those words?
-- Proposed answer: Yes. The intent stays as you worded it, with its proofs and limits on the stops, though no capability says any longer how a team turns a stop on or off.
-- Rests on: statement-2026-12-28-intents.md:22, your words for the outcome; statement-2026-12-28-capabilities.md:3 deletes the capability and leaves the intent as it is
-- Why it matters: Otherwise the intent promises something that no part of the model describes, and nobody who builds from the model finds how the stops work. A no takes the stops out of the intent too.
-- Example: A clinic's team wants a page to approve before each merge; the intent says they can set that, and no page says how.
-- Blocking: no
-
 ## Q56 — The notes of each release, before an upgrade
 - Question: You deleted the feature that writes notes with each release of Garura. Does the page before an upgrade still show the notes of each release between the two versions?
 - Feature: fn-upgrade-garura
@@ -108,6 +100,7 @@
 - Blocking: no
 
 ## Settled
+- Q55 — Whether the intent "Decide how much agents do alone, and trust what they did" still says where the work stops for a person: No. Those words left its outcome, because the capability behind them was deleted. Decided 2026-12-28 (A84)
 - Q54 — Old intent numbers left on other lines: No, they do not stay: every line that named an old intent names the new one. Decided 2026-12-28
 - Q44 — One issue in several repositories: it is planned once and worked by one session for each repository; the first limit to one repository is over. Decided 2026-12-25
 - Q45 — More work after a landing: it goes on in a new copy from the newest base, with a request, a review and a yes of its own; while the landed copy is still there: Q49. Decided 2026-12-25
