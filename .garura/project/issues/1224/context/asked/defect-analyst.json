@@ -1,0 +1,187 @@
+{
+ "issue": 1224,
+ "role": "defect-analyst",
+ "asked": [
+  {
+   "work": "Find why every run of a command writes a project file of agent usage averages that nobody reads, and name the smallest removal, including the file older installs left behind.",
+   "project": "Garura is a set of commands, agents and Python scripts installed into software teams' repositories to take work from a written need to merged code. It is used at a terminal, has no screens and no sign-in; its scripts are Python and its linter is Node.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "How is a defect's cause found rather than its symptom?",
+    "How is a failing test written before the code when the fix is a removal?",
+    "How does an installer remove a file an older version left in a project?"
+   ],
+   "search": "full",
+   "topics": [
+    "debugging",
+    "test first"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-28T16:44:54Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1224-f9ee4ee8200d",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1224-7a9135a16f76",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "2. Localise",
+     "text": "Find which layer fails: the screen (console, page, network), the server (logs, request and\nresponse), the database (queries, schema, data), the build (config, dependencies), an outside\nservice (reachability, changed interface, rate limits), or the test itself (a test that is\nwrong). For a regression, let `git bisect run <the focused test command>` find the commit that\nbroke it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 53,
+      "end": 57,
+      "quote": "Find which layer fails: the screen (console, page, network), the server (logs, request and\nresponse), the database (queries, schema, data), the build (config, dependencies), an outside\nservice (reachability, changed interface, rate limits), or the test itself (a test that is\nwrong). For a regression, let `git bisect run <the focused test command>` find the commit that\nbroke it.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1224-611e13256adf",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "4. Fix the root cause",
+     "text": "Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on\na list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the\nfix minimal and make no other change while debugging: unrelated edits hide what fixed it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 66,
+      "end": 68,
+      "quote": "Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on\na list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the\nfix minimal and make no other change while debugging: unrelated edits hide what fixed it.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1224-9b30f8077c56",
+     "subject": "Test First",
+     "heading": "The cycle: red, green, tidy",
+     "text": "1. **Red.** Write the test. Run it. It must fail, and fail for the reason you expect (the behaviour\n   is missing), not because of a typo or a missing import.\n2. **Green.** Write the least code that makes it pass. Nothing beyond what the test asks.\n3. **Tidy.** With the test green, improve names, remove duplication and extract shared logic,\n   without changing behaviour. Run the tests after each step (\"Simplification: same behaviour, easier to read\").\n\n**A test that passes on its first run is a red flag.** It may test nothing, test the wrong thing, or\nthe behaviour may already exist. Find out which before going on.\n\nWhere the command keeps the tests from the builder (\"Builder Isolation\"), the test writer does\nred, and the builder does green and tidy against the failing tests it can run but not read.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 31,
+      "end": 41,
+      "quote": "1. **Red.** Write the test. Run it. It must fail, and fail for the reason you expect (the behaviour\n   is missing), not because of a typo or a missing import.\n2. **Green.** Write the least code that makes it pass. Nothing beyond what the test asks.\n3. **Tidy.** With the test green, improve names, remove duplication and extract shared logic,\n   without changing behaviour. Run the tests after each step (`knowledge/review/simplification.md`).\n\n**A test that passes on its first run is a red flag.** It may test nothing, test the wrong thing, or\nthe behaviour may already exist. Find out which before going on.\n\nWhere the command keeps the tests from the builder (`builder-isolation.md`), the test writer does\nred, and the builder does green and tidy against the failing tests it can run but not read.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1224-a6092519c168",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1224-c2ba27e26e18",
+     "subject": "Simplification: same behaviour, easier to read",
+     "heading": "Before you touch anything: Chesterton's fence",
+     "text": "If you do not know why a piece of code is there, do not remove it until you do. Answer these\nfirst:\n\n- What is this code responsible for? What calls it, and what does it call?\n- What are its edge cases and error paths, and which tests pin its behaviour?\n- What could explain the way it was written: speed, a platform limit, an old bug?\n- What does `git blame` and `git log -p` on those lines say about when and why it was added?\n\nIf you cannot answer, read more before you change it. Often the answer is that nothing needs the\ncode any more; then remove it with confidence.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/simplification.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "If you do not know why a piece of code is there, do not remove it until you do. Answer these\nfirst:\n\n- What is this code responsible for? What calls it, and what does it call?\n- What are its edge cases and error paths, and which tests pin its behaviour?\n- What could explain the way it was written: speed, a platform limit, an old bug?\n- What does `git blame` and `git log -p` on those lines say about when and why it was added?\n\nIf you cannot answer, read more before you change it. Often the answer is that nothing needs the\ncode any more; then remove it with confidence.",
+      "rank": 5
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "How does an installer remove a file an older version left in a project?",
+    "How does an installer remove files an older version left in a project?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.090404,
+    "seconds": 7.7,
+    "tokens_in": 20802,
+    "tokens_out": 720
+   }
+  }
+ ]
+}

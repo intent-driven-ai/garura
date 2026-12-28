@@ -1,0 +1,301 @@
+{
+ "issue": 1224,
+ "role": "test-engineer",
+ "asked": [
+  {
+   "work": "Write tests that show a defect: a finished run still writes a second project-wide usage-numbers file, and an update of the product leaves the old file in place. The tests must fail on today's code.",
+   "project": "Garura, a set of commands and Python scripts that take software from a written need to merged code, installed into other projects; a command-line tool with no screens and no sign-in, tested with Python test files and a Node linter test.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "How is a test written before the code and seen to fail for the right reason?",
+    "What do the test writer and the builder never tell each other?",
+    "How does this project test a script's promise in a made-up folder?"
+   ],
+   "search": "full",
+   "topics": [
+    "test first",
+    "builder isolation"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-28T16:47:37Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1224-f9ee4ee8200d",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1224-60e493640fa2",
+     "subject": "A script gets its folders from where.py",
+     "heading": "Recommendation",
+     "text": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+     "kind": "technical-standards",
+     "from": "this-project",
+     "version": "text-5d733f52a1ae",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/design/a-script-gets-its-folders-from-where-py.md",
+      "version": "text-5d733f52a1ae",
+      "start": 23,
+      "end": 34,
+      "quote": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1224-5ef76c3479a3",
+     "subject": "Run the touched tests while building, and leave the full run to a release",
+     "heading": "Recommendation",
+     "text": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-4b7772d0ebb2",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/touched-tests-while-building.md",
+      "version": "text-4b7772d0ebb2",
+      "start": 25,
+      "end": 25,
+      "quote": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1224-ae2c2c610d20",
+     "subject": "Test First",
+     "heading": "Find the project's own test command first",
+     "text": "Never assume a default such as `npm test`. Before the first test, find:\n\n- the language and build system (`go.mod`, `Cargo.toml`, `pyproject.toml`, `package.json`, `pom.xml` or `build.gradle`, `Gemfile`, a `Makefile`);\n- a checked-in wrapper, which wins over a global tool (`./gradlew`, `./mvnw`, `make test`, a\n  script in the repo);\n- how the framework runs one focused test and how it runs the whole suite;\n- where tests live, how they are named and what the neighbouring tests look like;\n- the commands that gate a merge, from the README, the contributing guide and the CI files.\n\nUse the focused command inside the cycle and after each task; run the full-suite command at each\ncheckpoint and before the run ends (\"Quality Floor\"). Record\nboth commands in the run record and in `<specs>/plan.md`, so every later command uses the same ones.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 27,
+      "quote": "Never assume a default such as `npm test`. Before the first test, find:\n\n- the language and build system (`go.mod`, `Cargo.toml`, `pyproject.toml`, `package.json`, `pom.xml` or `build.gradle`, `Gemfile`, a `Makefile`);\n- a checked-in wrapper, which wins over a global tool (`./gradlew`, `./mvnw`, `make test`, a\n  script in the repo);\n- how the framework runs one focused test and how it runs the whole suite;\n- where tests live, how they are named and what the neighbouring tests look like;\n- the commands that gate a merge, from the README, the contributing guide and the CI files.\n\nUse the focused command inside the cycle and after each task; run the full-suite command at each\ncheckpoint and before the run ends (`quality-floor.md`). Record\nboth commands in the run record and in `<specs>/plan.md`, so every later command uses the same ones.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1224-9b30f8077c56",
+     "subject": "Test First",
+     "heading": "The cycle: red, green, tidy",
+     "text": "1. **Red.** Write the test. Run it. It must fail, and fail for the reason you expect (the behaviour\n   is missing), not because of a typo or a missing import.\n2. **Green.** Write the least code that makes it pass. Nothing beyond what the test asks.\n3. **Tidy.** With the test green, improve names, remove duplication and extract shared logic,\n   without changing behaviour. Run the tests after each step (\"Simplification: same behaviour, easier to read\").\n\n**A test that passes on its first run is a red flag.** It may test nothing, test the wrong thing, or\nthe behaviour may already exist. Find out which before going on.\n\nWhere the command keeps the tests from the builder (\"Builder Isolation\"), the test writer does\nred, and the builder does green and tidy against the failing tests it can run but not read.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 31,
+      "end": 41,
+      "quote": "1. **Red.** Write the test. Run it. It must fail, and fail for the reason you expect (the behaviour\n   is missing), not because of a typo or a missing import.\n2. **Green.** Write the least code that makes it pass. Nothing beyond what the test asks.\n3. **Tidy.** With the test green, improve names, remove duplication and extract shared logic,\n   without changing behaviour. Run the tests after each step (`knowledge/review/simplification.md`).\n\n**A test that passes on its first run is a red flag.** It may test nothing, test the wrong thing, or\nthe behaviour may already exist. Find out which before going on.\n\nWhere the command keeps the tests from the builder (`builder-isolation.md`), the test writer does\nred, and the builder does green and tidy against the failing tests it can run but not read.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1224-a6092519c168",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1224-0e8035a64b83",
+     "subject": "Test First",
+     "heading": "Show the test can fail, for a test that was missing",
+     "text": "Code that is right today can have no test that guards it, and a review then asks for one. No test can fail\non that code, so its first green proves nothing by itself. Show it can fail the other way round:\n\n1. Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a\n   bug, and the part above applies.\n2. Break the one line that gives the behaviour, in a throwaway copy and never in the working files.\n3. Run the test there and see it fail. A test that stays green guards nothing: write it again.\n\n`fix-work` does steps 2 and 3 by script (`guard_check.py`). Change no product code for such a test.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 58,
+      "end": 66,
+      "quote": "Code that is right today can have no test that guards it, and a review then asks for one. No test can fail\non that code, so its first green proves nothing by itself. Show it can fail the other way round:\n\n1. Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a\n   bug, and the part above applies.\n2. Break the one line that gives the behaviour, in a throwaway copy and never in the working files.\n3. Run the test there and see it fail. A test that stays green guards nothing: write it again.\n\n`fix-work` does steps 2 and 3 by script (`guard_check.py`). Change no product code for such a test.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1224-b185c8db5ea6",
+     "subject": "Test First",
+     "heading": "Writing a good test",
+     "text": "- **Test outcomes, not calls.** Assert on what the operation produced, not on which internal\n  functions it called. A test of call order breaks on a safe refactor.\n- **Real before fake, fake before stub, stub before mock.**\n  1. the real thing: the most confidence;\n  2. a fake: an in-memory version of a dependency;\n  3. a stub: returns fixed data, no behaviour;\n  4. a mock: checks that calls happened, used sparingly.\n\n  Mock only where the real thing is too slow, not repeatable, or has effects you cannot control\n  (an outside API, sending email). For a crash or a rollback, test the real boundary: a thrown\n  error is not a process dying, and a mocked transaction is not a database rollback.\n- **Each test tells its whole story.** Prefer clear, slightly repeated setup over shared helpers a\n  reader must trace. Arrange, act, assert.\n- **One idea per test**, and a name that says the behaviour (\"rejects a booking in the past\").\n- **Each test sets up and clears its own state.** No test depends on another's order.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 94,
+      "end": 108,
+      "quote": "- **Test outcomes, not calls.** Assert on what the operation produced, not on which internal\n  functions it called. A test of call order breaks on a safe refactor.\n- **Real before fake, fake before stub, stub before mock.**\n  1. the real thing: the most confidence;\n  2. a fake: an in-memory version of a dependency;\n  3. a stub: returns fixed data, no behaviour;\n  4. a mock: checks that calls happened, used sparingly.\n\n  Mock only where the real thing is too slow, not repeatable, or has effects you cannot control\n  (an outside API, sending email). For a crash or a rollback, test the real boundary: a thrown\n  error is not a process dying, and a mocked transaction is not a database rollback.\n- **Each test tells its whole story.** Prefer clear, slightly repeated setup over shared helpers a\n  reader must trace. Arrange, act, assert.\n- **One idea per test**, and a name that says the behaviour (\"rejects a booking in the past\").\n- **Each test sets up and clears its own state.** No test depends on another's order.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1224-c8d1ce02f321",
+     "subject": "Builder Isolation",
+     "heading": "Who receives what",
+     "text": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (\"Interface Contracts\") | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 35,
+      "end": 44,
+      "quote": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (`interface-contracts.md`) | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1224-212be73347b5",
+     "subject": "Builder Isolation",
+     "heading": "The hidden eval",
+     "text": "A hidden eval is written from a feature page's acceptance criteria and \"Must never\" lines\n(\"Feature Page\"), and kept where no builder reads it. It runs with no agent: each step is an\nexact action or check (\"Eval format rules\"). It is the check by someone other than the doer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 48,
+      "end": 50,
+      "quote": "A hidden eval is written from a feature page's acceptance criteria and \"Must never\" lines\n(`feature-page.md`), and kept where no builder reads it. It runs with no agent: each step is an\nexact action or check (`eval-format.md`). It is the check by someone other than the doer.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1224-8453453ecd80",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "1. Reproduce",
+     "text": "Make the failure happen on demand. Run the one failing test alone, with verbose output, then in\nisolation to rule out leaked state. When it will not reproduce, ask which kind it is:\n\n| Kind | What to try |\n|------|-------------|\n| Timing | timestamps in the logs near the suspect code; artificial delays; run under load |\n| Environment | compare runtime versions, operating system, environment variables, data (empty against full); try in CI |\n| State | look for state leaked between tests or requests, globals, singletons, shared caches; run the case alone and after others |\n| Truly random | defensive logging at the suspect place, an alert on the error's signature; write down the conditions and revisit |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 41,
+      "end": 49,
+      "quote": "Make the failure happen on demand. Run the one failing test alone, with verbose output, then in\nisolation to rule out leaked state. When it will not reproduce, ask which kind it is:\n\n| Kind | What to try |\n|------|-------------|\n| Timing | timestamps in the logs near the suspect code; artificial delays; run under load |\n| Environment | compare runtime versions, operating system, environment variables, data (empty against full); try in CI |\n| State | look for state leaked between tests or requests, globals, singletons, shared caches; run the case alone and after others |\n| Truly random | defensive logging at the suspect place, an alert on the error's signature; write down the conditions and revisit |",
+      "rank": 12
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "On update, should the old project-wide usage file be deleted, moved or merged?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.012514,
+    "seconds": 4.6,
+    "tokens_in": 20779,
+    "tokens_out": 287
+   }
+  }
+ ]
+}

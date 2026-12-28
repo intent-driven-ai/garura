@@ -19,7 +19,7 @@ The install lays the context tool with its settings, the project's empty context
 - Rules:
   - A re-install replaces the tool whole and keeps settings a person edited; an older default place or address becomes today's [4] (proven by [5] [6]).
   - The new copy is made whole before it replaces the old one [7] (proven by [8]).
-  - The memory tool and guide of an older install are removed when its record lists them; a rules file a person wrote under that name stays, but see D18 [9] (proven by [10] [11]).
+  - The memory tool and guide of an older install are removed when its record lists them; a rules file a person wrote under that name stays, but see D18 [9] (proven by [10] [11]). The project's file of usage numbers that an older install kept is removed too [16] (proven by [17]).
   - Nothing is laid on the machine, and a folder an older install laid there stays, unread [12] (proven by [13]).
 - Acceptance criteria:
   - Given a project, when Garura is installed, then the tool, its settings and the guide are laid [1] (proven by [14])
@@ -46,3 +46,5 @@ The install lays the context tool with its settings, the project's empty context
 - [13] test: garura:core/components/plays/install-garura/scripts/test_install.py:376-389
 - [14] test: garura:core/components/plays/install-garura/scripts/test_install.py:392-416
 - [15] test: garura:core/components/plays/install-garura/scripts/test_install.py:1693-1705
+- [16] code: garura:core/components/plays/install-garura/scripts/context_system.py:242-245
+- [17] test: garura:core/components/plays/install-garura/scripts/test_install.py:735-749
