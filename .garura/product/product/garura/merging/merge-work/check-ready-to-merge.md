@@ -9,7 +9,7 @@ Before anything lands, a commit with no verdict is reviewed, a branch that is be
 - Who: the product, a script, which decides and checks [2] [3]; /review-work's steps, as a run of their own [4]; a developer or a tech lead, who reads what is in the way [5].
 - Depends on: A73.
 - Read first: bi-45; bi-44; the capability's rules; Review the work with agents who did not write it, and give one verdict by rule.
-- Out of scope: how the review is done, which is /review-work's; fixing what is found, which is /fix-work's; accepting a finding (Approve the merge, with a rollback plan ready); resolving a conflict, which is the person's. For what is approved and not built: changing a plan's items [6]; reviewing the docs' words [7].
+- Out of scope: how the review is done, which is /review-work's; fixing what is found, which is /fix-work's; accepting a finding (Approve the merge, with a rollback plan ready); resolving a conflict, which is the person's. For what is approved and not built: changing a plan's items [6]; reviewing the docs' words, the lint's other rules, and the guides an install lays into a project [7].
 
 ## Expectation
 - What the person sees and enters:
@@ -78,7 +78,7 @@ Before anything lands, a commit with no verdict is reviewed, a branch that is be
   - R24, approved and not built yet: The test and lint run made after the base was brought in is cited, not run again [11].
 
   **Docs and command pages in step with the change**
-  - R27, approved and not built yet: The pages change in the same change as the command [35].
+  - R27, approved and not built yet: A change that adds, renames, retires or changes a command brings the docs and command pages that describe it, in that same change, and a check fails the change while they disagree [35] [36].
   - R27, approved and not built yet: A check holds the names, the set and the count: a page naming a command that does not exist, a command no page names, a count that is not the count there is [36] [35].
   - R27, approved and not built yet: The check runs with the project's normal lint, not as a separate thing to remember [36] [35].
   - R27, approved and not built yet: What each changed command does is read in the review, with the change [36] [35].

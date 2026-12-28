@@ -6,7 +6,7 @@ Serves: bi-40   ·   Stage: confirmed - 2026-12-28
 The design names what the product is built with, gives every action an interface and every kept thing its storage, and says how the running product is watched, tested and built, so a builder never decides any of these alone [1].
 
 ## Context
-- Who: the product, as the tech lead [2]; a tech lead or a developer confirms an update of the architecture [3].
+- Who: the product, as the tech lead [2]. For what is approved and not built: a tech lead or a developer confirms an update of the architecture (R3) [3].
 - Depends on: A1, A67.
 - Read first: bi-40; the capability's rules; the Actions tables and what the product model keeps.
 - Out of scope: arguing a technology the repository or the person already chose; wording a refusal, which stays in the Actions table; what the product keeps, which the product model decides; writing the tests, and setting up the logs, measures or alerts, which builders do; making an architecture choice, which a person does; accepting a record outside a run of the design (R4, rejected).

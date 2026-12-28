@@ -13,7 +13,7 @@ Before anything lands, the person reads one page of what will land, its verdict,
 
 ## Expectation
 - What the person sees and enters:
-  - One page, whole [5]: the title and base, the style and how many commits, that the branch is deleted and the issue closed, the verdict and the checks, what nobody checked, what is owed, the rollback part, every open question in full, and links to the pull request and the whole plan [6] [7] (proven by [8]).
+  - One page, whole [5]: the title and base, the style and how many commits, that the branch is deleted and the issue closed, the verdict and the checks, what nobody checked, what is owed, the line the changelog gets [36], the rollback part, every open question in full, and links to the pull request and the whole plan [6] [7] (proven by [8]).
   - In the rollback part, every sign to roll back on, everything the revert leaves behind and what to do for it [9] [5] (proven by [10] [11]).
   - To go on with a must-fix finding they type "accept F1, F2 because <why>", and "until <date>" when one needs an end date [3] (proven by [12]).
 - When it is refused:
@@ -38,6 +38,7 @@ Before anything lands, the person reads one page of what will land, its verdict,
 
   **Accepting a finding by name**
   - "Approved" or "yes" alone accepts nothing; nobody fills in an id or a reason for the person [3] (proven by [19]).
+  - Accepting the findings on this page is itself the answer to it: no second yes is asked, and the merge goes on with them owed [3].
   - Then the checks are waited for and checked again; it merges only when that check finds it ready, and a finding left must be fixed or accepted too [3].
   - Accepted findings stay owed, in /view-work and at the sign-off; a quality guard that was off is owed too [20] (proven by [21] [22]).
   - An acceptance past its end date blocks again [20] (proven by [23]).
@@ -67,7 +68,7 @@ Before anything lands, the person reads one page of what will land, its verdict,
   - Given a squash merge, when it lands, then the plan names its merge commit [16] (proven by [30])
   - Must never: a time is invented [4] (proven by [25])
   - Must never: a change that could not be read is called clean [4] (proven by [35])
-- Example: the page of #42 reads "Approve: merge "Monthly statements" into main": a squash merge of 6 commits, checks passing, F2 to fix or accept, and a migration that a revert does not undo, "not known: decide before you merge". The person types "accept F2 because the old report goes next month", reads the page again and types "yes, merge it"; it lands with F2 owed.
+- Example: the page of #42 reads "Approve: merge "Monthly statements" into main": a squash merge of 6 commits, checks passing, F2 to fix or accept, and a migration that a revert does not undo, "not known: decide before you merge". The person types "accept F2 because the old report goes next month", and that is their answer: the change is checked again, and it lands with F2 owed.
 
 ## Sources
 - Checked against: garura 4333345d52f81a1acae4d8f2169e8ad6a2eb1239
@@ -106,3 +107,4 @@ Before anything lands, the person reads one page of what will land, its verdict,
 - [33] code: garura:core/components/commands/merge-work/scripts/ready_check.py:228-229
 - [34] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:426-436
 - [35] test: garura:core/components/commands/_shared/test_rollback.py:148-152
+- [36] code: garura:core/components/commands/merge-work/SKILL.md:80-81

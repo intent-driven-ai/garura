@@ -4,7 +4,7 @@ Serves: bi-49
 
 The session in which a person typed /view-orchestrator sets the project's work up and hands it to sessions of its own [1]. Each, the executor of its work, does it to its end: tests, reviews, fixes, pull request, merge and what follows [4].
 
-**Built, not confirmed yet** (R84).
+**Built and confirmed** (R84) [7].
 **For:** the person who runs a project in several sessions (A14).
 **Out:** showing the work or one session's tasks (the panels); the agents of a whole team (Argus) [2].
 **Never:** acts without the person's word or their standing yes [1]; builds, tests, reviews or merges in the session that orchestrates; lets an executor review its own work [4]; answers a worker's question for the person; opens another project's work [3].
@@ -39,3 +39,4 @@ The session in which a person typed /view-orchestrator sets the project's work u
 - [4] person: statement-2026-12-25-who-does-what.md:3, 5
 - [5] person: statement-2026-12-25-who-does-what.md:7, 14
 - [6] person: learned-1216-2026-12-26.md:5-6
+- [7] person: statement-2026-12-28-confirmed.md:3-13

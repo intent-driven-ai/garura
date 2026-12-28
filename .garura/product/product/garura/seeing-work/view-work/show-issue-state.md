@@ -31,7 +31,7 @@ A script reads the files, git and the tracker and prints where one issue stands,
   - Read a command's status > it cannot be read
   - Read the tracker > cannot be reached
   - Read the tracker > a writer who may not write to the repository
-- What the product keeps: nothing [3]. It reads the open questions of the work, the QA verdict, the approvals of the issue and the acceptances of findings, as DATA.md names them [21] [22] [23] [24].
+- What the product keeps: nothing [3]. It reads the open questions of the work, the QA verdict, the approvals of the issue and the acceptances of findings, as DATA.md names them [21] [22] [23] [24]; the approvals are read here or on the issue's branch [23].
 - What it sends: nothing; the tracker is only read [25].
 - Rules:
 

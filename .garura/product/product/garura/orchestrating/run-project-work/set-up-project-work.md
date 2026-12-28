@@ -42,6 +42,7 @@ The first time a person runs a project's work, the session proposes an order for
   - A project's notes add to these steps; without notes the steps hold whole [2].
 
   **What is particular to the project**
+  - Garura's way of working is never asked about, and the person teaches it nothing [2].
   - It looks in the project first, and asks only what it did not find there [2] [3].
   - A standing yes covers the one kind of write the person named, such as a push, and no other [5]. The brief of each session quotes it, because that session does the write [9].
   - With no answer there is no standing yes, so each write waits for the person's word [5].

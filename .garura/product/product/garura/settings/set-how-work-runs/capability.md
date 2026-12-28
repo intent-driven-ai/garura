@@ -2,7 +2,7 @@
 
 Serves: bi-51
 
-You choose one depth, light, standard or deep, and it sets every check; a check you set on its own wins [1] [2]. At light, risky work alone gets the standard checks [3]. You also choose each job's model, a builder's tries, when a stopped agent is woken and how work lands [4] [5]. A run says its settings in one line [6].
+You choose one depth, light, standard or deep, and it sets every check; a check you set on its own wins [1] [2]. At light, risky work alone gets the standard checks [3]. You also choose each job's model, a builder's tries and when a stopped agent is woken [4] [5]. A run says its settings in one line [6].
 
 **For:** a team lead (A9); a person who types a depth with a command [1] [7].
 **Out:** stops; what each check does (C1 to C11); proving the depth kept (C19); upgrades (C12); how finished work lands on its base (Merge the work and clean up after it, C8).

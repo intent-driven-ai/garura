@@ -6,14 +6,14 @@ Serves: bi-44   ·   Stage: confirmed - 2026-12-28
 The findings of a review are shown to a person, who decides for each whether it is fixed or the work goes on with their reason kept; Garura never accepts a finding by itself [1] [2] (A81).
 
 ## Context
-- Who: a developer or a tech lead [3]; the name kept with a decision is the one git knows [4] [5]. For a finding that keeps coming back, the product owner or the person they name [6]; for what the rubric asks a person, one who is not the builder, and the team sets the rubric once for the project [7] [8].
+- Who: a developer or a tech lead [3]; the name kept with a decision is the one git knows [4] [5]. For what is approved and not built: for a finding that keeps coming back, the product owner or the person they name (R22) [6]; for what the rubric asks a person, one who is not the builder, and the team sets the rubric once for the project (R23) [7] [8].
 - Depends on: A81.
 - Read first: bi-44; the capability's rules; Review the work with agents who did not write it, and give one verdict by rule.
 - Out of scope: fixing a finding; changing the verdict, which no person or command does by hand; merging, which waits for a person's yes in /merge-work [9].
 
 ## Expectation
 - What the person sees and enters:
-  - Not delivered yet: every review shows its findings to a person. Today /review-work does not stop for a person by default; its page shows only where the project turned the stop on [10] [3] [11].
+  - Not delivered yet: every review shows its findings to a person. Today /review-work does not stop for a person by default; its page shows only where the project turned the stop on, and also then the verdict is posted whatever the person answers [10] [3] [11].
   - One page, whole [12]: what they approve, the verdict and why, every finding the comment will post, the worst first [13], what nobody looked at, what changed since last time, every open question in full, and links to the comment and every finding; they type their answer [14] [15].
   - To let the work go on, they type /review-work --accept and --reason: the ids of the newest review's must-fix findings, or all; the reason; for a weakened bar, the day it ends, after today and at most a year away [4] [5] (proven by [16]).
   - R22, approved and not built yet: a finding that keeps coming back, with each round's verdicts [6].
@@ -56,7 +56,7 @@ The findings of a review are shown to a person, who decides for each whether it 
   **When the project's rubric lets a verdict stand without a person**
   - R23, approved and not built yet: What counts as a pass comes from the project's rubric [25].
   - R23, approved and not built yet: A verdict that stands by the rule is recorded as the rule's, never as a person's [8].
-  - R23: Today the person's stop only shows the verdict before it is posted, and the verdict is posted either way [3].
+  - R23: Today nothing reads a rubric, and the person's answer at the stop does not change the verdict [3].
 - Acceptance criteria:
 
   **What the person is shown**

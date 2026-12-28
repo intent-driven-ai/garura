@@ -4,7 +4,7 @@ Serves: bi-48
 
 A person whose session works on an issue types /view-executor. A side panel shows which of six phases the work is in and where each task of it stands, whether a command or plain words do the work [1] [2].
 
-**Built, not confirmed yet** (R80).
+**Built and confirmed** (R80) [19].
 **The six phases:** Product, Spec, Design, Code, Validate, Run [3].
 **For:** the person whose session does the work (A14).
 **Out:** other sessions, which the orchestrator panel shows [4] [5]; doing the work, which the commands do.
@@ -53,3 +53,4 @@ A person whose session works on an issue types /view-executor. A side panel show
 - [16] document: view-executor-definition-and-design.md:49, 58, 126-132
 - [17] person: statement-2026-12-24-panels.md:1
 - [18] person: interview-2026-12-24.md:1
+- [19] person: statement-2026-12-28-confirmed.md:3-13

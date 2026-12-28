@@ -5,7 +5,7 @@ Recommended: R80, from a document
 Serves: bi-48   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-A person who types /view-executor sees the issue of their session as six phases and the tasks of each, with one state that rests on proof, whether a command or plain words do the work, and nothing of the work changes because of it [1] [2] [3] [4].
+A person who types /view-executor sees the issue of their session as six phases and the tasks of each, whether a command or plain words do the work; the state of a command's task rests on proof, never on an agent saying it is done, and nothing of the work changes because of it [1] [2] [3] [4].
 
 ## Context
 - Who: the person whose session does the work, at the coding tool in the project [3]; the product, which sets the issue up and keeps the panel's notes for them [5] [6]; the agent of the session, which names the phase and keeps the tasks when no command does the work [7].
@@ -15,7 +15,7 @@ A person who types /view-executor sees the issue of their session as six phases 
 
 ## Expectation
 - What the person sees and enters:
-  - /view-executor, alone or with an issue number; then the side panel, open on its summary [9], or on the list of its several issues [10]. The first time on an issue it says "Setting up", then shows the phases and the tasks [11].
+  - /view-executor, alone or with an issue number; then the side panel, open on its summary [9], or on the list of its several issues [10]. The first time on an issue the panel sets the work up at once, so it is never blank [5] [8]: it says "Setting up", then shows the phases and the tasks [11].
   - The summary: the issue's title, the six phases, each with its state and count, what runs now and the next command, as "Next: /design-ux #14" [12] [13].
   - A phase: its tasks by state, each in a few words, such as "Research" or "Your yes to the model", with its mark, its colour and who it waits on [14] [15] [16]; one task for each thing the work brings up [17] [18] [19].
   - A task: its state and since when, who does it, what it waits for, its question with the proposed answer, and what shows it is done [14].
@@ -73,6 +73,8 @@ A person who types /view-executor sees the issue of their session as six phases 
   - Of the hidden eval, the panel shows only whether it was written and whether it passed [55].
 
   **The state of each task**
+  - An agent saying it is done never makes a command's task done: each state rests on proof, and a half-written page is no proof [4].
+  - Work that no command does is the one difference: the agent keeps those tasks in its own list and marks each start and end, and the panel copies what it marks [27] [29].
   - In progress, violet [56]: its agent or script runs, or it is the running command's first unfinished task [57].
   - Done, green: its proof is there, newer than the task before it, its agent ended [58].
   - Planned, sky blue. Will be blocked, hollow sky blue: it waits for a blocked task. Blocked by the person, yellow, also when its tries ran out. Blocked by another issue, coral [56]. Left out, grey: by a setting or the person's answer [59]. Check again, yellow: done, and an earlier phase changed since [60].
@@ -148,7 +150,7 @@ A person who types /view-executor sees the issue of their session as six phases 
   - Given a half-written spec, when its agent still runs, then the task is in progress [97]
   - Given a change in the session or a newer file, when 2 seconds have passed, then the panel shows it [98]
   - Given a done Design task, when the spec changes, then it says "check again" [60]
-  - Must never: a half-written page counts as done [4]
+  - Must never: a half-written page, or an agent saying it is done, makes a command's task done [4]
   - Must never: the panel records a result for a command [99]
 
   **Work that no command does**

@@ -3,10 +3,10 @@
 Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-The feature a person wants to work on gets exactly one issue, found or made once, on one branch named after it that holds what the earlier commands left, and the issue links to its plan; the model and the design are never turned into the issue [1] [2].
+The feature a person wants to work on gets exactly one issue, found or made once, on one branch named after it that holds what the earlier commands left, and the issue links to its plan; with code repositories set the home gets no branch; the model and the design are never turned into the issue [1] [2].
 
 ## Context
-- Who: the tech lead or developer who starts the run; the product asks the tracker, or keeps the issue as a file when there is none [3] [4], and does the branch, the commit and the link on its own [5] [6] [7]. A tech lead or developer says yes to a cut into stories and to each change of the work items [8] [9].
+- Who: the tech lead or developer who starts the run; the product asks the tracker, or keeps the issue as a file when there is none [3] [4], and does the branch, the commit and the link on its own [5] [6] [7]. For what is approved and not built: a tech lead or developer says yes to a cut into stories (R8) and to each change of the work items (R9) [8] [9].
 - Depends on: A47.
 - Read first: bi-41; the capability's rules.
 - Out of scope: the plan's detail; the plan's own commit, made at the end of the run; pushing the branch, which a later command does; the issue's own words, which stay as they are; running the work items, their order and their status [10]; a chore, a bug or a spike under a story.

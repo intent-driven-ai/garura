@@ -3,7 +3,7 @@
 Serves: bi-39   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-After a new reviewer, who never sees the designer's reasoning, has compared the screens with the product model, the person approves them once, on one page that says how to open them and holds every open question with its proposed answer [1].
+The person approves the screens once, on one page that says how to open them and holds every open question with its proposed answer; where the project's review setting asks for it, which light does not, a new reviewer who never sees the designer's reasoning has first compared the screens with the product model [1].
 
 ## Context
 - Who: a designer or a product owner, typing in the repository [2]; a fresh-eyes reviewer, new each round [3].

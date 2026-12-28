@@ -6,7 +6,7 @@ Serves: bi-42   ·   Stage: confirmed - 2026-12-28
 Before any code, one test for each line the task covers is written and seen to fail; then the code is built in rounds until every test passes and is tidied, and no test changes after it failed, so the tests decide when a task is done [1].
 
 ## Context
-- Who: the test writer, an agent on its own model, apart from the builder [2] [3]; the builder, an agent on its own model [4] [5], who writes both at light [6]; the product checks red and green [2]. The team sets once for the project where the tests are written and run [7] [8].
+- Who: the test writer, an agent on its own model, apart from the builder [2] [3]; the builder, an agent on its own model [4] [5], who writes both at light [6]; the product checks red and green [2]. For what is approved and not built: the team sets once for the project where the tests are written and run (R13) [7] [8].
 - Depends on: none.
 - Read first: bi-42; the capability's rules; the feature pages the task names.
 - Out of scope: a set-up task; tidying code no task touched; which model each other part of the work runs on.

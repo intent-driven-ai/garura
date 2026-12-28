@@ -49,7 +49,7 @@ A team names the model of each job, the rounds a builder gets before a person is
   - A task whose tests still fail, or whose build still breaks, after the last try stops and asks the person; a fix does the same [22] [23] [24] [25].
 
   **Waking an agent that stopped**
-  - An agent that finished its job always gets a new one [26] [27]; one that stopped is woken as its own file says: always, never, or at a number of tokens [4] [28].
+  - An agent that finished its job always gets a new one [26] [27]; one that stopped is woken as its own file says: always, never, or at a number of tokens [4] [28]. Under that number it is woken; over it, a new agent goes on from its handoff [4].
   - The project's number replaces only the number of the agents that say "at"; always and never stay; a value that is not a whole number above 0 keeps each agent's own [28].
   - An agent's own file that says nothing means it is never woken [28].
 

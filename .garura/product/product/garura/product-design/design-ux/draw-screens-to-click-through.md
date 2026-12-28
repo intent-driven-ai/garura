@@ -3,7 +3,7 @@
 Serves: bi-39   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-Every live feature sits on a flow whose screens a person can open and click through, or read at a glance in text, each showing its states, its refusals and how it meets the accessibility floor, and all following one design system [1].
+A person sees the screens of every live feature before they are built: as wireframes or designed pages, on a flow they open and click through, which shows each state, each refusal and how it meets the accessibility floor and follows one design system; or in text, as a row on one page they read at a glance [1].
 
 ## Context
 - Who: the product decides whether there is a screen, writes the flows, the design system and the accessibility floor as the UX designer, and draws the pages [2] [3] [4]; a designer or a product owner opens and reads them [4]; a builder reads the design system and the floor [5] [6].
@@ -13,6 +13,7 @@ Every live feature sits on a flow whose screens a person can open and click thro
 
 ## Expectation
 - What the person sees and enters:
+  - Not delivered at light: its screens are text, with nothing to click, so there the product owner's "screens that the person clicks through" [1] are not met; a risky feature alone gets wireframes [78] [79].
   - For a product with no screen, one page: what the product is, the lines of the model that say so, and what would change the answer [7].
   - Each flow names its features, who, where they start and its pages; each screen its job, what stands on it, and its four states, each written or saying why it does not apply [8] [9].
   - In a state, a refusal by its row, such as "Book a visit > the time is taken", where it shows and where the focus goes; the drawn page shows that row's message there [10] [11].
@@ -20,7 +21,7 @@ Every live feature sits on a flow whose screens a person can open and click thro
   - The design system: Follows, Layout grid, Type scale, Colour roles, Spacing and Components used, with the navigation each person has and the states every screen shares when there are any [5] [14].
   - An index of every flow and screen by person, with their features; each flow one page, its states above each screen, with a desk and a phone width [15] [16]. A double-click opens it, and the person steps through by the screens' own buttons and links [17] [4].
   - With wireframes, grey pages; with designed pages, the product's colours, type and spacing, and a dark look only when the design system gives dark values [18] [19] [20].
-  - For the features with no flow, one page with a row for each screen: who, what it shows, what the person can do, its features, no cell blank [21] [22]. With wires, each screen drawn in text at most 60 characters wide and 20 lines, its main action marked, and a line saying what shows when empty and where each refusal shows [21] [23].
+  - For the features shown only in text, which need no flow, one page with a row for each screen: who, what it shows, what the person can do, its features, no cell blank [21] [22]. With wires, each screen drawn in text at most 60 characters wide and 20 lines, its main action marked, and a line saying what shows when empty and where each refusal shows [21] [23].
 - When it is refused:
   - Design the screens > the check still fails after its one round of fixes
   - Draw the screens > a source cannot be drawn
@@ -33,6 +34,7 @@ Every live feature sits on a flow whose screens a person can open and click thro
   - With that page alone, the run ends with no stop for the person [24] [25].
 
   **The flows and their screens**
+  - A feature shown as wireframes or designed pages needs a flow; a feature shown only in text needs a row on the page of screens instead [80].
   - A feature that is superseded or dropped gets no flow and may not be named [26].
   - In a flow of several features, each screen names the ones it serves [9].
   - A screen no live feature needs is not drawn [27].
@@ -63,7 +65,7 @@ Every live feature sits on a flow whose screens a person can open and click thro
 
   **Screens in text**
   - When screen flows are off, the rows alone; the run names the page and ends [22] [37].
-  - A feature with no flow says on its own feature page what the person sees and enters [38].
+  - A feature shown only in text says on its own feature page what the person sees and enters [38].
   - A feature a flow already shows needs no row [39].
 - Acceptance criteria:
 
@@ -74,7 +76,7 @@ Every live feature sits on a flow whose screens a person can open and click thro
   - Must never: the no-screen page is blank [40] (not proven by a test)
 
   **The flows and their screens**
-  - Given a live feature on no flow, when the check runs, then it fails [26] (proven by [44])
+  - Given a live feature shown as wireframes or designed pages and on no flow, when the check runs, then it fails [26] (proven by [44])
   - Given a screen with no Error state, or a blank one, when the check runs, then it fails [9] (proven by [45])
   - Given an Error state that does not apply and says why, when the check runs, then it passes [9] (proven by [46])
   - Must never: a flow names a feature that is superseded, dropped or not in the model [26] (proven by [47])
@@ -119,7 +121,7 @@ Every live feature sits on a flow whose screens a person can open and click thro
   **Screens in text**
   - Given wires, when a screen of the rows is not drawn or marks no main action, then the check fails [23] (proven by [73])
   - Given screen flows off, when the page holds the rows alone, then the check passes [22] (proven by [74])
-  - Given a feature with no flow whose page does not say what the person sees, when the check runs, then it fails [38] (proven by [75])
+  - Given a feature shown only in text whose own feature page does not say what the person sees, when the check runs, then it fails [38] (proven by [75])
   - Must never: the line under a drawing copies a refusal's message [23] (proven by [76])
   - Must never: a drawing over 75 characters wide or 25 lines passes [23] (proven by [77])
 - Example: a patient books a visit in one flow: Pick a time, Check and book, Booked. Their chosen time is taken, so Pick a time shows the row's message above the free times, and focus moves there. The design system names the clinic's theme file under Follows, and Book a visit and Cancel a visit stand under Patient on the index. A library that reads dates has only developers as users, so its run writes one page saying so, and ends.
@@ -203,3 +205,6 @@ Every live feature sits on a flow whose screens a person can open and click thro
 - [75] test: garura:core/components/commands/design-ux/scripts/test_check_ux_design.py:412-418
 - [76] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:433-436
 - [77] test: garura:core/components/commands/design-ux/scripts/test_build_screens.py:438-445
+- [78] code: garura:core/components/commands/_shared/settings.py:61
+- [79] code: garura:core/components/commands/_shared/depth.py:12-15
+- [80] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:610-618

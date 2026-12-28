@@ -15,7 +15,7 @@ The person sees on one page, in full, what their yes writes where; on a plain ye
 - What the person sees and enters:
   - One page: what the yes writes where, the lessons by place, the sign-off as it would be posted, what is owed, what QA did not check, each open question with its proposed answer, and links; they type yes, or what to change [2] [7].
   - In the reply: the strongest lesson first, which pages the project's context now holds and each lesson that still waits, each decision record that waits for them, the sign-off, and what is owed [8].
-  - R82, recommended and approved: what the model does not say yet about the merged work, on that same page beside the lessons, and their yes [9] (A22).
+  - R82: what the model does not say yet about the merged work, on that same page beside the lessons, and their yes [9] (A22).
   - R33, approved and not built yet: the approved answer that waits to move up, and their yes or no, with their words [10].
 - When it is refused:
   - Approve the lessons > not a plain yes
@@ -27,7 +27,7 @@ The person sees on one page, in full, what their yes writes where; on a plain ye
   - For each lesson, its context update, the page it goes to, the page it supersedes and whether it was written [13].
   - Each decision record, proposed, in the project's folder of decision records, and the list of them for the run [14].
   - The record of a learning run, as DATA.md names it [15]; the approval at every setting [12].
-  - R82, recommended and approved: the changed or added parts of the model [16].
+  - R82: the changed or added parts of the model [16].
   - R33, approved and not built yet: on a yes, the answer in the project's context, with who said yes and their words; on a no, the no [10].
 - What it sends: nothing.
 - Rules:
@@ -49,16 +49,17 @@ The person sees on one page, in full, what their yes writes where; on a plain ye
   - With no lesson for a decision record, nobody starts [14].
   - Every record waits for a person's yes [30] [31].
 
-  **The product model, put right after work landed (R82, recommended and approved)**
-  - R82, recommended and approved: /learn-work finds what the model does not say yet, a missing part or a page that is out of date [32] [9] [33].
-  - R82, recommended and approved: The model is put right only on the person's yes [34] [16]. In a project that turned the stop off nobody is asked, so the model stays as it is and the lines stay in Drift [34] (Q33) [35].
-  - R82: Today /learn-work does it: a product manager says which page is wrong or missing, and after the yes a new one changes the pages the person approved [33] [36] (proven by [37]).
+  **The product model, put right after work landed (R82, built)**
+  - R82: /learn-work finds what the model does not say yet, a missing part or a page that is out of date [32] [9] [33].
+  - R82: The model is put right only on the person's yes [34] [16] [36].
+  - R82, decided and not built yet: In a project that turned the stop off nobody is asked, so the model stays as it is and the lines stay in Drift [34] (Q33) [35]. Today the stop turned off counts as a standing yes, and the model is changed too [59].
+  - R82: It works today, because /learn-work now starts a product manager for it, which it did not do when this was recommended [5]: one says which page is wrong or missing, and after the yes a new one changes the pages the person approved [33] [36] (proven by [37]).
 
   **An approved answer, moved up to the project's context**
   - R33, approved and not built yet: Only a person moves an answer up, as its own step outside the work; nothing moves up on its own [38].
   - R33, approved and not built yet: Until it moves up, another issue does not find the answer, and may ask again [39].
   - R33, approved and not built yet: Nothing moves from a project to Phoenix context [38].
-  - R33: Today keeping an answer for the project moves it up [40] [41], but falls short: it asks no yes of its own, keeps neither who moved it nor their words, records no no, shows no answer that waits to move up, and lets a script keep one [40] [42].
+  - R33: Today a person at a terminal, or a script, can keep an approved answer: they give the context tool the id of the answer, and the tool writes it into the project's context with who approved it, when and its source [40] [41] [42]. That moves it up, but falls short: it asks no yes of its own, keeps neither who moved it nor their words, records no no, shows no answer that waits to move up, and lets a script keep one [40] [42].
 
   **What the run keeps on record**
   - Evidence off: no record; summary: one short record, with no limit of words [43], and one check; full: a status after each step and a full record [44] [15].
@@ -86,12 +87,12 @@ The person sees on one page, in full, what their yes writes where; on a plain ye
   - Must never: a record is written before the person's yes [4] [55] (proven by [37])
   - Must never: a record is marked accepted [31] (proven by [37])
 
-  **The product model, put right after work landed (R82, recommended and approved)**
-  - R82, recommended and approved: Given merged work whose feature is not in the model, when the person types /learn-work and says yes, then the model holds the feature [9] [36] (not proven by a test)
-  - R82, recommended and approved: Given merged work that made a page untrue, when the person says yes, then the page says what the product does now [32] [16] [36] (not proven by a test)
-  - R82, recommended and approved: Given a project that turned the stop off, when /learn-work runs, then the model stays as it was [34] [35] (not proven by a test)
-  - Must never: R82, recommended and approved: the model changes before the person's yes [34] [36] (not proven by a test)
-  - Must never: R82, recommended and approved: a no changes a page [34] [56] (not proven by a test)
+  **The product model, put right after work landed (R82, built)**
+  - R82: Given merged work whose feature is not in the model, when the person types /learn-work and says yes, then the model holds the feature [9] [36] (not proven by a test)
+  - R82: Given merged work that made a page untrue, when the person says yes, then the page says what the product does now [32] [16] [36] (not proven by a test)
+  - R82, decided and not built yet: Given a project that turned the stop off, when /learn-work runs, then the model stays as it was [34] [35] (not proven by a test)
+  - Must never: R82: the model changes before the person's yes [34] [36] (not proven by a test)
+  - Must never: R82: a no changes a page [34] [56] (not proven by a test)
 
   **An approved answer, moved up to the project's context**
   - R33, approved and not built yet: Given an approved answer in one issue's short-term context, when the product owner says yes to moving it up, then it is in the project's context and the next issue's lookup finds it there [57] (not proven by a test)
@@ -166,3 +167,4 @@ The person sees on one page, in full, what their yes writes where; on a plain ye
 - [56] code: garura:core/components/commands/learn-work/SKILL.md:84-87
 - [57] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-promote-page/feature.md:41-44
 - [58] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:638-663
+- [59] document: garura:core/components/commands/learn-work/reference/ice.md:12, 43

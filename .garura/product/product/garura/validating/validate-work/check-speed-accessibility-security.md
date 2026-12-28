@@ -116,6 +116,7 @@ Auditors who never saw the build check speed, accessibility and security, each a
   - Given no tool and no address, when planned, then it runs in quick mode against WCAG 2.2 AA [43] (proven by [44])
   - Given a Critical finding marked manual, when judged, then the lens still passes [48] (proven by [49])
   - Must never: a finding the auditor could not confirm is reported as verified [47] (not proven by a test)
+  - Must never: the lens runs on a product with no screen [25] (proven by [26])
 
   **A walk by a person, with a keyboard alone and with a screen reader**
   - R32, approved and not built yet: Given a step where the keyboard cannot leave a field, when the walk ends, then that part fails and the step is named [63] (not proven by a test)

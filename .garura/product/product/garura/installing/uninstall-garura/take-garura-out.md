@@ -18,7 +18,7 @@ A person takes Garura out of a project: exactly what the install record names go
   - With the dry run: each part that would go, each part that would be put back, and "done — would remove <n> item(s) (dry run)" [11] [9].
   - With the purge, which the admin tool uses only when the person clearly wants the settings gone, and confirms first [12]: "purged host config <path>" for each setting removed [13].
   - For the pages an older install laid on the machine, "left <folder> as it is: an older install laid it, and Garura no longer uses it" [14].
-  - Not delivered yet: the last two parts of this page, the list with its yes (R47) and the way out through the one line (R48) [1].
+  - Not delivered yet: seeing the list of what goes and what stays, and saying yes to it, before anything is removed (R47); and taking Garura out with the one line that installs it, with no clone of Garura (R48) [1].
   - R47, approved and not built yet: the list of what goes and the list of what stays, the team's work, its product model and its own files among what stays; then their yes or no [15].
   - R48, approved and not built yet: the one line, asked to take Garura out, in the project's folder; then what the uninstall shows today [7].
 - When it is refused:

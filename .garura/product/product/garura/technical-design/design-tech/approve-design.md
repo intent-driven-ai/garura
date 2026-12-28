@@ -3,7 +3,7 @@
 Serves: bi-40   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-A script and a reviewer with fresh eyes have checked the design before the person approves it, the quality bar and the waiting records once, on one page, when the design rests on Phoenix context or beyond or records wait [1].
+A script has checked the design, and so has a reviewer with fresh eyes where the project's review setting asks for one, which light does not, before the person approves it, the quality bar and the waiting records once, on one page, when the design rests on Phoenix context or beyond or records wait [1].
 
 ## Context
 - Who: a tech lead or a developer, typing in the repository [2]; the product, on its own, for the check after each pass of the tech lead [3]; a fresh-eyes reviewer, new each round [4].

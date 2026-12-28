@@ -15,7 +15,7 @@ The merge lands exactly the commit that was checked, in the project's style, wit
 - What the person sees and enters:
   - That it landed, its merge commit, and that it recovered when the host erred [2] [8]; that the branch is gone and the issue closed, or what is still left [3] [9].
   - In the reply also: what is owed, the rollback command and where the plan is, and that /validate-work is next [10].
-  - The changelog line, on the page before the merge; "changelog: <words>" puts their own words in its place [11] [12] (proven by [13]).
+  - The changelog line, on the page where they approve the merge; "changelog: <words>" puts their own words in its place [11] [12] (proven by [13]).
   - In the project's settings: squash, merge or rebase [5] [14].
   - R25, approved and not built yet: the ready issues to group, or the ones proposed because they touch the same files or area and have no order between them; the designs of all the grouped issues, in one step [15].
 - When it is refused:

@@ -6,7 +6,7 @@ Serves: bi-43   ·   Stage: confirmed - 2026-12-28
 Before any fix, a test shows the defect through the product's own interface and is frozen; a builder then changes only the scope's files until every check passes, and one commit holds the test and the fix, so the fix removes the cause and its proof lands with it [1].
 
 ## Context
-- Who: the test writer, at standard and deep, who never learns the cause [2]; the builder, who never sees the tests [3], and who writes both at light [4]; the product runs every check and commits [5] [6]; for a risky fix the analyst, a fresh-eyes reviewer and the person [7]. The team sets once for the project where the tests are written and run [8] [9].
+- Who: the test writer, at standard and deep, who never learns the cause [2]; the builder, who never sees the tests [3], and who writes both at light [4]; the product runs every check and commits [5] [6]; for a risky fix the analyst, a fresh-eyes reviewer and the person [7]. For what is approved and not built: the team sets once for the project where the tests are written and run (R18) [8] [9].
 - Depends on: A74, A75, Q52.
 - Read first: bi-43; the capability's rules; Find the root cause of a defect; DATA.md, The approach to risky work: when a yes counts.
 - Out of scope: a plan's risky task; which model each other part of the fix runs on; pushing, review and merge.

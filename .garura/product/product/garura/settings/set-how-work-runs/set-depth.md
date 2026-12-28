@@ -7,7 +7,7 @@ A team sets one depth for the project, light, standard or deep, and one word the
 
 ## Context
 - Who: a team lead, who edits the project's settings of Garura in the repository, with no sign-in (A9) [2]; a person who types a command in the coding agent at the project, with no sign-in [6]; the product, when it decides a run's settings [7]. For what is approved and not built: Garura's maintainer, for Garura's own settings [8].
-- Depends on: A9, Q27.
+- Depends on: A9, Q27, Q57.
 - Read first: bi-51; the capability's rules, whose table says what each check is at each depth; Set which model does each job, and how many tries it gets.
 - Out of scope: what each check does inside its command (C1 to C11); proving at the close that the depth was kept and that the person really typed it (C19); what a run record holds (C19); the yes to risky work, asked whatever the switches say; the tries, the models, the wake number and the merge style, which refuse nothing.
 
@@ -40,7 +40,7 @@ A team sets one depth for the project, light, standard or deep, and one word the
   - Decided, not built yet: with the evidence switch on, every run's evidence, a skipped stop included; with it off, no evidence at all [17].
   - R61, approved and not built yet: the list of who reads each setting, for Garura's source and for each project [8].
   - R62, approved and not built yet: each other settings file, in that folder [18].
-- What it sends: nothing; what the settings come to stands in the one line of each run [12].
+- What it sends: nothing; what the settings come to stands in the one line of each run [12]. Decided, not built yet: that line names the evidence switch too [17].
 - Rules:
 
   **The depth of the project**
@@ -90,7 +90,7 @@ A team sets one depth for the project, light, standard or deep, and one word the
 - Acceptance criteria:
 
   **The depth of the project**
-  - Given the depth light and no check set, when a run of /build-work is decided, then the test writer is "same" and the doubt check "off" [21] (proven by [38])
+  - Given the depth light and no check set, when a run of /build-work is decided, then the test writer is "same" and the quality bar "basic" (Q57) [61] (not proven by a test of today)
   - Given no depth in the settings and none typed, when a run is decided, then it works at standard [4] (proven by [39])
   - Given the depth deep, when a run of /review-work is decided, then it has 4 code reviewers and evidence "full" [21] (proven by [38])
   - Must never: a check on auto takes a value other than the one the table gives at the depth [21] (proven by [38])
@@ -212,3 +212,4 @@ A team sets one depth for the project, light, standard or deep, and one word the
 - [58] test: garura:core/components/commands/_shared/test_settings.py:164-171
 - [59] test: garura:core/components/commands/_shared/test_settings.py:84-96
 - [60] test: garura:core/components/commands/_shared/test_settings.py:120-126
+- [61] history: garura:57f4aa9c7a7a1bfa84b0e4be199a52db05482344:core/components/commands/_shared/settings.py:33-45

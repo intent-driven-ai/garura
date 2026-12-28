@@ -3,7 +3,7 @@
 Serves: bi-38   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-A script and a reviewer with fresh eyes have checked the model before the owner reads one page with every open question and its proposed answer, and only their explicit yes confirms the model [1].
+A script has checked the model, and so has a reviewer with fresh eyes where the project's review setting asks for one, which light does not, before the owner reads one page with every open question and its proposed answer, and only their explicit yes confirms the model [1].
 
 ## Context
 - Who: a product owner at the keyboard [2]; the product, on its own, for the check after each pass of the author and for the review the project's setting asks for [3] [4].

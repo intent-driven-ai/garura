@@ -11,7 +11,7 @@ A person sees the work to come in small groups that belong together, in the orde
 - Who: the person who runs the project's work, at the coding tool in the project, in the session where they typed /view-orchestrator [5] [6]; the team, which may write a rule of its own for the project [7].
 - Depends on: A14, A17, A26, A27, A28, A29, Q28, Q35, Q36.
 - Read first: bi-49; the capability's rules; Show all of a project's work in one panel.
-- Out of scope: Now; starting a group (Hand work to sessions and follow it until it lands) [8] [9]; making the work intelligence shelf, which #1198 does: reading the project's own rule is built after #1198 has landed [7].
+- Out of scope: Now, but for the words a named group carries there; starting a group (Hand work to sessions and follow it until it lands) [8] [9]; making the work intelligence shelf, which #1198 does: reading the project's own rule is built after #1198 has landed [7].
 
 ## Expectation
 - What the person sees and enters:
@@ -43,7 +43,8 @@ A person sees the work to come in small groups that belong together, in the orde
 
   **A group the person names (R83)**
   - The group stays whole, whatever its size and however many issues, and comes before the rule that a group holds at most 3 [6].
-  - The person's words stand where the business intent would, also when the product model holds no such intent. I, C and F are red until it does [6].
+  - The group shows under the person's words in Next, and in Now too once it has started [6].
+  - Those words stand where the business intent would, also when the product model holds no such intent. I, C and F are red until it does [6].
 
   **The order of the groups (R83)**
   - The first question that tells two groups apart decides [4].
@@ -54,6 +55,7 @@ A person sees the work to come in small groups that belong together, in the orde
   - The issue's priority in the tracker does not count (Q28).
 
   **The project's own rule (R83)**
+  - A project's own rule says how the panel groups its work as well as how it orders it, and changing it changes nothing of Garura [7].
   - The rule is a page on the work intelligence shelf of the project's own context, and the panel reads it from there [7].
   - With no such page, or one that cannot be understood, the panel uses Garura's own rule, the one this page states, and says which rule it used (Q35).
   - A project's page replaces Garura's rule whole; the two are never mixed (Q35).
@@ -76,7 +78,7 @@ A person sees the work to come in small groups that belong together, in the orde
   - Must never: an issue stands in two groups [15]
 
   **A group the person names (R83)**
-  - Given six issues, one of them large, when the person names them a group, then they show as one group under those words [6]
+  - Given six issues, one of them large, when the person names them a group, then they show as one group under those words, in Next and in Now [6]
   - Given a model without such an intent, when the group shows, then its title shows and I, C and F are red [6]
   - Must never: a group the person named is split [6]
 

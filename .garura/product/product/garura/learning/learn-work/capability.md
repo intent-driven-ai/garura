@@ -11,7 +11,7 @@ A script collects what happened, a lessons analyst drafts lessons citing it, scr
 
 ## Rules
 
-- Scripts collect, check, write, append and post; the command reads no lesson and judges none [1] (proven by [5]).
+- Scripts collect, check, write and post; the command reads no lesson and judges none [1] (proven by [5]).
 - The lessons analyst runs on the model the project's settings name for it, and asks the context for what its role must know [6] [7] (proven by [8]).
 - The person is asked once, on one page; the stop is on unless the project turns it off [9] [10].
 - A missing pull request or run record stops nothing: the collection names it [11] [12] (proven by [13]).

@@ -3,7 +3,7 @@
 Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-The planned features become small tasks in an order a builder can follow, riskiest first, which together cover every promised line and nothing nobody asked for, in one shape every later command reads alike [1].
+The planned features become small tasks, about one for each feature, in an order a builder can follow, riskiest first, which together cover every promised line and nothing nobody asked for, in one shape every later command reads alike [1].
 
 ## Context
 - Who: the delivery lead writes the plan and the task list; the product checks them each time they are handed in [2] [3]; later commands read and tick them [4] [5]. The tech lead or developer decides how to go on when an open plan stops the run [6].

@@ -6,7 +6,8 @@ The public installer, run in the project's folder, or the admin tool, run from a
 
 **For:** a team setting up a project; people who build Garura install from a clone [4] [1].
 **Out:** taking Garura out, which uninstall does; filling the project's own context, which starts empty [5].
-**Recommended, not built, approved:** one engine (R44); guardrails (R39); upgrades shown first (R40); edits kept (R42); the model's shape moved (R43); renamed settings (R46); side panels (R80).
+**Recommended, not built, approved:** one engine (R44); guardrails (R39); upgrades shown first (R40); edits kept (R42); the model's shape moved (R43); renamed settings (R46).
+**Recommended, approved, built:** the install lays both side panels today, and none for a coding tool that cannot show them (R80) [19].
 **Never:** writes over the project's instructions file or a setting a person set; deletes earlier work; takes out a part no install recorded, apart from D18 [6] [7].
 
 ## Rules
@@ -55,3 +56,4 @@ Messages shortened from the code.
 - [16] code: garura:core/components/plays/install-garura/scripts/install.py:87-98
 - [17] test: garura:core/components/plays/install-garura/scripts/test_install.py:459-477
 - [18] person: statement-2026-12-17-c12.md:1
+- [19] history: garura:4333345d52f81a1acae4d8f2169e8ad6a2eb1239:core/components/plays/install-garura/scripts/adapters/claude.py:124-138

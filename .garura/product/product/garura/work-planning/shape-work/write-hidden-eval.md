@@ -6,7 +6,7 @@ Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 Before any code exists, each planned feature gets an eval of its every line, written only from the feature pages and the design and kept from everyone who builds, so the work is judged by what was asked and nobody builds to pass the checks [1].
 
 ## Context
-- Who: the eval engineer, after the plan passed its check and its review [2]; the product keeps the eval apart, on its own, at each check and each brief [3] [4]; a person approves the steps the eval engineer proposes for a new kind of surface [5] [6].
+- Who: the eval engineer, after the plan passed its check and its review [2]; the product keeps the eval apart, on its own, at each check and each brief [3] [4]. For what is approved and not built: a person approves the steps the eval engineer proposes for a new kind of surface (R10) [5] [6].
 - Depends on: none.
 - Read first: bi-41; the capability's rules.
 - Out of scope: running the eval, which a later command does; catching a builder who reads the eval while building, which is the building capability's own.

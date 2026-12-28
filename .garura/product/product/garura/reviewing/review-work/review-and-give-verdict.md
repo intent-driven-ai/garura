@@ -19,7 +19,7 @@ Agents who did not write the change each read it on their own, from the change, 
   - In a second review, "Since the last review": what is fixed, not fixed and new, by id [14].
   - The last line of the comment says who read the change, and what nobody looked at, such as the promised criteria at light, when no task is risky [15] [16].
   - The comment on the pull request, ending "This review never merges the change; a person merges it."; the reply gives the verdict, the worst problem first, and the pull request's address [17] [2].
-  - R91, recommended and approved: for a fix with no plan, they type /review-work, with or without the issue, and get the request's address and verdict [18].
+  - R91: for a fix with no plan, they type /review-work, with or without the issue, and get the request's address and verdict [18].
   - R19, approved and not built yet: each standard's result, with how and where it was checked, or why it was not [19].
   - R20, approved and not built yet: a finding a person must decide: what is wrong, where, what it leads to and its label [20].
   - R21, approved and not built yet: each standard that passed before and fails now, named [21].
@@ -51,7 +51,7 @@ Agents who did not write the change each read it on their own, from the change, 
   - R19, approved and not built yet: a check of the whole built work, as DATA.md names it [19]. R20, approved and not built yet: for each finding, where it went, in the verdict [32]. R21, approved and not built yet: each verdict beside the earlier ones, never written over [21].
 - What it sends:
   - The comment, through the host's own way of commenting, or into the project's file of the pull request when there is no host [29] (proven by [33] [34]).
-  - R91, recommended and approved: the pull request of a fix with no plan. Title: what the fix's commit says now works, with the issue's id where it means something [35]. Text: from its commits and the broken promise [18].
+  - R91: the pull request of a fix with no plan. Title: what the fix's commit says now works, with the issue's id where it means something [35]. Text: from its commits and the broken promise [18].
   - R20, approved and not built yet: each finding, to the one who can fix it [36].
 - Rules:
 
@@ -105,9 +105,9 @@ Agents who did not write the change each read it on their own, from the change, 
   - A new finding on unchanged lines is Optional, marked missed last time, unless it is Critical [93] (proven by [97]).
   - A review deeper than the last, or a rewritten history, reads the whole change again and says so; every finding keeps its id [30] (proven by [98]).
 
-  **A fix that has no plan (R91, recommended and approved)**
+  **A fix that has no plan (R91, built)**
   - It holds in one folder too [18].
-  - What this page and Open the work's one pull request say holds, except where they ask for a plan or task list (A61).
+  - All pages of this capability hold for such a fix, except where they ask for a plan or task list (A61).
   - The request closes or names the issue as any request does [35] (A61).
   - The broken promise is the feature and criterion the analysis of /fix-work names [35] (A61).
   - Reviewers get it, with its page, as the one criterion claimed; the coverage reviewer and missing-test rule use it [35] (A61).
@@ -189,7 +189,7 @@ Agents who did not write the change each read it on their own, from the change, 
   - Must never: a finding that a person let the work go on with is raised again [93] (proven by [134])
   - Must never: an earlier finding reported again counts as new [93] (proven by [135])
 
-  **A fix that has no plan (R91, recommended and approved)**
+  **A fix that has no plan (R91, built)**
   - Given a committed fix with no plan, when /review-work runs, then its request opens and gets a verdict [18] (not proven by a test)
   - Given that fix, then the request's text says what the commits say and names the broken promise [18] (not proven by a test)
   - Given a fix that leaves the defect in place, when reviewed, then a finding says so [18] (not proven by a test)

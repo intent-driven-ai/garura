@@ -20,7 +20,7 @@ A person lays Garura in a project, with one line run in its folder or with the a
   - "Phoenix context is being prepared in the background, once for each version of it: a few minutes of a small model, about five cents." and how to turn it off in the context tool's settings [16].
   - R44, approved and not built yet: what each way in asks today, and nothing new [17].
   - R39, approved and not built yet: the guardrails laid, and a question before any change to the team's own coding tool settings [18].
-  - R80, recommended and approved: a line for the panels, as for each kind of part laid [6].
+  - R80: a line for the panels, as for each kind of part laid [6].
 - When it is refused:
   - Install with one line > the version does not exist
   - Install with one line > no latest release
@@ -39,7 +39,7 @@ A person lays Garura in a project, with one line run in its folder or with the a
   - The copy of Phoenix context on the machine, when there is one, brought up to date [27].
   - R44, approved and not built yet: the install record, with the version, from either way in [17] [28].
   - R39, approved and not built yet: the guardrails, on the install record [18].
-  - R80, recommended and approved: each panel, in the install record [5].
+  - R80: each panel, in the install record [5].
 - What it sends: nothing.
 - Rules:
 
@@ -110,11 +110,11 @@ A person lays Garura in a project, with one line run in its folder or with the a
   - R39, approved and not built yet: Every install lays the guardrails, in every project [18].
   - R39, approved and not built yet: The install changes the team's own coding tool settings only on the person's yes [18]. One exception: where code repositories are set, it adds the line fn-give-session-own-copy names, and says so [87] (A41).
 
-  **The two side panels (R80, recommended and approved)**
-  - R80, recommended and approved: The panels are laid beside the commands, and Garura's commands do not know they exist [88] [89].
-  - R80, recommended and approved: A panel is laid, laid again by an upgrade and taken out by an uninstall like any other part on the record; a project whose coding tool cannot show them gets none [5] [90] [91] [88].
-  - R80, recommended and approved: The way of running a project's work is laid with the orchestrator panel, so it holds in every project from the first day [92].
-  - R80, recommended and approved: An uninstall leaves the orchestrator's list and notes, which stand outside the project [93] [90].
+  **The two side panels (R80, built)**
+  - R80: The panels are laid beside the commands, and Garura's commands do not know they exist [88] [89].
+  - R80: A panel is laid, laid again by an upgrade and taken out by an uninstall like any other part on the record; a project whose coding tool cannot show them gets none [5] [90] [91] [88].
+  - R80: The way of running a project's work is laid with the orchestrator panel, so it holds in every project from the first day [92].
+  - R80: An uninstall leaves the orchestrator's list and notes, which stand outside the project [93] [90].
   - R80: Today the install lays both panels, and none for a coding tool that cannot show them [89] (proven by [94]).
 - Acceptance criteria:
 
@@ -200,12 +200,12 @@ A person lays Garura in a project, with one line run in its folder or with the a
   - R39, approved and not built yet: Given the person says no to a change of their coding tool settings, when the install ends, then those settings are as they were [18] (not proven by a test)
   - Must never: R39, approved and not built yet: the team's own coding tool settings change with no yes, but for that one line [18] [87] (not proven by a test)
 
-  **The two side panels (R80, recommended and approved)**
-  - R80, recommended and approved: Given a project whose coding tool can show the panels, when Garura is installed, then both commands can be typed there [88] [89] (not proven by a test)
-  - R80, recommended and approved: Given a project with a Garura from before the panels, when it is upgraded, then both panels are there [91] (not proven by a test)
-  - R80, recommended and approved: Given both panels on the record, when Garura is uninstalled, then both are gone [90] (not proven by a test)
-  - Must never: R80, recommended and approved: a command is changed so that a panel works [88] [110] [111] (not proven by a test)
-  - Must never: R80, recommended and approved: an install opens a panel [112] [89] (not proven by a test)
+  **The two side panels (R80, built)**
+  - R80: Given a project whose coding tool can show the panels, when Garura is installed, then both commands can be typed there [88] [89] (not proven by a test)
+  - R80: Given a project with a Garura from before the panels, when it is upgraded, then both panels are there [91] (not proven by a test)
+  - R80: Given both panels on the record, when Garura is uninstalled, then both are gone [90] (not proven by a test)
+  - Must never: R80: a command is changed so that a panel works [88] [110] [111] (not proven by a test)
+  - Must never: R80: an install opens a panel [112] [89] (not proven by a test)
 - Example: Priya runs the line in her shop's folder with main. The shop's remote is on GitHub under its team, so the new settings name GitHub, that team and the shop. The linter's packages are missing from the download; the install fetches them and loads the linter. Both tiers are reached, a note says Phoenix context's source does not answer, and it ends "Garura main@01234567 initialized successfully!".
 
 ## Sources

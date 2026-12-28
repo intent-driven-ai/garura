@@ -7,7 +7,7 @@ An issue that needs several repositories is planned once, worked in one session 
 **Words:** the *home*, the *code* and an *executor* are those of "Work on code that lives outside the home".
 **For:** a developer or a tech lead (A10); the person who signs the work off.
 **Out:** opening the sessions, which the person or the orchestrator does (fn-follow-work-until-landed).
-**Recommended, approved:** R92. How each page behaves waits for the person's yes.
+**Recommended, approved:** R92, built and confirmed [10].
 **Never:** builds another repository's task [3]; closes an issue while a repository it needs waits [5]; counts an old landing for new work [6].
 
 ## Rules
@@ -37,3 +37,4 @@ An issue that needs several repositories is planned once, worked in one session 
 - [6] person: statement-2026-12-25.md:11
 - [8] person: statement-2026-12-25.md:14
 - [9] person: statement-2026-12-25.md:21
+- [10] person: statement-2026-12-28-confirmed.md:3-13

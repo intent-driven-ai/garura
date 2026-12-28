@@ -99,6 +99,15 @@
 - Example: A clinic's project is two releases behind. One release has notes and one has none; the page shows the first and says that the second has none.
 - Blocking: no
 
+## Q57 — When the quality bar is checked at light
+- Question: At the light depth, when are the checks of the quality bar run: only the checks of types and secrets at each checkpoint, or all of them once, before the run ends?
+- Feature: fn-set-depth
+- Proposed answer: All of them once, before the run ends, as Garura does today.
+- Rests on: what Garura's settings do today. Against it: the page "Set how deep the commands work", which says "basic", the checks of types and secrets at each checkpoint
+- Why it matters: Checked once at the end, every rule of the bar is looked at, but a broken rule shows only after all the work is built. With a no, the two basic checks show it earlier, and the other rules are never checked at light.
+- Example: A clinic's team builds five tasks at light. A password left in task 1 is found at the end of the run, not at the first checkpoint.
+- Blocking: no
+
 ## Settled
 - Q55 — Whether the intent "Decide how much agents do alone, and trust what they did" still says where the work stops for a person: No. Those words left its outcome, because the capability behind them was deleted. Decided 2026-12-28 (A84)
 - Q54 — Old intent numbers left on other lines: No, they do not stay: every line that named an old intent names the new one. Decided 2026-12-28

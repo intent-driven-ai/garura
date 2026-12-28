@@ -3,7 +3,7 @@
 Serves: bi-41   ·   Stage: confirmed - 2026-12-28
 
 ## Intent
-After a reviewer who did not write the plan has named what is wrong in it, the tech lead or developer approves it from one page that holds what the plan delivers, which task comes first and why, and every open question with its proposed answer, so they say yes once, knowing what they say yes to [1].
+The tech lead or developer approves the plan from one page that holds what the plan delivers, which task comes first and why, and every open question with its proposed answer, so they say yes once, knowing what they say yes to; where the project's review setting asks for it, which light does not, a reviewer who did not write the plan has first named what is wrong in it [1].
 
 ## Context
 - Who: the tech lead or developer who started the run [2]; a fresh-eyes reviewer, a new one each round, and a new delivery lead who fixes what it finds [3].
