@@ -2,7 +2,7 @@
 
 Recommended: R14, from a document
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 All the tests of a whole item of the plan are written and seen to fail before any of its code, rather than task by task, so the code is built to the whole of what was asked [1] [2].

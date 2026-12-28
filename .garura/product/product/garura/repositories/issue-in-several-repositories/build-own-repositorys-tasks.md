@@ -2,7 +2,7 @@
 
 Recommended: R92, from the person
 
-Serves: bi-37   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 Each session builds the tasks of its own repository, and says which other work it waits for, so two sessions on one issue never meet [1].

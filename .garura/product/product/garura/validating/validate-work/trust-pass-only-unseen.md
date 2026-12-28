@@ -2,7 +2,7 @@
 
 Recommended: R30, from a document
 
-Serves: bi-10, bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before a pass is called, the checks read whether any build was given or read the hidden eval, and a pass is trusted only when none was [1] [2] [3].

@@ -1,6 +1,6 @@
 # Feature: Lay the tools, and stop when one does not load
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every tool of the version but the context tool is laid with its packages and loaded once, and one that does not load stops the install by name.

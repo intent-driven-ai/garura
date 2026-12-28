@@ -1,6 +1,6 @@
 # Feature: Show the view from the files when the tracker is down
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the tracker cannot be reached, the view names it and prints all it can from the files and git, guessing nothing the tracker would have said.

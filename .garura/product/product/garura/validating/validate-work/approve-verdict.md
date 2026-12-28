@@ -1,6 +1,6 @@
 # Feature: Approve the verdict before it is posted
 
-Serves: bi-21   ·   Stage: proposed
+Serves: bi-46   ·   Stage: proposed
 
 ## Intent
 When the project turns the person's stop on, the verdict is shown on one page and posted only after a plain yes.

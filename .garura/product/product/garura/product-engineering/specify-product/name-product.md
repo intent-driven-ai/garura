@@ -1,6 +1,6 @@
 # Feature: Name the product a run writes
 
-Serves: bi-1   ·   Stage: confirmed - 2026-12-21
+Serves: bi-38   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each run writes one named product's model in its own folder, so one repository holds several products' models without mixing them.

@@ -2,7 +2,7 @@
 
 Recommended: R25, from a document
 
-Serves: bi-18   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Several ready issues land in one change, one branch, one pull request, one review and one merge, and each stays its own issue and is closed by the merge [1] [2].

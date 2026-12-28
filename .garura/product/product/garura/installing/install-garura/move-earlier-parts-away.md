@@ -1,6 +1,6 @@
 # Feature: Move aside the parts of a Garura before the 11 commands
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 An upgrade over a Garura that left no install record moves its old parts, which this version does not lay, to a folder no coding tool reads, unchanged.

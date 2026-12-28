@@ -1,6 +1,6 @@
 # Feature: Design a flow for every live feature
 
-Serves: bi-4, bi-5   ·   Stage: proposed
+Serves: bi-39   ·   Stage: proposed
 
 ## Intent
 Every live feature sits on a flow, one journey of one person toward one outcome, and every screen says what it is for and which features it serves.

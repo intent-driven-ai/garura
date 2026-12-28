@@ -1,6 +1,6 @@
 # Feature: Name each failure and point it to /fix-work
 
-Serves: bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each failing scenario is named by its criterion id, the page line it covers and the step that failed, in plain words, and points to /fix-work, without giving away the eval's exact check.

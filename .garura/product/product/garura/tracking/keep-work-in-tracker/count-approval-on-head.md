@@ -1,6 +1,6 @@
 # Feature: Count an approval only on the commit that is the head now
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A pull request reads approved only when someone who may write approved the commit that is its head now, and otherwise says why an approval does not count.

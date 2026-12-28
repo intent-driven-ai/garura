@@ -1,6 +1,6 @@
 # Feature: Keep the learning run on record as the evidence setting says
 
-Serves: bi-23   ·   Stage: proposed
+Serves: bi-47   ·   Stage: proposed
 
 ## Intent
 A run writes down about itself what the evidence setting asks, and commits what it wrote on the issue's branch.

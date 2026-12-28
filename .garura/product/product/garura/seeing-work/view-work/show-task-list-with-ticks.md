@@ -1,6 +1,6 @@
 # Feature: Show the task list with its ticks
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The view lists each task and checkpoint with its tick, and names every place the task list and the plan disagree.

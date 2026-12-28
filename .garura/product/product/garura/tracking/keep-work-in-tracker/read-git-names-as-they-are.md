@@ -1,6 +1,6 @@
 # Feature: Read every changed file's name from git as it is
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every command that reads which files a change holds sees each name exactly, with spaces or letters of any alphabet, whatever the person's own git settings say, so no changed file is missed.

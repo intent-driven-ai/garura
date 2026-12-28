@@ -1,6 +1,6 @@
 # Feature: Stop and ask before a fix that cannot go on
 
-Serves: bi-14   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the defect cannot be reproduced, needs a person's decision or a design change, or no feature covers it, the run stops with nothing changed and asks, or points to /specify-product, so nothing is fixed on a guess.

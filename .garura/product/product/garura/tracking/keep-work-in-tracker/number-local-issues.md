@@ -1,6 +1,6 @@
 # Feature: Number local issues and pull requests
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 With no tracker, a new issue takes the next number after the highest issue folder, and an issue's first pull request shares its number, as on a host, so no two runs take the same number.

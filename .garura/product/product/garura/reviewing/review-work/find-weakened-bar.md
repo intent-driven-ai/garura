@@ -1,6 +1,6 @@
 # Feature: Find a weakened quality bar in the change
 
-Serves: bi-8, bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A script reads the whole change for each way the quality bar can be lowered, so a weakened bar blocks the merge unless a person accepts it for a time.

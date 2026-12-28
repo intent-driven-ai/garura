@@ -1,6 +1,6 @@
 # Capability: Take one issue through each repository it needs
 
-Serves: bi-37   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 An issue that needs several repositories is planned once, worked in one session for each repository, and closed when the last of them has landed [1] [2] [5].
 

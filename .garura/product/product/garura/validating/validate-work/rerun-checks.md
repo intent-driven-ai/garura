@@ -2,7 +2,7 @@
 
 Recommended: R29, from a document
 
-Serves: bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the built product changes, the whole eval runs again after a fix, with the checks that passed before, and each one that passed before and fails now is named [1] [2].

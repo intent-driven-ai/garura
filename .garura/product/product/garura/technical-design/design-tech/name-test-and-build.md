@@ -1,6 +1,6 @@
 # Feature: Name the test and build commands
 
-Serves: bi-6   ·   Stage: proposed
+Serves: bi-40   ·   Stage: proposed
 
 ## Intent
 The design names the one command that runs the project's tests and the one that builds it, or says why there is no build, so every later step runs the same ones.

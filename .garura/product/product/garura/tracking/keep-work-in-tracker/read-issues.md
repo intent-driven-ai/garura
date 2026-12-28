@@ -1,6 +1,6 @@
 # Feature: Read an issue, the open issues, or those that match words
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A command reads one issue, with or without its comments, the open issues, with or without a label, or the open issues that match some words, in the same shape on every tracker.

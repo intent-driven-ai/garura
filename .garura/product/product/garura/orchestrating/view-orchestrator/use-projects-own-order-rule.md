@@ -2,7 +2,7 @@
 
 Recommended: R83, from the person
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 A project changes how the panel groups and orders its work without changing Garura [1].

@@ -1,6 +1,6 @@
 # Feature: Put a lowered quality bar back from git
 
-Serves: bi-15, bi-8   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A threshold, a test, a suppression or an exception that the change lowered is put back from git as it was before the change, and the floor guard shows nothing of it is left, so no finding is closed by writing a new bar.

@@ -1,6 +1,6 @@
 # Feature: Stop plainly on a tracker that is not built yet
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A project that names ADO or Linear is told in one plain line that the tracker is not built yet and what to set instead, and nothing is read or written.

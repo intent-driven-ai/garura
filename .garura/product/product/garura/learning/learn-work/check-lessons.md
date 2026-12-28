@@ -1,6 +1,6 @@
 # Feature: Check the lessons by script
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A script checks every lesson against the evidence and its place's shape, and names every problem at once.

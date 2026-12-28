@@ -1,6 +1,6 @@
 # Feature: Say plainly when there is nothing to show
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A view with nothing to show prints one plain sentence that names the command to type, never a blank screen or an error.

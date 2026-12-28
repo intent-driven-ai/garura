@@ -2,7 +2,7 @@
 
 Recommended: R21, from a document
 
-Serves: bi-16, bi-8   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The whole built work is checked once all its tasks are finished, and again when more work is finished, a standard changes or an approved decision raises a level, so a pass stays true without slowing each task [1] [2].

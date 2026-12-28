@@ -1,6 +1,6 @@
 # Feature: Commit the work left uncommitted
 
-Serves: bi-20, bi-12   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every file of the work not yet committed goes into a commit of its kind before the review, so nothing stays behind and each task can still be taken back alone.

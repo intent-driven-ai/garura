@@ -1,6 +1,6 @@
 # Feature: Print the view by script, the same every time
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A script prints the view and the command shows it word for word, so the same files and tracker answers always print the same text and no model words any part of it.

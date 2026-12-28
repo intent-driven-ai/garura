@@ -1,6 +1,6 @@
 # Feature: Put the work on its own branch
 
-Serves: bi-9   ·   Stage: proposed
+Serves: bi-41   ·   Stage: proposed
 
 ## Intent
 Where home and code are one folder, the issue's work sits on one branch named after it, cut from a fresh default branch, so plan and code land together.

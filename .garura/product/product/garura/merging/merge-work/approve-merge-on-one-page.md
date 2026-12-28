@@ -1,6 +1,6 @@
 # Feature: Approve the merge on one page
 
-Serves: bi-18, bi-19   ·   Stage: proposed
+Serves: bi-45   ·   Stage: proposed
 
 ## Intent
 Before anything lands, the person reads one page of what will land, its verdict, what nobody checked, what is owed and how to roll it back, and the merge waits for their explicit yes.

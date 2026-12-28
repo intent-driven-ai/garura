@@ -1,6 +1,6 @@
 # Feature: Doubt the approach to risky work before its code
 
-Serves: bi-13   ·   Stage: proposed
+Serves: bi-42   ·   Stage: proposed
 
 ## Intent
 Before any test of a risky task, its builder writes the approach, fresh eyes doubt it and the person says yes, asked again only when it no longer counts.

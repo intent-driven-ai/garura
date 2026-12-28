@@ -2,7 +2,7 @@
 
 Recommended: R67, from a document
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team that keeps its issues in Jira, ADO or Linear uses the same commands as a team on GitHub or GitLab, with no command that names the tracker [1] [2].

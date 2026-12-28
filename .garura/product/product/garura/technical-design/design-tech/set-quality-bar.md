@@ -1,6 +1,6 @@
 # Feature: Set the quality bar
 
-Serves: bi-8   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The project gets one quality bar, each enforced number backed by a real tool and the exact command that gives the verdict, and a bar already there is followed and left alone.

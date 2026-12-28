@@ -1,6 +1,6 @@
 # Feature: Set how many tries a builder gets
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team sets how many rounds a builder gets on a task or a fix before it comes back to a person, one number for building and one for fixing.

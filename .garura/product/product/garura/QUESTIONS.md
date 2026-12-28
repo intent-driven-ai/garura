@@ -90,6 +90,22 @@
 - Example: A bakery owner reads back six lines: who orders, what they want, why now, and what is left out.
 - Blocking: no
 
+## Q54 — Old intent numbers left on other lines
+- Question: 140 feature pages also name an old intent on the line that says what to read first, and one capability page names one where it says what it leaves out. Do those lines stay as they are?
+- Proposed answer: Yes, they stay. Only the line that says which intent a page serves changes, and the page of each old intent says which of the 14 took its place.
+- Rests on: statement-2026-12-28-intents.md:28
+- Why it matters: A reader who follows such a line comes to a page that sends them on to the new intent. A no puts the new number on those lines, and changes nothing else.
+- Example: The page "Write the plan to roll the merge back" now says it serves bi-45, and still says to read bi-19 first.
+- Blocking: no
+
+## Q55 — Where the work stops for a person
+- Question: You deleted the capability that decides where the work stops for a person. The intent "Decide how much agents do alone, and trust what they did" still says a builder or an orchestrator defines that. Does the intent keep those words?
+- Proposed answer: Yes. The intent stays as you worded it, with its proofs and limits on the stops, though no capability says any longer how a team turns a stop on or off.
+- Rests on: statement-2026-12-28-intents.md:22, your words for the outcome; statement-2026-12-28-capabilities.md:3 deletes the capability and leaves the intent as it is
+- Why it matters: Otherwise the intent promises something that no part of the model describes, and nobody who builds from the model finds how the stops work. A no takes the stops out of the intent too.
+- Example: A clinic's team wants a page to approve before each merge; the intent says they can set that, and no page says how.
+- Blocking: no
+
 ## Settled
 - Q44 — One issue in several repositories: it is planned once and worked by one session for each repository; the first limit to one repository is over. Decided 2026-12-25
 - Q45 — More work after a landing: it goes on in a new copy from the newest base, with a request, a review and a yes of its own; while the landed copy is still there: Q49. Decided 2026-12-25
@@ -114,9 +130,9 @@
 - Q23 — Which models the settings name: as Garura works today, a model for each step of each role that thinks and one each for the test writer, the builder and the reviewers; nothing reads a "thinking" model; the README is corrected. Decided 2026-12-21
 - Q22 — When what the agents opened cannot be checked: the run closes as incomplete, never as done, and says the agents were not checked. Decided 2026-12-21
 - Q21 — Which waits a switch turns off: Yes, as proposed: the yes to risky work and an answer from the web or a model are asked whatever the switch says; the README is corrected. Decided 2026-12-18
-- Q20 — Whether a lesson may skip the project on its way to Phoenix context: Yes, as proposed: a rule may go to Phoenix context's reviewer straight from the issue; the reviewer's merge is the person's step. Decided 2026-12-17
-- Q18 — What makes a page of context out of date: its source changed after it was written, or an index lists a page that is gone; age alone never. Decided 2026-12-17
-- Q19 — Whether an agent still reads a page that is named: Yes: the agent still reads it, with the warning beside it, and nothing waits; only a person changes the page. Decided 2026-12-17
+- Q20 — Whether a lesson may skip the project on its way to Phoenix context: Yes, as proposed: a rule may go to Phoenix context's reviewer straight from the issue; the reviewer's merge is the person's step. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28.
+- Q18 — What makes a page of context out of date: its source changed after it was written, or an index lists a page that is gone; age alone never. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28.
+- Q19 — Whether an agent still reads a page that is named: Yes: the agent still reads it, with the warning beside it, and nothing waits; only a person changes the page. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28.
 - Q17 — What the purge of an uninstall may take away: As Garura does today: only the coding tool's settings outside the project that the record names, never the team's work or any context; the tool's words are put right. Decided 2026-12-17
 - Q15 — Whether the install may bring Phoenix context on the machine up to date: Yes, as Garura does today: the install brings that copy up to date, and the admin tool's words are put right. Decided 2026-12-17
 - Q16 — Where a person gets the prompt that installs or upgrades Garura: One prompt for both, shown where the one line is shown today; it names the version, and the agents treat it as an upgrade when the project already has Garura's settings. Decided 2026-12-17

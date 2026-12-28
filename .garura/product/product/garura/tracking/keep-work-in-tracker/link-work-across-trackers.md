@@ -2,7 +2,7 @@
 
 Recommended: R72, from a document
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A project names one tracker for its business intents and another for its work, and each piece of work hangs under the intent it serves by a real link, across the two [1] [2].

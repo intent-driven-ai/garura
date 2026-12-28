@@ -1,6 +1,6 @@
 # Feature: Commit the test and the fix together
 
-Serves: bi-14   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 One commit holds the defect's test and its fix, names the issue and ticks the issue's task, so the fix and its proof land and are taken back together.

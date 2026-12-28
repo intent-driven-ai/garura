@@ -1,6 +1,6 @@
 # Feature: Show the defect with a test that fails first
 
-Serves: bi-14, bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before any fix, a test writer who never learns the cause writes a test through the product's own interface that fails on today's code because of the defect, and the product sees it fail and freezes it.

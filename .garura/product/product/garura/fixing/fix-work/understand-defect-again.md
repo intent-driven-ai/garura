@@ -2,7 +2,7 @@
 
 Recommended: R17, from a document
 
-Serves: bi-14, bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When a test still fails after the tries allowed, the defect is understood again from what they showed, its tests updated first and the fix goes on, at most twice before a person sees what was tried [1] [2] [8].

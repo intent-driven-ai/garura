@@ -1,6 +1,6 @@
 # Feature: Approve the design on one page
 
-Serves: bi-6, bi-7, bi-8   ·   Stage: proposed
+Serves: bi-40   ·   Stage: proposed
 
 ## Intent
 The person approves the design, the quality bar and the waiting records once, on one page, when the design rests on Phoenix context or beyond or records wait.

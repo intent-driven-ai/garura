@@ -4,43 +4,20 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Intents
 
-- bi-1 A brief becomes a model its owner trusts. Proof: judges rank it first as a record of what was asked and to build from.
-- bi-2 A change of mind reaches every page. Proof: no live page holds a replaced rule's words after the change.
-- bi-3 A product that exists gets its model from its code. Proof: every claim cites a line that is there at its page's commit.
-- bi-4 A person sees each screen before saying yes. Proof: every live feature is on a flow or a row of the page of screens.
-- bi-5 A builder builds each screen without asking. Proof: every screen has its four states and names each refusal by its row.
-- bi-6 A builder starts from the design without asking. Proof: every live action has an interface and every refusal one error code.
-- bi-7 A hard-to-undo choice holds only on a person's yes. Proof: every accepted record names who accepted it and when.
-- bi-8 Good enough to ship is a check, not a wish. Proof: every enforced row of the quality bar names its command.
-- bi-9 A builder takes one small task at a time. Proof: every live line of the planned features is covered by a task, and every task is an execution unit.
-- bi-10 A pass is judged by checks no builder saw. Proof: every planned line has a scenario or a reason, kept outside the plan.
-- bi-11 Code is built to what was asked, not to its tests. Proof: every committed task has a red result before its code and a green one after.
-- bi-12 Each task can be taken back on its own. Proof: no task's commit holds a file changed before it or one nobody placed.
-- bi-13 Work git cannot undo waits for a person's yes. Proof: no risky task is committed without a yes or a reason on record, and an approved risk is asked again only when it changed or on another computer.
-- bi-14 A defect is fixed at its cause, proved by a test that failed first. Proof: every fix commit holds a test red before it and green after, and no file outside its scope.
-- bi-15 A review finding is fixed where it was found. Proof: every finding's commit names it, and the next review counts it fixed.
-- bi-16 A change is judged by reviewers who did not write it. Proof: no verdict approves while a must-fix finding, a weakened bar or an untested promise stands unaccepted.
-- bi-17 A finding a person accepts stays owed. Proof: every acceptance is on the pull request and in the issue's record, with who, when and why.
-- bi-18 Only ready, reviewed work lands, on one yes. Proof: no pull request is merged with a blocker the ready check names, or a must-fix finding no person accepted.
-- bi-19 Every merge can be taken back from its plan. Proof: every merge leaves its rollback plan, naming the real merge commit, in the issue's records and on the pull request.
-- bi-20 Nothing of the work stays behind, and no secret lands. Proof: the tree is clean at the end of every run, apart from what the person left out.
-- bi-21 The team knows whether the built work does what was promised. Proof: no verdict reads pass while a scenario failed or did not run, or for more than was checked.
-- bi-22 Speed, accessibility and security are measured, never guessed. Proof: every number in a verdict was measured by a tool the quality bar names.
-- bi-23 What merged work taught reaches the next issue. Proof: every lesson cites what happened, and no page of the project's context is written without a plain yes.
-- bi-24 The person's acceptance of the work is on record. Proof: no sign-off is recorded on a reply that is not an explicit yes, or without what was checked.
-- bi-25 Anyone knows where the work stands and what comes next. Proof: for /view-work, the next command shown is always the fixed table's for the facts shown, and no run changes a file, a branch or the tracker; with a panel open every command leaves the same files.
-- bi-26 A team puts Garura in its project in one step. Proof: an install ends well only when the context tool reaches the project and every tool loads.
-- bi-27 An upgrade keeps everything the team made. Proof: every line a person set in the settings is still there after an upgrade.
-- bi-28 A team takes Garura out and keeps its own work. Proof: after an uninstall nothing the install record names is left, and every file of the team's own is where it was.
-- bi-29 Each role decides from what its work needs. Proof: every section a role is given names its tier and version, and no lookup answers from another issue, a waiting draft or another role's answers.
-- bi-30 What the work learns reaches the right context, with guardrails. Proof: no role is given a draft, an answer that waits or one that was refused, and an approved answer only in its own issue until it is kept; no rule reaches Phoenix context's reviewer while it names the project, a person or a client.
-- bi-31 A person sees what each decision rested on. Proof: no decision is recorded on a source that is gone or changed, and the check names every step whose source changed or went.
-- bi-32 A person decides each stop on one page. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed.
-- bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
-- bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
-- bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
-- bi-37 Garura supports orchestrated ways of working across multiple repositories: a team's work runs from one home, with several executors at once, each in the right repository. Proof: two executors finish work in two repositories at once, and nobody steers them [194].
-- bi-36 One person runs a project's work in several sessions. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before its own session tested it and others reviewed it [193], or without the person's word or standing yes [191].
+- bi-38 Agree what the product must do: a specifier is able to describe their idea of what the product must do [218]. Proof: judges rank the model first as a record of what was asked and to build from; no live page holds a replaced rule's words after a change; every claim about a product that exists cites a line that is there at its page's commit.
+- bi-39 See the screens before they are built: a designer is able to review and design the surface the consumers use, a web channel, an agent interface or an API [218]. Proof: every live feature is on a flow or a row of the page of screens; every screen has its four states and names each refusal by its row. Partly met: see "Asked for, not built".
+- bi-40 Decide how the product will be built: a designer is able to describe how it should be built, through its technical design, quality bar and decision records [218]. Proof: every live action has an interface and every refusal one error code; every accepted record names who accepted it and when; every enforced row of the quality bar names its command.
+- bi-41 Break the work into small tasks: a builder is able to break the work into smaller tasks that agents carry out with high confidence [218]. Proof: every live line of the planned features is covered by a task, and every task is an execution unit.
+- bi-42 Build what was asked, and prove it with tests: a builder is able to create tests from the expectations of the product, which prove that what is built is what was asked [218]. Proof: every committed task has a red result before its code and a green one after; no task's commit holds a file changed before it or one nobody placed; no risky task is committed without a yes or a reason on record, and an approved risk is asked again only when it changed or on another computer.
+- bi-43 Fix a defect at its cause: a builder or a designer is able to fix a defect quickly, without a full product model [218]. Proof: every fix commit holds a test red before it and green after, and no file outside its scope; every finding's commit names it, and the next review counts it fixed. Partly met: see "Asked for, not built".
+- bi-44 Have work reviewed by someone who did not write it: a builder is able to have the work reviewed by a new agent that did not write the code [218]. Proof: no verdict approves while a must-fix finding, a weakened bar or an untested promise stands unaccepted; every acceptance is on the pull request and in the issue's record, with who, when and why.
+- bi-45 Land finished work safely: a builder is able to land finished work through a pull request, its review and a rollback plan [218]. Proof: no pull request is merged with a blocker the ready check names, or a must-fix finding no person accepted; every merge leaves its rollback plan, naming the real merge commit; the tree is clean at the end of every run, apart from what the person left out.
+- bi-46 Check that the product does what was promised: a validator or a product owner is able to check the product against the business intents [218]. Proof: every planned line has a scenario or a reason, kept outside the plan; no verdict reads pass while a scenario failed or did not run, or for more than was checked; every number in a verdict was measured by a tool the quality bar names. Partly met: see "Asked for, not built".
+- bi-47 Learn from each piece of work and use it in the next: a specifier, a builder or a designer is able to update the project's context and the product model from each piece of work delivered [218]. Proof: every lesson cites what happened, and no page of the project's context is written without a plain yes; no sign-off is recorded on a reply that is not an explicit yes, or without what was checked.
+- bi-48 See where the work stands: anyone on the team is able to see where an issue stands and which command comes next [218]. Proof: for /view-work, the next command shown is always the fixed table's for the facts shown, and no run changes a file, a branch or the tracker; with the executor's panel open every command leaves the same files.
+- bi-49 Run many pieces of work at once, across repositories: an orchestrator is able to review the current work through a product tracker, and run it across several sessions and repositories [218]. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before its own session tested it and others reviewed it [193], or without the person's word or standing yes [191]; two executors finish work in two repositories at once, and nobody steers them [194]; one piece of work goes from its issue to its lesson with no tracker and no remote, and nothing guesses the host from the git remote [158] [159]; with the orchestrator's panel open every command leaves the same files.
+- bi-50 Set Garura up in a project, and take it out cleanly: a user of Garura is able to install, update and remove it in their own product or a project folder [218]. Proof: an install ends well only when the context tool reaches the project and every tool loads; every line a person set in the settings is still there after an upgrade; after an uninstall nothing the install record names is left, and every file of the team's own is where it was.
+- bi-51 Decide how much agents do alone, and trust what they did: a builder or an orchestrator is able to set how deep the work goes and where it stops for a person, and see proof that each run followed those settings [218]. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed; no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147]; every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 
 ## Tree
 
@@ -73,13 +50,6 @@ Garura gives a coding agent commands that take software from a written need to m
 - Installing
   - Install or upgrade Garura in a project (C12): install with one line in the project's folder; install from a clone with the admin tool; lay the commands, skills and agents; keep the person's own instructions, agents and skills beside Garura's; keep the person's settings and add only what they lack; name where issues live from the project's remote; lay the context tool and its guide; check that it runs and reaches the project; lay the tools, and stop when one does not load; record what the install laid; take out the parts the version dropped or renamed; move aside the parts of a Garura before the 11 commands; move earlier work into Garura's folder; keep each run's own files out of the project's history; bring a copy of Phoenix context up to its source; prepare Phoenix context in the background; approved and proposed, not built: one install engine behind both ways in (R44); choose a kind of install (R38); lay guardrails with the install (R39); show what an upgrade changes and wait for a yes (R40); cut each release with notes on what it changes (R41); keep a person's edits to an installed part (R42); move the model's shape on a yes (R43); follow a renamed part in the settings (R46); lay the two side panels beside the commands (R80).
   - Remove exactly what an install placed (C13): take out only the parts the install record names; take out the context tool with its guide; give the person back what the install kept beside; keep what the team made; show what an uninstall would remove, changing nothing; remove the coding tool's machine-wide settings only when asked; reverse a record an older install wrote; approved and proposed, not built: show what goes and what stays, and remove on a yes (R47); take Garura out through the one line, with no clone (R48).
-- Context
-  - Give each role the practice and project knowledge its work needs (C14): ask for what the role's work needs; answer a request again from what the role was given; see what the context offers; choose how the finder searches; mark what the project has not decided; keep apart what roles must not share; find and search the tiers in order; read exact lines of one tier; read only the issue's own short-term context; read the project's context and the model of the product the work is on; download Phoenix context the first time it is needed; read Phoenix context only at its approved version; copy a run's practice pages once at its start; say plainly when a tier or the finder cannot be reached; approved and proposed, not built: name a page that is out of date before an agent uses it (R50); hold the coding tool's own memory for a project to a written rule (R52).
-  - Learn while the work runs, into the right context, with guardrails (C15): hand over an answer from the web or the model; hand over what a person says is right; decide an answer from outside on the person's word; give an approved answer only in its own issue; keep an approved answer for the project; raise a context update when no tier answers; list the context updates by state; decide a context update once; write an approved update to its place; approved and proposed, not built: decide each waiting update in a review tool (R53).
-  - Keep the trace of each decision and name the ones whose source changed (C16): record a decision with its trace; name the person's approval a decision rests on; list an issue's decisions with their traces; name the decisions whose source changed; say where a section a role was given came from; record a run's decisions at its end; count what each role really used; approved and proposed, not built: see every decision with its trace in a review tool (R55).
-  - Offer a lesson of the project to the shared Phoenix context (C17): show the project's lessons as the rules they would be; submit the chosen lessons on one plain yes; word an approved answer as a rule; draft what a worker learned as a rule; refuse a rule that names the project, a person or a client; submit a rule to Phoenix context's reviewer; see what became of each rule.
-- Human in the loop
-  - Decide what matters on one page, and choose which stops the project needs (C18): set whether a command stops for a person; check the page before the person sees it; refuse a reply that decides nothing; record the answer in the person's own words; go on past a stop that is turned off; move the approvals given before the work had an issue; approved and proposed, not built: record every stop turned off, whenever evidence is on (R56); keep what each way past a stop leaves owed, as one list (R57); see the yeses no setting turns off (R58); answer a stop's page as cards in a review tool (R59).
 - Proving the work
   - Trust that each run did every step, and that each agent saw only what it may (C19): start each run on record; give each agent one brief that holds nothing it must never receive; take an agent's work only as one thin form that fits; prove every step left its result, in this run and in order; find each agent that was told or opened what it may not; prove the person was shown the page and typed the answer; prove the run worked at the depth its settings or the person gave; prove each role asked what it must know and handed its work in; close the run as done or incomplete, in plain words, and never as done when the agents were not checked; write the run record the evidence setting asks for; say plainly what could not be checked; keep what each start of an agent used and cost.
 - Settings
@@ -105,10 +75,6 @@ Garura gives a coding agent commands that take software from a written need to m
 - Anyone on the team, who sees at any time where an issue's work stands and which command to type next [95].
 - A team setting up a project, who installs Garura and upgrades it; a person who builds Garura installs it from a clone [99].
 - A team leaving Garura, who takes it out of the project with the admin tool, run from a clone [113].
-- An agent at work, which asks in its own role for the practice and project knowledge its work needs; a person at a terminal, who looks up context or sees whether each tier can be reached [116] [117].
-- An agent that may research, which hands over an answer from outside; the person who approves or refuses it at a command's page; a person at a terminal, who keeps an approved answer for the project [122] [123] [124].
-- An agent at work, whose decisions a command's script records with their trace; a person who checks what each decision rested on, at a terminal [131] [132].
-- A tech lead, who offers the project's lessons to Phoenix context with /learn-work; an agent that drafts a rule of what it learned; a person at a terminal, who submits a rule and sees what became of it; Phoenix context's reviewer, who accepts or refuses it [133] [134] [135].
 - A person who approves at a command's stop, on one page; a team that sets which commands stop [140] [141].
 - A person who relies on the work, who reads at each command's close whether the run did every step and whether each agent saw only what it may [147].
 - A team lead, who sets how deep the commands work, which model does each job, how many tries a builder gets and how work lands; a person who types a command with a depth for one run [150].
@@ -163,11 +129,11 @@ Garura gives a coding agent commands that take software from a written need to m
 - Q15 — Whether the install may bring Phoenix context on the machine up to date: Yes, as Garura does today: the install brings that copy up to date, and the admin tool's words are put right. Decided 2026-12-17
 - Q16 — Where a person gets the prompt that installs or upgrades Garura: One prompt for both, shown where the one line is shown today; it names the version, and the agents treat it as an upgrade when the project already has Garura's settings. Decided 2026-12-17
 - Q17 — What the purge of an uninstall may take away: As Garura does today: only the coding tool's settings outside the project that the record names, never the team's work or any context; the tool's words are put right. Decided 2026-12-17
-- Q18 — What makes a page of context out of date: Agreed: a page is out of date when the source it was written from changed after it was written, or an index lists a page that is gone; age is not a reason for a page to be stale. Decided 2026-12-17
-- Q19 — Whether an agent still reads a page that is named: Yes: the agent still reads it, with the warning beside it, and nothing waits; only a person changes the page. Decided 2026-12-17
-- Q20 — Whether a lesson may skip the project on its way to Phoenix context: Yes, as proposed: a rule may go to Phoenix context's reviewer straight from the issue; the reviewer's merge is the person's step. Decided 2026-12-17
+- Q18 — What makes a page of context out of date: Agreed: a page is out of date when the source it was written from changed after it was written, or an index lists a page that is gone; age is not a reason for a page to be stale. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28 [223]
+- Q19 — Whether an agent still reads a page that is named: Yes: the agent still reads it, with the warning beside it, and nothing waits; only a person changes the page. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28 [223]
+- Q20 — Whether a lesson may skip the project on its way to Phoenix context: Yes, as proposed: a rule may go to Phoenix context's reviewer straight from the issue; the reviewer's merge is the person's step. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28 [223]
 - Q21 — Which waits a switch turns off: Yes, as proposed: the yes to risky work and an answer from the web or a model are asked whatever the switch says; the README is corrected. Decided 2026-12-18 [145] [146]
-- 2026-12-18: the recommendations R56, R57, R58 and R59 are approved and written as proposed features of C18 [144] [140].
+- 2026-12-18: the recommendations R56, R57, R58 and R59 were approved and written as proposed features of C18; they left the model with it on 2026-12-28 [223].
 - 2026-12-21: evidence is one switch for the whole project: on keeps all evidence, a skipped stop included; off keeps none. Today's three levels, set by the depth, stand as how Garura behaves until it is built [157].
 - Q22 — When what the agents opened cannot be checked: the run closes as incomplete, never as done, and says the agents were not checked. Decided 2026-12-21 [157]
 - Q23 — Which models the settings name: as Garura works today, a model for each step of each role that thinks, and one each for the test writer, the builder and the reviewers; nothing reads a "thinking" model; Garura's README is corrected. Decided 2026-12-21 [157]
@@ -184,7 +150,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-24: where code repositories are set, the install adds one line to the coding tool's settings without asking and says so, the only exception to R39 [200] (A41).
 - Q46 — Two runs that change the same product model at once: It stops at once, says which run is changing the model, and changes nothing; the person starts it again later. Decided 2026-12-24
 - Q43 — The issue's number when home and code are one folder: In the branch's name always; in the commits only when the project has no git host at all. Decided 2026-12-24
-- 2026-12-24: the two side panels, /view-executor and /view-orchestrator, stand under the intent that anyone knows where the work stands (bi-25), which gains only what they show [176] [178].
+- 2026-12-24: the two side panels, /view-executor and /view-orchestrator, stand under the intent that anyone knows where the work stands (bi-25), which gains only what they show [176] [178]. Replaced on 2026-12-28: the executor panel stands under bi-48, the orchestrator panel under bi-49 [218].
 - 2026-12-24: both panels show the work in progress and change nothing of it; each writes only its own notes [178].
 - 2026-12-24: when neither a command nor the files say which phase the work is in, the coding agent names the phase and writes its tasks [179].
 - 2026-12-24: work of now is a tree under its business intent, in the colours the person set [180].
@@ -195,7 +161,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-24: a reported issue is red when it stops a person's work, and for no other reason (Q34) [190].
 - 2026-12-24: both panels find issues only through Garura's one tracker client, by the project's setting (Q29) [190].
 - 2026-12-24: the executor panel lists all the issues of a session that has several, and opens straight on the phases of a single one (Q37) [190].
-- 2026-12-24: /view-orchestrator starts two things: the panel, which shows and changes nothing, and the session's own work of running the project on the person's word (R84, C25), under a need of its own (bi-36) [191]. Nothing of it happens by itself, and no command changes.
+- 2026-12-24: /view-orchestrator starts two things: the panel, which shows and changes nothing, and the session's own work of running the project on the person's word (R84, C25), under a need of its own, bi-36 [191]; since 2026-12-28 it stands under bi-49, together with the work across repositories and the tracker [218]. Nothing of it happens by itself, and no command changes.
 - 2026-12-24: neither panel is ever blank: the first time, the orchestrator proposes an order for Next, and the executor lays down the issue's tasks [191].
 - 2026-12-24: in the orchestrator panel, Now comes from the project's other sessions, Reported lately from the tracker, and Done lately from the tracker, merged work and finished sessions; all three fill by themselves when it opens. Only Next and Later start empty, and the person and the session fill them in [192].
 - 2026-12-24: the panels go on with these answers: the next command after the spec (Q31), a phase the person named (Q32), a project with no rule for Next (Q35), two groups on the same file (Q36) [191].
@@ -210,6 +176,9 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-26: for work the project's sessions do, /review-work also reviews a fix that has no plan, and holds it to the defect as it was reported; it still opens the pull request, so it still needs the person's word or standing yes (C25) [210].
 - 2026-12-28: these texts have no limit of words or lines any more: the page at a stop, what stands on it, the pages of the model, the screens and the design, a task, a decision record and the short run record [211]. One rule for the writing stands in place of the numbers [212]. What stays: the limits on how many, such as 7 lessons in a run, 4 decision records, 4 technical areas in one round of questions and 3 assumptions on a page [213], and the limit of words on what agents pass only to each other [214]. The decision names neither the size of a screen drawn in text nor the five to eight lines of an interview's restatement, so both stand as they were (Q53).
 - 2026-12-28: a page never hides something that the yes writes [215]; the page of a review names every finding, the last page of a product model names every part its yes confirms, and all features of one capability stand on one page [217]. A /learn-work run whose lessons were drafted and judged goes on to its page without an agent making them again [216].
+- 2026-12-28: 14 business intents replace the 37 there were, bi-1 to bi-37, and the page of each old one says which took its place, because the product owner found 37 too many and wanted better titles [222] [218]. Each capability serves exactly one intent, and each of its features serves that same one; the proofs and limits of the old intents moved into the ones that replace them [219]. No other text of a capability or a feature changed, and no stage of one [219].
+- 2026-12-28: no feature is written now for what three of the 14 outcomes ask beyond what Garura does today; the product owner will add that later [221]. The three stand under "Asked for, not built".
+- 2026-12-28: five capabilities are deleted, because the product owner calls them invalid under their intents: giving each role its context (C14), learning while the work runs (C15), keeping the trace of each decision (C16), offering a lesson to Phoenix context (C17), and deciding at a stop on one page (C18) [223]. Their feature pages and the two domains that held nothing else, Context and Human in the loop, went with them. So did their approved recommendations R50, R52, R53 and R55 to R59, and the suspected defects D21 to D24, which only their pages described; git keeps all of it. The proofs and limits of bi-47 that were about these capabilities went too (A80). Garura's code is not changed by this (A79). The capabilities under bi-48, bi-49 and bi-50, and the two others under bi-51, stay as they are [223].
 
 ## Not asked for, may be needed
 
@@ -240,15 +209,11 @@ Garura gives a coding agent commands that take software from a written need to m
 - What only a document asks of seeing the work is recommended, not built: R34, R35, R36 and R37 are approved and stand as proposed features of C11.
 - What only a document asks of installing and upgrading is recommended, not built: R38, R39, R40, R41, R42, R43, R44 and R46 are approved and stand as proposed features of C12; R45 is rejected.
 - What only a document asks of taking Garura out is recommended, not built: R47 and R48 are approved and stand as proposed features of C13.
-- What only a document asks of giving each role its context is recommended, not built: R50 and R52 are approved and stand as proposed features of C14; R49 and R51 are rejected.
 - Two decision records say each command lists the practice pages it reads and only one gathering agent calls the context tool [118] [119]; the code and a later record have each role ask the context tool for what it needs, and no command lists a page [120] [121]. Under Q4 the code is right [15]. Open work.
 - A build goes through every task of the branch's issue with no stop for the person between tasks [48]; today /build-work stops after one task unless it is typed with auto, and its description line says auto builds them all [49] [50] [51]. Open work.
-- What only a document asks of learning while the work runs is recommended, not built: R53 is approved and stands as a proposed feature of C15; R54 is rejected: a blocking update is marked and listed for the person, and the work goes on.
-- What only a document asks of keeping the trace of decisions is recommended, not built: R55 is approved and stands as a proposed feature of C16.
-- What only a document asks of stopping for a person is recommended, not built: R56, R57, R58 and R59 are approved and stand as proposed features of C18.
 - Garura's README says each place a command waits is a switch [145]; under Q21 the yes to risky work and an answer from the web or a model are asked whatever the switch says, as the code does [146], and the README is corrected to say so. Open work.
 - What only a document asks of proving a run is recommended, not built: R60 is open.
-- An approved answer moves up to the project's context only on a person's yes, as its own step (R33, approved). Keeping an approved answer (C15) moves it up, so a later issue has it, but falls short of R33: it asks no yes of its own and keeps no record of who moved it or their words, only who approved the answer in its issue; a no is never recorded; nothing shows the approved answers that wait to move up, and no command offers them; a script may keep one as well as a person [125] [126] [127]. Open work.
+- An approved answer moves up to the project's context only on a person's yes, as its own step (R33, approved). Keeping an approved answer moves it up, so a later issue has it, but falls short of R33: it asks no yes of its own and keeps no record of who moved it or their words, only who approved the answer in its issue; a no is never recorded; nothing shows the approved answers that wait to move up, and no command offers them; a script may keep one as well as a person [125] [126] [127]. Open work.
 - What only a document asks of the settings is recommended, not built: R61, R62, R63, R64 and R65 are approved and stand as proposed features of C20; R66 is rejected.
 - Evidence is one switch for the whole project, on or off [157]; today it has three levels, off, summary and full, set by the depth, and only full records a skipped stop [150]. Open work.
 - Under Q22 a run whose agents could not be checked closes as incomplete [157]; today it closes as done when nothing else is missing. Open work.
@@ -259,9 +224,12 @@ Garura gives a coding agent commands that take software from a written need to m
 - /specify-product files the issue of each feature it confirms, with the line that names the feature; the person decided it on 2026-12-16 and has not yet asked for it to be built (#1162) [183]. Open work.
 - Garura's page on managing work says one issue, one branch and one pull request; a group of issues shares one branch and one pull request, so that page is owed a change [188]. Open work.
 - A team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included (R79, open) [174]. Open work.
-- Working on code outside the home (R85 to R90) and one issue in several repositories (R92) are approved and built [204]; the six features of C26 were confirmed on 2026-12-24 [198] [201]. What the reviews settled changed four of them, and the one who builds it proposes two more, which the product owner did not ask for [203]. These wait for a yes, as do the review of a fix with no plan (R91, C7) [202] and three pages it changed: the next command and the pull request's state (C11), and the yeses no setting turns off (C18) [203]; also C27, reading the code while designing (C26), a session for each repository (C25), and the pages it changed in C3, C4, C7, C8, C10, C11 and C24.
+- Working on code outside the home (R85 to R90) and one issue in several repositories (R92) are approved and built [204]; the six features of C26 were confirmed on 2026-12-24 [198] [201]. What the reviews settled changed four of them, and the one who builds it proposes two more, which the product owner did not ask for [203]. These wait for a yes, as do the review of a fix with no plan (R91, C7) [202] and two pages it changed: the next command and the pull request's state (C11) [203]; also C27, reading the code while designing (C26), a session for each repository (C25), and the pages it changed in C3, C4, C7, C8, C10, C11 and C24.
 - An issue is named in the code only where its id means something, and with home and code apart the branch may hold none [199]; where another command's page takes the issue from the branch, closes it at the merge or writes "#<n>", C26 and C27 win when code repositories are set (A44).
 - A risk approved once is not asked about again while it is unchanged (C5, C6), with what the start and the check of a run then count (C19) [208]. Open work.
+- Design a surface that is an agent interface or an API; today only screens are designed (bi-39) [220].
+- Fix a defect that no feature of the product model covers; today it goes to /specify-product first (bi-43) [220].
+- Check the product against the business intents themselves; today the check is against the features' criteria (bi-46) [220].
 
 ## Suspected defects
 
@@ -284,17 +252,13 @@ Garura gives a coding agent commands that take software from a written need to m
 - D18 — On an upgrade, the public installer deletes a rules file under the old guide's name whether or not an earlier install recorded it; looks wrong because a rules file a person wrote under that name is never to be touched, and the admin tool keeps it [101] [102] [103].
 - D19 — When a tool does not load, the public installer stops at once, before it writes the installed version and the install record, so uninstall cannot see what it laid; looks wrong because the admin tool writes its record first and then fails, as the installer itself does after a failed check [104] [105] [106].
 - D20 — Uninstall follows the names a first-form install record gives its parts without checking that they stay inside the project, so a name that climbs out of the coding tool's folder is removed there; looks wrong because the tool says nothing outside the project is touched, whatever the record says [114] [115].
-- D21 — An answer from outside whose approval was cut off before it was written shows as waiting, yet refusing it fails as decided already; looks wrong because a waiting answer can be approved or refused [128] [129] [130].
-- D22 — A rule's request tells the reviewer a person approved it, even for a worker's finding nobody approved [136]. The person decided the request need not say who sent the rule or who approved it, because Phoenix context's owner reviews every rule; the request drops that claim [139].
-- D23 — A lesson already submitted is shown as ready to go, then refused on the yes [137] [138]. The person confirmed it is a real problem: a lesson the person says yes to must not be refused [139].
-- D24 — The first /shape-work run on a numbered issue moves into it every approval kept while work had no number, whichever work or product it was given for; looks wrong because an approval belongs to the work it approved [142] [143].
 - D25 — An agent that is none of Garura's roles, started by the command with no brief, is not named at all: neither its words nor what it opened is checked, and the close can still say no agent read what it may not see; looks wrong because every agent of a run is to be given and to open only what it may [148] [149].
 - D26 — The test writer and the builder may be set to the same model, and nothing refuses it: only the reviewers are checked against the builder's model; looks wrong because the settings and the README say the two never run on the same model [151] [152] [153].
 - D30 — With no tracker, the issue file, the comments file and the pull request file of every issue are written to the repository's own ignore list, so they never reach a commit and a teammate's clone holds none of them; looks wrong because the person decided they must be committed, or no one else finds them (Q25) [160] [172].
 
 ## Open questions
 
-Q28, Q38, Q42 and Q47 to Q52 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42 and Q47 to Q55 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -413,35 +377,15 @@ Q28, Q38, Q42 and Q47 to Q52 are open in QUESTIONS.md; the others are settled th
 - [113] code: garura:core/components/plays/uninstall-garura/SKILL.md:9-12
 - [114] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:174-181
 - [115] code: garura:core/components/plays/uninstall-garura/SKILL.md:38-39
-- [116] code: garura:core/tools/context/asking.py:6-8
-- [117] code: garura:core/tools/context/context.py:5-10
 - [118] document: garura:docs/adr/076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md:27
 - [119] document: garura:docs/adr/077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md:22-23
 - [120] document: garura:docs/adr/079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md:29
 - [121] code: garura:core/components/commands/specify-product/reference/run.yaml:1-2
-- [122] code: garura:core/tools/context/learning.py:5-8
-- [123] code: garura:core/tools/context/learning.py:9-10
-- [124] code: garura:core/tools/context/learning.py:11
 - [125] document: garura:docs/adr/039-memory-writes-go-to-short-term-memory-plays-read-no-memory.md:38
 - [126] code: garura:core/tools/context/learning.py:124-129
 - [127] document: garura:core/tools/context/README.md:357
-- [128] code: garura:core/tools/context/learning.py:35
-- [129] code: garura:core/tools/context/learning.py:88-89
-- [130] code: garura:core/tools/context/updates.py:144-146
-- [131] code: garura:core/tools/context/citations.py:177-182
-- [132] code: garura:core/tools/context/asking.py:16
-- [133] code: garura:core/components/commands/learn-work/SKILL.md:118-127
-- [134] code: garura:core/tools/context/learning.py:12-16
-- [135] code: garura:core/tools/context/context.py:28-31
-- [136] code: garura:core/tools/context/learning.py:224
-- [137] code: garura:core/components/commands/learn-work/scripts/lessons.py:414-436
-- [138] code: garura:core/tools/context/learning.py:202-203
-- [139] person: statement-2026-12-17-c17.md:1
 - [140] document: garura:README.md:112-113
 - [141] code: garura:core/config.yaml:116-129
-- [142] code: garura:core/components/commands/_shared/approvals.py:59-68
-- [143] code: garura:core/components/commands/_shared/run_check.py:404-405
-- [144] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:37-41
 - [145] document: garura:README.md:117-118
 - [146] code: garura:core/components/commands/_shared/run_check.py:39-41
 - [147] document: garura:README.md:56-61
@@ -505,3 +449,9 @@ Q28, Q38, Q42 and Q47 to Q52 are open in QUESTIONS.md; the others are settled th
 - [215] person: statement-2026-12-28.md:8
 - [216] person: statement-2026-12-28.md:9
 - [217] person: statement-2026-12-28.md:11
+- [218] person: statement-2026-12-28-intents.md:7-22
+- [219] person: statement-2026-12-28-intents.md:26-28
+- [220] person: statement-2026-12-28-intents.md:29
+- [221] person: statement-2026-12-28-intents.md:5
+- [222] person: statement-2026-12-28-intents.md:3
+- [223] person: statement-2026-12-28-capabilities.md:3

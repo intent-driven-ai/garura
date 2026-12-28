@@ -2,7 +2,7 @@
 
 Recommended: R61, from a document
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 One list says what each setting means and who reads it, and a check fails a setting nobody reads, so no setting is wrong in silence [1] [2].

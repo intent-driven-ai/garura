@@ -1,6 +1,6 @@
 # Feature: Stop on a file that looks like a secret
 
-Serves: bi-20   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A file that looks like a secret or an environment file stops the run with nothing committed, and what it holds is never shown.

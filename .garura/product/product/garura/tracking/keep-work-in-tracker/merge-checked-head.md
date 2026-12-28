@@ -1,6 +1,6 @@
 # Feature: Merge only the head that was checked
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A merge lands a pull request in the style asked for, and only while its head is still the commit that was checked, so what lands is what was reviewed; the branch stays.

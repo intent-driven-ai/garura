@@ -1,6 +1,6 @@
 # Feature: Merge on this machine without touching the person's files
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 With no tracker, a merge is made with git apart from the person's files, and the base moves only when it worked, so a conflict changes nothing.

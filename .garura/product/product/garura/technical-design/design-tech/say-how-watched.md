@@ -1,6 +1,6 @@
 # Feature: Say how the running product is watched
 
-Serves: bi-6   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The design says which questions someone running the product will ask and what answers each one, or why nothing of it runs, so the people who run it can see it work.

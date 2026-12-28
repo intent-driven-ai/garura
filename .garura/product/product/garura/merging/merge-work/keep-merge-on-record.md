@@ -1,6 +1,6 @@
 # Feature: Keep the merge on record
 
-Serves: bi-18   ·   Stage: proposed
+Serves: bi-45   ·   Stage: proposed
 
 ## Intent
 The merge, its commit, the person's yes and the rollback plan stay on record on the base, and the run writes about itself only what the project's records setting asks.

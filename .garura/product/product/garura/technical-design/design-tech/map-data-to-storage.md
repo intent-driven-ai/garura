@@ -1,6 +1,6 @@
 # Feature: Store every thing the product keeps
 
-Serves: bi-6   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every thing the product model says the product keeps gets its own place in the design's storage, with the rules that keep it correct held where the data lives.

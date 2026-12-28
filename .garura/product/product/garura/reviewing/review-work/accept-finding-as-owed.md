@@ -1,6 +1,6 @@
 # Feature: Accept a finding as it is, kept as owed
 
-Serves: bi-17   ·   Stage: proposed
+Serves: bi-44   ·   Stage: proposed
 
 ## Intent
 A person who goes on with a must-fix finding gives their reason, and it blocks no longer but stays owed.

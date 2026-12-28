@@ -1,6 +1,6 @@
 # Feature: Keep each auditor apart from the eval and the others
 
-Serves: bi-10, bi-22   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The auditors work at once, each in a fresh context, read-only, and none sees the hidden eval, another auditor's findings or the builder's reasoning.

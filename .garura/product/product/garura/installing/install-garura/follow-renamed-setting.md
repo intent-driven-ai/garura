@@ -2,7 +2,7 @@
 
 Recommended: R46, from a document
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 On an upgrade, a setting that names a part the new version renamed follows its new name, so the setting keeps working [1].

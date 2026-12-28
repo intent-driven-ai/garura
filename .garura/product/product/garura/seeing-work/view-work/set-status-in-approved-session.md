@@ -2,7 +2,7 @@
 
 Recommended: R34, from a document
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A person sets each item's status and the plan's Status and Direction as the work runs, and nothing lands before a plain "approved" [1] [2].

@@ -2,7 +2,7 @@
 
 Recommended: R80, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-48   ·   Stage: proposed
 
 ## Intent
 The panel sets the issue's work up at once, so it is never blank [1] [14].

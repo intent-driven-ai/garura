@@ -1,6 +1,6 @@
 # Feature: Take out the context tool with its guide
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Uninstall takes out the context tool, its settings and the guide every agent read, and from an instructions file the project shares only Garura's marked block.

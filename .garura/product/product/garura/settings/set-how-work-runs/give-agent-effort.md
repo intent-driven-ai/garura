@@ -1,6 +1,6 @@
 # Feature: Give each agent the effort its job needs
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each agent starts at an effort: a reviewer or an auditor at the one the depth or the team sets, every other agent at the one its own file names, so thinking is spent where a run needs it.

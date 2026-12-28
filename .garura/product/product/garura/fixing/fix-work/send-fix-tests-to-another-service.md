@@ -2,7 +2,7 @@
 
 Recommended: R18, from a document
 
-Serves: bi-11, bi-14   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The writing and the running of a fix's tests can go to another model or service, through the same setting that sends a task's tests there, apart from the model that fixes the code [1] [2].

@@ -2,7 +2,7 @@
 
 Recommended: R80, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-48   ·   Stage: proposed
 
 ## Intent
 When no command does the work, the agent names the phase and keeps its tasks, so the person still sees them [1].

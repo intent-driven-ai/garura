@@ -1,6 +1,6 @@
 # Feature: Refuse a setting or a value Garura does not know
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A mistyped setting, or a value no setting takes, stops the run before any work and names what is allowed.

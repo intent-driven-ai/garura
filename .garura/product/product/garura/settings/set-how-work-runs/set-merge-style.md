@@ -1,6 +1,6 @@
 # Feature: Set how finished work lands on its base
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team chooses once how a merge lands, squash, merge or rebase, so every landing of the project looks the same.

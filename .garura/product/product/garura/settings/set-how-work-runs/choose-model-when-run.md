@@ -2,7 +2,7 @@
 
 Recommended: R65, from a document
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When a step runs, its model and effort are chosen by what it must do, once the records of runs show this pays [1].

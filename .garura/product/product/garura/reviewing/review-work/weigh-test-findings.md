@@ -1,6 +1,6 @@
 # Feature: Make a missing test must-fix only for a promised criterion
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A finding that a test is missing or weak blocks the merge only when it names a promised criterion that no test would catch breaking, so the review asks for the tests the work owes and no others.

@@ -1,6 +1,6 @@
 # Feature: Approve the screens on one page
 
-Serves: bi-4   ·   Stage: proposed
+Serves: bi-39   ·   Stage: proposed
 
 ## Intent
 The person approves the screens once, on one page that says how to open them and holds every open question with its proposed answer.

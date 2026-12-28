@@ -2,7 +2,7 @@
 
 Recommended: R7, from a document
 
-Serves: bi-6   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A choice of the architecture that nobody has made yet never stops the work: the design is made from what the context tool gives back, and the open choice is named.

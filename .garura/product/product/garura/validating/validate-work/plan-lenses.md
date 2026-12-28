@@ -1,6 +1,6 @@
 # Feature: Plan which lenses run
 
-Serves: bi-21, bi-22   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A script decides which lenses a run checks, from the quality bar and the person's choice, and names every lens it leaves out with why.

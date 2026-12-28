@@ -1,6 +1,6 @@
 # Capability: Work on code that lives outside the home
 
-Serves: bi-37   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 A person says once where the code is; every command works in the right repository [1].
 

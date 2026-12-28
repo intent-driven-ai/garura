@@ -2,7 +2,7 @@
 
 Recommended: R63, from a document
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team changes the model of any part, each skill and each agent, in its settings, and each part's maker names its default model and effort by one written rule, so each part runs on the right model [1] [2].

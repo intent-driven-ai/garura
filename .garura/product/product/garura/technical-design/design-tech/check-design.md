@@ -1,6 +1,6 @@
 # Feature: Check the design before anyone reads it
 
-Serves: bi-6, bi-7, bi-8   ·   Stage: proposed
+Serves: bi-40   ·   Stage: proposed
 
 ## Intent
 Each time the design is written, a script names every problem at once and one new tech lead puts them right, so nobody reviews a design that breaks its rules.

@@ -1,6 +1,6 @@
 # Feature: Keep a pull request up to date
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A command gives a pull request a new title or body, or comments on it, on any tracker, so it says what the review found.

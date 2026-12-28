@@ -1,6 +1,6 @@
 # Feature: Check the whole change at each checkpoint
 
-Serves: bi-8, bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 At each checkpoint and before the run ends, the full suite, the build and the quality bar's checks run on the whole change, and the checkpoint is ticked only when they passed after the last commit.

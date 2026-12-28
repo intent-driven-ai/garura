@@ -1,6 +1,6 @@
 # Feature: Prove the run worked at the depth its settings or the person gave
 
-Serves: bi-33   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 At the close, the depth the run worked by is shown to be the one the settings give now, and a level the person did not type is caught, so no agent can lower the checks on its own.

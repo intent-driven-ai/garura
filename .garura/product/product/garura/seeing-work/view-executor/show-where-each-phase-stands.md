@@ -2,7 +2,7 @@
 
 Recommended: R80, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-48   ·   Stage: proposed
 
 ## Intent
 A person sees at once where the issue is [1].

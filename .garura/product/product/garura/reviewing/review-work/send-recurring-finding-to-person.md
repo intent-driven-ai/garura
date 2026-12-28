@@ -2,7 +2,7 @@
 
 Recommended: R22, from a document
 
-Serves: bi-16, bi-15   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the same finding comes back after the review rounds the project allows, a person decides it, rather than another round going to the developer [1] [2].

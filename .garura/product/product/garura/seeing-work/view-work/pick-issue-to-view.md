@@ -1,6 +1,6 @@
 # Feature: Pick the issue the view shows
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The view shows the issue the person typed, else the branch's issue, else the issue the branch's plan names, and never one nobody named.

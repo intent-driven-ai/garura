@@ -1,6 +1,6 @@
 # Feature: Set which model does each job
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team names the model of each job, so judgment gets a strong model and the rest a cheaper one, while each command only holds the workflow.

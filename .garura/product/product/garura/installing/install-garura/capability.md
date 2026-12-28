@@ -1,6 +1,6 @@
 # Capability: Install or upgrade Garura in a project
 
-Serves: bi-26, bi-27
+Serves: bi-50
 
 The public installer, run in the project's folder, or the admin tool, run from a clone, lays Garura's parts, settings and tools, keeps what the person had, and checks it runs [1] [2]. Run again, it upgrades [3].
 

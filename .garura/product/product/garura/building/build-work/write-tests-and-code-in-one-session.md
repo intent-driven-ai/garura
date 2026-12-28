@@ -1,6 +1,6 @@
 # Feature: Write the tests and the code in one session
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 At light, one builder writes the task's failing tests, sees them fail and then writes the code, and no test may change after it failed, so the tests still decide when the task is done.

@@ -1,6 +1,6 @@
 # Feature: Show each refusal where it happens
 
-Serves: bi-5   ·   Stage: confirmed - 2026-12-21
+Serves: bi-39   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every refusal of a live feature shows in an error or empty state of a flow that names the feature, by its row of the Actions table, and its message comes from that one row.

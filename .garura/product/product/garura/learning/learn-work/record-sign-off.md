@@ -1,6 +1,6 @@
 # Feature: Record the sign-off only on an explicit yes
 
-Serves: bi-24   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The sign-off goes on the issue as one comment, only when the person's words are an explicit yes that says what they checked.

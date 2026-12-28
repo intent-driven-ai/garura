@@ -2,7 +2,7 @@
 
 Recommended: R80, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-48   ·   Stage: proposed
 
 ## Intent
 Each task shows one state that rests on proof, never on an agent saying it is done [1].

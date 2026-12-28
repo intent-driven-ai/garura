@@ -1,6 +1,6 @@
 # Feature: Find the folder of the issue the work is on
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-24
+Serves: bi-49   ·   Stage: confirmed - 2026-12-24
 
 ## Intent
 Every command keeps an issue's plan, records and review in that issue's own folder: the issue typed, else the one the work is on, else one folder for work with no issue.
@@ -9,7 +9,7 @@ Every command keeps an issue's plan, records and review in that issue's own fold
 - Who: the product, for every command a developer types (A10) [1].
 - Depends on: A10.
 - Read first: bi-35; fn-rename-place-in-its-part; cap-work-outside-home.
-- Out of scope: which product the work is on (C1); moving approvals once the work has a number (C18).
+- Out of scope: which product the work is on (C1); moving approvals once the work has a number.
 
 ## Expectation
 - What the person sees and enters: an issue's number, with or without its # sign, its key when the issues are in Jira [6], or none [1].

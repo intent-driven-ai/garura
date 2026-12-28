@@ -2,7 +2,7 @@
 
 Recommended: R44, from a document
 
-Serves: bi-26, bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Whichever way a person comes in, the one line or the admin tool, one set of steps lays the same parts and keeps the same record with the version, so a project installed one way upgrades the other way and loses nothing [1].

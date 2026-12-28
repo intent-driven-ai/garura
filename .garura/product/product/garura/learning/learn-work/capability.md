@@ -1,12 +1,12 @@
 # Capability: Learn from merged work, append the changelog and record the UAT sign-off
 
-Serves: bi-23, bi-24
+Serves: bi-47
 
 A script collects what happened, a lessons analyst drafts lessons citing it, scripts write each to its place on the person's yes, and the sign-off goes on the issue in the person's words [1] [2].
 
 **Reads and learns:** merged code, tests and history, running no test; the design, the UX and the ways of working [14].
 **For:** a product owner, a tech lead or a developer, for one issue or a range of merged pull requests [3].
-**Out:** submitting a lesson to Phoenix context (C17); the stop's page and the run's proof (C18, C19) [4].
+**Out:** submitting a lesson to Phoenix context; the stop's page; the run's proof (C19) [4].
 **Never:** writes to Phoenix context or Garura's own; accepts a decision record; changes or removes a line of the changelog; records a sign-off the person did not give in plain words [4].
 
 ## Rules

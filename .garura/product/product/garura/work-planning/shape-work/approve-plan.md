@@ -1,6 +1,6 @@
 # Feature: Approve the plan on one page
 
-Serves: bi-9, bi-10   ·   Stage: proposed
+Serves: bi-41   ·   Stage: proposed
 
 ## Intent
 The tech lead or developer approves the plan from one page that holds what the plan delivers, which task comes first and why, and every open question with its proposed answer, so they say yes once, knowing what they say yes to.

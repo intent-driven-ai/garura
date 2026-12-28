@@ -2,7 +2,7 @@
 
 Recommended: R35, from a document
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A person sees one plan's open work as a tree, with its done and dropped work hidden and counted, so they know where the plan stands without reading every issue [1] [2].

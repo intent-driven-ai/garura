@@ -1,6 +1,6 @@
 # Feature: Find each agent that was told or opened what it may not
 
-Serves: bi-33, bi-10, bi-11   ·   Stage: proposed
+Serves: bi-51   ·   Stage: proposed
 
 ## Intent
 Each agent's words and opened files are held against its limits, so a builder that saw tests ends the run.
@@ -9,7 +9,7 @@ Each agent's words and opened files are held against its limits, so a builder th
 - Who: the command's check, from the session's record [1].
 - Depends on: A8, A65.
 - Read first: fn-write-agent-brief.
-- Out of scope: context kept apart (C14).
+- Out of scope: context kept apart.
 
 ## Expectation
 - What the person sees and enters: nothing until the close [1].

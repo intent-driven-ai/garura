@@ -1,6 +1,6 @@
 # Feature: Remove the coding tool's machine-wide settings only when asked
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 With the purge, uninstall also removes the coding tool's machine-wide settings the install record names; without it, they stay and the run says so.

@@ -1,6 +1,6 @@
 # Feature: Review the plan with fresh eyes
 
-Serves: bi-9   ·   Stage: proposed
+Serves: bi-41   ·   Stage: proposed
 
 ## Intent
 A reviewer who did not write the plan compares it with the product model, the design and the quality bar and names what is wrong, so a gap the check cannot see is found before any building starts.

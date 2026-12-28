@@ -1,6 +1,6 @@
 # Feature: Sign off despite the QA verdict
 
-Serves: bi-24   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When QA did not pass, or never ran, the sign-off is recorded only when the person says they sign off despite that verdict, and the comment says so plainly.

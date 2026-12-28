@@ -1,6 +1,6 @@
 # Feature: Prove the person was shown the page and typed the answer
 
-Serves: bi-33   ·   Stage: proposed
+Serves: bi-51   ·   Stage: proposed
 
 ## Intent
 At the close, the command's stop is shown to have been answered in words the person really typed, against the page they were shown word for word, or skipped because its switch is off.
@@ -8,8 +8,8 @@ At the close, the command's stop is shown to have been answered in words the per
 ## Context
 - Who: the command's check, reading the session's record [1].
 - Depends on: A8.
-- Read first: bi-33; C18.
-- Out of scope: asking and recording (C18).
+- Read first: bi-33.
+- Out of scope: asking and recording.
 
 ## Expectation
 - What the person sees and enters: nothing until the close [1].

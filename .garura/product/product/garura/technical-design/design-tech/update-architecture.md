@@ -2,7 +2,7 @@
 
 Recommended: R3, from a document
 
-Serves: bi-6, bi-7   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the project outgrows its architecture, a person confirms an update to the design, and what held before stays readable with why it changed.

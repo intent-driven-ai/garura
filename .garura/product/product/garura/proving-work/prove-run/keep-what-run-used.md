@@ -1,6 +1,6 @@
 # Feature: Keep what each start of an agent used and cost
 
-Serves: bi-33   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each run keeps, from the session's record, the tokens, time and estimated cost of the command and of each start of an agent, so a person can see which jobs cost most and which make an agent compact.
@@ -9,7 +9,7 @@ Each run keeps, from the session's record, the tokens, time and estimated cost o
 - Who: the product, when the person answers the stop and when the run is checked (A8) [1].
 - Depends on: A8.
 - Read first: bi-33.
-- Out of scope: which model a job runs on (C20); which practice a role used (C16); the effort of a step (R60).
+- Out of scope: which model a job runs on (C20); which practice a role used; the effort of a step (R60).
 
 ## Expectation
 - What the person sees and enters: one line at the close: starts, how many by waking, tokens, about how many US dollars and seconds [2].

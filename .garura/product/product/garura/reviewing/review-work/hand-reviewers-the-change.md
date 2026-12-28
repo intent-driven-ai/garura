@@ -1,6 +1,6 @@
 # Feature: Hand each reviewer only what it may see
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each reviewer judges the change from the change, the feature pages and the design alone, never from the author's reasoning, another reviewer's findings or the hidden eval.

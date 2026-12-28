@@ -2,7 +2,7 @@
 
 Recommended: R70, from a document
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A fixed view cuts the open issues to at most ten worth attention now, each with a reason, so a person sees where to start [1].

@@ -2,7 +2,7 @@
 
 Recommended: R81, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 A person sees what is worked on by what it is for, in the model's present words [1].

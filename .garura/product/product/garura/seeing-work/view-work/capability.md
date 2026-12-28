@@ -1,6 +1,6 @@
 # Capability: See where an issue's work stands and which command comes next
 
-Serves: bi-25
+Serves: bi-48
 
 A person types /view-work with an issue, with all, with a product's name, or alone; a script reads the files, git and the tracker and prints the view; the command shows it word for word, then one plain line with the next command and why [1] [2] [3].
 

@@ -1,6 +1,6 @@
 # Capability: Check by script and by auditors whether the built work does what was promised
 
-Serves: bi-10, bi-21, bi-22
+Serves: bi-46
 
 The built work of an issue is checked by the hidden eval, run by a script, and by auditors of speed, accessibility and security, and gets one verdict per lens and overall, posted as one comment [1] [2].
 

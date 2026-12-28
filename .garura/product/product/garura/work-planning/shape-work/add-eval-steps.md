@@ -2,7 +2,7 @@
 
 Recommended: R10, from a document
 
-Serves: bi-10   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A kind of surface with no step library yet, such as a browser page or a mobile app, gets one through a context update a person approves, so its features get an eval.

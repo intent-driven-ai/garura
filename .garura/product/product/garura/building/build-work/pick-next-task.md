@@ -1,6 +1,6 @@
 # Feature: Pick the next open task
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The run takes the first open task of the issue whose dependencies are all done, so no task is built before what it needs; after each commit it picks the next one [6].

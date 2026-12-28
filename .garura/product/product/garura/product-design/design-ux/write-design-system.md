@@ -1,6 +1,6 @@
 # Feature: Write the design system the screens follow
 
-Serves: bi-5   ·   Stage: proposed
+Serves: bi-39   ·   Stage: proposed
 
 ## Intent
 One page says what in the repository the screens follow, and the layout grid, type scale, colour roles, spacing and components they use, never a second set beside one that exists.

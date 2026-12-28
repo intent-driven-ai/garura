@@ -1,6 +1,6 @@
 # Feature: Write the failing tests first
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before any code, a test writer apart from the builder writes one test for each line the task covers, and a check sees each fail.

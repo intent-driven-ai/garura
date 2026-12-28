@@ -2,7 +2,7 @@
 
 Recommended: R85, from the person
 
-Serves: bi-37   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 A team lead says once where each repository of the code is, and every command works there while Garura's files stay in the home [1].

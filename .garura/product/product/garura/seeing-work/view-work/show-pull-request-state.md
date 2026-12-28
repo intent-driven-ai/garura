@@ -1,6 +1,6 @@
 # Feature: Show where the pull request stands
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-48   ·   Stage: proposed
 
 ## Intent
 The view names the issue's pull request, its state and review, also after its branch was deleted, and once merged the rollback plan's place.

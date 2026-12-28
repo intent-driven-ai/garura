@@ -1,6 +1,6 @@
 # Feature: Change nothing while showing the work
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A run of the view leaves every file, the git state and the tracker as they were, and points to the command that would change them.

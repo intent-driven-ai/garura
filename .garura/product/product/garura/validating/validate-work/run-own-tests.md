@@ -1,6 +1,6 @@
 # Feature: Run the project's own tests when the hidden tests are off
 
-Serves: bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the hidden tests are off, the project's own test suite runs once, so something still checks what the features do, and it is never called a hidden check.

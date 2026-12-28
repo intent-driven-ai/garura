@@ -1,6 +1,6 @@
 # Feature: Write the plan in the shape every command reads
 
-Serves: bi-9   ·   Stage: proposed
+Serves: bi-41   ·   Stage: proposed
 
 ## Intent
 The plan and the task list have one shape every later command reads alike, so all see the same tasks in the same order.

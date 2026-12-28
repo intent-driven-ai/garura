@@ -1,6 +1,6 @@
 # Feature: Confirm the model on one page
 
-Serves: bi-1   ·   Stage: proposed
+Serves: bi-38   ·   Stage: proposed
 
 ## Intent
 The owner reads one page with every open question and its proposed answer, and only their explicit yes confirms the model.

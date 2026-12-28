@@ -2,7 +2,7 @@
 
 Recommended: R71, from a document
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A defect is recorded as a Bug under the story whose work brought it in, with its severity, so the team sees which work it came from and how bad it is [1].

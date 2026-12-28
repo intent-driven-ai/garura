@@ -1,6 +1,6 @@
 # Feature: Check the work is ready before anything is pushed
 
-Serves: bi-16   ·   Stage: proposed
+Serves: bi-44   ·   Stage: proposed
 
 ## Intent
 Nothing leaves the machine while a change is uncommitted, a task is open or the branch holds nothing new.

@@ -1,6 +1,6 @@
 # Feature: Accept findings by name at the merge
 
-Serves: bi-17   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A person who lands the change with its must-fix findings as they are names each one with a reason on the merge page, and they stay owed.

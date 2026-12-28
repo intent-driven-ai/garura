@@ -1,6 +1,6 @@
 # Feature: Say plainly what could not be checked
 
-Serves: bi-33   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the session's record cannot be read, or an agent's own record is gone, the run closes as incomplete and says that what the agents opened was not checked, so a run never says done for more than was checked [9].

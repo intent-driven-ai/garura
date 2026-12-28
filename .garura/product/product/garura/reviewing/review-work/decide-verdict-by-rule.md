@@ -1,6 +1,6 @@
 # Feature: Decide the verdict by rule
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 One written rule turns the findings into the verdict, so the same findings always give the same verdict and no verdict is given on a missing report.

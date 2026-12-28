@@ -1,6 +1,6 @@
 # Feature: Cover every promised line with a task
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every acceptance criterion and "Must never" line of each planned feature is covered by some task, and no task changes what no feature asks for, so nothing promised is left unbuilt and nothing unasked is built.

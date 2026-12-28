@@ -2,7 +2,7 @@
 
 Recommended: R42, from a document
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 An upgrade finds each installed part a person changed since it was laid, shows the change, and asks before it replaces the part, so nothing the team's people changed is lost [1].

@@ -2,7 +2,7 @@
 
 Recommended: R68, from a document
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When a work item's own issue closes, its item in the plan reads Done or Dropped, and no status is worked out from the items under it [1].

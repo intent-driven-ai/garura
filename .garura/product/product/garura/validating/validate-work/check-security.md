@@ -1,6 +1,6 @@
 # Feature: Check security on the code or the running product
 
-Serves: bi-22   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A security auditor looks for problems an attacker could really use, in the code or on the running product, against the bar and the "Must never" lines of the feature pages.

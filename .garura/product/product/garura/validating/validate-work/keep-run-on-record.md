@@ -1,6 +1,6 @@
 # Feature: Keep the run on record as the evidence setting says
 
-Serves: bi-21   ·   Stage: proposed
+Serves: bi-46   ·   Stage: proposed
 
 ## Intent
 A run writes down about itself what the project's evidence setting asks, and commits its records alone on the issue's branch.

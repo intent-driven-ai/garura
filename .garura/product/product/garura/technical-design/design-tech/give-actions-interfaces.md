@@ -1,6 +1,6 @@
 # Feature: Give every action an interface
 
-Serves: bi-6   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every live action of the product model gets one interface, and every refusal a person sees exactly one error code from one list, so a builder never decides how an action is called or says no.

@@ -1,6 +1,6 @@
 # Feature: Take an agent's work only as one thin form that fits
 
-Serves: bi-33   ·   Stage: proposed
+Serves: bi-51   ·   Stage: proposed
 
 ## Intent
 Each agent hands its work back as one short form of a fixed shape, and only a form that fits is taken, so the next step gets files and that form, never the agent's chat.
@@ -9,7 +9,7 @@ Each agent hands its work back as one short form of a fixed shape, and only a fo
 - Who: an agent at work, at the end of its step [1].
 - Depends on: none.
 - Read first: bi-33.
-- Out of scope: what the next step does with it, and asking a person (C18).
+- Out of scope: what the next step does with it, and asking a person.
 
 ## Expectation
 - What the person sees and enters: nothing.

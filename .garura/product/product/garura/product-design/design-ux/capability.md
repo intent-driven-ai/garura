@@ -1,6 +1,6 @@
 # Capability: Design the screens and flows
 
-Serves: bi-4, bi-5
+Serves: bi-39
 
 **For:** a designer or a product owner. From the product model it designs a flow for every live feature, a short design system and the accessibility floor of each flow, and shows the screens before anyone says yes [1] [2].
 **Out:** the technical design and the work plan, which later commands write; picking a framework or building a component [2].

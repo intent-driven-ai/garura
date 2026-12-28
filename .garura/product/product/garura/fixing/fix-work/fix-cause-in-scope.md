@@ -1,6 +1,6 @@
 # Feature: Fix the cause inside the named scope
 
-Serves: bi-14, bi-11, bi-8   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A builder who never sees the tests changes only the scope's files until every check passes, within its rounds, so the fix removes the cause and breaks nothing.

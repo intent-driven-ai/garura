@@ -1,6 +1,6 @@
 # Feature: Check accessibility against WCAG 2.2 AA
 
-Serves: bi-22   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 An accessibility auditor checks the built screens against WCAG 2.2 AA, with the bar's tools or by reading the source, and marks what only a person can confirm.

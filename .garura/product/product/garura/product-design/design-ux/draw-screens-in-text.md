@@ -1,6 +1,6 @@
 # Feature: Draw the screens in text
 
-Serves: bi-4   ·   Stage: proposed
+Serves: bi-39   ·   Stage: proposed
 
 ## Intent
 The features with no flow share one page of screens, a row for each screen, and with wires each screen is drawn in text a person reads at a glance.

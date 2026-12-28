@@ -1,11 +1,11 @@
 # Capability: Set how deep the commands work, which model does each job and how many tries a builder gets
 
-Serves: bi-34
+Serves: bi-51
 
 You choose one depth, light, standard or deep, and it sets every check; a check you set on its own wins [1] [2]. At light, risky work alone gets the standard checks [3]. You also choose each job's model, a builder's tries, when a stopped agent is woken and how work lands [4] [5]. A run says its settings in one line [6].
 
 **For:** a team lead (A9); a person who types a depth with a command [1] [7].
-**Out:** stops (C18); what each check does (C1 to C11); proving the depth kept (C19); upgrades (C12).
+**Out:** stops; what each check does (C1 to C11); proving the depth kept (C19); upgrades (C12).
 **Recommended, approved:** R61 to R65; R66 rejected.
 **Never:** runs on a setting or a value it does not know; lets a risky part raise a setting of the whole run [8] [9].
 

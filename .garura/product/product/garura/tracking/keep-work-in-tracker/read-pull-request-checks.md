@@ -1,6 +1,6 @@
 # Feature: Read the checks of a pull request
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A command learns whether a pull request's checks pass, fail, still run or are none; with no tracker, the project's own test command is run on the head, once for each commit.

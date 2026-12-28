@@ -1,6 +1,6 @@
 # Feature: Install Garura with one line in the project's folder
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A person in the project's folder runs one line that downloads the version named and lays Garura there, with no copy of Garura's source.

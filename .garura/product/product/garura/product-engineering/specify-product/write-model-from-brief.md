@@ -1,6 +1,6 @@
 # Feature: Write the model from a brief
 
-Serves: bi-1   ·   Stage: confirmed - 2026-12-21
+Serves: bi-38   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A product owner's brief becomes a product model they recognise as what they asked, with no page saying how to build it.

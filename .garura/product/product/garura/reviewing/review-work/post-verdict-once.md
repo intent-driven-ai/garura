@@ -1,6 +1,6 @@
 # Feature: Post the verdict once, and never merge
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The verdict goes on the pull request as one comment for each commit, so readers find one answer, and the review never merges the change.

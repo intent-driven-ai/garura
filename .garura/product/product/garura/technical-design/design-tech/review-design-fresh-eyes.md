@@ -1,6 +1,6 @@
 # Feature: Review the design with fresh eyes
 
-Serves: bi-6   ·   Stage: proposed
+Serves: bi-40   ·   Stage: proposed
 
 ## Intent
 A new reviewer, who never sees the tech lead's reasoning, compares the design, the quality bar and the records with the product model and names each place they part, by file and line.

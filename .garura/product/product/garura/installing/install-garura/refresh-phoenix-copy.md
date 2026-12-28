@@ -1,6 +1,6 @@
 # Feature: Bring a copy of Phoenix context on the machine up to its source
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When a copy of Phoenix context is already on the machine, the install's check first brings it up to its source, so this version's commands find the pages they need.

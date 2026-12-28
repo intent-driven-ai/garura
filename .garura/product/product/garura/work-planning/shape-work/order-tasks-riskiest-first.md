@@ -1,6 +1,6 @@
 # Feature: Order the tasks riskiest first
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The tasks run in an order a builder can follow: what others depend on first, the riskiest as early as it can go, a checkpoint after every three tasks, and the tools the quality bar still needs set up in the first task, so a failure is found before other work rests on it.

@@ -1,6 +1,6 @@
 # Feature: Name what the eval acts on, from the names alone
 
-Serves: bi-10   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each name the hidden eval uses, such as [the booking command], gets the exact value the build gives it, from someone who never sees a step of the eval.

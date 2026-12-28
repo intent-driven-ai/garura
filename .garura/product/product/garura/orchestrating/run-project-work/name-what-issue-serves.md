@@ -2,7 +2,7 @@
 
 Recommended: R84, from the person
 
-Serves: bi-36   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 An issue says which features it serves, on the person's yes, so the panel can show its place in the model [1].

@@ -1,6 +1,6 @@
 # Feature: Prove each role asked what it must know and handed its work in
 
-Serves: bi-33   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 At the close, each agent is shown to have asked the context tool in its own role and handed its work in, and no work is shown written before a person settled what it rests on.
@@ -9,7 +9,7 @@ At the close, each agent is shown to have asked the context tool in its own role
 - Who: the command's check, at the close, where the roles collect their own context [1].
 - Depends on: A8.
 - Read first: bi-33; fn-take-agent-form.
-- Out of scope: what the tool answers (C14); outside answers (C15); decisions (C16).
+- Out of scope: what the tool answers; outside answers; decisions.
 
 ## Expectation
 - What the person sees and enters: nothing until the close; the record says what each role was told and from where [2].

@@ -1,6 +1,6 @@
 # Feature: Report a problem found twice once
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The same problem found by several reviewers is one finding, with the worst label and every finder named, so the verdict counts problems, not rows.

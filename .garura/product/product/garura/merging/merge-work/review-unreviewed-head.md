@@ -1,6 +1,6 @@
 # Feature: Review a head that has no verdict
 
-Serves: bi-16, bi-18   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A head commit with no approving verdict is reviewed before it can land, by /review-work's own steps, and one already approved or accepted is not reviewed again.

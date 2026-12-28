@@ -2,7 +2,7 @@
 
 Recommended: R80, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-48   ·   Stage: proposed
 
 ## Intent
 What the panel worked out for an issue is there the next time it opens, in a file no command reads [1].

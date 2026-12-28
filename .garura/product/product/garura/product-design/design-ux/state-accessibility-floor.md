@@ -1,6 +1,6 @@
 # Feature: State the accessibility floor of each flow
 
-Serves: bi-5   ·   Stage: confirmed - 2026-12-21
+Serves: bi-39   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each flow says how it meets the accessibility floor with its own controls: the keyboard path, the focus order, the labels, the contrast and the motion.

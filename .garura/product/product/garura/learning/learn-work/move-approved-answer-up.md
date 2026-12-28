@@ -2,7 +2,7 @@
 
 Recommended: R33, from a document
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 An answer a person approved in one issue's short-term context moves up to the project's context only on a person's yes, so the next issue finds it without anyone copying it by hand [1] [2].
@@ -11,7 +11,7 @@ An answer a person approved in one issue's short-term context moves up to the pr
 - Who: a person says yes; the product moves the answer [1] [3].
 - Depends on: none.
 - Read first: bi-23; Write the approved lessons to the project's context.
-- Out of scope: moving anything to Phoenix context (C17); deciding the answer inside the issue; choosing what was learned in use [6].
+- Out of scope: moving anything to Phoenix context; deciding the answer inside the issue; choosing what was learned in use [6].
 
 ## Expectation
 - What the person sees and enters: the approved answer that waits to move up, and their yes or no, with their words [4].
@@ -22,7 +22,7 @@ An answer a person approved in one issue's short-term context moves up to the pr
   - Only a person moves an answer up, as its own step outside the work; nothing moves up on its own [3].
   - Until it moves up, another issue does not find the answer, and may ask again [2].
   - Nothing moves from a project to Phoenix context [3].
-  - Today keeping an answer (C15) moves it up [7] [8], but falls short: it asks no yes of its own, keeps neither who moved it nor their words, records no no, shows no answer that waits to move up, and lets a script keep one [7] [9].
+  - Today keeping an answer for the project moves it up [7] [8], but falls short: it asks no yes of its own, keeps neither who moved it nor their words, records no no, shows no answer that waits to move up, and lets a script keep one [7] [9].
 - Acceptance criteria:
   - Given an approved answer in one issue's short-term context, when the product owner says yes to moving it up, then it is in the project's context and the next issue's lookup finds it there [5]
   - Given a person's no, when the answer is offered, then nothing moves and the no is recorded [4] [5]

@@ -1,6 +1,6 @@
 # Feature: Write the plan to roll the merge back
 
-Serves: bi-19   ·   Stage: proposed
+Serves: bi-45   ·   Stage: proposed
 
 ## Intent
 Each merge has a plan to take it back, made only from what the repository says.

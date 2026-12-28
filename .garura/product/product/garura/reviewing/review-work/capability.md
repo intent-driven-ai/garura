@@ -1,6 +1,6 @@
 # Capability: Review the committed work and give it a verdict by rule, without merging
 
-Serves: bi-8, bi-15, bi-16, bi-17
+Serves: bi-44
 
 Committed work goes up as one pull request, and reviewers who did not write it give one verdict by rule [1].
 

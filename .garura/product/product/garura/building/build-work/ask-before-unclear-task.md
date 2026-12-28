@@ -1,6 +1,6 @@
 # Feature: Ask before building an unclear task
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A task that names no criterion or no feature page, or whose pages contradict each other or the design, stops before any test, and the person's answer reaches the agent as data.

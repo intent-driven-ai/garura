@@ -1,6 +1,6 @@
 # Feature: Give the person back what the install kept beside
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 What of the person's own the install moved aside goes back to its place, unless something else stands there now.

@@ -1,6 +1,6 @@
 # Feature: Skip a lens it cannot check, with its reason
 
-Serves: bi-22   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A lens that has nothing to check against is skipped and says why, so no number, tool or check is ever made up to fill it.

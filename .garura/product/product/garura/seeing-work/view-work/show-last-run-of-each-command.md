@@ -1,6 +1,6 @@
 # Feature: Show the last run of each command
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The view names when each command last ran on the issue and a step it left mid-way, and says so when a run kept no record.

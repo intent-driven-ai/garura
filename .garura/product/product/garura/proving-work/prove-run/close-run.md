@@ -1,6 +1,6 @@
 # Feature: Close the run as done or incomplete, in plain words
 
-Serves: bi-33   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each run ends with one verdict, done or incomplete, decided by a written rule and said in plain words, so the person knows at once whether to trust it and what is missing.

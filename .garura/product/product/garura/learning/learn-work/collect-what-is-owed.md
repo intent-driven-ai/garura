@@ -1,6 +1,6 @@
 # Feature: Show what is still owed
 
-Serves: bi-23, bi-24   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every review finding a person accepted instead of fixing, and a quality guard that was off, is collected once, shown on the page and written into the sign-off as still owed.

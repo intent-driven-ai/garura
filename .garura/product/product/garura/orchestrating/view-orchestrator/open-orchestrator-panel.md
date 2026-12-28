@@ -2,7 +2,7 @@
 
 Recommended: R81, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 A person sees all of a project's work across its sessions when they ask for it, and opening the panel changes none of it [1].

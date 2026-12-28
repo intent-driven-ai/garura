@@ -1,6 +1,6 @@
 # Feature: Lay the context tool and its guide, with no practice pages
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The install lays the context tool with its settings, the project's empty context folder, short-term context's folder and the guide every agent reads, and no practice page.

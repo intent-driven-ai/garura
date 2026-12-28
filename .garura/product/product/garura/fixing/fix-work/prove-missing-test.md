@@ -1,6 +1,6 @@
 # Feature: Prove a missing test by breaking the line it guards
 
-Serves: bi-15   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 For right code no test guards, a new test passes today and fails in a throwaway copy where a script broke the line that gives the behaviour, so it is shown to guard it.

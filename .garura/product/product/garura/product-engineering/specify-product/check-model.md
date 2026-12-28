@@ -1,6 +1,6 @@
 # Feature: Check the model before anyone reads it
 
-Serves: bi-1, bi-2, bi-3   ·   Stage: proposed
+Serves: bi-38   ·   Stage: proposed
 
 ## Intent
 Each time the model is written, a script names every problem at once and one new author puts them right, so nobody reads a model that breaks its rules.

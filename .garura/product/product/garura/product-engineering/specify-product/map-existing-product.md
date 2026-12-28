@@ -1,6 +1,6 @@
 # Feature: Map what an existing product does
 
-Serves: bi-3   ·   Stage: confirmed - 2026-12-21
+Serves: bi-38   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before any page is written, the owner approves a map of what a user or another system can reach today, each entry citing its code.

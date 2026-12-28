@@ -1,6 +1,6 @@
 # Feature: Write the approved lessons to the project's context
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 On the person's plain yes a script writes each context lesson where every later issue's lookup finds it; without that yes a lesson only waits as a context update, and nothing ever goes to Phoenix context.
@@ -9,7 +9,7 @@ On the person's plain yes a script writes each context lesson where every later 
 - Who: the product, a script, on the person's yes [1].
 - Depends on: none.
 - Read first: Approve the lessons on one page.
-- Out of scope: submitting a lesson to Phoenix context (C17).
+- Out of scope: submitting a lesson to Phoenix context.
 
 ## Expectation
 - What the person sees and enters: in the reply, which pages the project's context now holds, and each lesson that still waits [2].

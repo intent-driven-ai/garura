@@ -1,6 +1,6 @@
 # Feature: Commit what the earlier commands left
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The product model, the screens, the design and the earlier commands' records that were left uncommitted land as one commit on the issue's branch before the plan, so building starts from a clean tree and nothing else rides along.

@@ -1,6 +1,6 @@
 # Capability: Turn the features a person wants to work on into one issue and its plan
 
-Serves: bi-9, bi-10
+Serves: bi-41
 
 A feature a person wants worked on becomes one issue, planned here; neither the model nor the design does [15].
 

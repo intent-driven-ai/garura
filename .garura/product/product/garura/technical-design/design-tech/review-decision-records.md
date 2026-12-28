@@ -2,7 +2,7 @@
 
 Recommended: R6, from a document
 
-Serves: bi-7   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every decision record is reviewed, and what it says about what the product model holds moves into the model, so a record speaks only of how the product is built.

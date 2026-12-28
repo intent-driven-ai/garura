@@ -1,6 +1,6 @@
 # Feature: Set one check on its own beside the depth
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team turns one check up or down without moving the others, and what it set wins over every depth, also for risky work.

@@ -1,6 +1,6 @@
 # Feature: Choose where issues and pull requests are kept
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team says once, in one setting, whether its issues and pull requests live on GitHub, on GitLab or as files in the project, and nothing guesses it.

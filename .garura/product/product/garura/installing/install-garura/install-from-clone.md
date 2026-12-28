@@ -1,6 +1,6 @@
 # Feature: Install Garura from a clone with the admin tool
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A person who builds Garura lays the clone they work in into a project's folder with the admin tool, which finds the clone by itself.

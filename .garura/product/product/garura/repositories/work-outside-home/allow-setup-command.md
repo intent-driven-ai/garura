@@ -2,7 +2,7 @@
 
 Recommended: R87, from a document
 
-Serves: bi-37   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 A repository's set-up command runs on a developer's machine only after they saw it and said yes [1].

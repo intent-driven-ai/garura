@@ -1,6 +1,6 @@
 # Feature: Keep each task small
 
-Serves: bi-9   ·   Stage: proposed
+Serves: bi-41   ·   Stage: proposed
 
 ## Intent
 Each task is small enough to make, test and check in one focused session, with a check that says how it is proven, and the plan stays lean at about one task per feature, so a builder never gets a piece it cannot finish.

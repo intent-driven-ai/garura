@@ -1,6 +1,6 @@
 # Feature: Tidy up after the merge
 
-Serves: bi-18   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Once the change landed, the checkout is on the pulled base, the branch is gone here and on the remote, and the issue is closed, unless that would lose work.

@@ -1,6 +1,6 @@
 # Feature: Name the next command from the fixed table
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-48   ·   Stage: proposed
 
 ## Intent
 The view names the next command and why, from the first row of one fixed table that holds.

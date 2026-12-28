@@ -1,6 +1,6 @@
 # Feature: Check that the context tool runs and reaches the project
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 After laying it, the install runs the context tool as an agent would, and fails only when the tool cannot run or cannot reach short-term or project context.

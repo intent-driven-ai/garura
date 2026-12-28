@@ -2,7 +2,7 @@
 
 Recommended: R80, from a document
 
-Serves: bi-26   ·   Stage: proposed
+Serves: bi-50   ·   Stage: proposed
 
 ## Intent
 A project that installs or upgrades Garura has both side panels ready to open, and no command changes for them [1].

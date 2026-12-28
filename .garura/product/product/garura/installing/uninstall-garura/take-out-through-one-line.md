@@ -2,7 +2,7 @@
 
 Recommended: R48, from a document
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team that installed Garura with the one line takes it out through that same way in, with no copy of Garura's source, and the uninstall still removes only what the install record names [1].

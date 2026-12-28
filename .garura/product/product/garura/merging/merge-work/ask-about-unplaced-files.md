@@ -1,6 +1,6 @@
 # Feature: Ask once about each file nobody can place
 
-Serves: bi-20   ·   Stage: proposed
+Serves: bi-45   ·   Stage: proposed
 
 ## Intent
 A file no task names and the branch never changed is the person's to decide, once, with a proposed answer, before the review.

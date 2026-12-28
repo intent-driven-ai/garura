@@ -1,6 +1,6 @@
 # Feature: Give each agent one brief that holds nothing it must never receive
 
-Serves: bi-33, bi-10, bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each agent starts from one brief a script wrote, which refuses anything that agent must never receive, so what it was given can be proved later.
@@ -9,7 +9,7 @@ Each agent starts from one brief a script wrote, which refuses anything that age
 - Who: the command, before it starts each agent [1].
 - Depends on: none.
 - Read first: bi-33.
-- Out of scope: what the context tool gives a role (C14); which agents a depth starts (C20).
+- Out of scope: what the context tool gives a role; which agents a depth starts (C20).
 
 ## Expectation
 - What the person sees and enters: nothing; the agent is started with "Read <brief> and do what it says." alone [1].

@@ -2,7 +2,7 @@
 
 Recommended: R73, from a document
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each kind of work item Garura files has one agreed meaning, shown to a team when it sets up its project, so everyone files work the same way [1].

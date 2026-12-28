@@ -1,6 +1,6 @@
 # Feature: End each task in a commit of its own
 
-Serves: bi-12   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 One call ends a task: it checks the proof, runs the guard, ticks the task and commits only its own files, so each task can be reverted on its own.

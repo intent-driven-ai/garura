@@ -1,6 +1,6 @@
 # Feature: Pick another depth for one run
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A person types a depth after a command, and that run alone works at it, while every check the team set itself still holds.

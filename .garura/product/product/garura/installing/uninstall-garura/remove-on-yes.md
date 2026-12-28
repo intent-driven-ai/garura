@@ -2,7 +2,7 @@
 
 Recommended: R47, from a document
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before an uninstall removes anything, it shows the list of what goes and what stays, and it removes exactly what the install record names only on the person's yes [1].

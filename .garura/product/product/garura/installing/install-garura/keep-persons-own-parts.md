@@ -1,6 +1,6 @@
 # Feature: Keep the person's own instructions, agents and skills beside Garura's
 
-Serves: bi-26, bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 What the person had where Garura lays a part, and their instructions file, is kept beside it, said aloud, and put back by uninstall.

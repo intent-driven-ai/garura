@@ -1,6 +1,6 @@
 # Feature: Reverse a record an older install wrote
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A project installed by an older Garura, whose record names its parts by name only or calls context "memory", is taken out as completely as one installed today.

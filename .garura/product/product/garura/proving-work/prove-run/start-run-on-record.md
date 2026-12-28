@@ -1,6 +1,6 @@
 # Feature: Start each run on record
 
-Serves: bi-33   ·   Stage: proposed
+Serves: bi-51   ·   Stage: proposed
 
 ## Intent
 Each run of a command begins with one call that notes when it began, so the close can tell what this run made from what an earlier run left.
@@ -9,7 +9,7 @@ Each run of a command begins with one call that notes when it began, so the clos
 - Who: the command, at its first step, for the person who typed it [1].
 - Depends on: A8.
 - Read first: bi-33; the capability's rules.
-- Out of scope: which product the run is on (C1); the depth (C20); copying practice pages (C14).
+- Out of scope: which product the run is on (C1); the depth (C20); copying practice pages.
 
 ## Expectation
 - What the person sees and enters: the command they typed, and a depth when they typed one [1].

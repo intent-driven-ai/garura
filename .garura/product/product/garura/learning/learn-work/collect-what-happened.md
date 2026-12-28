@@ -1,6 +1,6 @@
 # Feature: Collect what happened in the merged work
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A script gathers the merged work's code, tests and facts as numbered evidence for lessons, running no test and writing nothing to the tracker.

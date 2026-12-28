@@ -1,6 +1,6 @@
 # Feature: Show the QA verdict
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-48   ·   Stage: proposed
 
 ## Intent
 The view gives the QA verdict of the work and, for a pass for what was checked, what was not checked, counting only a verdict from someone who may write to the repository.

@@ -1,6 +1,6 @@
 # Feature: Review the screens with fresh eyes
 
-Serves: bi-5   ·   Stage: proposed
+Serves: bi-39   ·   Stage: proposed
 
 ## Intent
 A new reviewer, who never sees the designer's reasoning, compares the sources of the screens with the product model and names each place they part, by file and line.

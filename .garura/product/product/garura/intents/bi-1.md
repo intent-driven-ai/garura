@@ -1,17 +1,3 @@
 # A brief becomes a model its owner trusts
 
-**Outcome:** What a product owner gives, a brief, a document or plain words, becomes a product model they recognise as what they asked, and a builder starts from it without asking again [1] [2].
-**Why:** As the team builds, the people who specify can see that the work still meets the business need, and can tell stakeholders where the work and the product stand [2].
-**Asked by:** a product owner [3]
-**Proof it is met:**
-- In a blind comparison, two judges ranked the model first as a record of what was asked, and first to build from [4].
-**Must not:** say how to build the product, state a rule with neither a source line nor an assumption tag, or confirm a part without the owner's explicit yes [1].
-**Stage:** confirmed - 2026-12-21
-**Source:** [1], [2], [3], [4]
-
-## Sources
-- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
-- [1] document: garura:core/components/commands/specify-product/reference/ice.md:5-13
-- [2] document: garura:README.md:16-21
-- [3] document: garura:core/components/commands/specify-product/reference/ice.md:23
-- [4] document: garura:README.md:32-33
+> Superseded on 2026-12-28 by bi-38 (statement-2026-12-28-intents.md:9): it was one of 37 business intents, which the product owner found too many. Its proof and its limits now stand in bi-38, "Agree what the product must do".

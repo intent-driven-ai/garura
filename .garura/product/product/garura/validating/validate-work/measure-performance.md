@@ -1,6 +1,6 @@
 # Feature: Measure speed against the quality bar's numbers
 
-Serves: bi-22   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A performance auditor measures each speed or size number the quality bar sets, with the command the bar names, and writes "not measured" wherever no tool ran.

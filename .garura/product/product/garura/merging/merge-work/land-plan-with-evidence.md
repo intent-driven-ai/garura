@@ -2,7 +2,7 @@
 
 Recommended: R24, from a document
 
-Serves: bi-18, bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When a plan's branch lands, the person sees before the merge that every commit on it was reviewed and that the plan, its items and the commits agree [1] [2].

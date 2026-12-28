@@ -1,6 +1,6 @@
 # Feature: Start as many reviewers as the depth asks
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 How many reviewers read the change follows one setting decided by a script, so a light run stays light and risky work still gets the standard review.

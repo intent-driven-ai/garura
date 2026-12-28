@@ -1,6 +1,6 @@
 # Feature: Find every pull request of an issue or a branch
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A command finds every pull request of an issue or of a branch, open, merged or closed, newest first, so a later run knows what already landed.

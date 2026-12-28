@@ -1,6 +1,6 @@
 # Feature: Start a fix from a reported defect
 
-Serves: bi-14   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A defect in words, or its issue, starts a run on its own fix branch from a clean tree, with the issue read or filed as a Bug, so the fix is tracked apart from other work.

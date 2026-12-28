@@ -1,6 +1,6 @@
 # Feature: Post the verdict as one comment
 
-Serves: bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The verdict goes up as one comment where the work is discussed: the branch's open pull request, else the issue, so merged work gets it on its issue.

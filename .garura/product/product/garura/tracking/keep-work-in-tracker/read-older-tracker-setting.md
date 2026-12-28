@@ -1,6 +1,6 @@
 # Feature: Read the tracker an older settings file names
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A project whose settings still use an older way to name its tracker keeps working, and one that says none is told how to change it.

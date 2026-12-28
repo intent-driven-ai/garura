@@ -1,6 +1,6 @@
 # Capability: See a project's work across its sessions, in the orchestrator panel
 
-Serves: bi-25
+Serves: bi-49
 
 A person types /view-orchestrator, and a side panel shows what runs now, what waits on them, what comes next, what landed and where the model is behind [1] [2].
 

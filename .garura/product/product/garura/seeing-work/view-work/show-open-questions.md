@@ -1,6 +1,6 @@
 # Feature: Show the open questions of the work
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The view lists each question of the issue that nobody answered, or whose answer was put off, and each open question of its plan.

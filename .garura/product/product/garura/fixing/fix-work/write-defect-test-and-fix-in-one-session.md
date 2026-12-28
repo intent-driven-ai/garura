@@ -1,6 +1,6 @@
 # Feature: Write the defect's test and the fix in one session
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 At light, one builder writes the defect's test, sees it fail, freezes it and then makes the fix, so a quick fix still shows the defect first.

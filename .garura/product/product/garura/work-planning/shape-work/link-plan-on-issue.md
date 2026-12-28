@@ -1,6 +1,6 @@
 # Feature: Link the plan on the issue
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Once the plan is approved, the issue gets one line that links to the plan on the work's branch, so anyone who opens the issue finds the plan, and a later run replaces the link rather than adding another.

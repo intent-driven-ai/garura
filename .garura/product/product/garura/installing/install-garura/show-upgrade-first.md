@@ -2,7 +2,7 @@
 
 Recommended: R40, from a document
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before an upgrade changes anything, it shows the two versions, the notes of each release between them and what changes in this project, and it moves the project only on the person's yes [1].

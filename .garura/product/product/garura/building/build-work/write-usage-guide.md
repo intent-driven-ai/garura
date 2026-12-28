@@ -2,7 +2,7 @@
 
 Recommended: R11, from a document
 
-Serves: bi-10   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 With the build, the builder writes how to reach the built work, so the hidden eval, run later, reaches it without the builder ever seeing the eval [1] [2].

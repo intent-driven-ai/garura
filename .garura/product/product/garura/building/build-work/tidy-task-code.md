@@ -1,6 +1,6 @@
 # Feature: Tidy the code of a task
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Once the task's tests pass, the builder tidies the code it wrote without changing what it does, and the tests run again, so tidying is a step of each task and no command of its own.

@@ -1,6 +1,6 @@
 # Feature: Draft each lesson as a rule with its evidence
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A lessons analyst turns the evidence into lessons a future run would follow, each citing what it rests on and sorted into one place; it writes none of them there.

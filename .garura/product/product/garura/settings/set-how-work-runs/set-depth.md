@@ -1,6 +1,6 @@
 # Feature: Set how deep the commands work
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team sets one depth for the project, and every check it has not set itself follows it, so one word chooses how much each run does.

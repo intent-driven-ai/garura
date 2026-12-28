@@ -1,6 +1,6 @@
 # Feature: Take out only the parts the install record names
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The person takes Garura out, and exactly what the install record names goes.

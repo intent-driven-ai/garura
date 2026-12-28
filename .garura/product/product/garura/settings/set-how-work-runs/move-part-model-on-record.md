@@ -2,7 +2,7 @@
 
 Recommended: R64, from a document
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the record of runs shows a part is slow or costly for a simple job, or falls short on a hard one, a person moves it to a cheaper or a stronger model, and an eval checks the part on its new model before the move lands [1].

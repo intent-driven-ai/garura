@@ -1,6 +1,6 @@
 # Feature: Build the code from what still fails
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The builder writes the task's code in rounds, told only in plain words which lines still fail, until every test passes or the tries run out.

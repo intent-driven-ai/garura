@@ -1,6 +1,6 @@
 # Feature: Lay the commands, skills and agents where the coding tool finds them
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each command, skill and agent of the version lands whole where the coding tool finds it, and nothing marked stale lands.

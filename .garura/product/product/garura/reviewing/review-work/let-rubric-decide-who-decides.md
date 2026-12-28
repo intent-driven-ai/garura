@@ -2,7 +2,7 @@
 
 Recommended: R23, from a document
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The project's rubric says what counts as a pass and whether the verdict of the rule may stand without asking a person [1] [2].

@@ -1,6 +1,6 @@
 # Feature: Say in one line what the run's settings come to
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each run says in one plain line its depth and where it came from, what the team set, which parts were raised and what each setting it uses will do.

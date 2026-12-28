@@ -1,6 +1,6 @@
 # Feature: Go on after a stop
 
-Serves: bi-9, bi-12   ·   Stage: proposed
+Serves: bi-42   ·   Stage: proposed
 
 ## Intent
 A run after a stop goes on from the next open task, and a task begun again keeps the start it had, so its own half-done files never count as older work.

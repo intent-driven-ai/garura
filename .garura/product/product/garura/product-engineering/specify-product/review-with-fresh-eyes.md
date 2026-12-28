@@ -1,6 +1,6 @@
 # Feature: Review the model with fresh eyes
 
-Serves: bi-1, bi-3   ·   Stage: proposed
+Serves: bi-38   ·   Stage: proposed
 
 ## Intent
 A reviewer who never saw how the model was made compares it with its sources and lists only what is wrong, and a new author puts it right.

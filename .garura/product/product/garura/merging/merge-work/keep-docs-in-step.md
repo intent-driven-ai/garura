@@ -2,7 +2,7 @@
 
 Recommended: R27, from a document
 
-Serves: bi-18   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A change that adds, renames, retires or changes a command brings the docs and command pages that describe it, and a check fails the change while they disagree [1] [2].

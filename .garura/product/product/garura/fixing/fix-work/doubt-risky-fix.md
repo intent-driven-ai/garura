@@ -1,6 +1,6 @@
 # Feature: Doubt the approach to a risky fix before its test
 
-Serves: bi-13   ·   Stage: proposed
+Serves: bi-43   ·   Stage: proposed
 
 ## Intent
 Before any test of a risky fix, the analyst writes the approach, fresh eyes doubt it and the person says yes, asked again only when it no longer counts.

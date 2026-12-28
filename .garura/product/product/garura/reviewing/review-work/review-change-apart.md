@@ -1,6 +1,6 @@
 # Feature: Review the change in fresh contexts, apart
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each reviewer reads the change on its own and hands in its findings, labelled by how much they matter, so no reviewer's view shapes another's.

@@ -1,6 +1,6 @@
 # Feature: Say what was checked and what was not
 
-Serves: bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The verdict names, in plain words, what was checked and what was not, so a pass never reads as more than was checked.

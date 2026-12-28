@@ -2,7 +2,7 @@
 
 Recommended: R81, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 A person sees at a glance whether the model holds the intent, the capability and the feature of a piece of work [1].

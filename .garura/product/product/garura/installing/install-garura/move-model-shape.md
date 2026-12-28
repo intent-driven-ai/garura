@@ -2,7 +2,7 @@
 
 Recommended: R43, from a document
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 An upgrade shows each key, file name, folder and heading of the product model that the new version reads differently, and on the person's yes moves them, never what they say [1].

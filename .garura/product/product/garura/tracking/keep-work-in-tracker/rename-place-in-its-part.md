@@ -1,6 +1,6 @@
 # Feature: Rename a place inside its own part of Garura's folder
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team may give a place of Garura's work another name, but never move it out of its own part of Garura's folder, so every command still finds it.

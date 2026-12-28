@@ -2,7 +2,7 @@
 
 Recommended: R8, from a document
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The work is cut into an epic in the tracker for each vertical slice, with a story under it for each feature, so each feature is the one issue it becomes and each piece is a path a person can test end to end.

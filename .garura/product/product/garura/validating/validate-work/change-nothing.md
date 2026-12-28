@@ -1,6 +1,6 @@
 # Feature: Leave the work as it was found
 
-Serves: bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A run changes no code, test, eval, product model, screens or design, and a change it finds at its end stops it.

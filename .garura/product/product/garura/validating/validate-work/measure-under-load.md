@@ -2,7 +2,7 @@
 
 Recommended: R31, from a document
 
-Serves: bi-22   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the quality bar names a load, such as a number of people at once, that load is put on the running build in a testing environment and the same numbers are measured under it [1] [2].

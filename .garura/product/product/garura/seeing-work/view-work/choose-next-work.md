@@ -2,7 +2,7 @@
 
 Recommended: R37, from a document
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Garura chooses which piece of work is worked next, so a person no longer reads the open work and chooses by hand [1] [2].

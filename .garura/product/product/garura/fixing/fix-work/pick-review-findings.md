@@ -1,6 +1,6 @@
 # Feature: Pick the review findings to fix
 
-Serves: bi-15   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The person's words name the review findings to fix, and each is fixed in a run of its own on the pull request's own branch, so the next review finds it there.

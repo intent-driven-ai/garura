@@ -2,7 +2,7 @@
 
 Recommended: R19, from a document
 
-Serves: bi-16, bi-8   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Once a piece of work is built, the whole of it, not only one change's lines, is checked against the project's standards by a part that is not its builder [1] [2].

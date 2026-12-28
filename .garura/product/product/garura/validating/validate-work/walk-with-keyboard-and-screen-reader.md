@@ -2,7 +2,7 @@
 
 Recommended: R32, from a document
 
-Serves: bi-22   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 What a tool cannot check, a person who is not the builder checks by walking the work end to end with a keyboard alone and with a screen reader [1] [2].

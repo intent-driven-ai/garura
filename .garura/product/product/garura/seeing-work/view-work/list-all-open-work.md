@@ -1,6 +1,6 @@
 # Feature: List every open issue with a branch or a plan
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The view of all open work is one table of every open issue that has a branch or a plan, and leaves out every closed one.

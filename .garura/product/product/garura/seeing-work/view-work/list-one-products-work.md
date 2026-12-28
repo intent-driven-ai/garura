@@ -1,6 +1,6 @@
 # Feature: List the open work of one product
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 In a repository of several products, the person names one and sees only the open issues kept for it, and the view of one issue names the product it is on.

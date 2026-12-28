@@ -2,7 +2,7 @@
 
 Recommended: R81, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 The order of the work and the person's own words last from session to session, and never reach a repository that may be public [1].

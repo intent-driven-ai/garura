@@ -1,6 +1,6 @@
 # Feature: Stop a task that weakens the quality bar
 
-Serves: bi-8   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before a task is ticked or committed, the floor guard reads everything it changed and stops it on any of the five weakening moves, so no task passes by lowering the bar.

@@ -1,6 +1,6 @@
 # Feature: Write one capability from its code
 
-Serves: bi-3   ·   Stage: proposed
+Serves: bi-38   ·   Stage: proposed
 
 ## Intent
 Each approved capability is written by a new author, every claim citing its test, code or document line at a recorded commit, and its questions asked once, on its own page.

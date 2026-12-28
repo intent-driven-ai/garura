@@ -2,7 +2,7 @@
 
 Recommended: R38, from a document
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The team chooses what the project gets by a kind of install, the full set for a product project or a smaller set, and later by named commands, so the project carries only the parts it uses [1].

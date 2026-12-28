@@ -1,6 +1,6 @@
 # Feature: Keep an issue up to date as the work moves
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A command comments on an issue, replaces its body or closes it, on any tracker, so the issue says where its work stands.

@@ -1,6 +1,6 @@
 # Feature: Give a risky part the standard checks at light
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 At light, a feature, a task or a defect that touches something risky gets the standard values for itself, while the rest of the run stays light.
@@ -9,7 +9,7 @@ At light, a feature, a task or a defect that touches something risky gets the st
 - Who: the product, when it decides a run's settings [1].
 - Depends on: none.
 - Read first: bi-34; the capability's rules.
-- Out of scope: the yes to risky work, asked whatever the switches say (C18).
+- Out of scope: the yes to risky work, asked whatever the switches say.
 
 ## Expectation
 - What the person sees and enters: nothing; the run's line names each part raised and why [2].

@@ -1,6 +1,6 @@
 # Feature: See where a pull request stands
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A command reads one pull request, by number or branch, in one shape on every tracker, each comment marked by whether its author may write to the repository.

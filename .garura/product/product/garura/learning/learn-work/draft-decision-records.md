@@ -1,6 +1,6 @@
 # Feature: Draft a decision record for a hard-to-undo choice
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 After the person's yes, a new lessons analyst drafts one decision record for each lesson that names a hard-to-undo choice, and every record stays proposed until a person accepts it.

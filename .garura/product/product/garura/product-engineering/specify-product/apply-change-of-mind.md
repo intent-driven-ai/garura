@@ -1,6 +1,6 @@
 # Feature: Apply a change of mind
 
-Serves: bi-2   ·   Stage: confirmed - 2026-12-21
+Serves: bi-38   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the owner states a decision that replaces a rule, every page it touches says the new rule, and what it replaced shrinks to a stub.

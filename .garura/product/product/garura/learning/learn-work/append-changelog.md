@@ -1,6 +1,6 @@
 # Feature: Append the changelog, never rewrite it
 
-Serves: bi-23   ·   Stage: proposed
+Serves: bi-47   ·   Stage: proposed
 
 ## Intent
 Each changelog lesson becomes one line under its part of the unreleased changes, and a script proves no earlier line changed or went.

@@ -2,7 +2,7 @@
 
 Recommended: R81, from a document
 
-Serves: bi-25   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 Work that landed ahead of the model stays in sight until the model has caught up [1].

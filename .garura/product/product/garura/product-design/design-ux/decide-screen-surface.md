@@ -1,6 +1,6 @@
 # Feature: Decide whether the product has a screen
 
-Serves: bi-4   ·   Stage: confirmed - 2026-12-21
+Serves: bi-39   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When no person uses the product through a screen, the run writes one page that says why and ends, drawing nothing.

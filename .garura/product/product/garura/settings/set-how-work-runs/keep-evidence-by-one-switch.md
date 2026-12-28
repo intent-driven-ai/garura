@@ -1,6 +1,6 @@
 # Feature: Keep all of a run's evidence, or none, by one switch
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team turns evidence on or off once, for the whole project: on keeps all of it, a skipped stop included, and off keeps none, so nobody has to know which level writes what [1].
@@ -8,8 +8,8 @@ A team turns evidence on or off once, for the whole project: on keeps all of it,
 ## Context
 - Who: a team lead, who edits the project's settings of Garura (A9).
 - Depends on: A9.
-- Read first: bi-34; the capability's rules; fn-record-every-skipped-stop.
-- Out of scope: what each command's run record holds (C19); the stop switches (C18).
+- Read first: bi-34; the capability's rules.
+- Out of scope: what each command's run record holds (C19); the stop switches.
 
 ## Expectation
 - What the person sees and enters: one switch for the project, on or off [1].

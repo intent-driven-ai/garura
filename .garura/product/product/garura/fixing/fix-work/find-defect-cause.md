@@ -1,6 +1,6 @@
 # Feature: Find the root cause of a defect
 
-Serves: bi-14   ·   Stage: confirmed - 2026-12-21
+Serves: bi-43   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before any test or fix, the defect is reproduced, located and traced to the wrong logic, the feature and criterion it breaks, and the files a fix may change, so a fix removes a cause, not a symptom.

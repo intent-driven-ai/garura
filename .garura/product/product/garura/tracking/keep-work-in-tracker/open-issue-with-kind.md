@@ -1,6 +1,6 @@
 # Feature: Open an issue with its kind
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A command opens a new issue and marks its kind, Bug, Task or Feature, as well as the tracker allows.

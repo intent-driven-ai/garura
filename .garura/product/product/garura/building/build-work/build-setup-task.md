@@ -1,6 +1,6 @@
 # Feature: Build a set-up task by its own check
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A task whose Covers is setup installs what the quality bar still needs, with no red test step, and is done when its own Check lines pass and the guard is clean.

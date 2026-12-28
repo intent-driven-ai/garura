@@ -2,7 +2,7 @@
 
 Recommended: R26, from a document
 
-Serves: bi-20   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every push is scanned first for client, company and personal references, and one found stops the push with nothing pushed [1] [2].

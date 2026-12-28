@@ -1,6 +1,6 @@
 # Feature: Bring a branch that is behind up to date
 
-Serves: bi-18   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the base moved on, the base is merged into the branch and pushed, and the run waits for the checks before it checks again, so what lands was checked against today's base.

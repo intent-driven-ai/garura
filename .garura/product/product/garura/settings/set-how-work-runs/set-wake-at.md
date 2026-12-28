@@ -1,6 +1,6 @@
 # Feature: Set when an agent that stopped is woken again
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A team sets one number of tokens under which an agent that stopped in the middle of its job to get an answer is woken again, and over which a new one goes on from its handoff.

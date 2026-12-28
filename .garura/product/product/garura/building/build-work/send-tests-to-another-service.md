@@ -2,7 +2,7 @@
 
 Recommended: R13, from a document
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A setting sends the writing and the running of a project's tests to another model or service, such as another maker's coding agent, apart from the model that builds the code [1] [2].

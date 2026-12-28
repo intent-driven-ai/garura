@@ -1,6 +1,6 @@
 # Feature: Merge only the commit that was checked
 
-Serves: bi-18, bi-19   ·   Stage: confirmed - 2026-12-21
+Serves: bi-45   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The merge lands exactly the head the last ready check read, in the project's style, and records the real merge commit, even after an error from the host.

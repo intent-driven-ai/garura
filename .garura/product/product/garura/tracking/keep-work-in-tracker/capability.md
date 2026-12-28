@@ -1,6 +1,6 @@
 # Capability: Keep issues and pull requests on GitHub, GitLab or as plain files in the repository
 
-Serves: bi-35
+Serves: bi-49
 
 One setting says where issues and pull requests live: local, GitHub or GitLab; a second one keeps only the issues in Jira; ADO and Linear stop [1] [2]. With code repositories set, see fn-say-where-code-is (A50). Every command goes through one client [3]. Local keeps them as files and merges with git here [4]. One helper names Garura's places [5].
 

@@ -1,6 +1,6 @@
 # Feature: Keep each run's own files out of the project's history
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The install writes the ignore rules that keep each command's working folder, each run's status and each agent's brief out of the project's history, so the next command that wants a clean tree does not stop on them.

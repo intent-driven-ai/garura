@@ -1,6 +1,6 @@
 # Feature: Choose the stack
 
-Serves: bi-6   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The design names what the product is built with, each part with its version and the official page that backs it, and keeps whatever the repository already uses.

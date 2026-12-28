@@ -1,6 +1,6 @@
 # Feature: Write the run record the evidence setting asks for
 
-Serves: bi-33   ·   Stage: proposed
+Serves: bi-51   ·   Stage: proposed
 
 ## Intent
 Each run leaves the record its evidence setting asks for, short or whole, with the run check in it once, so a person can see later what the run did and whether it was whole.
@@ -9,7 +9,7 @@ Each run leaves the record its evidence setting asks for, short or whole, with t
 - Who: the command, at its last step [1].
 - Depends on: none.
 - Read first: bi-33; fn-close-run.
-- Out of scope: the setting and its default at each depth (C20); approvals, kept at every setting (C18).
+- Out of scope: the setting and its default at each depth (C20); approvals, kept at every setting.
 
 ## Expectation
 - What the person sees and enters: nothing; the record is in the issue's evidence [1].

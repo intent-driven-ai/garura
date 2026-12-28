@@ -1,6 +1,6 @@
 # Feature: Name what a revert leaves behind
 
-Serves: bi-13   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before any code, the run names what a revert of the task's files would leave behind, judged by their names, so the approach and the person's yes cover it.

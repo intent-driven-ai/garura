@@ -2,7 +2,7 @@
 
 Recommended: R41, from a document
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Garura's owner cuts each release as a fixed, named version from Garura's newest work, with notes in plain words on what it changes, so an upgrade has a version to move to and a team can read what it changes [1].

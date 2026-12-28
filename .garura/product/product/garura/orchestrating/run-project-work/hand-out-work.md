@@ -2,7 +2,7 @@
 
 Recommended: R84, from the person
 
-Serves: bi-36   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 On the person's word, a group of issues gets its own visible session, which knows what to do [1].

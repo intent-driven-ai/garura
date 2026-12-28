@@ -1,6 +1,6 @@
 # Feature: Refine an idea into a one-pager
 
-Serves: bi-1   ·   Stage: confirmed - 2026-12-21
+Serves: bi-38   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 An idea that names a solution but leaves the need open becomes, by the owner's own choices, a one-page brief the model is then written from.

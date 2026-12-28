@@ -1,6 +1,6 @@
 # Feature: Say plainly when there is nothing to learn from
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A run with nothing merged and no run record says so in one sentence, starts no lessons analyst and closes with its record.

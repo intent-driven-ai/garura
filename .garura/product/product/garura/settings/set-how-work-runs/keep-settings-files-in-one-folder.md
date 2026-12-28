@@ -2,7 +2,7 @@
 
 Recommended: R62, from a document
 
-Serves: bi-34   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Every settings file other than the one settings file sits in one folder beside it, while a tool's own settings stay with the tool, so a team finds every setting in one place [1].

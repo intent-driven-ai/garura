@@ -1,6 +1,6 @@
 # Feature: Move earlier work into Garura's folder, never changing it
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Work an earlier release wrote at the project's root or in an issue's old folders moves into Garura's folder with its history, and nothing is deleted or changed.

@@ -2,7 +2,7 @@
 
 Recommended: R15, from the person
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 /shape-work keeps splitting until every task is an execution unit, one that passes every test at once, so no builder gets a task too large to finish [1].

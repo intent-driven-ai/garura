@@ -1,6 +1,6 @@
 # Feature: Never overwrite an open plan of other work
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before anything is planned, the run looks at the plan already in the issue's folder, so a plan of other work that still has open tasks is never overwritten, and the same issue's plan is planned again in place.

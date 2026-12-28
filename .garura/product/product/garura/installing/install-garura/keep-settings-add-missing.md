@@ -1,6 +1,6 @@
 # Feature: Keep the person's settings and add only what they lack
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 An install over existing settings changes nothing the person wrote and adds only each setting they lack, with its comment and its default.

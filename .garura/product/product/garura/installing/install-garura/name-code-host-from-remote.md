@@ -1,6 +1,6 @@
 # Feature: Name where issues live from the project's own remote
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 New settings name where issues and pull requests live from the project's remote address, so nothing has to guess it later.

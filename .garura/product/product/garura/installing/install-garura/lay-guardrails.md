@@ -2,7 +2,7 @@
 
 Recommended: R39, from a document
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-24
+Serves: bi-50   ·   Stage: confirmed - 2026-12-24
 
 ## Intent
 The install lays the guardrails that keep an agent from doing a command's work without the command, in every project, so no agent skips the steps and checks a command holds [1].

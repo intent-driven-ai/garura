@@ -1,6 +1,6 @@
 # Feature: Prove every step left its result, in this run and in order
 
-Serves: bi-33   ·   Stage: confirmed - 2026-12-21
+Serves: bi-51   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 At the close, every step of the run is shown to have left its result, made in this run and in order, so a skipped or reused step cannot pass.

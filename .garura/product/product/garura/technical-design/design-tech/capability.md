@@ -1,6 +1,6 @@
 # Capability: Choose the technical design, the quality bar and the hard-to-undo decisions
 
-Serves: bi-6, bi-7, bi-8
+Serves: bi-40
 
 **For:** a tech lead or developer, after the product model: the technical design, the quality bar, and a decision record for each of at most four hard-to-undo choices [1] [2].
 **Out:** the task list, which the next command cuts; any code [2] [3].

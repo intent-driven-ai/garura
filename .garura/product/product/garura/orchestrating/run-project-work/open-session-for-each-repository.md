@@ -2,7 +2,7 @@
 
 Recommended: R92, from the person
 
-Serves: bi-36, bi-37   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 Each repository an issue needs gets a session of its own, and its name says which issue and which repository it has [1] [2].

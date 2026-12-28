@@ -1,6 +1,6 @@
 # Feature: Correct the model at the last page
 
-Serves: bi-1, bi-2   ·   Stage: confirmed - 2026-12-21
+Serves: bi-38   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the owner corrects or drops something at the last page, their words are applied as a decision to every page they touch, and the page is shown again.

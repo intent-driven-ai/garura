@@ -1,6 +1,6 @@
 # Feature: Scan the change for places worth a look
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A script matches the change against the patterns of the review's rules and gives each match to the reviewers as a place to look, never as a finding by itself.

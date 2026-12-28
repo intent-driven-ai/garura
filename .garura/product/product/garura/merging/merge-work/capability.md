@@ -1,6 +1,6 @@
 # Capability: Merge finished work to its base with one yes and a rollback plan
 
-Serves: bi-12, bi-16, bi-17, bi-18, bi-19, bi-20
+Serves: bi-45
 
 Finished work goes from its branch to its base with one command and one yes, with nothing left uncommitted and a rollback plan [1] [2].
 

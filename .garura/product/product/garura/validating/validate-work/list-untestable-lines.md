@@ -1,6 +1,6 @@
 # Feature: List what the eval could not run, never as a pass
 
-Serves: bi-10, bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each line of a feature page that the eval marks untestable is listed with its reason, and the lens never passes while one stands.

@@ -1,6 +1,6 @@
 # Capability: Run a project's work across its sessions, on the person's word
 
-Serves: bi-36, bi-37
+Serves: bi-49
 
 The session in which a person typed /view-orchestrator sets the project's work up and hands it to sessions of its own [1]. Each, the executor of its work, does it to its end: tests, reviews, fixes, pull request, merge and what follows [4].
 

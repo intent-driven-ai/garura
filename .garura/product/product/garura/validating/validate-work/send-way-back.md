@@ -2,7 +2,7 @@
 
 Recommended: R28, from a document
 
-Serves: bi-21, bi-10   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each failure goes back as a symptom and a way back, never as the failing check, to the builder when the builder can fix it alone and to a person when a person must decide [1] [2].

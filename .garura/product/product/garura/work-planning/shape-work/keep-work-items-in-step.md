@@ -2,7 +2,7 @@
 
 Recommended: R9, from a document
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the intent or the product model changes while work goes on, the work items change with it, and a feature found during the work joins the model and its work item, on one approval, so nobody builds what the model no longer asks.

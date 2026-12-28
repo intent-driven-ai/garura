@@ -1,6 +1,6 @@
 # Feature: Record what the install laid
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The install keeps one record of each part, tool and file it laid, of what it kept and retired, so uninstall reverses exactly that and the next install knows its own parts.

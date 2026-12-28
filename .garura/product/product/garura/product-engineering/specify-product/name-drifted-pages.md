@@ -1,6 +1,6 @@
 # Feature: Name the pages whose cited lines changed
 
-Serves: bi-3   ·   Stage: confirmed - 2026-12-21
+Serves: bi-38   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The owner learns which pages of a model written from code may no longer say what the product does, because the lines they cite changed since the commit each page records.

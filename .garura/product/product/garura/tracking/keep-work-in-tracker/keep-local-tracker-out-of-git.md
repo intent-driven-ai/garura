@@ -1,6 +1,6 @@
 # Feature: Keep the local tracker's files out of git
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 With no tracker, the files of the issues, their comments and the pull requests stay out of every commit and are the same on every branch, so a comment on a pull request never changes the work it reviews.

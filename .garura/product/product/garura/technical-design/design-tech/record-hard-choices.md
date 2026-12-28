@@ -1,6 +1,6 @@
 # Feature: Record each hard-to-undo choice
 
-Serves: bi-7   ·   Stage: proposed
+Serves: bi-40   ·   Stage: proposed
 
 ## Intent
 Each choice that is hard to undo, at most four in a run, is written as one proposed decision record with why, what lost and what it replaces, so the person sees all of it before accepting.

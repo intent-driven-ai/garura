@@ -1,6 +1,6 @@
 # Feature: Review again only what changed since the last verdict
 
-Serves: bi-15, bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-44   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A second review checks the last verdict's must-fix findings and the lines changed since, so a review settles and does not start over.

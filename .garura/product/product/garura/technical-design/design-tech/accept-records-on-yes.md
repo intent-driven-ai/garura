@@ -1,6 +1,6 @@
 # Feature: Accept a record only on a person's yes
 
-Serves: bi-7   ·   Stage: confirmed - 2026-12-21
+Serves: bi-40   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A decision record is accepted only on a person's yes, naming them and the date, and every older record it replaces then points to it.

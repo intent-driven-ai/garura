@@ -2,7 +2,7 @@
 
 Recommended: R87, from a document
 
-Serves: bi-37   ·   Stage: proposed
+Serves: bi-49   ·   Stage: proposed
 
 ## Intent
 An executor's copy goes with its branch at once when its work landed, and never takes with it what nobody can make again (A71) [2].

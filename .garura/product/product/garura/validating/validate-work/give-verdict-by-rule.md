@@ -1,6 +1,6 @@
 # Feature: Give one verdict per lens and overall, by script
 
-Serves: bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 One script turns each lens's result into pass, fail, incomplete or skipped with its reason, and into one overall verdict, so the same results always give the same verdict.

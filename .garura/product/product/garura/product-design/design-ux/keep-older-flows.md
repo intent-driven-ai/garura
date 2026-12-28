@@ -1,6 +1,6 @@
 # Feature: Count a flow written before as words
 
-Serves: bi-4   ·   Stage: confirmed - 2026-12-21
+Serves: bi-39   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A design made before the flows had sources still passes: each older flow page counts for its features until a run writes the source of that flow, and the two never stand side by side.

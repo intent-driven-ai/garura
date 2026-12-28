@@ -1,6 +1,6 @@
 # Capability: See one issue's phases and tasks, in the executor panel
 
-Serves: bi-25
+Serves: bi-48
 
 A person whose session works on an issue types /view-executor. A side panel shows which of six phases the work is in and where each task of it stands, whether a command or plain words do the work [1] [2].
 

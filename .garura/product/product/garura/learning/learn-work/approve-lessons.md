@@ -1,6 +1,6 @@
 # Feature: Approve the lessons on one page
 
-Serves: bi-23, bi-24   ·   Stage: proposed
+Serves: bi-47   ·   Stage: proposed
 
 ## Intent
 The person sees, on one page and in full, what their yes writes where, and only a plain yes lets anything be written.

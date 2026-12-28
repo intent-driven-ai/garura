@@ -1,6 +1,6 @@
 # Feature: Take out the parts the version dropped or renamed
 
-Serves: bi-27   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The admin tool takes out each part the last install recorded that this version no longer lays, and each part laid under an old name, and nothing else.

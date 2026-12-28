@@ -2,7 +2,7 @@
 
 Recommended: R82, from a document
 
-Serves: bi-23   ·   Stage: proposed
+Serves: bi-47   ·   Stage: proposed
 
 ## Intent
 After work landed ahead of the product model, the person has the model say what the product does now, on their yes [1].

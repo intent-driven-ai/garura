@@ -1,6 +1,6 @@
 # Feature: Run the hidden eval by script
 
-Serves: bi-10, bi-21   ·   Stage: confirmed - 2026-12-21
+Serves: bi-46   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The hidden eval runs with no agent and no score, each step done exactly as the step library says, and the lens passes only when every scenario passes.

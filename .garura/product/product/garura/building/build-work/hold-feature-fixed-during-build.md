@@ -2,7 +2,7 @@
 
 Recommended: R12, from a document
 
-Serves: bi-11   ·   Stage: confirmed - 2026-12-21
+Serves: bi-42   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Once the build has started, a feature never changes: a changed feature abandons the work. The design can change, and then the tests and the eval are updated, so the code still answers to what was asked [1].

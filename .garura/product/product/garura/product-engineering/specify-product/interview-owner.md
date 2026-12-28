@@ -1,6 +1,6 @@
 # Feature: Interview the owner when the input is thin
 
-Serves: bi-1   ·   Stage: confirmed - 2026-12-21
+Serves: bi-38   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 When the input cannot name the user, the need and a measure of success, the owner answers one question at a time until they say yes to a restatement of their intent.

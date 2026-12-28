@@ -1,6 +1,6 @@
 # Feature: Name the docs that drifted from the changed code
 
-Serves: bi-23   ·   Stage: confirmed - 2026-12-21
+Serves: bi-47   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Each doc that names a file the work changed, and was not changed with it, is named as stale or "can't tell", so a lesson can say a doc drifts; the doc itself is never changed.

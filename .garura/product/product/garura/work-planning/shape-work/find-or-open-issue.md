@@ -1,6 +1,6 @@
 # Feature: Find or open the work's one issue
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The feature a person wants to work on gets exactly one issue, found or made once, so the same work is never tracked twice; the model and the design are never turned into the issue [11].

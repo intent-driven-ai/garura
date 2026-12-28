@@ -1,6 +1,6 @@
 # Feature: Prepare Phoenix context in the background
 
-Serves: bi-26   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Once Phoenix context is on the machine, the install starts preparing it in the background, once for each version of it, and does not wait.

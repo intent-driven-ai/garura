@@ -1,6 +1,6 @@
 # Feature: Keep the eval from everyone who builds
 
-Serves: bi-10   ·   Stage: confirmed - 2026-12-21
+Serves: bi-41   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 The hidden eval sits outside the plan's folder and nothing in the plan points to it, and the planner, a reviewer and a builder are never given it, while its writer is never given the plan, so nobody builds to pass the checks.

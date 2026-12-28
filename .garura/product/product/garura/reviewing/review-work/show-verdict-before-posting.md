@@ -1,6 +1,6 @@
 # Feature: Show the verdict to the person before it is posted
 
-Serves: bi-16   ·   Stage: proposed
+Serves: bi-44   ·   Stage: proposed
 
 ## Intent
 When the project asks for it, the person reads the verdict on one page before it goes on the pull request; the verdict is posted either way.

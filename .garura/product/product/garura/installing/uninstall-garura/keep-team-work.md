@@ -1,6 +1,6 @@
 # Feature: Keep what the team made
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Uninstall leaves every piece of the team's work in the project and on the machine, and takes away only the folders it emptied.

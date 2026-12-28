@@ -2,7 +2,7 @@
 
 Recommended: R89, from the person
 
-Serves: bi-37   ·   Stage: confirmed - 2026-12-24
+Serves: bi-49   ·   Stage: confirmed - 2026-12-24
 
 ## Intent
 A commit or a request names its issue only where a reader can follow the id, so no number points nowhere [1].

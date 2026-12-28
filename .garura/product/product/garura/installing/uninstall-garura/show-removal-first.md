@@ -1,6 +1,6 @@
 # Feature: Show what an uninstall would remove, changing nothing
 
-Serves: bi-28   ·   Stage: confirmed - 2026-12-21
+Serves: bi-50   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 Before anything goes, the person sees what an uninstall would remove and put back, and nothing in the project or on the machine changes.

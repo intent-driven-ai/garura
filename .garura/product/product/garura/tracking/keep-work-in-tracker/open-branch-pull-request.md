@@ -1,6 +1,6 @@
 # Feature: Open the one pull request of a branch
 
-Serves: bi-35   ·   Stage: confirmed - 2026-12-21
+Serves: bi-49   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A command opens a pull request from a branch into its base, on the host or as a local file, and a branch never has two open at once locally.

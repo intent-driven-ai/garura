@@ -2,7 +2,7 @@
 
 Recommended: R36, from a document
 
-Serves: bi-25   ·   Stage: confirmed - 2026-12-21
+Serves: bi-48   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
 A person sees each plan's branch against main, with the commits it is ahead and behind, so they know which plan is on which branch [1] [2].
