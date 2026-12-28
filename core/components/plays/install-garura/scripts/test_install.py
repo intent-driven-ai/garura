@@ -732,6 +732,22 @@ class LaysTheContextSystem(Installed):
         with open(settings) as fh:
             self.assertEqual(json.load(fh)["phoenix_ref"], "main")
 
+    def test_defect_an_update_removes_the_old_project_wide_usage_file_and_nothing_else(self):
+        self.install()
+        kept = {("notes.md",): "a person's own notes\n",
+                ("issues", "12", "specs", "issue.md"): "# 12\n",
+                ("issues", "12", "checkpoint", "design-tech-usage.json"): '{"runs": {}}\n'}
+        for parts, text in kept.items():
+            write(self.path(".garura", "project", *parts), text)
+        old = self.path(".garura", "project", "agent-usage.json")
+        write(old, '{"agents": {}, "commands": {}}\n')
+        self.install()
+        self.assertFalse(os.path.exists(old), "the old project-wide usage file is still there after the update")
+        for parts, text in kept.items():
+            with open(self.path(".garura", "project", *parts), encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), text, parts)
+        self.install()  # an update of a project without the old file works as before
+
     def test_a_reinstall_that_stops_part_way_keeps_the_tool_and_its_settings(self):
         self.install()
         settings = self.path(".garura", "core", "tools", "context", "settings.json")

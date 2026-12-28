@@ -30,10 +30,10 @@ t('a script that joins an old folder by hand is refused; one that asks places.py
   [true, false]);
 t('the layout, its words, the files beside its folders and paths that only look alike pass',
   ['Write `<arch>/DESIGN.md` and `<specs>/plan.md`.', '.garura/product/arch/adr/001-java.md', '.garura/project/issues/<n>/evidence/eval/',
-    '.garura/project/issues/12/context/briefs/build-work/x.md', '.garura/install-manifest.json', '.garura/project/agent-usage.json',
+    '.garura/project/issues/12/context/briefs/build-work/x.md', '.garura/install-manifest.json',
     '.garura/project/issues/12/issue.md', 'see https://example.com/design/tokens', 'src/product/cart.py', '.garura/core/tools/context/',
     '.garura/copies/12/web-app/', '.garura/CLAUDE.md', 'present("docs/adr")  # (not Garura\'s)', 'the design under .garura/. The run'].map((l) => refused(l)),
-  Array(14).fill(false));
+  Array(13).fill(false));
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'layout-'));
 write(dir, 'commands/do-thing/SKILL.md', '---\nname: do-thing\n---\nWrite `tasks/plan.md`.\nWrite `<specs>/plan.md`.\n');

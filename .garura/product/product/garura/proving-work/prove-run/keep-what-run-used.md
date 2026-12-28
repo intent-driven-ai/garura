@@ -15,7 +15,7 @@ Each run keeps, from the session's record, the tokens, time and estimated cost o
 - What the person sees and enters: one line at the close: starts, how many by waking, tokens, about how many US dollars and seconds [2].
 - When it is refused:
   - Keep what a run used > the record cannot be read
-- What the product keeps: what a run used, and for the project the counts and averages of each agent and command [1] [3].
+- What the product keeps: what a run used [1] [3].
 - What it sends: nothing.
 - Rules:
   - Cost is an estimate at list prices, never a bill [1] [4].
@@ -34,7 +34,7 @@ Each run keeps, from the session's record, the tokens, time and estimated cost o
 - Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
 - [1] code: garura:core/components/commands/_shared/usage.py:1-27
 - [2] code: garura:core/components/commands/_shared/usage.py:173-199
-- [3] code: garura:core/components/commands/_shared/usage.py:205-229
+- [3] code: garura:core/components/commands/_shared/usage.py:183-194
 - [4] code: garura:core/components/commands/_shared/prices.yaml:1-2
 - [5] code: garura:core/components/commands/_shared/usage.py:127-144
 - [6] code: garura:core/components/commands/_shared/usage.py:156-164

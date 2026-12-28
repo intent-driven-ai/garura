@@ -239,6 +239,10 @@ def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENI
             shutil.rmtree(leftover)
             info(f"  removed the memory tool an older install laid at {os.path.relpath(leftover, target)}")
     retire_previous_guide(target, info)
+    usage = os.path.join(target, ".garura", "project", "agent-usage.json")
+    if os.path.isfile(usage):
+        os.remove(usage)
+        info("  removed the usage numbers an older install kept at .garura/project/agent-usage.json")
     old_parent = os.path.dirname(old)
     if os.path.isdir(old_parent) and not os.listdir(old_parent):
         os.rmdir(old_parent)
