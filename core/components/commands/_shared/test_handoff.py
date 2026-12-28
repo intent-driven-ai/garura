@@ -1040,6 +1040,16 @@ class WhatARunUsed(Case):
         self.assertEqual(set(run["total"]), set(usage.NUMBERS))
         self.assertTrue(all("context" in s for s in run["starts"]))
 
+    def test_defect_a_finished_run_leaves_its_numbers_in_one_file_and_nothing_directly_in_the_project_folder(self):
+        p = self.project("light")
+        p.whole(0)
+        code, out = p.check()
+        self.assertEqual(code, 0, out)
+        (run,) = json.loads(read(p.issue + "/checkpoint/design-tech-usage.json"))["runs"].values()
+        self.assertEqual([s["who"] for s in run["starts"]], ["the command itself", "tech-lead", "tech-lead"])
+        folder = ".garura/project"
+        self.assertEqual([n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n))], [])
+
     def starts_of(self, p):
         (run,) = json.loads(read(p.issue + "/checkpoint/design-tech-usage.json"))["runs"].values()
         return run["starts"]

@@ -72,7 +72,7 @@ A person lays Garura in a project, with one line run in its folder or with the a
   **The context tool and its guide**
   - A re-install replaces the tool whole and keeps settings a person edited; an older default place or address becomes today's [47] (proven by [48] [49]).
   - The new copy is made whole before it replaces the old one [50] (proven by [51]).
-  - The memory tool and guide of an older install are removed when its record lists them; a rules file a person wrote under that name stays, but see D18 [52] (proven by [53] [54]).
+  - The memory tool and guide of an older install are removed when its record lists them; a rules file a person wrote under that name stays, but see D18 [52] (proven by [53] [54]). The project's file of usage numbers that an older install kept is removed too [113] (proven by [114]).
   - Nothing is laid on the machine, and a folder an older install laid there stays, unread [55] (proven by [56]).
 
   **The other tools**
@@ -322,3 +322,5 @@ A person lays Garura in a project, with one line run in its folder or with the a
 - [110] document: view-executor-definition-and-design.md:27
 - [111] person: statement-2026-12-24-panels.md:1
 - [112] document: view-executor-definition-and-design.md:25
+- [113] code: garura:core/components/plays/install-garura/scripts/context_system.py:242-245
+- [114] test: garura:core/components/plays/install-garura/scripts/test_install.py:735-749

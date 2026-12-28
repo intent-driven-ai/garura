@@ -471,7 +471,7 @@
 
 ## What a run used
 - Facts: for each run, by when it started, the depth, the evidence setting and each start of an agent and the command itself: who, the job, the brief, started or woken, the model, the calls, tokens read, from the cache and written, seconds, an estimate in US dollars, what the context tool cost inside it, tokens written to hand in, characters shown, the context at the end, the largest and how many compactions; and the total [247].
-- States: a run's entry is written again at each check; the project's counts and averages for each agent and command are worked out again from every run [248].
+- States: a run's entry is written again at each check [248].
 - Who may see it: a person who compares runs; nothing decides by it [247].
 
 ## An issue on the tracker
@@ -825,7 +825,7 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [245] code: garura:core/components/commands/_shared/run_check.py:1148-1157
 - [246] code: garura:core/components/commands/_shared/run_check.py:1150
 - [247] code: garura:core/components/commands/_shared/usage.py:1-27
-- [248] code: garura:core/components/commands/_shared/usage.py:205-229
+- [248] code: garura:core/components/commands/_shared/usage.py:183-194
 - [249] code: garura:core/components/commands/_shared/run_check.py:1137-1142
 - [250] code: garura:core/config.yaml:151-154
 - [251] code: garura:core/config.yaml:156-169

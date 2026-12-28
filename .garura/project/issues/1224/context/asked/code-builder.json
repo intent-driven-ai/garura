@@ -1,0 +1,324 @@
+{
+ "issue": 1224,
+ "role": "code-builder",
+ "asked": [
+  {
+   "work": "Fix a defect: remove code that writes a project-wide usage file nothing reads, and have the installer remove that one leftover file from projects that already have it.",
+   "project": "Garura is an open-source set of commands for coding agents, installed into a target project; it is written as Python scripts, shell and a small Node linter, with no screens and no sign-in.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "What must a smallest fix keep to, and what may never be weakened?",
+    "How does an installer or script safely remove a leftover file of an older version?"
+   ],
+   "search": "full",
+   "topics": [
+    "dead code",
+    "installer"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-28T16:49:04Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1224-7939415cb765",
+     "subject": "Managing Work on Garura",
+     "heading": "Stay inside the issue",
+     "text": "The issue sets the scope. Anything found along the way that is outside it (a bug next door, a\nstale doc, a refactor that would be nice) is written down as a proposal in the run record or\nthe pull request, and becomes its own issue. It is never folded into the current change. A change\nthat stays inside its issue can be reviewed against it; one that wandered cannot.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 55,
+      "end": 58,
+      "quote": "The issue sets the scope. Anything found along the way that is outside it (a bug next door, a\nstale doc, a refactor that would be nice) is written down as a proposal in the run record or\nthe pull request, and becomes its own issue. It is never folded into the current change. A change\nthat stays inside its issue can be reviewed against it; one that wandered cannot.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1224-f9ee4ee8200d",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1224-5ef76c3479a3",
+     "subject": "Run the touched tests while building, and leave the full run to a release",
+     "heading": "Recommendation",
+     "text": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-4b7772d0ebb2",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/touched-tests-while-building.md",
+      "version": "text-4b7772d0ebb2",
+      "start": 25,
+      "end": 25,
+      "quote": "Run the test files your change touches, by name: while you work, before the reviews, and again after you bring in a newer base. `pick_tests.py --base <base>` names them; when it cannot, choose them yourself and say which you chose. Run the full suite only for a release, or where the project's settings ask for it (`checks.test-scope: full`). Say in the report which tests ran and what failed.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1224-60e493640fa2",
+     "subject": "A script gets its folders from where.py",
+     "heading": "Recommendation",
+     "text": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+     "kind": "technical-standards",
+     "from": "this-project",
+     "version": "text-5d733f52a1ae",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/design/a-script-gets-its-folders-from-where-py.md",
+      "version": "text-5d733f52a1ae",
+      "start": 23,
+      "end": 34,
+      "quote": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1224-9b599b89c285",
+     "subject": "How this project writes its release notes",
+     "heading": "Recommendation",
+     "text": "Write one line for each change, in the words of the person who uses the product. The script follows this list:\n\n- Words from: the issue's title\n- Line: {words} ({ref})\n- Branch feature: Changed\n- Branch fix: Fixed\n- Branch chore: Changed\n- No line for: docs/, tasks/, README.md, CLAUDE.md, .gitignore, tests, .garura/, .claude/",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-c5509074a75e",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/work-intelligence/release-notes.md",
+      "version": "text-c5509074a75e",
+      "start": 19,
+      "end": 26,
+      "quote": "Write one line for each change, in the words of the person who uses the product. The script follows this list:\n\n- Words from: the issue's title\n- Line: {words} ({ref})\n- Branch feature: Changed\n- Branch fix: Fixed\n- Branch chore: Changed\n- No line for: docs/, tasks/, README.md, CLAUDE.md, .gitignore, tests, .garura/, .claude/",
+      "rank": 14
+     }
+    },
+    {
+     "id": "c1224-aad32b72a956",
+     "subject": "Node.js backend: full-stack TypeScript for I/O-bound work",
+     "heading": "Recommendation",
+     "text": "| Concern | Options | Guidance |\n|---------|---------|----------|\n| Framework | Express; Fastify; NestJS; Hono | minimal / perf / enterprise-structure / edge |\n| ORM | Prisma; Drizzle; TypeORM; Knex | DX vs perf+types vs enterprise vs SQL-builder |\n| Validation | Zod; class-validator | Zod is the ecosystem default |\n| Auth | Passport; Clerk/Auth0 | self-hosted strategies vs managed |\n| Testing | Vitest; Jest; Supertest; Playwright | Vitest for speed; Supertest for APIs |\n| Real-time | Socket.io; ws; SSE | compatibility / perf / one-way |\n\nReference shape: feature-first `modules/` (controller, service, repository,\ntypes), `shared/` (middleware, db, events, utils), `config/`, `app.ts`,\n`server.ts`. The same vertical-slice discipline as the modular monolith applies.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/technology/backend-nodejs.md",
+      "version": "2e23448706b1",
+      "start": 44,
+      "end": 55,
+      "quote": "| Concern | Options | Guidance |\n|---------|---------|----------|\n| Framework | Express; Fastify; NestJS; Hono | minimal / perf / enterprise-structure / edge |\n| ORM | Prisma; Drizzle; TypeORM; Knex | DX vs perf+types vs enterprise vs SQL-builder |\n| Validation | Zod; class-validator | Zod is the ecosystem default |\n| Auth | Passport; Clerk/Auth0 | self-hosted strategies vs managed |\n| Testing | Vitest; Jest; Supertest; Playwright | Vitest for speed; Supertest for APIs |\n| Real-time | Socket.io; ws; SSE | compatibility / perf / one-way |\n\nReference shape: feature-first `modules/` (controller, service, repository,\ntypes), `shared/` (middleware, db, events, utils), `config/`, `app.ts`,\n`server.ts`. The same vertical-slice discipline as the modular monolith applies.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1224-c8c176fb94eb",
+     "subject": "Astro content sites: file-based markdown, SSR on Node, with a coauthor edit loop",
+     "heading": "The setup",
+     "text": "- **SSR on Node** (`@astrojs/node`, standalone) on port **4321**. The server runs\n  continuously; there is no static build artifact to publish.\n- **Content lives outside the app**, read at request time from an `MD_ROOT` dir\n  (dev: parent dir; prod: a mounted `/content` volume or bucket). Astro only sees\n  paths — push new markdown, the next request serves it, no rebuild.\n- **`sites-config.js` registry** is the single source of config: each site slug →\n  `{ title, theme, source, sections[] }`, each section → `{ slug, file, title, num }`.\n  A page exists only if it is registered — undefined routes 404.\n- **Dynamic route** `[site]/[...pageSlug].astro` resolves a registered page;\n  `lib/markdown.js` reads the file (cached by path+mtime) and `marked` renders GFM\n  to HTML injected into a layout. Subsection nav is driven by a `▸` title marker.\n- **Styling**: one shared `public/styles.css` + a per-site theme\n  `public/themes/<name>.css` (CSS variables for palette). No per-component CSS.\n- **Auth** (optional): basic-auth via `AUTH_USER`/`AUTH_PASS` middleware.\n- **Deploy**: stateless Node server on Cloud Run with content on a mounted volume /\n  GCS bucket; scale horizontally; no session state, no DB.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/technology/astro-content-sites.md",
+      "version": "2e23448706b1",
+      "start": 49,
+      "end": 64,
+      "quote": "- **SSR on Node** (`@astrojs/node`, standalone) on port **4321**. The server runs\n  continuously; there is no static build artifact to publish.\n- **Content lives outside the app**, read at request time from an `MD_ROOT` dir\n  (dev: parent dir; prod: a mounted `/content` volume or bucket). Astro only sees\n  paths — push new markdown, the next request serves it, no rebuild.\n- **`sites-config.js` registry** is the single source of config: each site slug →\n  `{ title, theme, source, sections[] }`, each section → `{ slug, file, title, num }`.\n  A page exists only if it is registered — undefined routes 404.\n- **Dynamic route** `[site]/[...pageSlug].astro` resolves a registered page;\n  `lib/markdown.js` reads the file (cached by path+mtime) and `marked` renders GFM\n  to HTML injected into a layout. Subsection nav is driven by a `▸` title marker.\n- **Styling**: one shared `public/styles.css` + a per-site theme\n  `public/themes/<name>.css` (CSS variables for palette). No per-component CSS.\n- **Auth** (optional): basic-auth via `AUTH_USER`/`AUTH_PASS` middleware.\n- **Deploy**: stateless Node server on Cloud Run with content on a mounted volume /\n  GCS bucket; scale horizontally; no session state, no DB.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1224-ac86a2fb329e",
+     "subject": "Increments",
+     "heading": "0.5. Stay inside the task — SEEN, LEFT ALONE",
+     "text": "Touch only what the task needs. Do not tidy code next to the change, re-order imports in files you\nare not changing, remove comments you do not fully understand, add a feature because it seems\nuseful, or modernise syntax in files you only read.\n\nWhen you see something worth fixing outside the task, write it down and leave it:\n\n```\nSEEN, LEFT ALONE:\n- the date formatter has an unused import (not part of this task)\n- the sign-in errors could say more (a separate task)\n```\n\nThe list goes into the run record under what was left open (command standard, rule 9), so a person\ncan decide whether it becomes an issue. The command never fixes it in the same change.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/increments.md",
+      "version": "2e23448706b1",
+      "start": 60,
+      "end": 73,
+      "quote": "Touch only what the task needs. Do not tidy code next to the change, re-order imports in files you\nare not changing, remove comments you do not fully understand, add a feature because it seems\nuseful, or modernise syntax in files you only read.\n\nWhen you see something worth fixing outside the task, write it down and leave it:\n\n```\nSEEN, LEFT ALONE:\n- the date formatter has an unused import (not part of this task)\n- the sign-in errors could say more (a separate task)\n```\n\nThe list goes into the run record under what was left open (command standard, rule 9), so a person\ncan decide whether it becomes an issue. The command never fixes it in the same change.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1224-611e13256adf",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "4. Fix the root cause",
+     "text": "Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on\na list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the\nfix minimal and make no other change while debugging: unrelated edits hide what fixed it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 66,
+      "end": 68,
+      "quote": "Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on\na list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the\nfix minimal and make no other change while debugging: unrelated edits hide what fixed it.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1224-5a1a80af86d8",
+     "subject": "Quality Floor",
+     "heading": "The five weakening moves",
+     "text": "An agent that hits a red check takes the cheapest road to green. At review, compare the diff with\nthe branch point and look for:\n\n1. **The threshold moved** — a budget cut, a severity lowered, a check removed from a stage.\n2. **A test got easier** — a skip added, a test file deleted, assertions removed from a test that\n   stayed.\n3. **A checker was silenced** — a new suppression comment, including ones that hide code from\n   coverage, hide a surviving mutant, or hide a security finding.\n4. **Work is left unfinished** — a stub that throws, a `catch` with an empty body that hides a failure, a TODO standing where code belongs.\n5. **An exception was added** — an Exceptions row nobody talked about.\n\nTightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the\nmerge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run\n(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/quality-floor.md",
+      "version": "2e23448706b1",
+      "start": 129,
+      "end": 142,
+      "quote": "An agent that hits a red check takes the cheapest road to green. At review, compare the diff with\nthe branch point and look for:\n\n1. **The threshold moved** — a budget cut, a severity lowered, a check removed from a stage.\n2. **A test got easier** — a skip added, a test file deleted, assertions removed from a test that\n   stayed.\n3. **A checker was silenced** — a new suppression comment, including ones that hide code from\n   coverage, hide a surviving mutant, or hide a security finding.\n4. **Work is left unfinished** — a stub that throws, a `catch` with an empty body that hides a failure, a TODO standing where code belongs.\n5. **An exception was added** — an Exceptions row nobody talked about.\n\nTightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the\nmerge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run\n(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1224-c2ba27e26e18",
+     "subject": "Simplification: same behaviour, easier to read",
+     "heading": "Before you touch anything: Chesterton's fence",
+     "text": "If you do not know why a piece of code is there, do not remove it until you do. Answer these\nfirst:\n\n- What is this code responsible for? What calls it, and what does it call?\n- What are its edge cases and error paths, and which tests pin its behaviour?\n- What could explain the way it was written: speed, a platform limit, an old bug?\n- What does `git blame` and `git log -p` on those lines say about when and why it was added?\n\nIf you cannot answer, read more before you change it. Often the answer is that nothing needs the\ncode any more; then remove it with confidence.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/simplification.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "If you do not know why a piece of code is there, do not remove it until you do. Answer these\nfirst:\n\n- What is this code responsible for? What calls it, and what does it call?\n- What are its edge cases and error paths, and which tests pin its behaviour?\n- What could explain the way it was written: speed, a platform limit, an old bug?\n- What does `git blame` and `git log -p` on those lines say about when and why it was added?\n\nIf you cannot answer, read more before you change it. Often the answer is that nothing needs the\ncode any more; then remove it with confidence.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1224-a6092519c168",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 8
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "How does an installer or script safely remove a leftover file of an older version?",
+    "How may the installer safely delete an older version's leftover file?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.015478,
+    "seconds": 6.4,
+    "tokens_in": 20745,
+    "tokens_out": 597
+   }
+  }
+ ]
+}

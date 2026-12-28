@@ -17,7 +17,7 @@ Each run keeps, from the session's record, the tokens, time and estimated cost o
 - When it is refused:
   - Keep what a run used > the record cannot be read
 - What the product keeps:
-  - What a run used, and for the project the counts and averages of each agent and command [2] [4].
+  - What a run used [2] [4].
 - What it sends: nothing.
 - Rules:
 
@@ -41,7 +41,7 @@ Each run keeps, from the session's record, the tokens, time and estimated cost o
 - [1] person: statement-2026-12-28-features-19-to-26.md:5
 - [2] code: garura:core/components/commands/_shared/usage.py:1-27
 - [3] code: garura:core/components/commands/_shared/usage.py:173-199
-- [4] code: garura:core/components/commands/_shared/usage.py:205-229
+- [4] code: garura:core/components/commands/_shared/usage.py:183-194
 - [5] code: garura:core/components/commands/_shared/prices.yaml:1-2
 - [6] code: garura:core/components/commands/_shared/usage.py:127-144
 - [7] code: garura:core/components/commands/_shared/usage.py:156-164

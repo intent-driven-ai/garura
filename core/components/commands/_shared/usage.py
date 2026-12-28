@@ -22,10 +22,6 @@ file for a command, <checkpoint>/<command>-usage.json, holds each run by the tim
     compacted    how many times Claude Code compacted the conversation in this start (the record marks each one)
     context, largest and compacted are no sums, so the total leaves them out.
 
-Beside it, .garura/project/agent-usage.json keeps, for each agent (by its starts) and each command (by its runs), how many times,
-how many compacted, and the average tokens read, from the cache and written and the average largest context: so that a person can
-see later which jobs make an agent compact and what each costs on average. It only records; nothing decides by it.
-
 Python 3 with PyYAML.
 """
 import argparse
@@ -192,41 +188,10 @@ def keep(run, projects=None):
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=1)
         fh.write("\n")
-    averages(run, data)
     t = found["total"]
     agents = [s for s in found["starts"] if s.get("how")]
     return "%d starts of an agent, %d of them by waking it; %d tokens read, %d from the cache, %d written; about %.2f US dollars and %d seconds: %s" % (
         len(agents), sum(s["how"] == "woken" for s in agents), t["read"], t["from_cache"], t["written"], t["usd"] + t["context_usd"], t["seconds"], os.path.relpath(path, run.root))
-
-
-AVERAGED = ("read", "from_cache", "written", "largest")
-
-
-def averages(run, data):
-    """Keep this command's runs in the project's one small file, and the counts and averages of every agent and command from them."""
-    path = os.path.join(run.root, ".garura", "project", "agent-usage.json")
-    try:
-        with open(path, encoding="utf-8") as fh:
-            kept = json.load(fh)
-    except (OSError, ValueError):
-        kept = {}
-    runs = kept.get("runs") or {}
-    for started, r in data["runs"].items():
-        runs["%s %s" % (run.command, started)] = [{k: s.get(k, 0) for k in ("who", "job") + AVERAGED + ("compacted",)} for s in r["starts"]]
-    groups = {"agents": {}, "commands": {}}
-    for key, starts in runs.items():
-        for s in starts:
-            if s["who"] != "the command itself":
-                groups["agents"].setdefault(s["who"], []).append(s)
-        whole_run = {k: sum(s[k] for s in starts) for k in ("read", "from_cache", "written", "compacted")}
-        groups["commands"].setdefault(key.split(" ", 1)[0], []).append(dict(whole_run, largest=max([s["largest"] for s in starts] or [0])))
-    summary = {name: {who: {"times": len(ss), "compacted": sum(1 for s in ss if s["compacted"]),
-                            **{"average_" + k: round(sum(s[k] for s in ss) / len(ss)) for k in AVERAGED}} for who, ss in sorted(g.items())}
-               for name, g in groups.items()}
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump({**summary, "runs": runs}, fh, indent=1)
-        fh.write("\n")
 
 
 def main(argv=None):
