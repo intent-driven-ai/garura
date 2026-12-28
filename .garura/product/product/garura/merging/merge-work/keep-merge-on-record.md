@@ -8,7 +8,7 @@ The merge, its commit, the person's yes and the rollback plan stay on record on 
 ## Context
 - Who: the product, a script [1].
 - Depends on: none.
-- Read first: bi-18.
+- Read first: bi-45.
 - Out of scope: the review's own record.
 
 ## Expectation

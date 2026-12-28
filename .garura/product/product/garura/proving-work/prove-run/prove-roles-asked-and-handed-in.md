@@ -8,7 +8,7 @@ At the close, each agent is shown to have asked the context tool in its own role
 ## Context
 - Who: the command's check, at the close, where the roles collect their own context [1].
 - Depends on: A8.
-- Read first: bi-33; fn-take-agent-form.
+- Read first: bi-51; fn-take-agent-form.
 - Out of scope: what the tool answers; outside answers; decisions.
 
 ## Expectation

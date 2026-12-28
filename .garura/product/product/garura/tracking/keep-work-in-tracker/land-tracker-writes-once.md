@@ -10,7 +10,7 @@ The tracker writes a person approved land one at a time, each recorded as it is 
 ## Context
 - Who: the product, for the person who approved the writes (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; DATA.md, The record of approved tracker writes.
+- Read first: bi-49; DATA.md, The record of approved tracker writes.
 - Out of scope: what the writes are and who approves them (C4, C11).
 
 ## Expectation

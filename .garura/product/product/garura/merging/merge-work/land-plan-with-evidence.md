@@ -10,7 +10,7 @@ When a plan's branch lands, the person sees before the merge that every commit o
 ## Context
 - Who: a developer or a tech lead, who says yes to the merge [2].
 - Depends on: none.
-- Read first: bi-18; bi-16; Approve the merge on one page.
+- Read first: bi-45; bi-44; Approve the merge on one page.
 - Out of scope: the merge and its yes; reviewing the skipped commits; changing a plan's items [6].
 
 ## Expectation

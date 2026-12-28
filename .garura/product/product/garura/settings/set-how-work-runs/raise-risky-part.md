@@ -8,7 +8,7 @@ At light, a feature, a task or a defect that touches something risky gets the st
 ## Context
 - Who: the product, when it decides a run's settings [1].
 - Depends on: none.
-- Read first: bi-34; the capability's rules.
+- Read first: bi-51; the capability's rules.
 - Out of scope: the yes to risky work, asked whatever the switches say.
 
 ## Expectation

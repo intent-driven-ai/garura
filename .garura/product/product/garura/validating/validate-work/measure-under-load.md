@@ -10,7 +10,7 @@ When the quality bar names a load, such as a number of people at once, that load
 ## Context
 - Who: a performance auditor, never the builder [3].
 - Depends on: none.
-- Read first: bi-22; Measure speed against the quality bar's numbers.
+- Read first: bi-46; Measure speed against the quality bar's numbers.
 - Out of scope: speed for one person; setting up the environment; the verdict [5].
 
 ## Expectation

@@ -8,7 +8,7 @@ With no tracker, a merge is made with git apart from the person's files, and the
 ## Context
 - Who: the product, for /merge-work in a local project (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-merge-checked-head.
+- Read first: bi-49; fn-merge-checked-head.
 - Out of scope: the yes and deleting the branch (C8).
 
 ## Expectation

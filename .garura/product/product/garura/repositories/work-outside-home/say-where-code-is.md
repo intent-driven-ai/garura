@@ -10,7 +10,7 @@ A team lead says once where each repository of the code is, and every command wo
 ## Context
 - Who: a team lead, who edits the project's settings of Garura in the home; no sign-in (A9) [2].
 - Depends on: A9, A49, A50, A52, A56.
-- Read first: bi-37; the capability's rules.
+- Read first: bi-49; the capability's rules.
 - Out of scope: fn-choose-where-work-is-kept; fn-stop-on-wrong-code-folder.
 
 ## Expectation

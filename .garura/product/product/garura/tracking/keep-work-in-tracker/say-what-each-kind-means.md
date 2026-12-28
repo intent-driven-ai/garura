@@ -10,7 +10,7 @@ Each kind of work item Garura files has one agreed meaning, shown to a team when
 ## Context
 - Who: a team lead, setting up the project (A9) [1].
 - Depends on: A9.
-- Read first: bi-35; fn-open-issue-with-kind.
+- Read first: bi-49; fn-open-issue-with-kind.
 - Out of scope: which kind a piece of work is given (C4, C6).
 
 ## Expectation

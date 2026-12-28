@@ -8,7 +8,7 @@ Each run keeps, from the session's record, the tokens, time and estimated cost o
 ## Context
 - Who: the product, when the person answers the stop and when the run is checked (A8) [1].
 - Depends on: A8.
-- Read first: bi-33.
+- Read first: bi-51.
 - Out of scope: which model a job runs on (C20); which practice a role used; the effort of a step (R60).
 
 ## Expectation

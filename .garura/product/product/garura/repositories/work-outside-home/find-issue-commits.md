@@ -10,7 +10,7 @@ Every command finds the commits and the request of an issue, in each repository 
 ## Context
 - Who: the product, for /learn-work, /view-work and /merge-work, typed by a developer [1].
 - Depends on: A10, A45, A60.
-- Read first: bi-37; the capability's rules; fn-name-issue-where-id-means.
+- Read first: bi-49; the capability's rules; fn-name-issue-where-id-means.
 - Out of scope: what is learned from the commits (C10); every request of an issue in one repository (fn-find-issue-pull-requests).
 
 ## Expectation

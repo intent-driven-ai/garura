@@ -8,7 +8,7 @@ Each agent starts from one brief a script wrote, which refuses anything that age
 ## Context
 - Who: the command, before it starts each agent [1].
 - Depends on: none.
-- Read first: bi-33.
+- Read first: bi-51.
 - Out of scope: what the context tool gives a role; which agents a depth starts (C20).
 
 ## Expectation

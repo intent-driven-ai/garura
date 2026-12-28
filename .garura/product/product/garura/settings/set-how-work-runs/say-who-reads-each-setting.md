@@ -10,7 +10,7 @@ One list says what each setting means and who reads it, and a check fails a sett
 ## Context
 - Who: a team lead, who edits the project's settings of Garura; Garura's maintainer, for Garura's own settings (A9) [1].
 - Depends on: A9.
-- Read first: bi-34; fn-refuse-unknown-setting.
+- Read first: bi-51; fn-refuse-unknown-setting.
 - Out of scope: a setting or value Garura does not know (fn-refuse-unknown-setting).
 
 ## Expectation

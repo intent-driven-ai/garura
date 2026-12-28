@@ -8,7 +8,7 @@ A file no task names and the branch never changed is the person's to decide, onc
 ## Context
 - Who: a developer or a tech lead answers in their own words [1].
 - Depends on: none.
-- Read first: bi-20.
+- Read first: bi-45.
 - Out of scope: the work's own files.
 
 ## Expectation

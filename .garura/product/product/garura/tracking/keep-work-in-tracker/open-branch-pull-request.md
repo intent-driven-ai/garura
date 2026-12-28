@@ -8,7 +8,7 @@ A command opens a pull request from a branch into its base, on the host or as a 
 ## Context
 - Who: the product, for /review-work (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; the capability's rules.
+- Read first: bi-49; the capability's rules.
 - Out of scope: the pull request's text and whether one is already open on the host (C7).
 
 ## Expectation

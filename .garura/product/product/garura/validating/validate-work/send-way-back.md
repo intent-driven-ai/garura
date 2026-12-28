@@ -10,7 +10,7 @@ Each failure goes back as a symptom and a way back, never as the failing check, 
 ## Context
 - Who: the product, a script; a developer or the product owner reads it [2].
 - Depends on: none.
-- Read first: bi-21; Name each failure and point it to /fix-work.
+- Read first: bi-46; Name each failure and point it to /fix-work.
 - Out of scope: writing the eval and its ways back; the fix; running the checks [5].
 
 ## Expectation

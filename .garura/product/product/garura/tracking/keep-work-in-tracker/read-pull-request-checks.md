@@ -8,7 +8,7 @@ A command learns whether a pull request's checks pass, fail, still run or are no
 ## Context
 - Who: the product, for /merge-work's ready check (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; the capability's rules.
+- Read first: bi-49; the capability's rules.
 - Out of scope: what the ready check does with it (C8).
 
 ## Expectation

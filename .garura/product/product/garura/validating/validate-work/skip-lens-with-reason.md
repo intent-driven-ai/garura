@@ -8,7 +8,7 @@ A lens that has nothing to check against is skipped and says why, so no number, 
 ## Context
 - Who: the product, a script, while it plans the lenses [1].
 - Depends on: none.
-- Read first: bi-22, Plan which lenses run.
+- Read first: bi-46, Plan which lenses run.
 - Out of scope: writing the bar (/design-tech) or the eval (/shape-work).
 
 ## Expectation

@@ -8,7 +8,7 @@ A security auditor looks for problems an attacker could really use, in the code 
 ## Context
 - Who: a security auditor, started fresh, who never saw the build [1] [2].
 - Depends on: none.
-- Read first: bi-22, the "Must never" lines of the feature pages.
+- Read first: bi-46, the "Must never" lines of the feature pages.
 - Out of scope: the review of one change's lines (/review-work).
 
 ## Expectation

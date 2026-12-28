@@ -8,7 +8,7 @@ When the review asks for changes, the run lands nothing and fixes nothing: it sa
 ## Context
 - Who: a developer or a tech lead reads it [1].
 - Depends on: none.
-- Read first: bi-18; the capability's rules.
+- Read first: bi-45; the capability's rules.
 - Out of scope: fixing a finding (/fix-work); accepting one, which is its own feature.
 
 ## Expectation

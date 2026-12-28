@@ -10,7 +10,7 @@ A team that keeps its issues in Jira, ADO or Linear uses the same commands as a 
 ## Context
 - Who: a team lead, who names the tracker in the project's settings; a developer, whose commands read and write it (A9, A10) [1].
 - Depends on: A9, A10.
-- Read first: bi-35; fn-choose-where-work-is-kept; fn-stop-on-tracker-not-built.
+- Read first: bi-49; fn-choose-where-work-is-kept; fn-stop-on-tracker-not-built.
 - Out of scope: the code itself, which goes to the git remote whatever the tracker [4].
 
 ## Expectation

@@ -539,185 +539,49 @@ features:
   capability: cap-specify-product
   intents:
   - bi-38
-  stage: confirmed
+  stage: proposed
   page: product-engineering/specify-product/write-model-from-brief.md
 - id: fn-interview-owner
   capability: cap-specify-product
   intents:
   - bi-38
-  stage: confirmed
+  stage: proposed
   page: product-engineering/specify-product/interview-owner.md
-- id: fn-refine-idea
-  capability: cap-specify-product
-  intents:
-  - bi-38
-  stage: confirmed
-  page: product-engineering/specify-product/refine-idea.md
-- id: fn-apply-change-of-mind
-  capability: cap-specify-product
-  intents:
-  - bi-38
-  stage: confirmed
-  page: product-engineering/specify-product/apply-change-of-mind.md
-- id: fn-check-model
-  capability: cap-specify-product
-  intents:
-  - bi-38
-  stage: proposed
-  page: product-engineering/specify-product/check-model.md
-- id: fn-review-with-fresh-eyes
-  capability: cap-specify-product
-  intents:
-  - bi-38
-  stage: proposed
-  page: product-engineering/specify-product/review-with-fresh-eyes.md
 - id: fn-confirm-model
   capability: cap-specify-product
   intents:
   - bi-38
   stage: proposed
   page: product-engineering/specify-product/confirm-model.md
-- id: fn-correct-at-last-page
-  capability: cap-specify-product
-  intents:
-  - bi-38
-  stage: confirmed
-  page: product-engineering/specify-product/correct-at-last-page.md
-- id: fn-name-product
-  capability: cap-specify-product
-  intents:
-  - bi-38
-  stage: confirmed
-  page: product-engineering/specify-product/name-product.md
-- id: fn-map-existing-product
-  capability: cap-specify-product
-  intents:
-  - bi-38
-  stage: confirmed
-  page: product-engineering/specify-product/map-existing-product.md
-- id: fn-write-capability-from-code
+- id: fn-write-model-from-code
   capability: cap-specify-product
   intents:
   - bi-38
   stage: proposed
-  page: product-engineering/specify-product/write-capability-from-code.md
-- id: fn-name-drifted-pages
-  capability: cap-specify-product
-  intents:
-  - bi-38
-  stage: confirmed
-  page: product-engineering/specify-product/name-drifted-pages.md
-- id: fn-decide-screen-surface
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: confirmed
-  page: product-design/design-ux/decide-screen-surface.md
-- id: fn-design-flows
+  page: product-engineering/specify-product/write-model-from-code.md
+- id: fn-draw-screens-to-click-through
   capability: cap-design-ux
   intents:
   - bi-39
   stage: proposed
-  page: product-design/design-ux/design-flows.md
-- id: fn-show-refusals-on-screens
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: confirmed
-  page: product-design/design-ux/show-refusals-on-screens.md
-- id: fn-state-accessibility-floor
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: confirmed
-  page: product-design/design-ux/state-accessibility-floor.md
-- id: fn-write-design-system
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: proposed
-  page: product-design/design-ux/write-design-system.md
-- id: fn-draw-clickable-screens
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: confirmed
-  page: product-design/design-ux/draw-clickable-screens.md
-- id: fn-show-designed-pages
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: confirmed
-  page: product-design/design-ux/show-designed-pages.md
-- id: fn-draw-screens-in-text
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: proposed
-  page: product-design/design-ux/draw-screens-in-text.md
-- id: fn-review-screens-fresh-eyes
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: proposed
-  page: product-design/design-ux/review-screens-fresh-eyes.md
+  page: product-design/design-ux/draw-screens-to-click-through.md
 - id: fn-approve-screens
   capability: cap-design-ux
   intents:
   - bi-39
   stage: proposed
   page: product-design/design-ux/approve-screens.md
-- id: fn-keep-older-flows
-  capability: cap-design-ux
-  intents:
-  - bi-39
-  stage: confirmed
-  page: product-design/design-ux/keep-older-flows.md
-- id: fn-settle-open-architecture
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: superseded
-  replaced_by: fn-go-on-past-open-choice
-  old_words:
-  - settle the open areas
-  - first page
-  page: technical-design/design-tech/settle-open-architecture.md
-- id: fn-choose-stack
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: confirmed
-  page: technical-design/design-tech/choose-stack.md
-- id: fn-give-actions-interfaces
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: confirmed
-  page: technical-design/design-tech/give-actions-interfaces.md
-- id: fn-map-data-to-storage
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: confirmed
-  page: technical-design/design-tech/map-data-to-storage.md
-- id: fn-say-how-watched
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: confirmed
-  page: technical-design/design-tech/say-how-watched.md
-- id: fn-name-test-and-build
+- id: fn-design-how-built
   capability: cap-design-tech
   intents:
   - bi-40
   stage: proposed
-  page: technical-design/design-tech/name-test-and-build.md
+  page: technical-design/design-tech/design-how-built.md
 - id: fn-set-quality-bar
   capability: cap-design-tech
   intents:
   - bi-40
-  stage: confirmed
+  stage: proposed
   page: technical-design/design-tech/set-quality-bar.md
 - id: fn-record-hard-choices
   capability: cap-design-tech
@@ -725,492 +589,96 @@ features:
   - bi-40
   stage: proposed
   page: technical-design/design-tech/record-hard-choices.md
-- id: fn-accept-records-on-yes
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: confirmed
-  page: technical-design/design-tech/accept-records-on-yes.md
-- id: fn-check-design
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: proposed
-  page: technical-design/design-tech/check-design.md
-- id: fn-review-design-fresh-eyes
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: proposed
-  page: technical-design/design-tech/review-design-fresh-eyes.md
 - id: fn-approve-design
   capability: cap-design-tech
   intents:
   - bi-40
   stage: proposed
   page: technical-design/design-tech/approve-design.md
-- id: fn-update-architecture
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: confirmed
-  recommended: R3
-  page: technical-design/design-tech/update-architecture.md
-- id: fn-review-decision-records
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: confirmed
-  recommended: R6
-  page: technical-design/design-tech/review-decision-records.md
-- id: fn-go-on-past-open-choice
-  capability: cap-design-tech
-  intents:
-  - bi-40
-  stage: confirmed
-  recommended: R7
-  page: technical-design/design-tech/go-on-past-open-choice.md
-- id: fn-find-or-open-issue
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  page: work-planning/shape-work/find-or-open-issue.md
-- id: fn-put-work-on-branch
+- id: fn-turn-feature-into-issue
   capability: cap-shape-work
   intents:
   - bi-41
   stage: proposed
-  page: work-planning/shape-work/put-work-on-branch.md
-- id: fn-commit-model-and-design
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  page: work-planning/shape-work/commit-model-and-design.md
-- id: fn-guard-open-plan
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  page: work-planning/shape-work/guard-open-plan.md
-- id: fn-cover-every-criterion
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  page: work-planning/shape-work/cover-every-criterion.md
-- id: fn-keep-tasks-small
+  page: work-planning/shape-work/turn-feature-into-issue.md
+- id: fn-break-work-into-tasks
   capability: cap-shape-work
   intents:
   - bi-41
   stage: proposed
-  page: work-planning/shape-work/keep-tasks-small.md
-- id: fn-order-tasks-riskiest-first
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  page: work-planning/shape-work/order-tasks-riskiest-first.md
-- id: fn-write-plan-every-command-reads
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: proposed
-  page: work-planning/shape-work/write-plan-every-command-reads.md
-- id: fn-review-plan-fresh-eyes
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: proposed
-  page: work-planning/shape-work/review-plan-fresh-eyes.md
+  page: work-planning/shape-work/break-work-into-tasks.md
 - id: fn-write-hidden-eval
   capability: cap-shape-work
   intents:
   - bi-41
-  stage: confirmed
+  stage: proposed
   page: work-planning/shape-work/write-hidden-eval.md
-- id: fn-keep-eval-from-builders
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  page: work-planning/shape-work/keep-eval-from-builders.md
 - id: fn-approve-plan
   capability: cap-shape-work
   intents:
   - bi-41
   stage: proposed
   page: work-planning/shape-work/approve-plan.md
-- id: fn-link-plan-on-issue
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  page: work-planning/shape-work/link-plan-on-issue.md
-- id: fn-cut-work-into-slices
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  recommended: R8
-  page: work-planning/shape-work/cut-work-into-slices.md
-- id: fn-keep-work-items-in-step
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  recommended: R9
-  page: work-planning/shape-work/keep-work-items-in-step.md
-- id: fn-add-eval-steps
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  recommended: R10
-  page: work-planning/shape-work/add-eval-steps.md
-- id: fn-split-tasks-into-execution-units
-  capability: cap-shape-work
-  intents:
-  - bi-41
-  stage: confirmed
-  recommended: R15
-  page: work-planning/shape-work/split-tasks-into-execution-units.md
-- id: fn-pick-next-task
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/pick-next-task.md
-- id: fn-build-every-open-task
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: superseded
-  replaced_by: fn-build-issue-tasks-in-turn
-  old_words:
-  - every open task
-  - auto run
-  page: building/build-work/build-every-open-task.md
-- id: fn-build-issue-tasks-in-turn
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/build-issue-tasks-in-turn.md
-- id: fn-write-failing-tests-first
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/write-failing-tests-first.md
-- id: fn-build-code-from-what-fails
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/build-code-from-what-fails.md
-- id: fn-write-tests-and-code-in-one-session
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/write-tests-and-code-in-one-session.md
-- id: fn-tidy-task-code
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/tidy-task-code.md
-- id: fn-check-at-checkpoint
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/check-at-checkpoint.md
-- id: fn-guard-quality-floor
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/guard-quality-floor.md
-- id: fn-doubt-risky-approach
+- id: fn-build-issue-tasks
   capability: cap-build-work
   intents:
   - bi-42
   stage: proposed
-  page: building/build-work/doubt-risky-approach.md
-- id: fn-name-revert-leftovers
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/name-revert-leftovers.md
-- id: fn-commit-each-task
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  page: building/build-work/commit-each-task.md
-- id: fn-resume-after-stop
+  page: building/build-work/build-issue-tasks.md
+- id: fn-write-tests-then-code
   capability: cap-build-work
   intents:
   - bi-42
   stage: proposed
-  page: building/build-work/resume-after-stop.md
-- id: fn-build-setup-task
+  page: building/build-work/write-tests-then-code.md
+- id: fn-check-work-against-bar
   capability: cap-build-work
   intents:
   - bi-42
-  stage: confirmed
-  page: building/build-work/build-setup-task.md
-- id: fn-ask-before-unclear-task
+  stage: proposed
+  page: building/build-work/check-work-against-bar.md
+- id: fn-get-yes-before-risky-work
   capability: cap-build-work
   intents:
   - bi-42
-  stage: confirmed
-  page: building/build-work/ask-before-unclear-task.md
-- id: fn-write-usage-guide
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  recommended: R11
-  page: building/build-work/write-usage-guide.md
-- id: fn-hold-feature-fixed-during-build
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  recommended: R12
-  page: building/build-work/hold-feature-fixed-during-build.md
-- id: fn-send-tests-to-another-service
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  recommended: R13
-  page: building/build-work/send-tests-to-another-service.md
-- id: fn-write-all-tests-before-code
-  capability: cap-build-work
-  intents:
-  - bi-42
-  stage: confirmed
-  recommended: R14
-  page: building/build-work/write-all-tests-before-code.md
-- id: fn-start-fix-from-report
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  page: fixing/fix-work/start-fix-from-report.md
+  stage: proposed
+  page: building/build-work/get-yes-before-risky-work.md
 - id: fn-find-defect-cause
   capability: cap-fix-work
   intents:
   - bi-43
-  stage: confirmed
+  stage: proposed
   page: fixing/fix-work/find-defect-cause.md
-- id: fn-stop-before-fix
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  page: fixing/fix-work/stop-before-fix.md
-- id: fn-show-defect-first
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  page: fixing/fix-work/show-defect-first.md
-- id: fn-fix-cause-in-scope
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  page: fixing/fix-work/fix-cause-in-scope.md
-- id: fn-write-defect-test-and-fix-in-one-session
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  page: fixing/fix-work/write-defect-test-and-fix-in-one-session.md
-- id: fn-doubt-risky-fix
+- id: fn-fix-defect-test-first
   capability: cap-fix-work
   intents:
   - bi-43
   stage: proposed
-  page: fixing/fix-work/doubt-risky-fix.md
-- id: fn-commit-test-with-fix
+  page: fixing/fix-work/fix-defect-test-first.md
+- id: fn-fix-review-finding
   capability: cap-fix-work
   intents:
   - bi-43
-  stage: confirmed
-  page: fixing/fix-work/commit-test-with-fix.md
-- id: fn-pick-review-findings
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  page: fixing/fix-work/pick-review-findings.md
-- id: fn-prove-missing-test
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  page: fixing/fix-work/prove-missing-test.md
-- id: fn-restore-lowered-bar
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  page: fixing/fix-work/restore-lowered-bar.md
-- id: fn-find-tests-defect-has
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  recommended: R16
-  page: fixing/fix-work/find-tests-defect-has.md
-- id: fn-understand-defect-again
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  recommended: R17
-  page: fixing/fix-work/understand-defect-again.md
-- id: fn-send-fix-tests-to-another-service
-  capability: cap-fix-work
-  intents:
-  - bi-43
-  stage: confirmed
-  recommended: R18
-  page: fixing/fix-work/send-fix-tests-to-another-service.md
-- id: fn-check-work-before-review
-  capability: cap-review-work
-  intents:
-  - bi-44
   stage: proposed
-  page: reviewing/review-work/check-work-before-review.md
+  page: fixing/fix-work/fix-review-finding.md
 - id: fn-open-one-pull-request
   capability: cap-review-work
   intents:
   - bi-44
-  stage: confirmed
+  stage: proposed
   page: reviewing/review-work/open-one-pull-request.md
-- id: fn-hand-reviewers-the-change
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/hand-reviewers-the-change.md
-- id: fn-review-fix-without-plan
+- id: fn-review-and-give-verdict
   capability: cap-review-work
   intents:
   - bi-44
   stage: proposed
-  recommended: R91
-  page: reviewing/review-work/review-fix-without-plan.md
-- id: fn-scan-change-for-hints
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/scan-change-for-hints.md
-- id: fn-find-weakened-bar
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/find-weakened-bar.md
-- id: fn-choose-reviewers-by-depth
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/choose-reviewers-by-depth.md
-- id: fn-review-change-apart
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/review-change-apart.md
-- id: fn-join-same-problem
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/join-same-problem.md
-- id: fn-weigh-test-findings
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/weigh-test-findings.md
-- id: fn-decide-verdict-by-rule
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/decide-verdict-by-rule.md
-- id: fn-review-again-since-last
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/review-again-since-last.md
-- id: fn-show-verdict-before-posting
+  page: reviewing/review-work/review-and-give-verdict.md
+- id: fn-show-findings-to-person
   capability: cap-review-work
   intents:
   - bi-44
   stage: proposed
-  page: reviewing/review-work/show-verdict-before-posting.md
-- id: fn-post-verdict-once
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  page: reviewing/review-work/post-verdict-once.md
-- id: fn-accept-finding-as-owed
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: proposed
-  page: reviewing/review-work/accept-finding-as-owed.md
-- id: fn-check-whole-built-work
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  recommended: R19
-  page: reviewing/review-work/check-whole-built-work.md
-- id: fn-send-finding-to-who-can-fix
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  recommended: R20
-  page: reviewing/review-work/send-finding-to-who-can-fix.md
-- id: fn-check-whole-work-again
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  recommended: R21
-  page: reviewing/review-work/check-whole-work-again.md
-- id: fn-send-recurring-finding-to-person
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  recommended: R22
-  page: reviewing/review-work/send-recurring-finding-to-person.md
-- id: fn-let-rubric-decide-who-decides
-  capability: cap-review-work
-  intents:
-  - bi-44
-  stage: confirmed
-  recommended: R23
-  page: reviewing/review-work/let-rubric-decide-who-decides.md
+  page: reviewing/review-work/show-findings-to-person.md
 - id: fn-commit-work-left-behind
   capability: cap-merge-work
   intents:

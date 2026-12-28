@@ -8,7 +8,7 @@ When the session's record cannot be read, or an agent's own record is gone, the 
 ## Context
 - Who: the command's check, at the close; a person who relies on the work reads it (A8) [1].
 - Depends on: A8.
-- Read first: bi-33; fn-find-agent-leaks; fn-close-run.
+- Read first: bi-51; fn-find-agent-leaks; fn-close-run.
 - Out of scope: why the record cannot be read.
 
 ## Expectation

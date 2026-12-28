@@ -8,7 +8,7 @@ What the person leaves out of the work is set aside for the review and the merge
 ## Context
 - Who: the product, a script [1].
 - Depends on: none.
-- Read first: bi-20.
+- Read first: bi-45.
 - Out of scope: deciding which files are left out.
 
 ## Expectation

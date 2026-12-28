@@ -8,7 +8,7 @@ The auditors work at once, each in a fresh context, read-only, and none sees the
 ## Context
 - Who: the product starts the auditors; each auditor works alone [1].
 - Depends on: none.
-- Read first: bi-10, bi-22.
+- Read first: bi-46.
 - Out of scope: what each auditor checks.
 
 ## Expectation

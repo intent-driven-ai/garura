@@ -8,7 +8,7 @@ A command gives a pull request a new title or body, or comments on it, on any tr
 ## Context
 - Who: the product, for /review-work, /fix-work and /merge-work (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-open-branch-pull-request.
+- Read first: bi-49; fn-open-branch-pull-request.
 - Out of scope: what the body or the comment says (C7, C8).
 
 ## Expectation

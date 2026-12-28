@@ -10,7 +10,7 @@ A fixed view cuts the open issues to at most ten worth attention now, each with 
 ## Context
 - Who: a developer or a team lead at the project (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-read-issues.
+- Read first: bi-49; fn-read-issues.
 - Out of scope: the next command for one issue (C11).
 
 ## Expectation

@@ -8,7 +8,7 @@ At the close, the command's stop is shown to have been answered in words the per
 ## Context
 - Who: the command's check, reading the session's record [1].
 - Depends on: A8.
-- Read first: bi-33.
+- Read first: bi-51.
 - Out of scope: asking and recording.
 
 ## Expectation

@@ -8,7 +8,7 @@ With no tracker, the files of the issues, their comments and the pull requests s
 ## Context
 - Who: the product, at its first local write, for a developer working with no tracker (A10) [1].
 - Depends on: A10; Q26.
-- Read first: bi-35; fn-choose-where-work-is-kept.
+- Read first: bi-49; fn-choose-where-work-is-kept.
 - Out of scope: the run records and the plan in the same issue folder, which are committed (C4, C19).
 
 ## Expectation

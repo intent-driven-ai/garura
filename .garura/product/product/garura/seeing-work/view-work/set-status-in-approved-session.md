@@ -10,7 +10,7 @@ A person sets each item's status and the plan's Status and Direction as the work
 ## Context
 - Who: the product owner [3].
 - Depends on: none.
-- Read first: bi-25. A plan here is the plan of a business intent, as DATA.md names it, not an issue's plan of tasks [4].
+- Read first: bi-48. A plan here is the plan of a business intent, as DATA.md names it, not an issue's plan of tasks [4].
 - Out of scope: making or changing the work items; cutting or landing a plan's branch [6].
 
 ## Expectation

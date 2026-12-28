@@ -8,7 +8,7 @@ A team turns evidence on or off once, for the whole project: on keeps all of it,
 ## Context
 - Who: a team lead, who edits the project's settings of Garura (A9).
 - Depends on: A9.
-- Read first: bi-34; the capability's rules.
+- Read first: bi-51; the capability's rules.
 - Out of scope: what each command's run record holds (C19); the stop switches.
 
 ## Expectation

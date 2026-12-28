@@ -15,7 +15,7 @@ Committed work goes up as one pull request, and reviewers who did not write it g
 - Files Garura's own install laid are not reviewed, scanned or guarded, only counted [9] (proven by [10]).
 - Its reviewers judge engineering standards, security, performance, web accessibility and the technical design, through the context tool: issue, project, then Phoenix context [11] [12] [15].
 - It works on GitHub, GitLab, or with a project file when there is no host [13] (proven by [14]).
-- A fix with no plan and no task list is reviewed too, as fn-review-fix-without-plan says; that page wins over the others there (A61).
+- A fix with no plan and no task list is reviewed too, as fn-review-and-give-verdict says; that page wins over the others there (A61).
 
 ## Actions
 

@@ -10,7 +10,7 @@ A defect is recorded as a Bug under the story whose work brought it in, with its
 ## Context
 - Who: the product, for /fix-work, for the developer who reported the defect (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-open-issue-with-kind.
+- Read first: bi-49; fn-open-issue-with-kind.
 - Out of scope: finding the defect's cause (C6).
 
 ## Expectation

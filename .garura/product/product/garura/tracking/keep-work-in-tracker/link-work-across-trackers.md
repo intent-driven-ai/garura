@@ -10,7 +10,7 @@ A project names one tracker for its business intents and another for its work, a
 ## Context
 - Who: a team lead, who names the two trackers in the settings; the product, which links the work (A9, A10) [1].
 - Depends on: A9, A10.
-- Read first: bi-35; fn-choose-where-work-is-kept.
+- Read first: bi-49; fn-choose-where-work-is-kept.
 - Out of scope: what the business intents say (C1).
 
 ## Expectation

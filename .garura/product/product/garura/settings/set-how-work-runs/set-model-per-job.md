@@ -8,7 +8,7 @@ A team names the model of each job, so judgment gets a strong model and the rest
 ## Context
 - Who: a team lead, who edits the project's settings of Garura; no sign-in [1].
 - Depends on: A9.
-- Read first: bi-34.
+- Read first: bi-51.
 - Out of scope: reviewers refused on the builder's model (C7); effort (fn-give-agent-effort); the model of any other part (fn-change-model-of-any-part).
 
 ## Expectation

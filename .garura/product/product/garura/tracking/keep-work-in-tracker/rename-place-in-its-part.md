@@ -8,7 +8,7 @@ A team may give a place of Garura's work another name, but never move it out of 
 ## Context
 - Who: a team lead, who edits the project's settings of Garura; no sign-in (A9) [1].
 - Depends on: A9.
-- Read first: bi-35; the capability's rules.
+- Read first: bi-49; the capability's rules.
 - Out of scope: moving work an earlier release left elsewhere (C12).
 
 ## Expectation

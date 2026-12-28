@@ -8,7 +8,7 @@ A project whose settings still use an older way to name its tracker keeps workin
 ## Context
 - Who: the product, when a command reads the settings; a developer reads the line (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-choose-where-work-is-kept.
+- Read first: bi-49; fn-choose-where-work-is-kept.
 - Out of scope: how an install changes the settings (C12).
 
 ## Expectation

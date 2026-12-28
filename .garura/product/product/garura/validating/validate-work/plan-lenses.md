@@ -8,7 +8,7 @@ A script decides which lenses a run checks, from the quality bar and the person'
 ## Context
 - Who: the product, a script, when the person types /validate-work [1].
 - Depends on: none.
-- Read first: bi-21, the capability's rules.
+- Read first: bi-46, the capability's rules.
 - Out of scope: running a lens.
 
 ## Expectation

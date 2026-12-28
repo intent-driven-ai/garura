@@ -8,7 +8,7 @@ A team sets one number of tokens under which an agent that stopped in the middle
 ## Context
 - Who: a team lead, who edits the project's settings of Garura; no sign-in [1].
 - Depends on: A9.
-- Read first: bi-34.
+- Read first: bi-51.
 - Out of scope: writing the handoff and going on from it (C19); an agent that finished its job, which always gets a new one [2] [5].
 
 ## Expectation

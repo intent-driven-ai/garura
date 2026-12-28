@@ -8,7 +8,7 @@ Each name the hidden eval uses, such as [the booking command], gets the exact va
 ## Context
 - Who: a test engineer, an agent started fresh for this job [1].
 - Depends on: none.
-- Read first: bi-10.
+- Read first: bi-46.
 - Out of scope: running the eval.
 
 ## Expectation

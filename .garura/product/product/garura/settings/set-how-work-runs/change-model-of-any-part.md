@@ -10,7 +10,7 @@ A team changes the model of any part, each skill and each agent, in its settings
 ## Context
 - Who: a team lead, who edits the project's settings of Garura (A9); the maker of a part, who names its default [1].
 - Depends on: A9.
-- Read first: bi-34; fn-set-model-per-job; fn-give-agent-effort.
+- Read first: bi-51; fn-set-model-per-job; fn-give-agent-effort.
 - Out of scope: moving a part on the record of its runs (fn-move-part-model-on-record); choosing at run time (fn-choose-model-when-run).
 
 ## Expectation

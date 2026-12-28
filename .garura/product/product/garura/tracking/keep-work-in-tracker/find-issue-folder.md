@@ -8,7 +8,7 @@ Every command keeps an issue's plan, records and review in that issue's own fold
 ## Context
 - Who: the product, for every command a developer types (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-rename-place-in-its-part; cap-work-outside-home.
+- Read first: bi-49; fn-rename-place-in-its-part; cap-work-outside-home.
 - Out of scope: which product the work is on (C1); moving approvals once the work has a number.
 
 ## Expectation

@@ -10,7 +10,7 @@ When the folder of the code is not the one set, the run stops and says so, and u
 ## Context
 - Who: a developer, whose command stops; a team lead, who corrects the setting (A9, A10) [2].
 - Depends on: A9, A10, A39, A58, A59.
-- Read first: bi-37; the capability's rules; fn-say-where-code-is.
+- Read first: bi-49; the capability's rules; fn-say-where-code-is.
 - Out of scope: fn-judge-executor-by-own-changes.
 
 ## Expectation

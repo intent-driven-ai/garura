@@ -8,7 +8,7 @@ A command comments on an issue, replaces its body or closes it, on any tracker, 
 ## Context
 - Who: the product, for a developer's command, such as /shape-work, /merge-work or /learn-work (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-read-issues.
+- Read first: bi-49; fn-read-issues.
 - Out of scope: what the comment says (each command); a plan item's status (R68).
 
 ## Expectation

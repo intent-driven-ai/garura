@@ -8,7 +8,7 @@ A command reads one issue, with or without its comments, the open issues, with o
 ## Context
 - Who: the product, for a developer's command (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; the capability's rules.
+- Read first: bi-49; the capability's rules.
 - Out of scope: which issue a command chooses (C4, C6, C11).
 
 ## Expectation

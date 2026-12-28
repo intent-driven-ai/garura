@@ -10,7 +10,7 @@ After work landed ahead of the product model, the person has the model say what 
 ## Context
 - Who: the person who types /learn-work [2].
 - Depends on: A14, A22.
-- Read first: bi-23; List what landed and the model does not say yet.
+- Read first: bi-47; List what landed and the model does not say yet.
 - Out of scope: the panels, which only show the drift [3].
 
 ## Expectation

@@ -8,7 +8,7 @@ Every file of the work not yet committed goes into a commit of its kind before t
 ## Context
 - Who: the product, a script, as a run of /merge-work starts [1].
 - Depends on: none.
-- Read first: bi-20.
+- Read first: bi-45.
 - Out of scope: a file nobody can place.
 
 ## Expectation

@@ -8,7 +8,7 @@ The hidden eval runs with no agent and no score, each step done exactly as the s
 ## Context
 - Who: the product, a script; no agent runs this lens [1].
 - Depends on: none.
-- Read first: bi-10, Name what the eval acts on.
+- Read first: bi-46, Name what the eval acts on.
 - Out of scope: what could not be run; the project's own tests.
 
 ## Expectation

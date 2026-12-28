@@ -8,7 +8,7 @@ A person types a depth after a command, and that run alone works at it, while ev
 ## Context
 - Who: a person who types a command in the coding agent at the project; no sign-in [1].
 - Depends on: A9.
-- Read first: bi-34; fn-set-depth.
+- Read first: bi-51; fn-set-depth.
 - Out of scope: proving at the close that the person really typed it (C19).
 
 ## Expectation

@@ -10,7 +10,7 @@ When the built product changes, the whole eval runs again after a fix, with the 
 ## Context
 - Who: the product; a developer or a tech lead reads the new verdict [2].
 - Depends on: none.
-- Read first: bi-21; Send each failure back as a symptom and a way back.
+- Read first: bi-46; Send each failure back as a symptom and a way back.
 - Out of scope: the fix; when each run starts; adding scenarios [5].
 
 ## Expectation

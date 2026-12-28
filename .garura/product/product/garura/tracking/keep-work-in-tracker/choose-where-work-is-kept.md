@@ -8,7 +8,7 @@ A team says once, in one setting, whether its issues and pull requests live on G
 ## Context
 - Who: a team lead, who edits the project's settings of Garura; no sign-in (A9) [1].
 - Depends on: A9.
-- Read first: bi-35; the capability's rules.
+- Read first: bi-49; the capability's rules.
 - Out of scope: Jira, ADO and Linear (fn-stop-on-tracker-not-built); an older settings file (fn-read-older-tracker-setting); the host the install first writes (C12).
 
 ## Expectation

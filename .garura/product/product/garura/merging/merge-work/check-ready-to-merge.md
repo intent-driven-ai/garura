@@ -8,7 +8,7 @@ A script, never a judgment, lists all that stands in the way of the merge.
 ## Context
 - Who: the product, a script [1].
 - Depends on: A73.
-- Read first: bi-18.
+- Read first: bi-45.
 - Out of scope: fixing what it finds.
 
 ## Expectation

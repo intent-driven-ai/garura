@@ -8,7 +8,7 @@ A team sets one depth for the project, and every check it has not set itself fol
 ## Context
 - Who: a team lead, who edits the project's settings of Garura in the repository; no sign-in [1].
 - Depends on: A9.
-- Read first: bi-34; the rules of this capability.
+- Read first: bi-51; the rules of this capability.
 - Out of scope: a depth for one run (fn-pick-depth-for-one-run); setting one check on its own (fn-set-one-check).
 
 ## Expectation

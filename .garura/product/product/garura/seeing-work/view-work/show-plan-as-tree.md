@@ -10,7 +10,7 @@ A person sees one plan's open work as a tree, with its done and dropped work hid
 ## Context
 - Who: anyone on the team, who reads where a plan stands [3].
 - Depends on: none.
-- Read first: bi-25; Set the status of each item and of its plan in one approved session. A plan here is the work toward one business intent, a tree of its work items [4].
+- Read first: bi-48; Set the status of each item and of its plan in one approved session. A plan here is the work toward one business intent, a tree of its work items [4].
 - Out of scope: changing a status; reading the tracker [5].
 
 ## Expectation

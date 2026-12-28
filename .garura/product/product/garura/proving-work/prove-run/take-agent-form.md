@@ -8,7 +8,7 @@ Each agent hands its work back as one short form of a fixed shape, and only a fo
 ## Context
 - Who: an agent at work, at the end of its step [1].
 - Depends on: none.
-- Read first: bi-33.
+- Read first: bi-51.
 - Out of scope: what the next step does with it, and asking a person.
 
 ## Expectation

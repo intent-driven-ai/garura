@@ -8,7 +8,7 @@ One script turns each lens's result into pass, fail, incomplete or skipped with 
 ## Context
 - Who: the product, a script; never the command [1].
 - Depends on: none.
-- Read first: bi-21, the capability's rules.
+- Read first: bi-46, the capability's rules.
 - Out of scope: posting it; what each lens checks.
 
 ## Expectation

@@ -8,7 +8,7 @@ A project that names ADO or Linear is told in one plain line that the tracker is
 ## Context
 - Who: the product, when a command reaches the tracker; a developer reads the line (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-choose-where-work-is-kept.
+- Read first: bi-49; fn-choose-where-work-is-kept.
 - Out of scope: working with these trackers (R67).
 
 ## Expectation

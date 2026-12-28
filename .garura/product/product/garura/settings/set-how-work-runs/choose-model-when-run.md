@@ -10,7 +10,7 @@ When a step runs, its model and effort are chosen by what it must do, once the r
 ## Context
 - Who: the product, when it starts a step [1].
 - Depends on: none.
-- Read first: bi-34; fn-move-part-model-on-record.
+- Read first: bi-51; fn-move-part-model-on-record.
 - Out of scope: a model the team set (fn-set-model-per-job); moving a part by hand (fn-move-part-model-on-record).
 
 ## Expectation

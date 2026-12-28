@@ -10,7 +10,7 @@ A person sees each plan's branch against main, with the commits it is ahead and 
 ## Context
 - Who: anyone on the team; the technical lead checks which plan is on which branch [3].
 - Depends on: none.
-- Read first: bi-25; Show one plan as a tree. A plan's branch is the line of work where the plan is changed while its work is in progress; main holds the finished work [4].
+- Read first: bi-48; Show one plan as a tree. A plan's branch is the line of work where the plan is changed while its work is in progress; main holds the finished work [4].
 - Out of scope: cutting a plan's branch or landing it on main [5].
 
 ## Expectation

@@ -8,7 +8,7 @@ A command opens a new issue and marks its kind, Bug, Task or Feature, as well as
 ## Context
 - Who: the product, for /shape-work or /fix-work (A10) [1].
 - Depends on: A10; Q24.
-- Read first: bi-35; the capability's rules.
+- Read first: bi-49; the capability's rules.
 - Out of scope: whether the issue is needed (C4, C6); a parent for the issue (R71).
 
 ## Expectation

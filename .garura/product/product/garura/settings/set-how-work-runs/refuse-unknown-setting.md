@@ -8,7 +8,7 @@ A mistyped setting, or a value no setting takes, stops the run before any work a
 ## Context
 - Who: the product, at the start of every run; the person reads the words [1].
 - Depends on: A9.
-- Read first: bi-34; fn-set-one-check.
+- Read first: bi-51; fn-set-one-check.
 - Out of scope: the tries, the models, the wake number and the merge style, which refuse nothing.
 
 ## Expectation

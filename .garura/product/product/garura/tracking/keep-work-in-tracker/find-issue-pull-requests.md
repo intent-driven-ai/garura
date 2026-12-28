@@ -8,7 +8,7 @@ A command finds every pull request of an issue or of a branch, open, merged or c
 ## Context
 - Who: the product, for /review-work, /merge-work, /view-work and /learn-work (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-see-pull-request-state.
+- Read first: bi-49; fn-see-pull-request-state.
 - Out of scope: their comments, which are read one pull request at a time (fn-see-pull-request-state) [1].
 
 ## Expectation

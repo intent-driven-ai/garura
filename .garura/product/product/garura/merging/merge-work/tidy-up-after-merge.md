@@ -8,7 +8,7 @@ Once the change landed, the checkout is on the pulled base, the branch is gone h
 ## Context
 - Who: the product, a script [1].
 - Depends on: none.
-- Read first: bi-18.
+- Read first: bi-45.
 - Out of scope: files left out; code repositories (fn-close-issue-when-all-landed, fn-clear-landed-copy).
 
 ## Expectation

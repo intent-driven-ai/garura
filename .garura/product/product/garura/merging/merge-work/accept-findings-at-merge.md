@@ -8,7 +8,7 @@ A person who lands the change with its must-fix findings as they are names each 
 ## Context
 - Who: a developer or a tech lead types it at the page [1].
 - Depends on: none.
-- Read first: bi-17; the acceptance of a finding in C7.
+- Read first: bi-44; Show the findings to a person for their review.
 - Out of scope: a failing check or a conflict, which nobody accepts.
 
 ## Expectation

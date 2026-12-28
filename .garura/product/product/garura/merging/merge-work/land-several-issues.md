@@ -10,7 +10,7 @@ Several ready issues land in one change, one branch, one pull request, one revie
 ## Context
 - Who: a developer, who names the ready issues, or takes the ones proposed [2].
 - Depends on: none.
-- Read first: bi-18; the capability's rules.
+- Read first: bi-45; the capability's rules.
 - Out of scope: where an issue sits in a plan; opening one change for one issue [6].
 
 ## Expectation

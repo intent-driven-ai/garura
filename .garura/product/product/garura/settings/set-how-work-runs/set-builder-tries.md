@@ -8,7 +8,7 @@ A team sets how many rounds a builder gets on a task or a fix before it comes ba
 ## Context
 - Who: a team lead, who edits the project's settings of Garura; no sign-in [1].
 - Depends on: A9.
-- Read first: bi-34.
+- Read first: bi-51.
 - Out of scope: what a build or a fix does when the tries run out (C5, C6).
 
 ## Expectation

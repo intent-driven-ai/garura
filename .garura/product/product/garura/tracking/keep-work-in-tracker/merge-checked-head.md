@@ -8,7 +8,7 @@ A merge lands a pull request in the style asked for, and only while its head is 
 ## Context
 - Who: the product, for /merge-work, after the person's yes unless the project turned that stop off [1] [8].
 - Depends on: A10.
-- Read first: bi-35; fn-set-merge-style.
+- Read first: bi-49; fn-set-merge-style.
 - Out of scope: the ready check, the yes and deleting the branch (C8); a local merge (fn-merge-on-this-machine).
 
 ## Expectation

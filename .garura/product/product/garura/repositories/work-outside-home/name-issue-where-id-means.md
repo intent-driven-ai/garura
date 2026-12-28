@@ -10,7 +10,7 @@ A commit or a request names its issue only where a reader can follow the id, so 
 ## Context
 - Who: the product, for every command that writes to the code (A10) [1].
 - Depends on: A10, A43, A44, Q43.
-- Read first: bi-37; the capability's rules; fn-choose-where-work-is-kept.
+- Read first: bi-49; the capability's rules; fn-choose-where-work-is-kept.
 - Out of scope: finding the commits again (fn-find-issue-commits).
 
 ## Expectation

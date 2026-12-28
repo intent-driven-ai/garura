@@ -8,7 +8,7 @@ Each agent starts at an effort: a reviewer or an auditor at the one the depth or
 ## Context
 - Who: the product, when it writes an agent's brief [1].
 - Depends on: none.
-- Read first: bi-34; the capability's rules.
+- Read first: bi-51; the capability's rules.
 - Out of scope: the model an agent runs on (fn-set-model-per-job); recording the effort a step ran on (R60).
 
 ## Expectation

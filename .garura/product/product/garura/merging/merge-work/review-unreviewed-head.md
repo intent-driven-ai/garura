@@ -8,7 +8,7 @@ A head commit with no approving verdict is reviewed before it can land, by /revi
 ## Context
 - Who: the product, a script that decides; then /review-work's steps as a run of their own [1].
 - Depends on: none.
-- Read first: bi-16; the capability's rules.
+- Read first: bi-44; the capability's rules.
 - Out of scope: how the review is done, which is /review-work's.
 
 ## Expectation

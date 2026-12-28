@@ -8,7 +8,7 @@ Before anything lands, the person reads one page of what will land, its verdict,
 ## Context
 - Who: a developer or a tech lead types their answer [1].
 - Depends on: none.
-- Read first: bi-18; bi-19; the capability's rules.
+- Read first: bi-45; the capability's rules.
 - Out of scope: the files nobody can place; an issue in several repositories (fn-close-issue-when-all-landed).
 
 ## Expectation

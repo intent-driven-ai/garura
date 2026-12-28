@@ -8,7 +8,7 @@ The merge lands exactly the head the last ready check read, in the project's sty
 ## Context
 - Who: the product, a script [1].
 - Depends on: none.
-- Read first: bi-18.
+- Read first: bi-45.
 - Out of scope: the tidy-up after it.
 
 ## Expectation

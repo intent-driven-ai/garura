@@ -8,7 +8,7 @@ A team turns one check up or down without moving the others, and what it set win
 ## Context
 - Who: a team lead, who edits the project's settings of Garura; no sign-in [1].
 - Depends on: A9.
-- Read first: bi-34; the table of the capability's rules.
+- Read first: bi-51; the table of the capability's rules.
 - Out of scope: what each check does inside its command (C1 to C11).
 
 ## Expectation

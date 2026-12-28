@@ -22,19 +22,19 @@ Garura gives a coding agent commands that take software from a written need to m
 ## Tree
 
 - Product engineering
-  - Specify the product (C1): write the model from a brief; interview the owner; refine an idea; apply a change of mind; check the model; review it with fresh eyes; confirm it on one page; correct it at the last page; name the product a run writes; map what an existing product does; write one capability from its code; name the pages whose cited lines changed.
+  - Specify the product (C1): write the model from a brief; interview the owner when the input is thin; confirm the model on one page; write the model of an existing product from its code.
 - Product design
-  - Design the screens and flows (C2): decide whether the product has a screen; design a flow for every live feature; show each refusal where it happens; state the accessibility floor of each flow; write the design system the screens follow; draw screens a person clicks through; show the screens in the product's own look; draw the screens in text; review the screens with fresh eyes; approve the screens on one page; count a flow written before as words.
+  - Design the screens and flows (C2): draw the screens that the person clicks through, following a design system for every flow for a feature; approve the screens on one page.
 - Technical design
-  - Choose the technical design, the quality bar and the hard-to-undo decisions (C3): choose the stack; give every action an interface; store every thing the product keeps; say how the running product is watched; name the test and build commands; set the quality bar; record each hard-to-undo choice; accept a record only on a person's yes; check the design; review it with fresh eyes; approve it on one page; recommended, not built: update the architecture as the project changes (R3); keep decision records to how the product is built (R6); go on past a missing architecture choice, designing from what the context gives back (R7).
+  - Choose the technical design, the quality bar and the hard-to-undo decisions (C3): design how the product is built, in which updating the architecture as the project changes (R3) and going on past a missing architecture choice (R7) are recommended, not built; set the quality bar; record each hard-to-undo choice, in which keeping records to how the product is built (R6) is recommended, not built; approve the design on one page.
 - Work planning
-  - Turn the features a person wants to work on into one issue and its plan (C4): find or open the work's one issue; put the work on its own branch; commit what the earlier commands left; never overwrite an open plan of other work; cover every promised line with a task; keep each task small; order the tasks riskiest first; write the plan in the shape every command reads; review the plan with fresh eyes; write the hidden eval of each planned feature; keep the eval from everyone who builds; approve the plan on one page; link the plan on the issue; recommended, not built: cut the work into vertical slices, one story per feature (R8); keep the work items in step with the model (R9); add a step library for a kind of surface (R10); split every task until it is an execution unit (R15).
+  - Turn the features a person wants to work on into one issue and its plan (C4): turn a feature into an issue on its own branch, in which vertical slices with one story per feature (R8) and work items kept in step with the model (R9) are recommended, not built; break the work into small tasks, in which splitting every task until it is an execution unit (R15) is recommended, not built; write the hidden eval of each planned feature, in which a step library for a new kind of surface (R10) is recommended, not built; approve the plan on one page.
 - Building
-  - Build the tasks of the branch's issue test first, one commit per task (C5): pick the next open task; build the tasks of the branch's issue in turn; write the failing tests first; build the code from what still fails; write the tests and the code in one session; tidy the code of a task; check the whole change at each checkpoint; stop a task that weakens the quality bar; doubt the approach to risky work before its code; name what a revert leaves behind; end each task in a commit of its own; go on after a stop; build a set-up task by its own check; ask before building an unclear task; recommended, not built: write the usage guide the hidden eval reaches the work by (R11); hold a feature fixed once its build has started (R12); send the writing and running of tests to another service (R13); write every test of the work before any of its code (R14).
+  - Build the tasks of the branch's issue test first, one commit per task (C5): build the issue's tasks one at a time, one commit each, in which the usage guide the hidden eval reaches the work by (R11) and a feature held fixed once its build has started (R12) are recommended, not built; write the failing tests first, then the code, in which sending the tests to another service (R13) is recommended, not built; check the work against the quality bar; get a yes before risky work.
 - Fixing
-  - Fix a reported defect, or a review finding, with a test that fails first (C6): start a fix from a reported defect; find the root cause of a defect; stop and ask before a fix that cannot go on; show the defect with a test that fails first; fix the cause inside the named scope; write the defect's test and the fix in one session; doubt the approach to a risky fix before its test; commit the test and the fix together; pick the review findings to fix; prove a missing test by breaking the line it guards; put a lowered quality bar back from git; recommended, not built: find the tests a defect already has, and why they pass (R16); understand the defect again when the tries run out (R17); send the writing and running of a fix's tests to another service (R18).
+  - Fix a reported defect, or a review finding, with a test that fails first (C6): find the root cause of a defect, in which finding the tests a defect already has (R16) and understanding the defect again when the tries run out (R17) are recommended, not built; fix the defect with a test that fails first, in which sending a fix's tests to another service (R18) is recommended, not built; fix a review finding.
 - Reviewing
-  - Review the committed work and give it a verdict by rule, without merging (C7): check the work is ready before anything is pushed; open the work's one pull request; hand each reviewer only what it may see; review a fix that has no plan (R91); scan the change for places worth a look; find a weakened quality bar in the change; start as many reviewers as the depth asks; review the change in fresh contexts, apart; report a problem found twice once; make a missing test must-fix only for a promised criterion; decide the verdict by rule; review again only what changed since the last verdict; show the verdict to the person before it is posted; post the verdict once, and never merge; accept a finding as it is, kept as owed; recommended, not built: check the whole built work against its standards (R19); send each finding to whoever can fix it (R20); check the whole work again as the product changes (R21); send a finding that keeps coming back to a person (R22); let the project's rubric say when a verdict stands without a person (R23).
+  - Review the committed work and give it a verdict by rule, without merging (C7): open the work's one pull request; review the work with agents who did not write it, and give one verdict by rule, a fix that has no plan (R91) included, in which checking the whole built work against its standards (R19), sending each finding to whoever can fix it (R20) and checking the whole work again as the product changes (R21) are recommended, not built; show the findings to a person for their review, not delivered yet as a default, in which sending a finding that keeps coming back to a person (R22) and the project's rubric saying when a verdict stands without a person (R23) are recommended, not built.
 - Merging
   - Merge finished work to its base with one yes and a rollback plan (C8): commit the work left uncommitted; ask once about each file nobody can place; give back the files a person left out; stop on a file that looks like a secret; review a head that has no verdict; check by script that the change is ready; bring a branch that is behind up to date; land nothing when the review asks for changes; accept findings by name at the merge; approve the merge on one page; write the plan to roll the merge back; merge only the commit that was checked; tidy up after the merge; keep the merge on record; recommended, not built: show that every commit was reviewed when a plan's branch lands (R24); land several ready issues in one change (R25); scan every push for client, company and personal references (R26); keep the docs and command pages in step with each change (R27).
 - Validating
@@ -68,7 +68,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - A builder, who starts from the model without asking again [4].
 - A developer or a tech lead, who has Garura build the planned tasks [42].
 - A developer or a tester, who has a reported defect, or a finding of a review, fixed [60].
-- A developer or a tech lead, who has the committed work reviewed, and may accept a finding as it is [65].
+- A developer or a tech lead, who has the committed work reviewed, and decides on each finding shown to them: it is fixed, or the work goes on with their reason kept [65] [230].
 - A developer or a tech lead, who lands the finished work on its base with one yes [77].
 - A tester, a tech lead or a developer, who has the built work checked by checks its builder never saw [83].
 - A product owner, a tech lead or a developer, who has what merged work taught written down, and signs the work off [92].
@@ -106,7 +106,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - Q7 — Whether a build stops for the person: it never builds all open tasks; it builds the tasks /shape-work made for the current branch's issue, one at a time, committing each, with no stop after each task. Decided 2026-12-17 [48]
 - 2026-12-17: the doubt check off, as at light, is a setting, not a defect: a risky task may then end with no yes; who is asked stays as today (Q52) [47] [44] [45] [46].
 - 2026-12-17: the recommendation R15 is approved and written as a proposed feature of C4: an execution unit is a task that passes every test at once, and /shape-work splits every task until it is one [52].
-- 2026-12-17: the recommendations R11, R12, R13 and R14 are approved and written as proposed features of C5; R12 as the owner words it: once the build has started a feature never changes, and the design can change, with the tests and the eval updated [47].
+- 2026-12-17: the recommendations R11, R12, R13 and R14 are approved and written as proposed features of C5; R12 as the owner words it: once the build has started a feature never changes, and the design can change, with the tests and the eval updated [47]. R14 was rejected on 2026-12-28 [229].
 - 2026-12-17: the recommendations R16, R17 and R18 are approved and written as proposed features of C6; a fix's tests go to another service through the same setting as a task's [63] [64].
 - Q6 — The decision records when the design needs no approval: yes, every record still waits for a person's yes; when the design needs no approval, the last page asks only about the records waiting. Decided 2026-12-17 [74]
 - Q8 — How often a fix goes back to be understood again: twice at most; after the second time, the run stops and shows the person what was tried. Decided 2026-12-17 [75] [76]
@@ -179,6 +179,12 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-28: 14 business intents replace the 37 there were, bi-1 to bi-37, and the page of each old one says which took its place, because the product owner found 37 too many and wanted better titles [222] [218]. Each capability serves exactly one intent, and each of its features serves that same one; the proofs and limits of the old intents moved into the ones that replace them [219]. No other text of a capability or a feature changed, and no stage of one [219].
 - 2026-12-28: no feature is written now for what three of the 14 outcomes ask beyond what Garura does today; the product owner will add that later [221]. The three stand under "Asked for, not built".
 - 2026-12-28: five capabilities are deleted, because the product owner calls them invalid under their intents: giving each role its context (C14), learning while the work runs (C15), keeping the trace of each decision (C16), offering a lesson to Phoenix context (C17), and deciding at a stop on one page (C18) [223]. Their feature pages and the two domains that held nothing else, Context and Human in the loop, went with them. So did their approved recommendations R50, R52, R53 and R55 to R59, and the suspected defects D21 to D24, which only their pages described; git keeps all of it. The proofs and limits of bi-47 that were about these capabilities went too (A80). Garura's code is not changed by this (A79). The capabilities under bi-48, bi-49 and bi-50, and the two others under bi-51, stay as they are [223].
+- 2026-12-28: the features of the first seven capabilities, C1 to C7, go from 106 to 24, because the product owner reviewed them one capability at a time and put together what is one thing a person does [224]. Each new page holds the rules, limits, criteria, refusals and sources of the features it takes in, and stands as proposed; the pages taken in left the model, and git keeps them [225]. What was approved and not built keeps that mark inside the new page [226].
+- 2026-12-28: counting a flow written before as words is no longer a feature, and applying a change of mind and correcting the model at the last page are part of writing the model, in the product owner's words "That's essentially what specify product does" [227] [228].
+- 2026-12-28: the recommendation R14, every test of the work before any of its code, is rejected: it contradicts writing the tests one task at a time [229].
+- 2026-12-28: a finding of the review is shown to a person for their review and never accepted as it is by Garura; the person decides whether it is fixed or the work goes on, with their reason kept [230] (A81).
+- 2026-12-28: every line that named an old intent, bi-1 to bi-37, names the new one, on the pages of the other capabilities too [231].
+- Q54 — Old intent numbers left on other lines: No, they do not stay: every line that named an old intent names the new one. Decided 2026-12-28 [231]
 
 ## Not asked for, may be needed
 
@@ -190,7 +196,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - One agreed map of what a product is made of, changed only on purpose [7]. Open work; the decision of 2026-12-14 removed it from the model's shape [5].
 - The model as the source of what to try next [8]. Open work.
 - A feature a document lists that the code, or its history, shows was built and dropped, or hints was dropped, is suggested and tracked; the deeper run searches the whole commit history for it [10]. Open work.
-- What only a document asks of the screens or of the technical design is recommended, not built: see RECOMMENDATIONS.md. R3, R6 and R7 are approved and stand as proposed features of C3; R8, R9, R10 and R15 of C4.
+- What only a document asks of the screens or of the technical design is recommended, not built: see RECOMMENDATIONS.md. R3, R6 and R7 are approved and stand, marked so, inside the features of C3; R8, R9, R10 and R15 inside those of C4.
 - A settled question of the screens keeps only its topic, what the product does and the date, as in the product model [13]; today the code keeps the whole question [14]. Open work.
 - Garura's README, commands and skills say the screens sit in the product's own folder of screens, one for each product, as the code keeps them [15]; the README names another place today [16]. Open work.
 - Garura's README says where the technical design, the quality bar and the records sit as the code keeps them, in the product's own folder of designs, one for each product [19]; the README names other places today [18]. Under Q4 the code is right [15]. Open work.
@@ -199,9 +205,10 @@ Garura gives a coding agent commands that take software from a written need to m
 - The description line of /shape-work, and the goal in its intent file, say it turns the product model and the technical design into one issue; the code turns the features a person wants to work on into the issue and its plan [36] [37] [34]. Open work.
 - A missing architecture choice stops nothing: the design is made from what the context tool gives back, and needs the person's approval only when it rests on Phoenix context or beyond [38]; today a page asks the architect before the design is written, and every design waits for the person's yes [39] [40]. Open work.
 - Under Q5 a missing test command stops no build either [38]; today a design with no test command stops the check of every task [43]. Open work.
-- What only a document asks of building is recommended, not built: R11, R12, R13 and R14 are approved and stand as proposed features of C5.
-- What only a document asks of fixing is recommended, not built: R16, R17 and R18 are approved and stand as proposed features of C6.
-- What only a document asks of reviewing is recommended, not built: R19, R20, R21, R22 and R23 are approved and stand as proposed features of C7.
+- What only a document asks of building is recommended, not built: R11, R12 and R13 are approved and stand, marked so, inside the features of C5; R14 is rejected.
+- What only a document asks of fixing is recommended, not built: R16, R17 and R18 are approved and stand, marked so, inside the features of C6.
+- What only a document asks of reviewing is recommended, not built: R19, R20, R21, R22 and R23 are approved and stand, marked so, inside the features of C7.
+- Every review shows its findings to a person, who decides whether each is fixed or the work goes on [230]; today /review-work does not stop for a person by default, and posts its verdict either way [232]. Open work.
 - The review checks accessibility when the product has a web screen [69]; today no reviewer of /review-work checks it [73]. Open work.
 - What only a document asks of merging is recommended, not built: R24, R25, R26 and R27 are approved and stand as proposed features of C8.
 - What only a document asks of validating is recommended, not built: R28, R29, R30, R31 and R32 are approved and stand as proposed features of C9.
@@ -258,7 +265,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42 and Q47 to Q55 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42, Q47 to Q53 and Q55 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -455,3 +462,12 @@ Q28, Q38, Q42 and Q47 to Q55 are open in QUESTIONS.md; the others are settled th
 - [221] person: statement-2026-12-28-intents.md:5
 - [222] person: statement-2026-12-28-intents.md:3
 - [223] person: statement-2026-12-28-capabilities.md:3
+- [224] person: statement-2026-12-28-features.md:5-11
+- [225] person: statement-2026-12-28-features.md:16-17, 21
+- [226] person: statement-2026-12-28-features.md:18
+- [227] person: statement-2026-12-28-features.md:5-6
+- [228] person: statement-2026-12-28-features.md:22
+- [229] person: statement-2026-12-28-features.md:9
+- [230] person: statement-2026-12-28-features.md:11-12
+- [231] person: statement-2026-12-28-features.md:19
+- [232] person: statement-2026-12-28-features.md:13

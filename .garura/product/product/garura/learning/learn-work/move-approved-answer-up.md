@@ -10,7 +10,7 @@ An answer a person approved in one issue's short-term context moves up to the pr
 ## Context
 - Who: a person says yes; the product moves the answer [1] [3].
 - Depends on: none.
-- Read first: bi-23; Write the approved lessons to the project's context.
+- Read first: bi-47; Write the approved lessons to the project's context.
 - Out of scope: moving anything to Phoenix context; deciding the answer inside the issue; choosing what was learned in use [6].
 
 ## Expectation

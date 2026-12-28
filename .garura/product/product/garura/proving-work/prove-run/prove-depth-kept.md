@@ -8,7 +8,7 @@ At the close, the depth the run worked by is shown to be the one the settings gi
 ## Context
 - Who: the command's check, at the close [1].
 - Depends on: A8.
-- Read first: bi-33; the capability's rules.
+- Read first: bi-51; the capability's rules.
 - Out of scope: what each depth and setting does (C20).
 
 ## Expectation

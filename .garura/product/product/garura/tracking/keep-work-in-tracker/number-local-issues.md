@@ -8,7 +8,7 @@ With no tracker, a new issue takes the next number after the highest issue folde
 ## Context
 - Who: the product, for a developer's command in a local project (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-open-issue-with-kind; fn-open-branch-pull-request.
+- Read first: bi-49; fn-open-issue-with-kind; fn-open-branch-pull-request.
 - Out of scope: which issue a branch belongs to (fn-find-issue-folder).
 
 ## Expectation

@@ -8,7 +8,7 @@ A team chooses once how a merge lands, squash, merge or rebase, so every landing
 ## Context
 - Who: a team lead, who edits the project's settings of Garura; no sign-in [1].
 - Depends on: A9.
-- Read first: bi-34.
+- Read first: bi-51.
 - Out of scope: the merge itself and its rollback plan (C8).
 
 ## Expectation

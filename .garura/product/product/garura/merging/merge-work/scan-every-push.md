@@ -10,7 +10,7 @@ Every push is scanned first for client, company and personal references, and one
 ## Context
 - Who: the product, before each push it makes; a developer reads the message [2].
 - Depends on: none.
-- Read first: bi-20; Stop on a file that looks like a secret.
+- Read first: bi-45; Stop on a file that looks like a secret.
 - Out of scope: keeping a secret out of a commit; the review [6].
 
 ## Expectation

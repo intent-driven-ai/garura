@@ -8,7 +8,7 @@ A command reads one pull request, by number or branch, in one shape on every tra
 ## Context
 - Who: the product, for /review-work, /merge-work and /view-work (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; the capability's rules.
+- Read first: bi-49; the capability's rules.
 - Out of scope: when an approval counts (fn-count-approval-on-head).
 
 ## Expectation

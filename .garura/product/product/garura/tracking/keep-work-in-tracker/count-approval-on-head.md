@@ -8,7 +8,7 @@ A pull request reads approved only when someone who may write approved the commi
 ## Context
 - Who: the product, for /review-work and /merge-work (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; fn-see-pull-request-state.
+- Read first: bi-49; fn-see-pull-request-state.
 - Out of scope: Garura's own verdict (C7).
 
 ## Expectation

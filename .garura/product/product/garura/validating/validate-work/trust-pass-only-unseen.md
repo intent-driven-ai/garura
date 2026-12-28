@@ -10,7 +10,7 @@ Before a pass is called, the checks read whether any build was given or read the
 ## Context
 - Who: the product, a script, before it gives the verdict; a person decides on a pass that is not trusted [2].
 - Depends on: none.
-- Read first: bi-10; bi-21; Give one verdict per lens and overall, by script.
+- Read first: bi-46; Give one verdict per lens and overall, by script.
 - Out of scope: writing the eval, and the checks that flag a build that read it [5].
 
 ## Expectation

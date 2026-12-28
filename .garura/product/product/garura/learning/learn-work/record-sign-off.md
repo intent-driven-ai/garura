@@ -8,7 +8,7 @@ The sign-off goes on the issue as one comment, only when the person's words are 
 ## Context
 - Who: the person who typed /learn-work with their sign-off, by their name in the repository's settings or the one they give [1].
 - Depends on: none.
-- Read first: bi-24.
+- Read first: bi-47.
 - Out of scope: a verdict that is no pass (Sign off despite the QA verdict); several repositories (fn-rest-sign-off-on-worst-verdict).
 
 ## Expectation

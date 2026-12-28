@@ -10,7 +10,7 @@ A change that adds, renames, retires or changes a command brings the docs and co
 ## Context
 - Who: a developer, who makes the change; the reviewers read the pages with it [2].
 - Depends on: none.
-- Read first: bi-18; the capability's rules.
+- Read first: bi-45; the capability's rules.
 - Out of scope: reviewing the docs' words; the lint's other rules; the guides an install lays into a project [6].
 
 ## Expectation

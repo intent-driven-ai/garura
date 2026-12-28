@@ -8,7 +8,7 @@ Every command that reads which files a change holds sees each name exactly, with
 ## Context
 - Who: the product, for the quality guard, /fix-work, /review-work, /merge-work's rollback plan and the run records (A10) [1].
 - Depends on: A10.
-- Read first: bi-35.
+- Read first: bi-49.
 - Out of scope: what each command does with the files (C5 to C8, C19).
 
 ## Expectation

@@ -74,7 +74,7 @@
 
 ## Q52 — A risky approach with the doubt check off
 - Question: With the doubt check off, who still asks for your yes to a risky approach?
-- Feature: fn-doubt-risky-approach
+- Feature: fn-get-yes-before-risky-work
 - Proposed answer: As today: /build-work always, saying nobody doubted the approach; /fix-work only when its own stop is on. This differs from Q21, which says no switch turns this yes off.
 - Rests on: statement-2026-12-25-approved-risk.md:18, 21, which add no stop
 - Why it matters: A risky fix can start with nobody asked.
@@ -90,14 +90,6 @@
 - Example: A bakery owner reads back six lines: who orders, what they want, why now, and what is left out.
 - Blocking: no
 
-## Q54 — Old intent numbers left on other lines
-- Question: 140 feature pages also name an old intent on the line that says what to read first, and one capability page names one where it says what it leaves out. Do those lines stay as they are?
-- Proposed answer: Yes, they stay. Only the line that says which intent a page serves changes, and the page of each old intent says which of the 14 took its place.
-- Rests on: statement-2026-12-28-intents.md:28
-- Why it matters: A reader who follows such a line comes to a page that sends them on to the new intent. A no puts the new number on those lines, and changes nothing else.
-- Example: The page "Write the plan to roll the merge back" now says it serves bi-45, and still says to read bi-19 first.
-- Blocking: no
-
 ## Q55 — Where the work stops for a person
 - Question: You deleted the capability that decides where the work stops for a person. The intent "Decide how much agents do alone, and trust what they did" still says a builder or an orchestrator defines that. Does the intent keep those words?
 - Proposed answer: Yes. The intent stays as you worded it, with its proofs and limits on the stops, though no capability says any longer how a team turns a stop on or off.
@@ -107,6 +99,7 @@
 - Blocking: no
 
 ## Settled
+- Q54 — Old intent numbers left on other lines: No, they do not stay: every line that named an old intent names the new one. Decided 2026-12-28
 - Q44 — One issue in several repositories: it is planned once and worked by one session for each repository; the first limit to one repository is over. Decided 2026-12-25
 - Q45 — More work after a landing: it goes on in a new copy from the newest base, with a request, a review and a yes of its own; while the landed copy is still there: Q49. Decided 2026-12-25
 - Q41 — When the check starts: the session that runs the project's work checks nothing; the session that has the work tests it and has it reviewed before it says it is ready. Decided 2026-12-25

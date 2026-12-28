@@ -10,7 +10,7 @@ Garura chooses which piece of work is worked next, so a person no longer reads t
 ## Context
 - Who: the product chooses; anyone on the team sees the choice [1] [3].
 - Depends on: none.
-- Read first: bi-25; Set the status of each item and of its plan in one approved session.
+- Read first: bi-48; Set the status of each item and of its plan in one approved session.
 - Out of scope: setting a plan's direction or an item's status, which a person does; doing the work chosen [4].
 
 ## Expectation

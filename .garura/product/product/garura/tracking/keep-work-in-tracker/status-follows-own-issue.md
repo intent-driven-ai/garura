@@ -10,7 +10,7 @@ When a work item's own issue closes, its item in the plan reads Done or Dropped,
 ## Context
 - Who: the product, for a person who reads where the work stands in the plan (A10) [1].
 - Depends on: A10.
-- Read first: bi-35; DATA.md, The plan of a business intent.
+- Read first: bi-49; DATA.md, The plan of a business intent.
 - Out of scope: the statuses a person sets in a plan session (C11).
 
 ## Expectation

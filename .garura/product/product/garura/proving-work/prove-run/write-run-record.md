@@ -8,7 +8,7 @@ Each run leaves the record its evidence setting asks for, short or whole, with t
 ## Context
 - Who: the command, at its last step [1].
 - Depends on: none.
-- Read first: bi-33; fn-close-run.
+- Read first: bi-51; fn-close-run.
 - Out of scope: the setting and its default at each depth (C20); approvals, kept at every setting.
 
 ## Expectation

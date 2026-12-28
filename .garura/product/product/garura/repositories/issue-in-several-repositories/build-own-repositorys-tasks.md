@@ -10,7 +10,7 @@ Each session builds the tasks of its own repository, and says which other work i
 ## Context
 - Who: a developer, who types /build-work with the issue and the repository, in the home (A10) [1].
 - Depends on: A10, A72, Q48.
-- Read first: the capability's rules; fn-pick-next-task; fn-give-executor-own-copy; fn-judge-executor-by-own-changes.
+- Read first: the capability's rules; fn-build-issue-tasks; fn-give-executor-own-copy; fn-judge-executor-by-own-changes.
 - Out of scope: how a task is built (C5); opening the other session.
 
 ## Expectation

@@ -8,7 +8,7 @@ Each run of a command begins with one call that notes when it began, so the clos
 ## Context
 - Who: the command, at its first step, for the person who typed it [1].
 - Depends on: A8.
-- Read first: bi-33; the capability's rules.
+- Read first: bi-51; the capability's rules.
 - Out of scope: which product the run is on (C1); the depth (C20); copying practice pages.
 
 ## Expectation
@@ -18,7 +18,7 @@ Each run of a command begins with one call that notes when it began, so the clos
 - What it sends: nothing.
 - Rules:
   - A run that never closed is gone on with at the next start, unless a new one is asked for; at evidence off only a run that waits for the person, or whose judged lessons wait for their page [11] (proven by [12]), is gone on with [3].
-  - A new run takes away the page and the answers of the run before [4]; only a yes to a risky approach still counts, for as long as DATA.md says (fn-doubt-risky-approach, fn-doubt-risky-fix) [10].
+  - A new run takes away the page and the answers of the run before [4]; only a yes to a risky approach still counts, for as long as DATA.md says (fn-get-yes-before-risky-work, fn-fix-defect-test-first) [10].
   - A result counts only when it is not older than the start; what the command makes just before it starts counts from the end of the run before [5].
 - Acceptance criteria:
   - Given a run that never closed, when the command starts again, then that run goes on [3] (proven by [6])

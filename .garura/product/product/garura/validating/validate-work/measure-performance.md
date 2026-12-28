@@ -8,7 +8,7 @@ A performance auditor measures each speed or size number the quality bar sets, w
 ## Context
 - Who: a performance auditor, started fresh, who never saw the build [1] [2].
 - Depends on: none.
-- Read first: bi-22, Skip a lens it cannot check.
+- Read first: bi-46, Skip a lens it cannot check.
 - Out of scope: the numbers themselves, which /design-tech sets.
 
 ## Expectation

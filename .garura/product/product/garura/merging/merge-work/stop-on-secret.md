@@ -8,7 +8,7 @@ A file that looks like a secret or an environment file stops the run with nothin
 ## Context
 - Who: the product, a script, before every commit the command makes [1].
 - Depends on: none.
-- Read first: bi-20.
+- Read first: bi-45.
 - Out of scope: a secret the last commit already holds.
 
 ## Expectation

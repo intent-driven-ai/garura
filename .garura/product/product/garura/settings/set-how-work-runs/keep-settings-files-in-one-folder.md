@@ -10,7 +10,7 @@ Every settings file other than the one settings file sits in one folder beside i
 ## Context
 - Who: a team lead, who edits the project's settings of Garura (A9) [1].
 - Depends on: A9.
-- Read first: bi-34; fn-say-who-reads-each-setting.
+- Read first: bi-51; fn-say-who-reads-each-setting.
 - Out of scope: what each setting means (fn-say-who-reads-each-setting).
 
 ## Expectation

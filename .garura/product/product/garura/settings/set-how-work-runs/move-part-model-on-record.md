@@ -10,7 +10,7 @@ When the record of runs shows a part is slow or costly for a simple job, or fall
 ## Context
 - Who: a team lead, who reads the record of runs and edits the project's settings of Garura (A9) [1].
 - Depends on: A9.
-- Read first: bi-34; fn-change-model-of-any-part; R60.
+- Read first: bi-51; fn-change-model-of-any-part; R60.
 - Out of scope: recording each step's model, time and cost (C19, R60); choosing at run time (fn-choose-model-when-run).
 
 ## Expectation

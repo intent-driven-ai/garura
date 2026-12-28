@@ -10,7 +10,7 @@ One plan says which repository each piece of the work is in, and the person appr
 ## Context
 - Who: a tech lead or a developer, who types /shape-work in the home (A10) [1].
 - Depends on: A10, A48, A70.
-- Read first: the capability's rules; fn-write-plan-every-command-reads; fn-approve-plan.
+- Read first: the capability's rules; fn-break-work-into-tasks; fn-approve-plan.
 - Out of scope: the size and order of the tasks (C4); which repository an executor takes (fn-give-executor-own-copy).
 
 ## Expectation

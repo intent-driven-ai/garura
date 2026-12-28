@@ -8,7 +8,7 @@ Each merge has a plan to take it back, made only from what the repository says.
 ## Context
 - Who: the product, a script; a developer or a tech lead reads it [1].
 - Depends on: none.
-- Read first: bi-19.
+- Read first: bi-45.
 - Out of scope: a release: Garura deploys nothing [1].
 
 ## Expectation

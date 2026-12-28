@@ -10,7 +10,7 @@ What a tool cannot check, a person who is not the builder checks by walking the 
 ## Context
 - Who: a person who is not the builder, named by the product owner [2] [3].
 - Depends on: none.
-- Read first: bi-22; Check accessibility against WCAG 2.2 AA.
+- Read first: bi-46; Check accessibility against WCAG 2.2 AA.
 - Out of scope: running the tools; the verdict; user acceptance testing [5].
 
 ## Expectation

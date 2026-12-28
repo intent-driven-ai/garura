@@ -8,7 +8,7 @@ Each run says in one plain line its depth and where it came from, what the team 
 ## Context
 - Who: a person who types a command, reading the run in the coding agent [1].
 - Depends on: A9.
-- Read first: bi-34.
+- Read first: bi-51.
 - Out of scope: the run record and the close (C19).
 
 ## Expectation

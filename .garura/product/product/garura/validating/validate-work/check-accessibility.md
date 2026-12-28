@@ -8,7 +8,7 @@ An accessibility auditor checks the built screens against WCAG 2.2 AA, with the 
 ## Context
 - Who: an accessibility auditor, started fresh, who never saw the build [1] [2].
 - Depends on: none.
-- Read first: bi-22, the screens of the product.
+- Read first: bi-46, the screens of the product.
 - Out of scope: a product with no screen (Skip a lens it cannot check).
 
 ## Expectation

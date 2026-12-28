@@ -8,7 +8,7 @@ Each run ends with one verdict, done or incomplete, decided by a written rule an
 ## Context
 - Who: the command, at its last step; a person who relies on the work reads the close (A8) [1].
 - Depends on: A8.
-- Read first: bi-33; fn-prove-steps-in-order; fn-find-agent-leaks.
+- Read first: bi-51; fn-prove-steps-in-order; fn-find-agent-leaks.
 - Out of scope: the run record (fn-write-run-record); the settings (C20).
 
 ## Expectation

@@ -8,7 +8,7 @@ At the close, every step of the run is shown to have left its result, made in th
 ## Context
 - Who: the command's check, at the close [1].
 - Depends on: none.
-- Read first: bi-33; fn-start-run-on-record.
+- Read first: bi-51; fn-start-run-on-record.
 - Out of scope: the stop; what agents opened.
 
 ## Expectation
