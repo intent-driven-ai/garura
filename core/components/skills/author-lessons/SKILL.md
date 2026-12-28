@@ -68,8 +68,8 @@ the first full month." "When a service sends a text message, hand it to `queue.s
 - **It must hold for the next part, not only for the one that was fixed.** "When /export runs, read the orders from the archive" retells a
   fix. "When a job reads old orders, use `archive.read_orders`, because it goes on without a field that older versions did not write"
   tells the next builder what to use.
-- **Keep it short, so that a person can read all of them on one page:** at most 25 words before "because", and at most 15 in `without_it`. The
-  check counts them. The details go in the Recommendation.
+- **Write it for the person who approves it:** in `rule` and `without_it`, whole sentences that somebody understands at first reading, and nothing
+  said twice. Both stand on the page whole. The details go in the Recommendation.
 - One situation, one action, one reason. Split a rule that needs "and" in its action. The reason names what happened, never "best practice".
 - Cite every evidence id the rule rests on. A rule about standards, design or templates cites the `file` that shows it: a commit
   message alone only retells the change. One on domain knowledge may rest on a question, an answer or a correction.

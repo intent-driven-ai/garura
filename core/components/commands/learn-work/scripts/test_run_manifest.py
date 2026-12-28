@@ -278,7 +278,6 @@ class LearnWorkRun(unittest.TestCase):
         out = p.cli("page")[1]
         self.assertEqual(out["next"], "ask", out)
         page = out["show"]
-        self.assertLessEqual(len(page.split()), 600)
         for part in ("parse it before comparing it", WITHOUT, "To the product model:\n- A new feature, \"Move a visit\"",
                      "## Not learned, and why", "It only retells how the booking form was fixed.", "Nobody who books notices where visits are kept.",
                      "F2 on pull request #4", "Is the slow query still wanted for now?", "No sign-off was given"):
@@ -288,7 +287,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertIn("exactly as it is", self.skill())
         self.assertIn("stop_page.py --command learn-work", self.skill())
 
-    def test_S13_a_long_page_shortens_its_lines_and_still_names_everything_the_yes_writes(self):
+    def test_S13_a_long_page_keeps_every_line_whole_and_names_everything_the_yes_writes(self):
         """The trial on #1196 left four changes of the model behind "6 more", and a yes would have written them unseen."""
         many = ["L%d" % n for n in range(1, 8)]
         rule = "When a form of kind %s takes a date, parse it before comparing it, because a text comparison let a past date through and " + "nobody saw it " * 12
@@ -300,10 +299,13 @@ class LearnWorkRun(unittest.TestCase):
         answers = {"answers": [dict(MODEL["answers"][0], id=i, name="Move visit " + i, change="A patient moves visit %s, " % i + "and sees the old time crossed out " * 5) for i in changes]}
         self.ready(p, dict(LESSONS, lessons=lessons, product=product), answers)
         page = p.cli("page")[1]["show"]
-        self.assertLessEqual(len(page.split()), 620)  # a link counts as its words
         for i in many + changes:
             self.assertIn("([%s](" % i, page)
-        self.assertIn("each stands in full in the files below", page)
+        for i in many:
+            self.assertIn(" ".join((rule % i).split()), page)
+        for a in answers["answers"]:
+            self.assertIn(" ".join(a["change"].split()).rstrip("."), page)
+        self.assertNotIn(" ...", page)
 
     def test_S11_S21_with_nothing_worth_learning_it_says_why_asks_nobody_and_closes_as_done(self):
         """The run on #1194 could not close when the person found nothing in it."""
@@ -636,32 +638,92 @@ class LearnWorkRun(unittest.TestCase):
         run_check.record_skip(p.run, "uat", "no sign-off was given")
         self.assertDone(p)
 
-    def test_S13_S14_many_owed_items_leave_room_for_what_the_yes_writes(self):
+    def test_S13_S14_many_owed_items_all_stand_on_the_page_with_what_the_yes_writes(self):
         owed = ["F%d on pull request #4, accepted by the owner until 2027-01-31: the slow query of screen %d stays for now, because the clinic waits" % (n, n) for n in range(1, 61)]
         p = self.project()
         said = p.draft(p.started["prompt"], collected=dict(INPUT, owed=owed))
         self.assertEqual(said["next"], "go-on")
         p.judge()
         page = p.cli("page")[1]["show"]
-        self.assertLessEqual(len(stop_page.LINK.sub(r"\1", page).split()), 600)
-        for part in ("([L1](", "([L2](", "([P1](", "](%s/owed.md)" % p.work):
+        for part in ["([L1](", "([L2](", "([P1]("] + owed:
             self.assertIn(part, page)
-        self.assertRegex(page, r"And \d+ more, all in")
-        self.assertEqual(p.text(p.work + "/owed.md").count("- F"), 60)
+        self.assertNotRegex(page, r"And \d+ more")
 
-    def test_S13_when_what_the_yes_writes_does_not_fit_the_run_asks_for_a_smaller_range(self):
+    def test_S13_however_much_the_yes_writes_it_is_all_on_one_page_and_no_smaller_range_is_asked_for(self):
         many, first = ["L%d" % n for n in range(1, 8)], LESSONS["lessons"][0]
         lessons = [dict(first, id=i, rule=first["rule"].replace("a form", "form " + i), context=dict(first["context"], slug=i.lower(), title="Compare the dates of form %s as dates" % i)) for i in many]
         product = [dict(LESSONS["product"][0], id="P%d" % n, now="A patient moves visit %d to another time." % n) for n in range(1, 91)]
         answers = {"answers": [dict(MODEL["answers"][0], id=c["id"], name="Move visit %s" % c["id"], change=c["now"]) for c in product]}
         p = self.project(verdicts={i: SAID["L1"] for i in many})
         self.ready(p, dict(LESSONS, lessons=lessons, product=product), answers)
-        code, out = p.cli("page")
-        self.assertFalse(out["ok"])
-        self.assertIn("smaller range", out["plain"])
-        self.assertRegex(out["plain"], r"\b9[07]\b")  # the changes, with or without the lessons
-        self.assertFalse(os.path.exists(p.work + "/stop.md"))
+        out = p.cli("page")[1]
+        self.assertEqual(out.get("next"), "ask", out)
+        for part in [x["rule"].rstrip(".") for x in lessons] + [a["change"].rstrip(".") for a in answers["answers"]]:
+            self.assertIn(part, out["show"])
         self.nothing_written(p)
+
+    def test_defect_seven_lessons_and_eleven_changes_stand_on_one_page_with_nothing_cut(self):
+        many, first = ["L%d" % n for n in range(1, 8)], LESSONS["lessons"][0]
+        lessons = [dict(first, id=i, rule="When form %s takes a date, parse it with the one shared parser before any part compares it, because " % i
+                        + "a text comparison let a past date through and the front desk found out from the patient " * 3 + "at last.",
+                        without_it="A %s visit gets booked on a day long past and nobody notices." % i,
+                        context=dict(first["context"], slug=i.lower(), title="Compare the dates of form %s as dates" % i)) for i in many]
+        product = [dict(LESSONS["product"][0], id="P%d" % n, now="A patient moves visit %d to another time." % n) for n in range(1, 12)]
+        answers = {"answers": [dict(MODEL["answers"][0], id=c["id"], name="Move visit %s" % c["id"],
+                                    change="A patient moves visit %s, " % c["id"] + "sees the old time crossed out and the new one beside it, " * 4 + "and keeps it.") for c in product]}
+        p = self.project(verdicts={i: SAID["L1"] for i in many})
+        self.ready(p, dict(LESSONS, lessons=lessons, product=product), answers)
+        out = p.cli("page")[1]
+        self.assertEqual(out.get("next"), "ask", out)
+        for x in lessons:
+            self.assertIn(x["rule"].rstrip("."), out["show"])
+            self.assertIn(x["without_it"].rstrip("."), out["show"])
+        for a in answers["answers"]:
+            self.assertIn(a["change"].rstrip("."), out["show"])
+        self.assertNotIn(" ...", out["show"])
+
+    def test_defect_a_long_lesson_reason_decision_change_and_owed_points_are_taken_and_shown_whole(self):
+        first, record = LESSONS["lessons"][0], LESSONS["lessons"][1]
+
+        def said(word, n):
+            return " ".join("%s%d" % (word, k) for k in range(1, n + 1))
+
+        do = "When a form takes a date, parse it " + said("well", 36)
+        self.assertEqual(len(do.split()), 44)
+        lesson = dict(first, rule="%s, because %s." % (do, said("cause", 60)), without_it=said("lost", 45) + ".")
+        decided = dict(record, adr=dict(record["adr"], decision=said("clock", 60)))
+        turned = dict(first, id="L3", rule=first["rule"].replace("a form", "form three"), context=dict(first["context"], slug="three", title="Three"))
+        owed = ["F%d on pull request #4: %s" % (n, said("owed%d-" % n, 55)) for n in range(1, 9)]
+        answers = {"answers": [dict(MODEL["answers"][0], change=said("moved", 60)), MODEL["answers"][1]]}
+        p = self.project(verdicts=dict(SAID, L3=dict(NOT, why=said("retold", 60))))
+        product = [LESSONS["product"][0], dict(LESSONS["product"][1], now=said("kept", 30))]  # the second is not taken into the model
+        drafted = p.draft(p.started["prompt"], lessons=dict(LESSONS, lessons=[lesson, decided, turned], product=product), collected=dict(INPUT, owed=owed))
+        self.assertEqual(drafted["next"], "go-on", drafted)
+        self.assertEqual(p.judge(answers)["next"], "go-on")
+        out = p.cli("page")[1]
+        self.assertEqual(out.get("next"), "ask", out)
+        for part in [do, said("cause", 60), said("lost", 45), said("clock", 60), said("moved", 60), said("retold", 60), said("kept", 30)] + owed:
+            self.assertIn(part, out["show"])
+        self.assertNotIn(" ...", out["show"])
+
+    def test_defect_a_run_picked_up_again_goes_on_to_its_page_and_nobody_judges_again(self):
+        for evidence in ("full", "summary", "off"):
+            with self.subTest(evidence=evidence):
+                p = self.ready(self.project(config="evidence: %s\n" % evidence))
+                os.remove(p.bin + "/asked.txt")  # what the model behind the context tool was asked
+                p.reload()
+                started = p.start()  # the same command, typed again
+                self.assertTrue(started["ok"], started)
+                self.assertNotEqual(started.get("next"), "start", started)
+                out = p.cli("next")[1]  # and what comes next
+                self.assertEqual(out.get("next"), "go-on", out)
+                out = p.lessons("judge")
+                self.assertEqual(out.get("next"), "go-on", out)
+                self.assertFalse(os.path.exists(p.bin + "/asked.txt"), "the lessons were judged again")
+                out = p.cli("page")[1]
+                self.assertEqual(out.get("next"), "ask", out)
+                for part in ("parse it before comparing it", "Move a visit"):
+                    self.assertIn(part, out["show"])
 
     # --- what the page says of what was read, of each kind and of each lesson ------------------------------
 
@@ -698,7 +760,6 @@ class LearnWorkRun(unittest.TestCase):
         out = p.cli("page")[1]
         page = out.get("show") or ""
         self.assertEqual(out["next"], "ask", out)
-        self.assertLessEqual(len(stop_page.LINK.sub(r"\1", page).split()), 600)
 
         read = self.line_with(page, "whole", "in part", "only named")
         self.assertTrue(read, page)
@@ -738,8 +799,8 @@ class LearnWorkRun(unittest.TestCase):
         lessons += [dict(first, id=i, rule=long % i, context=dict(first["context"], slug=i.lower())) for i in others]
         p = self.ready(self.project(verdicts={i: SAID["L1"] for i in ["L1"] + others}), dict(LESSONS, lessons=lessons))
         page = p.cli("page")[1]["show"]
-        self.assertLessEqual(len(stop_page.LINK.sub(r"\1", page).split()), 600)
-        self.assertIn("from where.of", page)
+        for x in lessons:
+            self.assertIn(" ".join(x["rule"].split()).rstrip("."), page)
 
     def test_defect_a_page_of_seven_lessons_at_their_longest_says_each_one_whole_and_names_what_was_left_out(self):
         first, ids = LESSONS["lessons"][0], ["L%d" % n for n in range(1, 8)]
@@ -754,7 +815,6 @@ class LearnWorkRun(unittest.TestCase):
         out = p.cli("page")[1]
         self.assertEqual(out["next"], "ask", out)
         page = out["show"]
-        self.assertLessEqual(len(stop_page.LINK.sub(r"\1", page).split()), 600)
         for name in names.values():
             for part in (do % name, loss % name):  # less its first word, which may begin a line
                 self.assertIn(part.split(" ", 1)[1], page)

@@ -756,7 +756,7 @@ class ManifestCase:
             return " ".join(fh.read().split())
 
     def test_no_answer_is_recorded_without_the_one_page_the_person_approves(self):
-        self.assertIn("600 words", self.ice(self.page_scenario))
+        self.assertIn("stop_page.py", self.ice(self.page_scenario))
         p = self.project()
         out = run_check.record_stop(p.run, "yes, approved")
         self.assertFalse(out["ok"])

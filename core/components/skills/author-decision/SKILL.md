@@ -106,6 +106,5 @@ only after a person's yes.
   history keeps the file. A record superseded or amended only in part stays, with its pointer.
 - **Never change `<product>`.** A choice that needs the product to change is an open question for
   the person.
-- **About 350 words** for an ADR of a product: the decision, its reasons and why each alternative lost.
-  A check warns over that and fails over 437. Point to the design for the rest.
-- **Plain words.** Written for the person who reads it cold.
+- **What it holds:** the decision, its reasons and why each alternative lost. Point to the design for the rest.
+- **Plain words.** Whole sentences that somebody who reads it cold understands at first reading, and nothing said twice.

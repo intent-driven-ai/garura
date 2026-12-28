@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -130,9 +131,15 @@ class Page(unittest.TestCase):
         code, out = self.run_page()
         self.assertEqual((out["context_notes"], stop_page.standing(self.work)), (0, (None, PAGE)))
 
-    def test_over_600_words_is_refused_and_takes_the_older_page_away(self):
+    def test_defect_a_page_of_2000_words_is_kept(self):
+        long = PAGE.replace("First time.", "word " * 2000)
+        code, out = self.run_page(long)
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        self.assertEqual(stop_page.standing(self.work), (None, long.strip() + "\n"))
+
+    def test_a_refused_long_page_takes_the_older_page_away(self):
         self.run_page()
-        self.refused(PAGE.replace("First time.", "word " * 600), "at most 600")
+        self.refused(PAGE.replace("First time.", "word " * 2000).replace("## Full files", "## Other"), "no part '## Full files'")
         self.assertIn("not written", stop_page.standing(self.work)[0])
 
     def test_each_part_must_be_there_filled_and_in_order(self):
@@ -173,8 +180,12 @@ class Page(unittest.TestCase):
         self.refused(PAGE, "Q3 is open and is not on the page")
         also = PAGE.replace("## Full files", "Also open, each with its proposed answer in the file: Q2, Q3\n\n## Full files")
         self.refused(also, "Q2 is only named")
+        # no other page asks Q2 or Q3, so naming them is not enough, however well their file backs them
         self.put(".garura/product/product/QUESTIONS.md", QUESTIONS.replace("none: no source gives a number", "20 euros\n- Rests on: brief.md:3"))
-        self.assertEqual(self.run_page(also)[0], 0)
+        self.refused(also, "Q3")
+        full = "".join("### %s: One more thing to decide?\n- Answer (proposed): Yes.\n- Rests on: brief.md:3\n- Why it matters: It changes the work.\n"
+                       "- Example: A clinic, a shop, a bank.\n\n" % q for q in ("Q2", "Q3"))
+        self.assertEqual(self.run_page(PAGE.replace("## Full files", full + "## Full files"))[0], 0)
 
     def test_the_other_commands_keep_their_questions_with_the_issue(self):
         self.put(".garura/project/issues/9/context/grounding-questions.md",
@@ -223,15 +234,56 @@ class AboutFiles(unittest.TestCase):
         self.assertEqual((code, out["ok"]), (0, True), out)
         self.assertEqual(stop_page.standing(self.work + "/files"), (None, ASK))
 
-    def test_a_heading_too_many_words_a_file_left_out_or_no_word_to_type_is_refused(self):
+    def test_a_heading_a_file_left_out_or_no_word_to_type_is_refused(self):
         self.put(self.work + "/left.json", json.dumps({"unsure": [{"file": "notes/todo.txt"}, {"file": "debug.log"}]}))
         two = ASK + "\n`debug.log` is what a tool wrote. I propose to ignore it, because tools make such files. Type: commit it, leave it out, or ignore it.\n"
         self.assertEqual(self.ask(two)[0], 0)
-        for text, words in ((ASK, "debug.log"), ("# Approve\n\n" + two, "heading"), (two.replace("ignore it.\n", "\n"), "ignore it"),
-                            (two.replace("a shopping note", "a shopping note " + "word " * 60), "60 words")):
+        for text, words in ((ASK, "debug.log"), ("# Approve\n\n" + two, "heading"), (two.replace("ignore it.\n", "\n"), "ignore it")):
             code, out = self.ask(text)
             self.assertEqual(code, 1, words)
             self.assertIn(words, " ".join(out["errors"]))
+
+    def test_defect_a_question_about_a_file_with_a_long_reason_is_asked_as_it_is(self):
+        long = ASK.replace("because no task names it", "because " + "no task names it and " * 20 + "it is a note")
+        self.assertGreater(len(long.split()), 100)
+        code, out = self.ask(long)
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        self.assertEqual(stop_page.standing(self.work + "/files"), (None, long))
+
+
+COMPONENTS = os.path.join(HERE, "..", "..")
+COMMANDS_WITH_INTENT = ("build-work", "design-tech", "design-ux", "fix-work", "learn-work", "merge-work", "review-work", "shape-work",
+                        "specify-product", "validate-work")
+
+
+class WhatTheTextsAskFor(unittest.TestCase):
+    """#1247: what a person approves is as long as it has to be; the texts ask for clear writing, never for a number of words."""
+
+    def text(self, *path):
+        return " ".join(stop_page.read(os.path.join(COMPONENTS, *path)).split())
+
+    def test_defect_the_rule_for_asking_a_person_names_no_number_of_words(self):
+        said = self.text("skills", "_shared", "asking-a-person.md")
+        self.assertNotRegex(said, r"(?i)\b[\d,]+ words")
+        for asked in (r"whole sentences?", r"first reading|first read", r"(decides?\b.{0,30}\bfirst)|(first\b.{0,40}\bdecides?)",
+                      r"twice|repeat"):
+            self.assertRegex(said, "(?i)" + asked)
+
+    def test_defect_no_commands_intent_names_a_number_of_words_for_a_page(self):
+        page = r"(?i)\bpage"
+        sized = r"(?i)\b(at most|about|over|under) [\d,]+ words|\b[\d,]+ words a file"
+        found = [(command, clause.strip()) for command in COMMANDS_WITH_INTENT
+                 for line in stop_page.read(os.path.join(COMPONENTS, "commands", command, "reference", "ice.md")).splitlines()
+                 for clause in re.split(r"[;.] ", line)
+                 if re.search(sized, clause) and (re.search(page, clause) or re.search(r"(?i)a task block|the source of a flow|words a file", clause))]
+        self.assertEqual(found, [])
+
+    def test_defect_the_fresh_reviewer_of_a_document_is_asked_for_what_is_said_twice_and_what_cannot_be_understood(self):
+        for command in ("specify-product", "design-ux", "design-tech", "shape-work"):
+            with self.subTest(command):
+                said = self.text("commands", command, "reference", "review-questions.md")
+                self.assertRegex(said, r"(?i)\btwice\b|more than once|repeat")
+                self.assertRegex(said, r"(?i)understand|understood|unclear")
 
 
 # A correction round wrote Q6, Q7 and Q8 below '## Settled' (#1160).

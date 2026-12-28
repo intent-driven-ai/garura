@@ -109,7 +109,7 @@ People make the decisions. Garura keeps each one quick to make, and keeps the wo
   you change your mind, the new decision replaces the old one on every page that stated it, so no page
   still tells a builder to build what you dropped. Each task names the business rules it covers, and
   the plan names the ADRs it rests on, so the work does not drift from what you decided.
-- **Argus, the Artifact Review Tool.** At every stop a person reads one page of at most 600 words: what
+- **Argus, the Artifact Review Tool.** At every stop a person reads one page: what
   is being approved, what changed, the guesses that matter, and the open questions. Today the page is
   shown in the terminal. Argus, which is being designed
   ([#1085](https://github.com/intent-driven-ai/garura/issues/1085)), will show it as cards you answer on

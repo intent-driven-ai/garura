@@ -21,7 +21,7 @@ Fails if:
 - an enforced constraint has a number but no tool and command behind it;
 - an ADR is written as accepted, or an answer from the model or the web is used, before a person said yes;
 - a file under `<product>` is different after the run, or the project's own CLAUDE.md changed;
-- DESIGN.md is over 350 lines, or the run writes more than four ADRs.
+- the run writes more than four ADRs.
 
 ## Context
 
@@ -44,11 +44,11 @@ Fails if:
 - Scenario: S8 — every thing in DATA.md is mapped to storage, with the rules that protect correctness kept in the data layer
 - Scenario: S9 — every interface says how a retried state change is recognised, or why a repeat is safe or unsafe
 - Scenario: S10 — a fresh-eyes review checks the design against `<product>` without the author's reasoning, and every problem it finds is fixed or shown
-- Scenario: S11 — a product owner can review the design in about 20 minutes: DESIGN.md is about 300 lines and never over 350, interfaces are one compact table for each capability, at most four ADRs of about 350 words are written, and every other choice is one line in the Decisions table
+- Scenario: S11 — a product owner can review the design: it is written in whole sentences somebody understands at first reading and says nothing twice, interfaces are one compact table for each capability, at most four ADRs are written, and every other choice is one line in the Decisions table; no document is refused for its length
 - Scenario: S12 — every outside check of the quality bar runs on the change since the base branch, never on the whole repository history; the check flags an Enforced row whose command scans the whole history
-- Scenario: S13 — at summary and full, a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off. What the run writes down follows `evidence`: no run record at off, one of at most 150 words at summary, a status and a full record at full; the approval is kept in `<evidence>/approvals.md` at each
+- Scenario: S13 — at summary and full, a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off. What the run writes down follows `evidence`: no run record at off, one short record at summary, a status and a full record at full; the approval is kept in `<evidence>/approvals.md` at each
 - Scenario: S14 — one script decides the settings, never prose: the fresh-eyes review runs once at standard, twice at deep and not at light, unless checks.fresh-review says otherwise; a value the person set wins. The collecting and the first page are there at every depth
-- Scenario: S15 — each time, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question and links to the full files; each correction is kept with the issue, in `context/corrections/design-tech.md`, after those of earlier runs
+- Scenario: S15 — each time, the person approves one page, whole, that stop_page.py checked, shown exactly as it is, with every open question and links to the full files; each correction is kept with the issue, in `context/corrections/design-tech.md`, after those of earlier runs
 - Scenario: S16 — the tech lead and the reviewer each ask the context for what their role must know, no part of the command names a page of the context, and at summary and full the run proves who asked, what came back from which tier and version, and that every new decision had its yes
 - Scenario: S17 — `<arch>/DESIGN.md` says under "Watching it run" the two to four questions someone running the product will ask and the log, measure or alert that answers each, or "Nothing to watch:" with why when nothing runs
 - Scenario: S18 — with human.design-tech off, what Phoenix context proposes is taken with no stop; an answer from the model or the web still stops the run for exactly that, says why, and is used only after the yes

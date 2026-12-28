@@ -131,7 +131,27 @@ class TheForm(Case):
         p = self.project()
         p.ask("tech-lead")
         out = self.hand(p, {"status": "done", "says": "word " * 501, "product": "x", "approve": "y"})
-        self.assertIn("has 504 words, and at most 500", out["plain"])
+        self.assertRegex(out["plain"], r"has 50\d words, and at most 500")
+
+    def test_defect_what_a_person_reads_is_not_counted_among_the_words_for_agents(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+
+        def said(word, n):
+            return " ".join("%s%d" % (word, k) for k in range(1, n + 1))
+
+        form = {"status": "needs-person", "says": said("done", 100), "product": "a clinic's bookings", "approve": said("approve", 200),
+                "assumptions": [{"says": said("assumed%d-" % n, 50), "rests_on": ".garura/product/product/README.md:1"} for n in range(3)],
+                "ask": [p.choice(because=said("because", 200)), owner("Who receives the alerts?", said("alert", 150))]}
+        out = self.hand(p, form)
+        self.assertTrue(out["ok"], out)
+
+    def test_600_words_of_notes_that_only_agents_read_are_refused(self):
+        p = self.project()
+        p.ask("tech-lead")
+        out = self.hand(p, {"status": "done", "says": "x", "product": "x", "approve": "y", "notes": ["word " * 600]})
+        self.assertFalse(out["ok"])
+        self.assertIn("at most 500", out["plain"])
 
     def test_a_refused_form_is_kept_and_corrected_with_a_small_edit(self):
         p = self.project()
@@ -301,11 +321,22 @@ class HowItAsksAnArchitect(Case):
         self.assertTrue(self.hand(p, form)["ok"])
         self.assertIn("The tech lead's own reading, so say which one is wrong:\n- One clinic only (.garura/product/product/README.md:1)", p.cli("next")[1]["show"])
 
-    def test_a_page_that_is_too_long_says_how_many_words_each_area_has(self):
+    def test_defect_a_long_reason_for_an_area_is_taken_and_shown_whole(self):
         p = self.project()
         p.ask("tech-lead", "What is the back end built with?")
-        out = self.hand(p, {"status": "needs-person", "says": "x", "ask": [p.choice(because="word " * 472)]})
-        self.assertRegex(out["plain"], r"ask at most four areas.* Words in each entry of `ask`: back end 4\d\d")
+        because = " ".join("why%d" % n for n in range(1, 701))
+        out = self.hand(p, {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice(because=because)]})
+        self.assertTrue(out["ok"], out)
+        self.assertIn(because, p.cli("next")[1]["show"])
+
+    def test_five_technical_areas_in_one_round_are_refused(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        areas = ["back end", "front end", "data", "deployment and runtime", "operations"]
+        more = [dict(p.choice(decides=a), ids=[], rejected=[{"name": "Node", "why": "the group does not know it"}]) for a in areas[1:]]
+        out = self.hand(p, {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice()] + more})
+        self.assertFalse(out["ok"], out)
+        self.assertRegex(out["plain"], r"(?i)\b(four|4)\b.{0,20}areas")
 
     def test_what_the_person_says_about_the_questions_goes_to_the_context(self):
         p = self.project()
@@ -543,14 +574,18 @@ class WhatIsLeftOpen(Case):
         self.assertNotIn("refreshes every minute", page)
         self.assertNotIn("## Open questions\nNone.", page)
 
-    def test_what_does_not_fit_is_named_on_the_also_open_line(self):
+    def test_defect_many_long_open_points_each_stand_on_the_last_page_in_full(self):
         p = self.project()
         prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
-        many = [owner("Question %d about the clinic, said at some length so that it takes room?" % n, "An answer that also takes some room on the page, " * 4) for n in range(1, 15)]
-        p.write_it(prompt, ask=many[:7])
+        many = [owner("Question %d about the clinic, said at some length so that it takes room?" % n, "Answer %d, which also takes some room on the page: %s" % (n, "and more of it, " * 8))
+                for n in range(1, 13)]
+        p.write_it(prompt, ask=many)
         page = p.cli("page")[1]["show"]
-        self.assertIn("Also open, each with its proposed answer in the file:", page)
-        self.assertIn("Question 7 about the clinic", page)
+        for q in many:
+            self.assertIn(q["question"], page)
+            self.assertIn(q["propose"].rstrip(" ,."), page)
+        self.assertEqual((page.count(many[0]["matters"]), page.count(many[0]["example"])), (12, 12))
+        self.assertNotIn("Also open", page)
 
     def test_a_list_named_open_is_refused_so_nothing_for_a_person_hides_in_it(self):
         p = self.project()
@@ -997,13 +1032,12 @@ class TheLastPageAsItStands(unittest.TestCase):
         self.assertNotIn("A2", assumptions)  # replaced, so left out
         self.assertIn("- [what you said, in full](%s/context/corrections/%s.md)" % (p.run.dir, p.run.command), page)
 
-    def test_S18_a_long_correction_is_cut_on_the_page_and_whole_in_its_file(self):
+    def test_S18_a_long_correction_stands_whole_on_the_page_and_in_its_file(self):
         p, _ = self.project()
-        said = " ".join("word%d" % n for n in range(1, 41))
+        said = " ".join("word%d" % n for n in range(1, 81))
         self.correct(p, said)
         page = p.cli("page")[1]["show"]
-        self.assertIn('- "%s ..."' % " ".join("word%d" % n for n in range(1, 26)), page)
-        self.assertNotIn("word26", page)
+        self.assertIn('- "%s"' % said, page)
         kept = read(os.path.join(p.run.dir, "context", "corrections", p.run.command + ".md"))
         self.assertTrue(kept.startswith("# What you said, in full\n\n- "), kept)
         self.assertIn(', on the last page: "%s"' % said, kept)

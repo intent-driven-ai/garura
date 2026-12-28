@@ -338,18 +338,22 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
             self.assertFalse(ok, part)
             self.assertIn(part, said)
 
-    def test_defect_a_rule_or_a_loss_too_long_to_read_at_once_is_refused_with_the_number_of_its_words(self):
+    def test_defect_a_long_rule_or_a_long_loss_is_taken(self):
         def rule(words):  # so many words before "because"
             return lambda d: d["lessons"][0].update(rule="When a form takes a date, parse it %s, because a text comparison let a past date through." % " ".join(["well"] * (words - 8)))
 
         def loss(words):
             return lambda d: d["lessons"][0].update(without_it=" ".join(["The"] + ["late"] * (words - 2) + ["visit."]))
-        for change, most in ((rule, 25), (loss, 15)):
-            self.assertEqual(self.check(change(most)), (True, ""))
-            ok, said = self.check(change(most + 1))
-            self.assertFalse(ok, most)
-            self.assertIn("[L1]", said)
-            self.assertRegex(said, r"\b%d\b" % (most + 1))
+        for change, words in ((rule, 44), (loss, 45)):
+            self.assertEqual(self.check(change(words)), (True, ""))
+        # long is fine; a long rule with no reason and an empty loss are still refused, each with its lesson's id
+        ok, said = self.check(lambda d: d["lessons"][0].update(rule="When a form takes a date, parse it %s." % " ".join(["well"] * 44)))
+        self.assertFalse(ok)
+        self.assertIn("[L1]", said)
+        self.assertIn("the rule is not", said)
+        ok, said = self.check(lambda d: d["lessons"][0].update(without_it=" "))
+        self.assertFalse(ok)
+        self.assertIn("[L1]", said)
 
 
 class CodeApart(unittest.TestCase):

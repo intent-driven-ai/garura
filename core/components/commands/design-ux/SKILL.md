@@ -81,7 +81,7 @@ reasoning, or any claim that the work is done. Then follow the loop: with findin
 
 `python3 <S>/handoff.py page --command design-ux --issue-dir <I>`, then by the setting `human.design-ux`:
 
-- **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command
+- **`on`:** it makes the one page, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command
   design-ux` does, and says `ask`: what the person approves, the assumptions that matter most, every open question of
   `<ux>/QUESTIONS.md` with its proposed answer, and first under "Full files" the screens with how to open them (S13). Show
   it exactly as it is, and wait. Ask nothing the page does not hold.
@@ -98,7 +98,7 @@ again, without a new review.
 
 What `evidence` says decides what is written:
 - `off`: nothing. Go to the reply.
-- `summary`: `python3 <S>/run_check.py check --command design-ux --issue-dir <I> --summary "<at most 100 words: what was
+- `summary`: `python3 <S>/run_check.py check --command design-ux --issue-dir <I> --summary "<what was
   designed, decided and left open>"` writes the run record and checks the run. Not `ok`: do the step it names and run it
   again, else the run is **incomplete** and the reply says so.
 - `full`: the status after each step and the run record, by `_shared/keeping-records.md`. The record has a first line

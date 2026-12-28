@@ -727,7 +727,6 @@ class RollbackPlan(Repo):
         self.assertIn("a data migration (`db/migrations/0002_rooms.sql`): not known: decide before you merge", back["page"])
         self.assertIn("How long it takes: not measured.", back["page"])
         self.assertIn("not a release", back["page"])
-        self.assertLessEqual(len(back["page"].split()), 130)
         self.assertTrue(2 <= len(back["signs"]) <= 4)
         self.assertIn("filled in after the merge", self.text(back["file"]))
 
@@ -745,10 +744,28 @@ class RollbackPlan(Repo):
         text = self.page_text()
         judged = stop_page.check(text, {}, self.repo)
         self.assertEqual(judged["errors"], [], text)
-        self.assertLessEqual(judged["words"], 600)
         self.assertIn("## How to roll it back", text)
         self.assertLess(text.index("## How to roll it back"), text.index("## Open questions"))
         self.assertIn("The verdict: the reviewers approve it.", text)
+
+    def test_defect_an_open_question_stands_on_the_merge_page_in_full(self):
+        import stop_page
+        import handoff
+        path = os.path.join(self.repo, self.issue, "context", "grounding-questions.md")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(handoff.entry_of({"q": "Q1", "decides": "product", "question": "Is a late move counted like a late cancellation?", "propose": "No, a late move is free",
+                                       "matters": "A patient could move a visit late and then cancel it in time.", "example": "A clinic counts both; an airline counts each change."},
+                                      "merge-work", "tech-lead", "the brief, which speaks of cancelling only"))
+        before = os.getcwd()
+        os.chdir(self.repo)
+        self.addCleanup(os.chdir, before)
+        text = self.page_text()
+        for part in ("Is a late move counted like a late cancellation?", "No, a late move is free", "the brief, which speaks of cancelling only",
+                     "A patient could move a visit late and then cancel it in time.", "A clinic counts both; an airline counts each change."):
+            self.assertIn(part.rstrip("."), text)
+        self.assertNotIn("Also open", text)
+        self.assertEqual(stop_page.check(text, stop_page.open_questions(path), self.repo)["errors"], [])
 
     def test_S13_an_issue_with_no_notes_is_said_on_the_page_and_stops_nothing(self):
         import stop_page

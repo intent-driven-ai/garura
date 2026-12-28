@@ -12,7 +12,7 @@ This command holds the workflow: who does each step, where it stops for the pers
 work is the tech lead's. Read no page of the product or the design yourself, write none, and judge none: what you need to
 know stands in what the scripts print. Only you speak to the person.
 
-It leaves `<arch>/DESIGN.md` (about 300 lines and never over 350, so a product owner can review it in about 20 minutes),
+It leaves `<arch>/DESIGN.md` (written so that a product owner understands it at first reading),
 the quality bar `<arch>/CONSTRAINTS.md`, and a decision record in `<arch>/adr/` for at most four hard-to-undo choices (S11).
 
 `<S>` below is `.claude/skills/_shared/`, `<C>` is `.claude/skills/design-tech/`, `<I>` the issue's folder,
@@ -78,7 +78,7 @@ that the design is done. Then follow the loop: with findings the tech lead puts 
 `python3 <S>/handoff.py page --command design-tech --issue-dir <I>` accepts the record of each choice the person settled in
 step 2 (S5), and then, by the setting `human.design-tech`:
 
-- **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command
+- **`on`:** it makes the one page, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command
   design-tech` does, and says `ask`. The page holds what is built and why, each decision with whether its record was accepted when the person settled it
   or waits for this yes, every open question with its proposed answer, and links to the files.
 - **`off`:** nobody is asked. The proposed answers hold, and every record no person approved stays proposed.
@@ -92,7 +92,7 @@ do what `plain` says. When they want something changed instead:
 
 What `evidence` says decides what is written:
 - `off`: nothing. Go to the reply.
-- `summary`: `python3 <S>/run_check.py check --command design-tech --issue-dir <I> --summary "<at most 100 words: what was
+- `summary`: `python3 <S>/run_check.py check --command design-tech --issue-dir <I> --summary "<what was
   designed, decided and left open>"` writes the run record and checks the run. Not `ok`: do the step it names and run it
   again, else the run is **incomplete** and the reply says so.
 - `full`: the status after each step and the run record, by `_shared/keeping-records.md`: what each agent handed in (its

@@ -133,7 +133,7 @@ new need: ask nothing, name the need and `/specify-product`.
 ## Step 8: Close the run (S13, S14)
 
 What `evidence` says decides what is written. `off`: nothing; what the fix rests on is in the commit's message.
-- `summary`: `python3 <S>/run_check.py check --command fix-work --issue-dir <I> --summary "<at most 100 words: what was
+- `summary`: `python3 <S>/run_check.py check --command fix-work --issue-dir <I> --summary "<what was
   reported, the cause, the fix, what was found and not touched, what is left open>"` writes the run record and checks
   the run. Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.
 - `full`: after each step `python3 <C>/scripts/fix_run.py status --issue-dir <I> --step <step>`, and the run record, by

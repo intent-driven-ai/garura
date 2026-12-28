@@ -361,22 +361,20 @@ class TestS9DesignSystem(Base):
 
 
 class TestS11Size(Base):
-    def test_S11_a_long_flow_warns_and_a_much_longer_one_fails(self):
-        """S11: warned over 400 words, refused over 500."""
-        size = len(BOOK_FLOW.split())
-        write(self.ux, "flows/book-visit.md", BOOK_FLOW + "\n" + "word " * (430 - size))
+    def assertNothingAboutLength(self):
         r = self.run_check()
         self.assertTrue(r["ok"], r["errors"])
-        self.assertIn("flows/book-visit.md is 430 words", "\n".join(r["warnings"]))
-        write(self.ux, "flows/book-visit.md", BOOK_FLOW + "\n" + "word " * (501 - size))
-        self.assertFound(self.run_check(), "flows/book-visit.md is 501 words")
+        self.assertEqual([w for w in r["warnings"] if "words" in w or "at most" in w], [])
 
-    def test_S11_a_settled_question_is_one_line(self):
-        long = QUESTIONS_OK + "- Answer (person, 2026-12-13): no, only free times.\n"
-        write(self.ux, "QUESTIONS.md", long + "- " + "word " * 30)
-        self.assertFound(self.run_check(), "a settled question is at most 40")
-        write(self.ux, "QUESTIONS.md", "# Questions\n\n## Settled\n- Q1: booked times of others: never shown (person, 2026-12-13)\n")
-        self.assertTrue(self.run_check()["ok"])
+    def test_defect_a_long_flow_and_a_long_design_system_page_are_not_refused_or_warned_about(self):
+        write(self.ux, "flows/book-visit.md", BOOK_FLOW + "\n" + "word " * 2000)
+        write(self.ux, "DESIGN-SYSTEM.md", SYSTEM + "word " * 2000)
+        self.assertNothingAboutLength()
+
+    def test_defect_a_long_open_question_and_a_long_settled_one_are_not_refused_or_warned_about(self):
+        asked = QUESTIONS_OK + "- Note: %s\n" % ("word " * 300)
+        write(self.ux, "QUESTIONS.md", asked + "\n## Settled\n- Q2: %s(person, 2026-12-13)\n" % ("word " * 100))
+        self.assertNothingAboutLength()
 
     def test_S11_a_state_left_to_the_design_system_must_be_there(self):
         flow = BOOK_FLOW.replace("Three grey rows stand where the times will be.", "As the design system.")

@@ -181,17 +181,21 @@ class Plan(Base):
         f = rb.facts(self.git, "main...work", "main", self.root)
         self.assertIn('"A rollback takes 4 minutes, measured in May." (docs/runbook.md:3)', rb.page(f, HOSTED))
 
-    def test_the_page_is_short_even_when_everything_is_flagged_and_what_is_not_known_stays(self):
+    def test_defect_the_page_names_every_sign_and_everything_the_revert_leaves_behind_with_what_to_do(self):
         self.put(".garura/product/arch/DESIGN.md", WATCHED.replace("\n## Risks", "| Are reminders late? | measure `reminder_delay_seconds` against its own last week |\n"
                                                                    "| Do people give up? | measure `booking_left_total` by step |\n\n## Risks"))
         f = self.facts(**{
-            "db/migrations/0007_rooms.sql": "DROP TABLE rooms;\n", "api/openapi.yaml": "openapi: 3\n", "infra/main.tf": "x\n",
-            "requirements.txt": "flask==3.0\n", "src/mail.py": "URL = os.environ['MAIL_URL']\n"})
+            "db/migrations/0007_rooms.sql": "DROP TABLE rooms;\n", "db/migrations/0008_beds.sql": "DROP TABLE beds;\n", "api/openapi.yaml": "openapi: 3\n",
+            "infra/main.tf": "x\n", "requirements.txt": "flask==3.0\n", "src/mail.py": "URL = os.environ['MAIL_URL']\n"})
         text = rb.page(f, HOSTED)
-        self.assertLessEqual(len(rb.page(dict(f, flags=f["flags"][:1]), HOSTED).split()), rb.WORDS)  # an ordinary one
-        self.assertLessEqual(len(text.split()), 165)
-        self.assertEqual(text.count("not known: decide before you merge"), 4)
-        self.assertIn("2 more in the whole plan", text)
+        for sign in f["signs"]:
+            self.assertIn(sign, text)
+        for left in f["flags"]:
+            for held in left["names"] or left["files"]:
+                self.assertIn(held, text)
+            self.assertIn(left["needs"], text)
+        self.assertNotIn("more in the whole plan", text)
+        self.assertEqual(text.count("not known: decide before you merge"), 4)  # the migration, the data, the interface, the infrastructure
         self.assertIn("Are reminders late?", rb.render(f, HOSTED, "Book"))
 
     def test_the_whole_plan_holds_the_merge_commit_once_it_landed(self):

@@ -46,7 +46,7 @@ REPORTS = {("code-reviewer", "review"): "code.json", ("code-reviewer", "second-r
            ("security-auditor", "review"): "security.json", ("coverage-reviewer", "review"): "coverage.json"}
 WHERE = re.compile(r"^(.*?):(\d+)(?:[-:]\d+)?$")
 REF = re.compile(r"([\w./-]+\.\w+)(?::|\s+line\s+)(\d+)")
-WORST = 3
+WORST_FIRST = ("Critical", "Required", "Optional", "Nit")
 
 
 def work_of(issue_dir):
@@ -118,16 +118,25 @@ def reports(issue_dir):
 
 # --- the page --------------------------------------------------------------------------------------
 
+def found(review):
+    """The part of the page with every finding the comment will post, the worst first. It stands apart from what the person
+    approves, because a finding may name a file."""
+    order = {s: n for n, s in enumerate(WORST_FIRST)}
+    out = ["- %s (%s): %s." % (f.get("id", "?"), ", ".join([f["severity"]] + ([f["criterion"]] if f.get("criterion") else [])), " ".join(f["what"].split()).rstrip("."))
+           for f in sorted(review["findings"], key=lambda f: order.get(f["severity"], len(order)))]
+    if review.get("accepted"):
+        out.append("- Accepted by a person earlier, and still owed: %s." % ", ".join(review["accepted"]))
+    return ["", "## What the reviewers found", ""] + (out or ["Nothing."])
+
+
 def page(issue_dir, issue):
     work = work_of(issue_dir)
     with open(os.path.join(work, "review.json"), encoding="utf-8") as fh:
         review = json.load(fh)
     verdict = "asks for changes" if review["verdict"] != "approve" else "approves it"
-    worst = [f for f in review["findings"] if f["severity"] in ("Critical", "Required")][:WORST] or review["findings"][:WORST]
     lines = ["# Approve: the review of %s, before it is posted" % issue_id.shown(issue), "", "## What you approve",
              "The reviewers, who did not write this change, %s: %s. After your yes the verdict goes on the pull request as one "
-             "comment. Nothing is merged." % (verdict, "; ".join(review.get("reasons") or ["nothing must change"]).rstrip(".")), ""]
-    lines += ["- %s (%s): %s" % (f.get("id", "?"), f["severity"], f["what"].rstrip(".") + ".") for f in worst]
+             "comment. Nothing is merged." % (verdict, "; ".join(review.get("reasons") or ["nothing must change"]).rstrip("."))]
     nobody = []
     if review.get("quality_guard") == "off":
         nobody.append("nobody checked whether the quality bar was lowered; it stays owed")
@@ -137,14 +146,14 @@ def page(issue_dir, issue):
     if review.get("uncovered"):
         nobody.append("no test guards %d promised behaviour(s)" % len(review["uncovered"]))
     lines += ["", "Nobody looked at: %s." % "; ".join(nobody) if nobody else "Every reviewer the depth asks for read it."]
+    lines += found(review)
     if review.get("round") == "again":
         since = "A second review: fixed %s; still open %s." % (", ".join(review.get("fixed") or []) or "nothing",
                                                                 ", ".join(f["id"] for f in review["findings"] if f.get("earlier")) or "nothing")
     else:
         since = "First time."
-    waiting = stop_page.open_questions(stop_page.default_questions("review-work", issue_dir))
     lines += ["", "## What changed since last time", since, "", "## Assumptions that matter most", "None.", "", "## Open questions",
-              "Also open, each with its proposed answer in the file: %s" % ", ".join(sorted(waiting)) if waiting else "None.", "",
+              stop_page.open_part(stop_page.default_questions("review-work", issue_dir)), "",
               "## Full files", "- [the comment that will be posted](%s)" % os.path.join(work, "comment.md"),
               "- [every finding, with its place](%s)" % os.path.join(work, "review.json")]
     path = os.path.join(work, "stop-draft.md")

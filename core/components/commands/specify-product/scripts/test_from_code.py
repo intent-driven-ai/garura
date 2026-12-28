@@ -1012,24 +1012,52 @@ class FeaturesByName(FromCodeRun):
         named = features.named(self.p.issue)
         self.assertIn("- the feature Place an order (fn-place-order)", named["approve"])
 
-    def test_S32_features_that_do_not_fit_on_one_page_go_on_the_next_page_in_order(self):
+    def test_defect_every_feature_of_a_capability_stands_on_one_page_with_its_long_question(self):
+        self.map_it()
+        self.write_capability(self.answer("yes, leave out C2", "--leave", "C2"))
+        index = json.loads(json.dumps(INDEX))
+        index["features"] += [{"id": "fn-more-%d" % n, "title": "Look at order %d" % n, "capability": "cap-ordering", "intents": ["bi-1"],
+                               "stage": "proposed", "page": "selling/ordering/place-order.md"} for n in range(2, 31)]
+        write(PRODUCT + "/_index.yaml", json.dumps(index))
+        asked = ["How long can a shopper see order %d, %sin the shop?" % (n, "counting from the day it was placed " * 4) for n in range(2, 31)]
+        write(PRODUCT + "/QUESTIONS.md", QUESTIONS + "".join(
+            "\n## Q%d — order %d\n- Question: %s\n- Feature: fn-more-%d\n- Proposed answer: as long as the shop keeps it\n"
+            "- Rests on: code: shop:orders/app.py:7-15\n- Why it matters: shoppers look for old orders\n- Example: a shop; a pharmacy; a ticket office\n"
+            "- Blocking: no\n" % (100 + n, n, q, n) for n, q in zip(range(2, 31), asked)))
+        self.p.show(self.next()["page"])
+        page = self.answer("yes, all of it")
+        self.assertEqual(len(re.findall(r"(?m)^- \*\*F\d+ ", page["show"])), 30, page["show"])
+        for q in asked:
+            self.assertIn(q, page["show"])
+        self.assertNotIn("follow on the next page", page["show"])
+        self.assertNotIn("Also open", page["show"])
+
+    def test_defect_the_last_page_of_a_product_from_code_names_every_part_it_leaves_proposed(self):
         self.map_it()
         self.write_capability(self.answer("yes, leave out C2", "--leave", "C2"))
         index = json.loads(json.dumps(INDEX))
         index["features"] += [{"id": "fn-more-%d" % n, "title": "Look at order %d" % n, "capability": "cap-ordering", "intents": ["bi-1"],
                                "stage": "proposed", "page": "selling/ordering/place-order.md"} for n in range(2, 41)]
         write(PRODUCT + "/_index.yaml", json.dumps(index))
-        self.p.show(self.next()["page"])
-        first = self.answer("yes, all of it")
-        self.assertLessEqual(len(stop_page.LINK.sub(r"\1", first["show"]).split()), 600)
-        self.assertIn("More of its features follow on the next page.", first["show"])
-        shown = re.findall(r"(?m)^- \*\*(F\d+) ", first["show"])
-        self.assertEqual(shown, ["F%d" % n for n in range(1, len(shown) + 1)])
-        self.assertLess(len(shown), 40)
-        self.p.show(first["page"])
-        second = self.answer("yes")
-        self.assertEqual(second["page"].split("/")[-2], "features-C1-2")
-        self.assertEqual(re.findall(r"(?m)^- \*\*(F\d+) ", second["show"])[0], "F%d" % (len(shown) + 1))  # the labels hold across pages
+        said = "\n".join(features.named(self.p.issue)["approve"])
+        for n in range(2, 41):
+            self.assertIn("(fn-more-%d)" % n, said)
+        self.assertNotRegex(said, r"And \d+ more")
+
+    def test_defect_the_page_of_the_map_holds_all_60_capabilities(self):
+        data = the_map(self.sha)
+        first = data["capabilities"][0]
+        data["capabilities"] = [dict(first, id="C%d" % n, name="Handle order kind %d" % n) for n in range(1, 61)]
+        out = self.next()
+        write(from_code.map_file(self.p.issue), json.dumps(data))
+        call_ = self.p.ask("product-manager", "How do I find the entry points of a service?", work="map the shop")
+        went = self.p.work_of(out["prompt"], "product-manager", [call_], {"status": "done", "says": "The map is written.", "product": "the shop", "approve": "The map."})
+        self.assertEqual(went["next"], "go-on", went)
+        page = self.next()
+        self.assertEqual(page["next"], "ask", page)
+        for n in range(1, 61):
+            self.assertIn("**C%d Handle order kind %d**" % (n, n), page["show"])
+        self.assertNotIn("more, in the whole map", page["show"])
 
 
 class CapabilitiesFirst(FeaturesByName):

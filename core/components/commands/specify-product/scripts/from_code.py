@@ -545,13 +545,7 @@ def map_page(run, data, state):
             "", "## Assumptions that matter most", "None: the map says only what the code shows.", "", "## Open questions", "None.", "",
             "## Full files", "- [the whole map, with the file and line of each entry](%s/map.md)" % work]
     left = ["", "Left out: " + "; ".join("%s (%s)" % (x.get("what"), x.get("why")) for x in data.get("left_out") or [])] if data.get("left_out") else []
-    shown = list(rows)
-    while True:
-        more = ["- And %d more, in the whole map." % (len(rows) - len(shown))] if len(shown) < len(rows) else []
-        text = "\n".join(head + shown + more + left + tail) + "\n"
-        if len(stop_page.LINK.sub(r"\1", text).split()) <= 560 or len(shown) <= 1:
-            return text
-        shown.pop()
+    return "\n".join(head + rows + left + tail) + "\n"
 
 
 # --- one capability ----------------------------------------------------------------------------------
@@ -670,14 +664,7 @@ def capability_page(run, state, cid, entry):
     blocks = [b for q, b in handoff.written_questions(run) if q in asked]  # a feature's question is asked on its page (S32)
     tail = ["", "## Full files"] + ["- [%s](%s)" % (p.get("id"), os.path.join(product, p["page"])) for p in caps if p.get("page") in texts] + [
         "- [every question in full](%s/QUESTIONS.md)" % product] + (["- [every recommendation](%s/RECOMMENDATIONS.md)" % product] if recs else [])
-    shown = list(blocks)
-    while True:
-        also = [q for q in asked if q not in {re.match(r"### (Q\d+)", b)[1] for b in shown}]
-        part = "\n\n".join(shown + (["Also open, each with its proposed answer in the file: " + ", ".join(also)] if also else [])) or "None."
-        text = "\n".join(lines + [part] + tail) + "\n"
-        if len(stop_page.LINK.sub(r"\1", text).split()) <= 600 or not shown:
-            return text, asked, [r["id"] for r in recs]
-        shown.pop()
+    return "\n".join(lines + ["\n\n".join(blocks) or "None."] + tail) + "\n", asked, [r["id"] for r in recs]
 
 
 # --- the state of a run, and what comes next ----------------------------------------------------------

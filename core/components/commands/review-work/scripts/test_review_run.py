@@ -114,9 +114,41 @@ class ReviewRun(unittest.TestCase):
             text = fh.read()
         judged = stop_page.check(text, {}, self.root)
         self.assertEqual(judged["errors"], [])
-        self.assertLessEqual(judged["words"], 600)
         self.assertIn("asks for changes", text)
         self.assertIn("a full day still gives a slot", text)
+
+    def test_defect_the_page_names_all_six_findings(self):
+        whats = ["a full day still gives a slot", "a past day can be booked", "a cancelled visit keeps its slot", "the name is logged in clear",
+                 "the list reads every slot one by one", "the button has no label"]
+        found = [dict(CODE["findings"][0], what=what, severity=severity, where="src/book.py:%d" % n)
+                 for n, (what, severity) in enumerate(zip(whats, ["Required"] * 4 + ["Optional"] * 2), 1)]
+        self.hand(dict(CODE, findings=found), SECURITY, dict(COVERAGE, findings=[], criteria=[{"id": "fn-a/criterion-1", "covered": True},
+                                                                                              {"id": "fn-a/never-1", "covered": True}]))
+        review_run.reports(ISSUE)
+        self.merged()
+        with open(review_run.page(ISSUE, "9")["draft"], encoding="utf-8") as fh:
+            text = fh.read()
+        for what in whats:
+            self.assertIn(what, text)
+
+    def test_defect_an_open_question_stands_on_the_review_page_in_full(self):
+        import handoff
+        path = ISSUE + "/context/grounding-questions.md"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(handoff.entry_of({"q": "Q1", "decides": "product", "question": "Is a late move counted like a late cancellation?", "propose": "No, a late move is free",
+                                       "matters": "A patient could move a visit late and then cancel it in time.", "example": "A clinic counts both; an airline counts each change."},
+                                      "review-work", "tech-lead", "the brief, which speaks of cancelling only"))
+        self.hand(CODE, SECURITY, COVERAGE)
+        review_run.reports(ISSUE)
+        self.merged()
+        with open(review_run.page(ISSUE, "9")["draft"], encoding="utf-8") as fh:
+            text = fh.read()
+        for part in ("Is a late move counted like a late cancellation?", "No, a late move is free", "the brief, which speaks of cancelling only",
+                     "A patient could move a visit late and then cancel it in time.", "A clinic counts both; an airline counts each change."):
+            self.assertIn(part.rstrip("."), text)
+        self.assertNotIn("Also open", text)
+        self.assertEqual(stop_page.check(text, stop_page.open_questions(path), self.root)["errors"], [])
 
     def test_the_records_are_committed_alone_and_nothing_else(self):
         for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"]):

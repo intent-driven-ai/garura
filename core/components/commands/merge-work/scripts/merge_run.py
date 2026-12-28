@@ -659,10 +659,9 @@ def page(repo, issue_dir):
     if planned.get("closing_lines"):  # a part of its own: what a person approves is said in words, never in file names
         out += ["", "## The lines that write to the tracker", "They run in plain sight after the merge, one at a time:", "", "```"] + planned["closing_lines"] + ["```"]
     import stop_page as pages
-    waiting = pages.open_questions(pages.default_questions("merge-work", issue_dir))
     out += ["", "## What changed since last time", "First time.", "", "## Assumptions that matter most", "None.", "",
             planned["rollback"]["page"].rstrip(), "", "## Open questions",
-            "Also open, each with its proposed answer in the file: %s" % ", ".join(sorted(waiting)) if waiting else "None.", "", "## Full files"]
+            pages.open_part(os.path.join(home_of(repo), pages.default_questions("merge-work", issue_dir))), "", "## Full files"]
     out += ["- [the pull request](%s)" % planned["url"]] if planned.get("url") and "://" in planned["url"] else []
     out += ["- [the whole rollback plan](%s)" % planned["rollback"]["file"]] if planned["rollback"].get("file") else []
     path = os.path.join(home_of(repo), work_file(issue_dir, "stop-draft.md"))

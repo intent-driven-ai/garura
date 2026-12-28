@@ -540,16 +540,14 @@ class TestDepth(Fixture):
             ctp.check_eval(self.eval, plan_, [], errors, [], level)
             self.assertEqual(len(errors), missing, errors)
 
-    def test_S19_a_long_task_block_warns_then_fails(self):
-        """S19: warned over 110 words, refused over 137; the set-up task is left out."""
-        for words, errors, warnings in ((120, 0, 1), (150, 1, 0)):
-            found = ([], [])
-            block = task(2, "A patient books", "fn-book/criterion-1", depends="1")
-            block = block.replace("**Delivers:** A patient books.", "**Delivers:** " + "word " * (words - len(block.split()) + 3))
-            items = ctp.plan_items(plan(task(1, "Set up", "setup") + "word " * 300, block, CHECKPOINT))
-            tasks = [i for i in items if i["kind"] == "task"]
-            ctp.check_tasks(tasks, items, set(), {"fn-book/criterion-1"}, [], *found)
-            self.assertEqual([len([m for m in f if "[task-size]" in m]) for f in found], [errors, warnings], found)
+    def test_defect_a_long_task_block_is_not_refused_or_warned_about(self):
+        """S19."""
+        found = ([], [])
+        block = task(2, "A patient books", "fn-book/criterion-1", depends="1").replace("**Delivers:** A patient books.", "**Delivers:** " + "word " * 600)
+        items = ctp.plan_items(plan(task(1, "Set up", "setup"), block, CHECKPOINT))
+        tasks = [i for i in items if i["kind"] == "task"]
+        ctp.check_tasks(tasks, items, set(), {"fn-book/criterion-1"}, [], *found)
+        self.assertEqual([m for f in found for m in f if "[task-size]" in m or "words" in m], [])
 
 
 class TestGuard(Fixture):

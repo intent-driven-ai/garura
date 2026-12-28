@@ -30,8 +30,10 @@ Each question about what the product must do shows four parts, in this order (a 
 
 ## The page at a stop
 
-A person approves one page, never a set of files. Before a command stops, it writes the page in this
-shape, at most 600 words, in the words the person would use:
+A person approves one page, never a set of files. It has no limit of length. One rule holds for its writing, and for
+every file a person reads: **whole sentences that somebody understands at first reading, what the person decides first, and
+nothing said twice.** Nothing is cut short or left out to make it fit, and it never hides something that the yes writes.
+Before a command stops, it writes the page in this shape, in the words the person would use:
 
 ```markdown
 # Approve: <what it is, in one line>
@@ -53,7 +55,7 @@ shape, at most 600 words, in the words the person would use:
 - Why it matters: <what goes wrong if it is wrong>
 - Example: <several, from different domains>
 
-Also open, each with its proposed answer in the file: Q7, Q8
+Also open, and asked on another page: Q7, Q8
 
 ## Full files
 - [<what it is>](<path from the project's root>)
@@ -73,8 +75,8 @@ area of architecture, with everything to decide in it, and never one product nam
 ```
 
 - With nothing behind an answer, write `- Answer: none proposed, because <why>` and no "Rests on".
-- When the open questions do not fit, show in full the ones whose answer changes the most, and name
-  the others on the "Also open" line. None is ever left off the page.
+- Every open question stands on the page in full. Only one that another page of the run asks may be named, on the
+  "Also open" line. None is ever left off the page.
 - Show the page exactly as it is, in the reply itself, with nothing before it and nothing left out; the
   run check looks for it in the session. `stop_page.py` (beside this file) holds it to this shape. Run
   it on the draft before you show the page, at every value of `evidence`, and show the `<W>/stop.md` it keeps: a
@@ -88,7 +90,7 @@ files. Ask it only when a stranger could answer it. If a stranger could not, rew
 
 ## Words
 
-- Plain English, in the style of ASD-STE100: short sentences, one idea each, common words.
+- Plain English, in the style of ASD-STE100: whole sentences, one idea each, common words.
 - Personas only (for example "the clinic manager"). Never a real person's name.
 
 ## Stops for a person

@@ -54,7 +54,7 @@ check   reads the command's manifest, reference/run.yaml, and closes the run: it
         "done" or "incomplete" to <checkpoint>/<command>.json, with what is missing. At `full` it adds a
         "## Run check" part to the run record --record names, and a "## Depth" part that names the
         settings used and everything that was raised. At `summary` it writes the run record itself, from
-        the words of --summary: at most 150 words with its own lines. At `off` it does nothing and
+        the words of --summary and its own lines. At `off` it does nothing and
         says so.
 
 A step that a setting turned off is never asked for, and "turned_off" and "plain" name each check a
@@ -163,7 +163,6 @@ import tracker  # noqa: E402
 import usage  # noqa: E402
 import where  # noqa: E402
 
-WORDS, WORDS_OF_MINE = 150, 100  # of a short run record: the whole, and what the command writes of it
 SLACK = 1.0  # seconds: two files this close together have no order
 # what Garura's scripts keep among a run's files: never an agent's own, whoever wrote it
 KEPT_BY_SCRIPTS = re.compile(r"(?:approvals\.md|run\.json|depth\.json|gather\.json|handoffs\.json|to-.*\.json|handoff\.md)$")
@@ -431,6 +430,29 @@ def draft_of(run):
     return path if os.path.exists(path) and os.path.getmtime(path) + SLACK >= began else None
 
 
+def asked_about(run):
+    """What the person typed that a /learn-work run is about, or None: another range of commits is other work."""
+    scope = read_json(os.path.join(run.root, run.work, "scope.json"))
+    return {k: scope.get(k) for k in ("issue", "pr", "prs", "commits", "unfiled")} if scope else None
+
+
+def made_in_run(run, name):
+    """Is the file there in the run's working folder, and was it made since the run started?"""
+    path = os.path.join(run.root, run.work, name)
+    return os.path.exists(path) and os.path.getmtime(path) + SLACK >= (run.data.get("started") or 0)
+
+
+def judged(run):
+    """Are the lessons of this /learn-work run drafted and judged, about the work it was started for, and is nothing of them written,
+    answered or turned down yet? Then its next step is their page, and no agent makes them again."""
+    if run.command != "learn-work" or run.data.get("stops") or run.data.get("about") not in (None, asked_about(run)):
+        return False
+    if not (made_in_run(run, "lessons.json") and made_in_run(run, "judged.json")) or any(made_in_run(run, n) for n in ("proposed.json", "adrs.json", "model-before.json")):
+        return False
+    outcome = (read_json(os.path.join(run.root, run.work, "outcome.json")) if made_in_run(run, "outcome.json") else None) or {}
+    return not outcome.get("nothing") and not outcome.get("turned_down")
+
+
 def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_yes=""):
     session = session_reads.current_session(projects, run.root)
     if run.place.whole:
@@ -447,12 +469,14 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_
     going = bool(run.data.get("started")) and not run.data.get("closed") and not new
     asks = handoff.asks(run.manifest())
     waiting = going and not run.data.get("stops") and (draft_of(run) is not None or asks and handoff.open_page(run) is not None)
-    # at `off` nothing closes a run, so only one that waits for the person is gone on with
-    resumed = going and (run.data.get("evidence") != "off" or waiting)
+    # at `off` nothing closes a run, so only one that waits for the person, or whose lessons wait for their page, is gone on with
+    resumed = going and (run.data.get("evidence") != "off" or waiting or judged(run))
     if not resumed:
         since = run.data.get("closed") or run.data.get("started") or 0
         run.data = {"command": run.command, "started": time.time(), "since": since, "sessions": [], "stops": [], "skips": [],
                     "head": git(run.place.code, "rev-parse", "HEAD").strip() or None if run.place.code else None, "ticked": ticked(run.root, run.dir, run.place.repository)}
+        if run.command == "learn-work":
+            run.data["about"] = asked_about(run)
         if run.place.apart:
             run.data["home_head"] = git(run.root, "rev-parse", "HEAD").strip() or None
         old_page = os.path.join(run.root, run.work, "stop.json")
@@ -1402,15 +1426,10 @@ def write_summary(run, words, result, decided):
         lines.append("What the agents opened was not checked.")
     if (result.get("pages") or {}).get("note"):  # what each role was told, and from where
         lines.append(result["pages"]["note"])
-    kept, left = [], WORDS
-    for line in lines:
-        said = line.split()
-        kept.append(line if len(said) <= left else " ".join(said[:max(left - 1, 0)]) + " ...")
-        left = max(left - len(said), 0)
     path = os.path.join(run.root, summary_file(run))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(places.shown("\n\n".join(k for k in kept if k.strip(" .")) + "\n", run.root))
+        fh.write(places.shown("\n\n".join(lines) + "\n", run.root))
     return summary_file(run)
 
 
@@ -1421,10 +1440,8 @@ def check(run, projects=None, record=None, limits=agent_brief.LIMITS, summary=No
                 "leaks": {"checked": "not checked", "why": "evidence is off", "found": []},
                 "plain": "Evidence is off for this run, so no run record was written and nothing was checked."}
     if evidence == "summary" and not record:
-        count = len((summary or "").split())
-        if not 0 < count <= WORDS_OF_MINE:
-            return {"ok": False, "evidence": evidence, "plain": "Say with --summary, in at most %d words, what the run did, decided and "
-                    "left open (it has %d). Nothing was checked yet." % (WORDS_OF_MINE, count)}
+        if not (summary or "").strip():
+            return {"ok": False, "evidence": evidence, "plain": "Say with --summary what the run did, decided and left open. Nothing was checked yet."}
     if evidence == "full" and summary:
         return {"ok": False, "evidence": evidence, "plain": "Evidence is full for this run: write the whole run record and name it "
                 "with --record. Nothing was checked yet."}

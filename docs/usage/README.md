@@ -68,7 +68,7 @@ An older config with `platform:` or `trackers:` keeps working, and the next inst
 **How deep to work.** `depth: standard` in the config is right for most work; see
 [How deep to work](#how-deep-to-work) for `light` and `deep`, and for the settings you can change one by one.
 
-**What you read.** At each stop a command shows you one page of at most 600 words: what you approve,
+**What you read.** At each stop a command shows you one page: what you approve,
 what changed since last time, the assumptions that matter most, the questions that are open, each with
 a proposed answer, and links to the full files. Your reply is recorded in your own words.
 
@@ -454,7 +454,7 @@ about the whole run are not raised by a risky part: `evidence`, `checks.fresh-re
 
 | | `off` | `summary` | `full` |
 |---|---|---|---|
-| A record of the run | none | at most 150 words | everything it read, did, decided and left open |
+| A record of the run | none | a short one | everything it read, did, decided and left open |
 | A check at the end that every step was done and no agent opened what it may not see | none | one | one, and each decision with the line it rests on |
 | What you approved, when and in which words (`evidence/approvals.md`) | kept | kept | kept |
 | The product pages, the design, the ADRs, the verdicts, what you accepted | kept | kept | kept |

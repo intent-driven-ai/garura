@@ -95,7 +95,7 @@ and the design and never the plan; nobody else gets the eval or its folder, and 
 
 `python3 <S>/handoff.py page --command shape-work --issue-dir <I>`, by the setting `human.shape-work`:
 
-- **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checked as `python3 <S>/stop_page.py --command
+- **`on`:** it makes the one page, `<W>/stop.md`, checked as `python3 <S>/stop_page.py --command
   shape-work` checks it, and says `ask`. The page holds what the plan delivers, the riskiest task and why it comes first, the
   assumptions that matter most, every open question with its proposed answer, the eval engineer's among them, and links to
   the plan and the task list (S20). Your reply is `show`, exactly as it is. Then wait.
@@ -112,7 +112,7 @@ eval only gains scenarios), and this step again.
 1. `python3 <C>/scripts/resolve_issue.py mark-plan --issue <n> --out <W>/mark.json` marks the issue with a link to the plan (S10),
    and records the `repositories` the plan needs, where the code is in its own (S24).
 2. Close the run as `evidence` says (S12, S17). `off`: write nothing. `summary`: `python3 <S>/run_check.py check --command
-   shape-work --issue-dir <I> --summary "<at most 100 words: the tasks, what was decided, what is left open>"` writes the run
+   shape-work --issue-dir <I> --summary "<the tasks, what was decided, what is left open>"` writes the run
    record and checks the run. Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply
    says so. `full`: the status after each step and the run record, by `_shared/keeping-records.md`: the issue and how it was
    found, the branch, what each agent handed in (its `says`, decisions and notes), each finding and what was done with it,

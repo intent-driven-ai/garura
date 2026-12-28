@@ -123,7 +123,7 @@ after it; the product the work is on is the one named first after a command, els
 |------|---------------|
 | **Evidence** | The setting that says what a run writes down about itself: `off`, `summary` or `full`. |
 | **Status** | Where a run of a command stands, in `.garura/project/issues/<n>/checkpoint/<command>.json`. Local and never committed. |
-| **Run record** | One file per run, `.garura/project/issues/<n>/evidence/<command>-<time>.md`, committed. At `full`: what the run read, what it did, what it decided and what it left open. At `summary`: at most 150 words. At `off` there is none. |
+| **Run record** | One file per run, `.garura/project/issues/<n>/evidence/<command>-<time>.md`, committed. At `full`: what the run read, what it did, what it decided and what it left open. At `summary`: a short one, in the words of the command. At `off` there is none. |
 | **Approval** | What a person said yes to at a stop, with who, when and their words, in `.garura/project/issues/<n>/evidence/approvals.md`. Kept at every value of `evidence`. |
 | **Decision trace** | What a decision rested on: a source line, an assumption tag, or a line of a practice page, which the run check records with the tool's `cite` at `evidence: full`. |
 | **`_unfiled`** | The issue folder a run uses before `shape-work` has filed the issue. `/learn-work #<n> --unfiled` learns from it under the issue the person names. |

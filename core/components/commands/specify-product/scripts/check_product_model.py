@@ -41,9 +41,7 @@ The checks:
                      its row, "Book a visit > the time is taken". A page that words the refusal
                      differently, or names a row that is not there, is an error; one that only copies
                      the message is a warning
-  [size]             a feature page is at most 350 words, an assumption 35 and on one line with its
-                     basis, an open question 110, a settled one 40. Over the limit is a warning, over
-                     1.25 times it an error
+  [size]             an assumption stands on one line and gives its basis there
   [technology]       no page names a technology (framework, vendor, database, endpoint ...)
   [citation]         every "file.ext:line" names a source file that exists and a line it has
   [assumption]       every assumption tag (A7) is named in ASSUMPTIONS.md
@@ -98,7 +96,6 @@ import actions as actions_table  # noqa: E402
 import places  # noqa: E402
 import stop_page  # noqa: E402
 import depth as depths  # noqa: E402
-import word_limits  # noqa: E402
 sys.path.insert(0, HERE)
 import from_code  # noqa: E402
 
@@ -252,14 +249,8 @@ def check_refusals(entries, texts, errors, warnings):
                                 % (page, name))
 
 
-def check_sizes(entries, texts, errors, warnings):
-    """[size]: what a person has to read stays short."""
-    for f in entries["features"]:
-        if live(f) and f.get("page") in texts:
-            word_limits.judge("feature page", f["page"], texts[f["page"]], errors, warnings, "[size] ")
-    for c in entries["capabilities"]:
-        if live(c) and c.get("page") in texts:
-            word_limits.judge("capability page", c["page"], texts[c["page"]], errors, warnings, "[size] ")
+def check_basis(texts, errors, warnings):
+    """[size]: each live assumption is one line that says what it rests on."""
     lines = texts.get("ASSUMPTIONS.md", "").splitlines()
     for n, line in enumerate(lines):
         m = re.match(r"\s*[-*]\s+\**(A\d+)", line)
@@ -270,16 +261,9 @@ def check_sizes(entries, texts, errors, warnings):
             line += " " + more[0].strip()
             warnings.append("[size] ASSUMPTIONS.md: %s runs over more than one line; an assumption is one line and "
                             "its basis" % m.group(1))
-        word_limits.judge("assumption", "ASSUMPTIONS.md: " + m.group(1), line, errors, warnings, "[size] ")
         if not re.search(r"\bbasis\b", line, re.I):
             errors.append("[size] ASSUMPTIONS.md: %s gives no basis; one line, ending with 'Basis: <what it rests on>'"
                           % m.group(1))
-    for block in re.split(r"(?m)^(?=#+\s+(?:\**Q\d+|Settled)|[-*]\s+\**Q\d+)", texts.get("QUESTIONS.md", "")):
-        head = re.match(r"^(#+|[-*])\s+\**(Q\d+)", block)
-        if head:
-            settled = head.group(1) in "-*" or re.search(r"^\W*(decided|superseded|settled)\b", block, re.I | re.M)
-            word_limits.judge("settled question" if settled else "open question", "QUESTIONS.md: " + head.group(2),
-                              block, errors, warnings, "[size] ")
 
 
 def check(base):
@@ -420,7 +404,7 @@ def check(base):
             errors.append("[actions] %s: missing the Actions table" % c.get("page"))
 
     check_refusals(entries, texts, errors, warnings)
-    check_sizes(entries, texts, errors, warnings)
+    check_basis(texts, errors, warnings)
 
     # [technology]
     for rel, text in texts.items():
