@@ -257,6 +257,7 @@ class TheLastPage(unittest.TestCase):
         import analysis
         self.assertIn("a refund is paid once", analysis.whole_lines(page))
         self.assertNotIn("a refund is paid", analysis.whole_lines(page))
+        self.assertTrue(analysis.turned_around("The clerk refunds the whole fee.", "- Must never charge twice. The clerk refunds\n  the whole fee.\n"))
 
     def test_S33_half_a_rule_is_no_quote(self):
         half = dict(ANALYSIS["changes"][0], rules=[RULE, "An administrator removes a person"])

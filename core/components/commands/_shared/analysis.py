@@ -224,7 +224,7 @@ def turned_around(quote, page):
     words = flat(quote)
     if not words or "must never" in words or "never" in words.split()[:2]:
         return False
-    held = [flat(line) for line in page.splitlines() if words in flat(line)]
+    held = [flat(line) for line in unwrapped(page) if words in flat(line)]
     return bool(held) and all("must never" in line[:line.index(words)] for line in held)
 
 
@@ -300,7 +300,7 @@ def page_parts(a):
     of = lambda e: "%s, " % e["finding"] if e.get("finding") else ""  # noqa: E731
     expect = ["- %s%s: %s" % (of(e), e.get("id"), shown(e.get("says"))) for e in listed(a.get("expectations"))]
     context = [shown(c.get("today")), ""] + ["- %s: %s" % (stop_page.literal(s.get("source")), shown(s.get("gave"))) for s in listed(c.get("sources"))]
-    each = [dict(for_finding(a, i.get("finding")), finding=i.get("finding")) for i in listed(a.get("items")) if i.get("outcome", "fix") == "fix"] or [a]
+    each = [dict(for_finding(a, i.get("finding")), finding=i.get("finding")) for i in listed(a.get("items")) if i.get("outcome", "fix") != "test"] or [a]
     why = ["- %s%s %s" % (of(o), shown(block(o, "cause").get("what")), shown(block(o, "cause").get("why"))) for o in each if block(o, "cause")]
     context += ["", "Why it goes wrong:"] + why if why else []
     h, came = block(a, "history"), block(block(a, "history"), "introduced")
