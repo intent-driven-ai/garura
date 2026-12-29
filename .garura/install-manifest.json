@@ -20,9 +20,9 @@
       ".claude/agents/tech-lead.md",
       ".claude/agents/test-engineer.md",
       ".claude/agents/ux-designer.md",
+      ".claude/skills/author-change-analysis",
       ".claude/skills/author-code",
       ".claude/skills/author-decision",
-      ".claude/skills/author-defect-analysis",
       ".claude/skills/author-failing-tests",
       ".claude/skills/author-hidden-eval",
       ".claude/skills/author-lessons",
@@ -82,9 +82,9 @@
       ".claude/agents/tech-lead.md": "agent",
       ".claude/agents/test-engineer.md": "agent",
       ".claude/agents/ux-designer.md": "agent",
+      ".claude/skills/author-change-analysis": "skill",
       ".claude/skills/author-code": "skill",
       ".claude/skills/author-decision": "skill",
-      ".claude/skills/author-defect-analysis": "skill",
       ".claude/skills/author-failing-tests": "skill",
       ".claude/skills/author-hidden-eval": "skill",
       ".claude/skills/author-lessons": "skill",
@@ -145,6 +145,8 @@
       }
     },
     "tools_gitignore": ".garura/core/tools/.gitignore",
-    "retired": []
+    "retired": [
+      ".claude/skills/author-defect-analysis"
+    ]
   }
 }
