@@ -1,6 +1,6 @@
 # Feature: Fix a review finding
 
-Serves: bi-43   ·   Stage: proposed
+Serves: bi-43   ·   Stage: confirmed - 2026-12-29
 
 ## Intent
 The person's words name the review findings to fix, and each is fixed and committed by itself on the pull request's own branch, proved as its kind asks: wrong behaviour as a defect, a missing test by breaking the line it guards, a lowered quality bar by putting it back [1]. R94, approved and not built yet: findings fixed together have one analysis, one page and one yes [28].
