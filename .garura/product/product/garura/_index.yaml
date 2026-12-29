@@ -4,7 +4,7 @@ repositories:
 intents:
 - id: bi-38
   title: Agree what the product must do
-  stage: confirmed
+  stage: proposed
   page: intents/bi-38.md
 - id: bi-39
   title: See the screens before they are built
@@ -394,6 +394,13 @@ capabilities:
   page: product-engineering/specify-product/capability.md
   map: C1
   stage: confirmed - 2026-12-21
+- id: cap-analyse-change
+  domain: dom-product-engineering
+  intents:
+  - bi-38
+  page: product-engineering/analyse-change/capability.md
+  map: C28
+  stage: proposed
 - id: cap-design-ux
   domain: dom-product-design
   intents:
@@ -428,7 +435,7 @@ capabilities:
   - bi-43
   page: fixing/fix-work/capability.md
   map: C6
-  stage: confirmed - 2026-12-17
+  stage: proposed
 - id: cap-review-work
   domain: dom-reviewing
   intents:
@@ -539,7 +546,7 @@ features:
   capability: cap-specify-product
   intents:
   - bi-38
-  stage: confirmed
+  stage: proposed
   page: product-engineering/specify-product/write-model-from-brief.md
 - id: fn-interview-owner
   capability: cap-specify-product
@@ -551,7 +558,7 @@ features:
   capability: cap-specify-product
   intents:
   - bi-38
-  stage: confirmed
+  stage: proposed
   page: product-engineering/specify-product/confirm-model.md
 - id: fn-write-model-from-code
   capability: cap-specify-product
@@ -559,6 +566,20 @@ features:
   - bi-38
   stage: confirmed
   page: product-engineering/specify-product/write-model-from-code.md
+- id: fn-analyse-change
+  capability: cap-analyse-change
+  intents:
+  - bi-38
+  stage: proposed
+  recommended: R93
+  page: product-engineering/analyse-change/analyse-change-against-code-and-model.md
+- id: fn-approve-analysis
+  capability: cap-analyse-change
+  intents:
+  - bi-38
+  stage: proposed
+  recommended: R94
+  page: product-engineering/analyse-change/approve-analysis-on-one-page.md
 - id: fn-draw-screens-to-click-through
   capability: cap-design-ux
   intents:
@@ -647,19 +668,19 @@ features:
   capability: cap-fix-work
   intents:
   - bi-43
-  stage: confirmed
+  stage: proposed
   page: fixing/fix-work/find-defect-cause.md
 - id: fn-fix-defect-test-first
   capability: cap-fix-work
   intents:
   - bi-43
-  stage: confirmed
+  stage: proposed
   page: fixing/fix-work/fix-defect-test-first.md
 - id: fn-fix-review-finding
   capability: cap-fix-work
   intents:
   - bi-43
-  stage: confirmed
+  stage: proposed
   page: fixing/fix-work/fix-review-finding.md
 - id: fn-open-one-pull-request
   capability: cap-review-work
@@ -779,7 +800,7 @@ features:
   capability: cap-prove-run
   intents:
   - bi-51
-  stage: confirmed
+  stage: proposed
   page: proving-work/prove-run/keep-agents-to-limits.md
 - id: fn-show-run-cost
   capability: cap-prove-run

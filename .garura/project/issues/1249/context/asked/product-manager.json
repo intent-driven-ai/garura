@@ -1,0 +1,333 @@
+{
+ "issue": 1249,
+ "role": "product-manager",
+ "asked": [
+  {
+   "work": "Change the product model of Garura: add the capability 'Analyse a change before it is built' with two features, make the page a person approves hold only that analysis, and have every defect fix wait for the person's yes.",
+   "project": "Garura gives a coding agent commands that take software from a written need to merged, checked and accepted code. Its people are product owners, developers and testers at a terminal; it has no web screens and no sign-in.",
+   "want": [
+    "engineering-practices",
+    "domain-knowledge",
+    "templates",
+    "project-decisions"
+   ],
+   "questions": [
+    "What does a feature page hold, and how are its acceptance criteria and Must never lines written?",
+    "How does a decision keep its trace, and how does a stated decision replace what it changes?",
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?",
+    "What should a page a person approves show, and when does an earlier yes stop counting?",
+    "How are a defect's cause, the gap and the affected existing tests described before a fix?"
+   ],
+   "search": "full",
+   "topics": [
+    "approval",
+    "blast radius",
+    "defect analysis",
+    "feature page",
+    "assumptions"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-29T14:25:30Z",
+   "near": "6fa9559fb4d8f70f",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1249-0af39bccf7ca",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2026-12-29T19:54:26\"\n  question: \"Should /fix-work wait for the person's yes on every fix, and when does /specify-product show the analysis?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes approved. proceed to build\"\n  resolved_at: \"2026-12-29T19:54:26\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-6a0e3109fc3e",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1249/context/grounding-questions.md",
+      "version": "text-6a0e3109fc3e",
+      "start": 3,
+      "end": 9,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2026-12-29T19:54:26\"\n  question: \"Should /fix-work wait for the person's yes on every fix, and when does /specify-product show the analysis?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes approved. proceed to build\"\n  resolved_at: \"2026-12-29T19:54:26\"",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1249-f89a2f383326",
+     "subject": "What Garura keeps for the product model",
+     "heading": "A defect analysis",
+     "text": "- Facts: the outcome (fix, test, new need, cannot reproduce, needs a decision, needs a design), a one-sentence summary, the steps and what was seen and expected, the place, the cause (what and why), the feature and criterion it breaks, the scope (each file and what changes in it), for a missing test the one line that gives the behaviour and how it reads broken, the sources, what was tried, and the question for the person [65]; where code repositories are set, the one that holds the cause [314] (recommended, R87).\n- Who may see it: the analyst; the test writer sees only its part (the steps, the wrong and the right result), the builder only its part (the cause and the scope) [65] [66].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-1ee0f842b6d3",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/DATA.md",
+      "version": "text-1ee0f842b6d3",
+      "start": 151,
+      "end": 152,
+      "quote": "- Facts: the outcome (fix, test, new need, cannot reproduce, needs a decision, needs a design), a one-sentence summary, the steps and what was seen and expected, the place, the cause (what and why), the feature and criterion it breaks, the scope (each file and what changes in it), for a missing test the one line that gives the behaviour and how it reads broken, the sources, what was tried, and the question for the person [65]; where code repositories are set, the one that holds the cause [314] (recommended, R87).\n- Who may see it: the analyst; the test writer sees only its part (the steps, the wrong and the right result), the builder only its part (the cause and the scope) [65] [66].",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1249-49d1c042cec1",
+     "subject": "Feature: Fix the defect with a test that fails first",
+     "heading": "Intent",
+     "text": "Before any fix, a test shows the defect through the product's own interface and is frozen; a builder then changes only the scope's files until every check passes, and one commit holds the test and the fix, so the fix removes the cause and its proof lands with it [1].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-aa124e36066d",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/fixing/fix-work/fix-defect-test-first.md",
+      "version": "text-aa124e36066d",
+      "start": 6,
+      "end": 6,
+      "quote": "Before any fix, a test shows the defect through the product's own interface and is frozen; a builder then changes only the scope's files until every check passes, and one commit holds the test and the fix, so the fix removes the cause and its proof lands with it [1].",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1249-1ad8aa649b9a",
+     "subject": "Feature: Fix the defect with a test that fails first",
+     "heading": "Context",
+     "text": "- Who: the test writer, at standard and deep, who never learns the cause [2]; the builder, who never sees the tests [3], and who writes both at light [4]; the product runs every check and commits [5] [6]; for a risky fix the analyst, a fresh-eyes reviewer and the person [7]. For what is approved and not built: the team sets once for the project where the tests are written and run (R18) [8] [9].\n- Depends on: A74, A75, Q52.\n- Read first: bi-43; the capability's rules; Find the root cause of a defect; DATA.md, The approach to risky work: when a yes counts.\n- Out of scope: a plan's risky task; which model each other part of the fix runs on; pushing, review and merge.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-aa124e36066d",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/fixing/fix-work/fix-defect-test-first.md",
+      "version": "text-aa124e36066d",
+      "start": 9,
+      "end": 12,
+      "quote": "- Who: the test writer, at standard and deep, who never learns the cause [2]; the builder, who never sees the tests [3], and who writes both at light [4]; the product runs every check and commits [5] [6]; for a risky fix the analyst, a fresh-eyes reviewer and the person [7]. For what is approved and not built: the team sets once for the project where the tests are written and run (R18) [8] [9].\n- Depends on: A74, A75, Q52.\n- Read first: bi-43; the capability's rules; Find the root cause of a defect; DATA.md, The approach to risky work: when a yes counts.\n- Out of scope: a plan's risky task; which model each other part of the fix runs on; pushing, review and merge.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1249-114003051f4a",
+     "subject": "Feature: Fix the defect with a test that fails first",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters:\n  - For a risky fix, one page: cause, scope, approach, findings or that nobody looked; after a change, the old yes's date and what differs [10]; an explicit yes [7].\n  - Of the test and the fix nothing, unless the rounds run out [3].\n  - At the end: what was wrong, how the test proves it, what changed, and that /merge-work comes next [11].\n  - R18, approved and not built yet: the one test service setting a build of a task reads [8].\n- When it is refused:\n  - Check the test fails > passes\n  - Check the test fails > did not run\n  - Check the fix > outside scope\n  - Check the fix > test changed\n  - Check the fix > no yes\n  - Check the fix > changed since the yes\n  - Check the fix > tests fail\n  - Commit the fix > a secret\n  - Commit the fix > two commits\n  - Commit the fix > no test\n- What the product keeps:\n  - The risky words, the approach to risky work [12].\n  - The red result; each frozen test with its fingerprint [13] [14]; the green, scope, floor and suite results [5].\n  - The commit of the fix; the tick of each open task whose title names the issue [6] [15].\n- What it sends: nothing. R18, approved and not built yet: the work of writing and running a fix's tests, to the model or service the setting names [16] [9].\n- Rules:\n\n  **A risky fix, before its test**\n  - Risky words: from the report, builder's part, scope's files [12] (proven by [17]).\n  - The doubt-check setting decides the looks [18]; off, only the fix's own stop asks [7] (Q52).\n  - With it on, the page is the only stop, also with that stop off [7] (proven by [19]).\n\n  **The test that shows the defect**\n  - The test writer gets only its part, the feature page and its capability page [2].\n  - It corrects an existing test that expects the wrong result [20].\n  - No test collected, or an import, syntax or compile error, is no red [13] (proven by [21]).\n  - The result holds no line of the test's output [13] (proven by [22]).\n  - A miss goes back to the writer once; a second miss stops the run [23].\n\n  **The fix, inside its scope**\n  - The builder gets its part, the feature page and the design; never a test, its path, its command or a log [3].\n  - The checks run in order: the defect's test, the scope, the floor guard unless it is off, then owed, and the full suite [24] (proven by [25] [26]).\n  - At most fix-work.tries rounds, 3 by default; then it stops and asks, the last try left uncommitted [3] [27] (proven by [28]).\n  - When all pass, the builder may tidy once, and the checks run again [5].\n  - The task list may change only by a tick [29] (proven by [30]).\n\n  **One builder for both, at light**\n  - One builder writes both where checks.test-writer is same: at light, unless the person set it; separate at standard and deep [31].\n  - A defect that touches something risky gets the standard values at light, so a separate writer [32].\n  - No test writer starts [4] (proven by [33]).\n  - The red check and the freeze come before the fix, and no test changes after the freeze [34].\n  - A check that fails goes back to it, within the rounds [4].\n\n  **The commit**\n  - The subject is \"fix(<area>): <what now works>\"; the body opens with the cause in one sentence and says the test failed before the fix and passes after; then \"Issue: #<n>\", with no trailer [6] [15] (proven by [35]).\n  - A file that looks like a secret stops the commit and is never printed [15] (proven by [36]).\n  - The check wants one commit since the start, a fix naming the issue, at least one test and one scope file, and none left out [15] (proven by [37] [38]).\n  - A note that names the issue is never ticked [15] (proven by [39]).\n\n  **Sending the tests to another service**\n  - R18, approved and not built yet: Everything that can be turned on or off lives in the settings [40].\n  - R18, approved and not built yet: The tests are run through a tool, never by an agent's judgment [41].\n  - R18, approved and not built yet: The tests that prove the defect are written there, apart from the model that fixes the code [9].\n  - R18: Today a fix's test writer runs on a model the project names, never another service [42].\n- Acceptance criteria:\n\n  **A risky fix, before its test**\n  - Given a report of a refund, when the analysis is checked, then it is risky [12] (proven by [17])\n  - Given the check on, no yes, no reason the words mean no risk, when the fix is checked, then it is refused [43] (proven by [17])\n  - Given deep, when doubted, then two new reviewers look [18] (proven by [19])\n  - Given a yes that still counts, when a later run starts, then it says \"You approved this on <date>\" and writes the test [10]\n  - Given the check off, when a risky fix is checked, then a yes given is recorded [10]; with none it passes [43]\n  - Must never: the yes is recorded before the doubt [7] (proven by [19])\n  - Must never: the second reviewer hears what the first found [18] (proven by [44])\n  - Must never: a yes to another risk, or from another computer, counts [10]\n  - Must never: a changed approach goes on or ends on the old yes, check on or off [10]\n\n  **The test that shows the defect**\n  - Given a test that fails on today's code, when checked, then the result is red [13] (proven by [45])\n  - Given a test that passes today, when checked, then it is refused [13] (proven by [46])\n  - Given an import error, when checked, then it did not run [13] (proven by [21])\n  - Must never: the test writer gets the cause, the place or the scope [2] (proven by [47])\n  - Must never: the builder sees a line of the test's output [13] (proven by [22])\n\n  **The fix, inside its scope**\n  - Given a fix inside its scope, when checked, then the scope passes [29] (proven by [48])\n  - Given a file outside the scope changed, when checked, then it is refused [29] (proven by [49])\n  - Given a run of zero tests, when checked, then it is no pass [50] (proven by [51])\n  - Must never: the builder changes a test after it failed [29] (proven by [52])\n  - Must never: the model, the design or the quality bar changes [29] (proven by [53])\n\n  **One builder for both, at light**\n  - Given light, when a defect is fixed, then the analyst and one builder start, and no test writer [4] (proven by [33])\n  - Given a test changed after the freeze, when checked, then it is refused [54] (proven by [52])\n  - Given a risky defect at light, when the settings are decided, then the test writer is separate [32] (not proven by a test)\n  - Must never: the fix comes before the red result [34] (not proven by a test)\n  - Must never: a test writer starts where checks.test-writer is same [4] (proven by [33])\n\n  **The commit**\n  - Given the test and the fix in one commit, when checked, then it passes [15] (proven by [37])\n  - Given the fix alone, when checked, then it is refused [15] (proven by [38])\n  - Given the task \"Fix the double discount (#12)\", when the fix of #12 commits, then that task is ticked [15] (proven by [39])\n  - Must never: the test and the fix go in two commits [15] (proven by [38])\n  - Must never: a file that looks like a secret is committed [15] (proven by [36])\n\n  **Sending the tests to another service**\n  - R18, approved and not built yet: Given the setting names another service, when a fix's tests are written, then that service writes them [8] [9] (not proven by a test)\n  - R18, approved and not built yet: Given the setting names another service, when a fix's tests are run, then they run there through a tool [16] [41] (not proven by a test)\n  - Must never: R18, approved and not built yet: a fix reads a test setting of its own, apart from the one a build reads [8] (not proven by a test)\n  - Must never: R18, approved and not built yet: a pass rests on an agent's word rather than the tool's run [41] (not proven by a test)\n- Example: the test enters SAVE5 twice on a 50.00 basket and expects 45.00; today it gets 40.00, so it is red, and it is frozen. The builder makes each code count once, and the test and the suite pass. \"fix(checkout): take each code off once\" holds the test and the discounts file, and ends \"Issue: #12\".",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-aa124e36066d",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/fixing/fix-work/fix-defect-test-first.md",
+      "version": "text-aa124e36066d",
+      "start": 15,
+      "end": 121,
+      "quote": "- What the person sees and enters:\n  - For a risky fix, one page: cause, scope, approach, findings or that nobody looked; after a change, the old yes's date and what differs [10]; an explicit yes [7].\n  - Of the test and the fix nothing, unless the rounds run out [3].\n  - At the end: what was wrong, how the test proves it, what changed, and that /merge-work comes next [11].\n  - R18, approved and not built yet: the one test service setting a build of a task reads [8].\n- When it is refused:\n  - Check the test fails > passes\n  - Check the test fails > did not run\n  - Check the fix > outside scope\n  - Check the fix > test changed\n  - Check the fix > no yes\n  - Check the fix > changed since the yes\n  - Check the fix > tests fail\n  - Commit the fix > a secret\n  - Commit the fix > two commits\n  - Commit the fix > no test\n- What the product keeps:\n  - The risky words, the approach to risky work [12].\n  - The red result; each frozen test with its fingerprint [13] [14]; the green, scope, floor and suite results [5].\n  - The commit of the fix; the tick of each open task whose title names the issue [6] [15].\n- What it sends: nothing. R18, approved and not built yet: the work of writing and running a fix's tests, to the model or service the setting names [16] [9].\n- Rules:\n\n  **A risky fix, before its test**\n  - Risky words: from the report, builder's part, scope's files [12] (proven by [17]).\n  - The doubt-check setting decides the looks [18]; off, only the fix's own stop asks [7] (Q52).\n  - With it on, the page is the only stop, also with that stop off [7] (proven by [19]).\n\n  **The test that shows the defect**\n  - The test writer gets only its part, the feature page and its capability page [2].\n  - It corrects an existing test that expects the wrong result [20].\n  - No test collected, or an import, syntax or compile error, is no red [13] (proven by [21]).\n  - The result holds no line of the test's output [13] (proven by [22]).\n  - A miss goes back to the writer once; a second miss stops the run [23].\n\n  **The fix, inside its scope**\n  - The builder gets its part, the feature page and the design; never a test, its path, its command or a log [3].\n  - The checks run in order: the defect's test, the scope, the floor guard unless it is off, then owed, and the full suite [24] (proven by [25] [26]).\n  - At most fix-work.tries rounds, 3 by default; then it stops and asks, the last try left uncommitted [3] [27] (proven by [28]).\n  - When all pass, the builder may tidy once, and the checks run again [5].\n  - The task list may change only by a tick [29] (proven by [30]).\n\n  **One builder for both, at light**\n  - One builder writes both where checks.test-writer is same: at light, unless the person set it; separate at standard and deep [31].\n  - A defect that touches something risky gets the standard values at light, so a separate writer [32].\n  - No test writer starts [4] (proven by [33]).\n  - The red check and the freeze come before the fix, and no test changes after the freeze [34].\n  - A check that fails goes back to it, within the rounds [4].\n\n  **The commit**\n  - The subject is \"fix(<area>): <what now works>\"; the body opens with the cause in one sentence and says the test failed before the fix and passes after; then \"Issue: #<n>\", with no trailer [6] [15] (proven by [35]).\n  - A file that looks like a secret stops the commit and is never printed [15] (proven by [36]).\n  - The check wants one commit since the start, a fix naming the issue, at least one test and one scope file, and none left out [15] (proven by [37] [38]).\n  - A note that names the issue is never ticked [15] (proven by [39]).\n\n  **Sending the tests to another service**\n  - R18, approved and not built yet: Everything that can be turned on or off lives in the settings [40].\n  - R18, approved and not built yet: The tests are run through a tool, never by an agent's judgment [41].\n  - R18, approved and not built yet: The tests that prove the defect are written there, apart from the model that fixes the code [9].\n  - R18: Today a fix's test writer runs on a model the project names, never another service [42].\n- Acceptance criteria:\n\n  **A risky fix, before its test**\n  - Given a report of a refund, when the analysis is checked, then it is risky [12] (proven by [17])\n  - Given the check on, no yes, no reason the words mean no risk, when the fix is checked, then it is refused [43] (proven by [17])\n  - Given deep, when doubted, then two new reviewers look [18] (proven by [19])\n  - Given a yes that still counts, when a later run starts, then it says \"You approved this on <date>\" and writes the test [10]\n  - Given the check off, when a risky fix is checked, then a yes given is recorded [10]; with none it passes [43]\n  - Must never: the yes is recorded before the doubt [7] (proven by [19])\n  - Must never: the second reviewer hears what the first found [18] (proven by [44])\n  - Must never: a yes to another risk, or from another computer, counts [10]\n  - Must never: a changed approach goes on or ends on the old yes, check on or off [10]\n\n  **The test that shows the defect**\n  - Given a test that fails on today's code, when checked, then the result is red [13] (proven by [45])\n  - Given a test that passes today, when checked, then it is refused [13] (proven by [46])\n  - Given an import error, when checked, then it did not run [13] (proven by [21])\n  - Must never: the test writer gets the cause, the place or the scope [2] (proven by [47])\n  - Must never: the builder sees a line of the test's output [13] (proven by [22])\n\n  **The fix, inside its scope**\n  - Given a fix inside its scope, when checked, then the scope passes [29] (proven by [48])\n  - Given a file outside the scope changed, when checked, then it is refused [29] (proven by [49])\n  - Given a run of zero tests, when checked, then it is no pass [50] (proven by [51])\n  - Must never: the builder changes a test after it failed [29] (proven by [52])\n  - Must never: the model, the design or the quality bar changes [29] (proven by [53])\n\n  **One builder for both, at light**\n  - Given light, when a defect is fixed, then the analyst and one builder start, and no test writer [4] (proven by [33])\n  - Given a test changed after the freeze, when checked, then it is refused [54] (proven by [52])\n  - Given a risky defect at light, when the settings are decided, then the test writer is separate [32] (not proven by a test)\n  - Must never: the fix comes before the red result [34] (not proven by a test)\n  - Must never: a test writer starts where checks.test-writer is same [4] (proven by [33])\n\n  **The commit**\n  - Given the test and the fix in one commit, when checked, then it passes [15] (proven by [37])\n  - Given the fix alone, when checked, then it is refused [15] (proven by [38])\n  - Given the task \"Fix the double discount (#12)\", when the fix of #12 commits, then that task is ticked [15] (proven by [39])\n  - Must never: the test and the fix go in two commits [15] (proven by [38])\n  - Must never: a file that looks like a secret is committed [15] (proven by [36])\n\n  **Sending the tests to another service**\n  - R18, approved and not built yet: Given the setting names another service, when a fix's tests are written, then that service writes them [8] [9] (not proven by a test)\n  - R18, approved and not built yet: Given the setting names another service, when a fix's tests are run, then they run there through a tool [16] [41] (not proven by a test)\n  - Must never: R18, approved and not built yet: a fix reads a test setting of its own, apart from the one a build reads [8] (not proven by a test)\n  - Must never: R18, approved and not built yet: a pass rests on an agent's word rather than the tool's run [41] (not proven by a test)\n- Example: the test enters SAVE5 twice on a 50.00 basket and expects 45.00; today it gets 40.00, so it is red, and it is frozen. The builder makes each code count once, and the test and the suite pass. \"fix(checkout): take each code off once\" holds the test and the discounts file, and ends \"Issue: #12\".",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1249-8efdfc27b3aa",
+     "subject": "Capability: Fix a reported defect, or a review finding, with a test that fails first",
+     "heading": "Rules",
+     "text": "- The test writer never gets the cause or scope, nor the builder the tests; at light one builder writes both, test first [4] (proven by [5]).\n- A stop before the fix changes only its issue's folder [3].\n- Its roles ask the context tool for the issue's, project's, then Phoenix context [7] [8].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-2a006e669f35",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/fixing/fix-work/capability.md",
+      "version": "text-2a006e669f35",
+      "start": 13,
+      "end": 15,
+      "quote": "- The test writer never gets the cause or scope, nor the builder the tests; at light one builder writes both, test first [4] (proven by [5]).\n- A stop before the fix changes only its issue's folder [3].\n- Its roles ask the context tool for the issue's, project's, then Phoenix context [7] [8].",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1249-b41bd9744d27",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1249-5a1da909b106",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1249-e336b5775f16",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "What a decision records",
+     "text": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (\"Questions a Command Asks a Person\"), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 41,
+      "quote": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1249-c9f9ab5be0ec",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The rule",
+     "text": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 43,
+      "quote": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1249-98466ec2edcf",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Show one page",
+     "text": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 39,
+      "quote": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1249-2bfa8d2af72a",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Know what a yes is",
+     "text": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in user questions.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 43,
+      "end": 48,
+      "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in [user questions](../../standards/rules/user-questions.md).",
+      "rank": 5
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "Left out of the finder's view by the word search: Managing Work on Garura; What home, code, copy and executor mean; Read a kept permission in one exact form, and let any other line take it back; Treat another tool's own record as something that may be late, missing or changed; Land a change to every command in parts, and have the commands not done yet refuse; Outside a command's run, a shared script reads the project's own setting; Test each promise of a script in a made-up folder, and keep the full runs few; Tie a person's yes to the exact text they read; Tie a kept \"done\" to the commit it covers; Run the touched tests while building, and leave the full run to a release; How this project writes its release notes; Assumptions; Recommendations; Domain: Building; Feature: Build the issue's tasks one at a time, one commit each; Capability: Build the tasks of the branch's issue test first, one commit per task; Feature: Check the work against the quality bar; Feature: Write the failing tests first, then the code; Feature: Find the root cause of a defect; Feature: Fix a review finding; Domain: Installing Garura; Capability: Install or upgrade Garura in a project; Feature: Install Garura in a project; Capability: Remove exactly what an install placed; Feature: Take Garura out and keep the team's work; A brief becomes a model its owner trusts; A pass is judged by checks no builder saw; Code is built to what was asked, not to its tests; Each task can be taken back on its own; Work git cannot undo waits for a person's yes; A defect is fixed at its cause, proved by a test that failed first; A review finding is fixed where it was found; A change is judged by reviewers who did not write it; A finding a person accepts stays owed; Only ready reviewed work lands, on one yes; Every merge can be taken back from its plan; A change of mind reaches every page; Nothing of the work stays behind and no secret lands; The team knows whether the built work does what was promised; Speed, accessibility and security are measured, never guessed; What merged work taught reaches the next issue; The person's acceptance of the work is on record; Anyone knows where the work stands and what comes next; A team puts Garura in its project in one step; An upgrade keeps everything the team made; A team takes Garura out and keeps its own work; Each role decides from what its work needs; A product that exists gets its model from its code; What the work learns reaches the right context, with guardrails; A person sees what each decision rested on; A person decides each stop on one page; A person can trust what a run says it did; A team chooses how much each run checks and what it costs; A team keeps its work where it already tracks it; One person runs a project's work in several sessions; Garura supports orchestrated ways of working across multiple repositories; Agree what the product must do; See the screens before they are built; A person sees each screen before saying yes; Break the work into small tasks; Build what was asked, and prove it with tests; Fix a defect at its cause; Have work reviewed by someone who did not write it; Land finished work safely; Check that the product does what was promised; See where the work stands; Run many pieces of work at once, across repositories; A builder builds each screen without asking; Set Garura up in a project, and take it out cleanly; A builder starts from the design without asking; A hard-to-undo choice holds only on a person's yes; Good enough to ship is a check, not a wish; A builder takes one small task at a time; Domain: Learning; Capability: Learn from merged work, append the changelog and record the UAT sign-off; Feature: Find the lessons in the merged work; Feature: Record the UAT sign-off; Feature: Update the project context and the product model on a person's yes; Domain: Merging; Feature: Commit everything that belongs to the work; Feature: Merge the work and clean up after it; Domain: Orchestrating a project's work; Capability: Run a project's work across its sessions, on the person's word; Feature: Hand work to sessions and follow it until it lands; Feature: Set up a project's work the first time; Capability: See a project's work across its sessions, in the orchestrator panel; Feature: Group and order the work that comes next; Feature: Show all of a project's work in one panel; Capability: Design the screens and flows; Domain: Product engineering; Capability: Specify the product; Feature: Interview the owner when the input is thin; Feature: Write the model of an existing product from its code; Domain: Proving the work; Feature: Say whether a run did every step, with proof; Feature: Show what each run used and cost; Domain: Working across repositories; Capability: Take one issue through each repository it needs; Feature: Plan an issue once and finish it in every repository it needs; Capability: Work on code that lives outside the home; Feature: Give each session its own copy of the code; Feature: Say once where the team's code is; Domain: Reviewing; Capability: Review the committed work and give it a verdict by rule, without merging; Feature: Open the work's one pull request; Feature: Review the work with agents who did not write it, and give one verdict by rule; Domain: Seeing the work; Capability: See one issue's phases and tasks, in the executor panel; Feature: Show the phases and tasks of the issue a session works on; Capability: See where an issue's work stands and which command comes next; Feature: List all the open work; Feature: Show where an issue stands and which command comes next; Domain: Settings; Capability: Set how deep the commands work, which model does each job and how many tries a builder gets; Feature: Set how deep the commands work; answers c2 2026 12 16; answers c3 2026 12 16; answers c4 c5 2026 12 17; What the design leaves open, answered by the one who designed it ( 1206, 1207); interview 2026 12 24; What merged work taught the product model, 2026-12-26; statement 2026 12 16 c4b; statement 2026 12 16; statement 2026 12 17 c10; statement 2026 12 17 c12; statement 2026 12 17 c7; statement 2026 12 17 q13; statement 2026 12 17 q14; statement 2026 12 17 q8; statement 2026 12 18 c18; statement 2026 12 21 c21 recs; statement 2026 12 21 c21; statement 2026 12 21 c22; statement 2026 12 21 last; What the product owner said, for 1206 and 1207; statement 2026 12 24 colours; statement 2026 12 24 named group; statement 2026 12 24 next colour; statement 2026 12 24 next; statement 2026 12 24 panels; statement 2026 12 24 parts; statement 2026 12 24 review; statement 2026 12 24; statement 2026 12 25 who does what; Bring the product model up to date with what 1206 built (2026-12-25); The product owner's decision on the capabilities under five intents, 2026-12-28; The product owner's confirmation of the intents, the capabilities and the features, 2026-12-28; The product owner's review of the features of capabilities 19 to 26, 2026-12-28; The product owner's review of the features of capabilities 8 to 13, 2026-12-28; The product owner's review of the features of capabilities 1 to 7, 2026-12-28; The product owner's decision on Garura's business intents, 2026-12-28; Domain: Technical design; Feature: Approve the design on one page; Capability: Choose the technical design, the quality bar and the hard-to-undo decisions; Feature: Design how the product is built; Feature: Record each hard-to-undo choice; Feature: Set the quality bar; Domain: Tracking; Capability: Keep issues and pull requests on GitHub, GitLab or as plain files in the repository; Feature: Choose where issues and pull requests are kept; Feature: Open issues and keep them up to date; Feature: Open, check and merge pull requests; Domain: Validating; Capability: Check by script and by auditors whether the built work does what was promised; Feature: Check speed, accessibility and security; Feature: Give one verdict, say what failed, and show it to a person for their review; Feature: Check the features with the hidden eval; Domain: Work planning; Feature: Break the work into small tasks; Capability: Turn the features a person wants to work on into one issue and its plan; Feature: Turn a feature into an issue on its own branch; Feature: Write the hidden eval of each planned feature."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.09905,
+    "seconds": 15.0,
+    "tokens_in": 20191,
+    "tokens_out": 1829
+   }
+  }
+ ]
+}

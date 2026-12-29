@@ -4,7 +4,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Intents
 
-- bi-38 Agree what the product must do: a specifier is able to describe their idea of what the product must do [218]. Proof: judges rank the model first as a record of what was asked and to build from; no live page holds a replaced rule's words after a change; every claim about a product that exists cites a line that is there at its page's commit.
+- bi-38 Agree what the product must do: a specifier is able to describe their idea of what the product must do [218]. Proof: judges rank the model first as a record of what was asked and to build from; no live page holds a replaced rule's words after a change; every claim about a product that exists cites a line that is there at its page's commit; before anything is built, the owner has read one analysis of the change, and the page they approved holds all of it [255]. Partly met: see "Asked for, not built".
 - bi-39 See the screens before they are built: a designer is able to review and design the surface the consumers use, a web channel, an agent interface or an API [218]. Proof: every live feature is on a flow or a row of the page of screens; every screen has its four states and names each refusal by its row. Partly met: see "Asked for, not built".
 - bi-40 Decide how the product will be built: a designer is able to describe how it should be built, through its technical design, quality bar and decision records [218]. Proof: every live action has an interface and every refusal one error code; every accepted record names who accepted it and when; every enforced row of the quality bar names its command.
 - bi-41 Break the work into small tasks: a builder is able to break the work into smaller tasks that agents carry out with high confidence [218]. Proof: every live line of the planned features is covered by a task, and every task is an execution unit.
@@ -23,6 +23,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 - Product engineering
   - Specify the product (C1): write the model from a brief; interview the owner when the input is thin; confirm the model on one page; write the model of an existing product from its code.
+  - Analyse a change before it is built (C28), approved, not built yet: analyse the change against the code and the model (R93); approve the analysis on one page (R94) [256].
 - Product design
   - Design the screens and flows (C2): draw the screens that the person clicks through, following a design system for every flow for a feature; approve the screens on one page.
 - Technical design
@@ -197,6 +198,16 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-28: what was asked for on the side panels and is built since is confirmed with that: the two panels and what they show (R80, R81; C23, C24), the groups and the order of the work to come (R83, C24), running a project's work (R84, C25), and the model put right by /learn-work on a yes (R82, C10) [176] [181] [185] [191].
 - 2026-12-28: working on code outside the home (R85 to R90, C26) and one issue in several repositories (R92, C27) are built [204] and confirmed with that too. C26 holds what the product owner confirmed on 2026-12-24 [198] [201] and what the reviews settled after that. It also holds two things that the one who builds it proposed and the product owner had not asked for: the yes to a set-up command, and the clearing of a landed copy [203]. The same confirmation covers the review of a fix with no plan (R91, C7) [202], the next command and the pull request's state (C11) [203], a session for each repository (C25), and the pages this work changed in C3, C4, C7, C8, C10, C11 and C24.
 - 2026-12-24: an issue is named in the code only where its id means something, and with home and code apart the branch may hold none [199]. Where another command's page takes the issue from the branch, closes it at the merge or writes "#<n>", C26 and C27 win when code repositories are set (A44).
+- 2026-12-29: before anything is built, one analysis in seven parts says what the product does today, how it came to be so, the gap, the tests that will show that the change has landed, and what else it reaches, for a new requirement and for a fix [273] [257] [258]. This is a new capability, "Analyse a change before it is built", with two features, under bi-38; bi-38 gains one proof, and bi-43 stays word for word [256] [255].
+- 2026-12-29: the page a person approves is made from that analysis alone, with nothing from the README and nothing picked from the list of assumptions [259] [260]. It replaces a page made of the README's summary and the assumptions that matter most. The last page of a model written from code stops taking these two as well, and keeps its other pages [261].
+- 2026-12-29: a yes confirms only what the change touched, and no longer counts when the analysis changes after it [262].
+- 2026-12-29: /fix-work waits for the person's yes on every fix by default, and no longer only on a risky one; a project whose settings say off gets the analysis shown and no wait [263]. A test that is there already is never rewritten without the person having read that it will be [264].
+- 2026-12-29: the tests a defect already has (R16) are built together with this; understanding a defect again (R17) is not part of it [265].
+- 2026-12-29: an analysis opens by saying in two or three sentences what the person approves, and the page shows that opening as it stands [268]. No part of an analysis has a limit of size; one sentence is only the least a part may have [269].
+- 2026-12-29: findings of a review that are fixed together have one analysis, one page and one yes, and each finding still gets its own commit [270].
+- 2026-12-29: the page asks only the open questions that belong to the change, and a yes settles only those [271].
+- 2026-12-29: /build-work stays as it is for now [272].
+- 2026-12-29: an analysis gains a seventh part, Where it came from, the third in the order, because the product owner found six not enough [274] [273]. For a fix it says which commit brought the defect in, when, for which issue and why nobody noticed; for a new requirement, which earlier commits and issues made the product as it is there [275]. The one who writes the model may read the history and the issues for this [276].
 
 ## Not asked for, may be needed
 
@@ -204,6 +215,9 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Asked for, not built
 
+- One analysis of each change, and its approval on one page (R93, R94), are approved and stand in the features of C28; what they change in the features of C1 and C6 and in "Let each agent see only what it may" is marked there. They are built next, on the same branch [266]. Open work.
+- A command that starts work on an issue will use the same analysis later [267]. Open work.
+- Giving the test writer and the builder of /build-work their part of the analysis of a new requirement is an issue of its own [272]. Open work.
 - Understand a product from a video or a prototype, not only from words, documents or code [6]. Open work.
 - One agreed map of what a product is made of, changed only on purpose [7]. Open work; the decision of 2026-12-14 removed it from the model's shape [5].
 - The model as the source of what to try next [8]. Open work.
@@ -275,7 +289,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42, Q47 to Q53, Q56 and Q57 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42, Q47 to Q53, Q56 to Q63 and Q65 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -501,3 +515,25 @@ Q28, Q38, Q42, Q47 to Q53, Q56 and Q57 are open in QUESTIONS.md; the others are 
 - [252] person: statement-2026-12-28-features-19-to-26.md:21
 - [253] person: statement-2026-12-28-outcome.md:3-5
 - [254] person: statement-2026-12-28-confirmed.md:3-13
+- [255] person: statement-2026-12-29.md:14
+- [256] person: statement-2026-12-29.md:13
+- [257] person: statement-2026-12-29.md:10
+- [258] person: statement-2026-12-29.md:12
+- [259] person: statement-2026-12-29.md:15
+- [260] person: statement-2026-12-29.md:5
+- [261] person: statement-2026-12-29.md:21
+- [262] person: statement-2026-12-29.md:17-18
+- [263] person: statement-2026-12-29.md:19
+- [264] person: statement-2026-12-29.md:23
+- [265] person: statement-2026-12-29.md:25
+- [266] person: statement-2026-12-29.md:29
+- [267] person: statement-2026-12-29.md:27
+- [268] person: statement-2026-12-29-corrections.md:9
+- [269] person: statement-2026-12-29-corrections.md:8
+- [270] person: statement-2026-12-29-corrections.md:7
+- [271] person: statement-2026-12-29-corrections.md:10
+- [272] person: statement-2026-12-29-corrections.md:5
+- [273] person: statement-2026-12-29-where-it-came-from.md:6
+- [274] person: statement-2026-12-29-where-it-came-from.md:5
+- [275] person: statement-2026-12-29-where-it-came-from.md:7-8
+- [276] person: statement-2026-12-29-where-it-came-from.md:10
