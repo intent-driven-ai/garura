@@ -11,7 +11,9 @@ lead:
     Turn what the person gave, in <W>/input, into the product model under <product>, or change the model that is there as they ask:
     business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation,
     DATA.md, README.md, ASSUMPTIONS.md and QUESTIONS.md, with every rule, number and limit traced to a source line or tagged as an
-    assumption. Interview the person when the input is too thin, and put options before them when it is an idea and not yet a need.
+    assumption. First look at what is there already, in the model, the code, the tests and the history. Then write the analysis of this change
+    into <W>/analysis.json, by your skill for the analysis of a change, as a `requirement`: the person approves a page a script makes from it,
+    and it names each page of the model this run changed, quoted as it reads now. Interview the person when the input is too thin, and put options before them when it is an idea and not yet a need.
   cover:
     - what a feature page holds, and how its acceptance criteria are written
     - how a decision keeps its trace, and how a stated decision replaces what it changes

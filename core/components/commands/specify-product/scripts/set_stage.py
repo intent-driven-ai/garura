@@ -178,6 +178,17 @@ def named_on_last_page(issue_dir):
         return []
 
 
+def asked_on_last_page(issue_dir):
+    """The questions the last page asked, which are all its yes settles; None when it asked every open one (a model written from code)."""
+    path = os.path.join(places.path("context", issue_dir=issue_dir.rstrip("/")), "specify-product", "last-named.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            asked = json.load(fh).get("questions")
+    except (OSError, ValueError):
+        return None
+    return None if asked is None else set(asked)
+
+
 def main(argv):
     p = argparse.ArgumentParser(description="Set the stage of intents, capabilities and features.")
     p.add_argument("product", nargs="?")
@@ -208,7 +219,7 @@ def main(argv):
             return refuse(str(exc))
     if a.approve:  # the check alone runs after the yes: no agent, and no second review (S5)
         import check_product_model
-        out["settled"] = settle(a.product, a.date)
+        out["settled"] = settle(a.product, a.date, only=asked_on_last_page(a.issue_dir) if a.issue_dir else None)
         found = check_product_model.check(a.product)
         out.update(ok=found["ok"], errors=found["errors"])
     print(json.dumps(out))
