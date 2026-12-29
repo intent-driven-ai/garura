@@ -1,6 +1,6 @@
 ---
 name: specify-product
-description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, and keep it current when the person changes something. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. With --from-code it builds the model of a product that exists from its code, tests and documents - a map first, then one capability at a time, each line citing the test, code or document behind it. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
+description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, keep it current when the person changes something, and show the person one analysis of the change - what is there already, where it came from, what is added, what it reaches and what was assumed - before they say yes. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. With --from-code it builds the model of a product that exists from its code, tests and documents - a map first, then one capability at a time, each line citing the test, code or document behind it. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
 user-invocable: true
 model: sonnet
 argument-hint: "[<product> | --product <new product>] [--interview | --from-code] [--depth light|standard|deep] [#issue] <brief, file or plain words>"
@@ -56,7 +56,8 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
    point, or writes.
 
 What the model must hold is the product manager's job and its skills': a source line or a tag for every rule (S1, S12), a
-superseded stub for what a decision replaced (S4), no technology (S6), and only what was asked for (S8).
+superseded stub for what a decision replaced (S4), no technology (S6), and only what was asked for (S8). Before it writes, it looks at what is
+there already, in the model, the code, the tests and the history, and it leaves the analysis of the change in `<W>/analysis.json` (S33).
 
 ## Step 2, from code: the map, then one capability at a time (S22, S23, S24, S25, S27, S28, S30, S31, S32)
 
@@ -112,23 +113,22 @@ the loop: with findings, a new product manager puts them right.
 
 `python3 <S>/handoff.py page --command specify-product --issue-dir <I>`, then by the setting `human.specify-product` (S5, S32):
 
-- **`on`:** it makes the one page, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command specify-product` does,
-  and says `ask`: what the person approves, in README's summary as it stands, naming each part its yes confirms (from code each capability still
-  proposed) and each it leaves proposed, what changed with each correction in their words, the assumptions that matter most as ASSUMPTIONS.md holds
-  them now, and every open question of `<product>/QUESTIONS.md` with its proposed answer and what it rests on (S7, S18). Show it exactly as it is, and wait.
-- **`off`:** nobody is asked, and nothing is confirmed: the stages stay proposed, and the reply says the stop was skipped and
-  lists that questions are open (S10).
+- **`on`:** it makes the one page, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command specify-product` does, and says `ask`. The
+  page shows the analysis of the change and picks nothing from anywhere else (S33): what the person approves, with the rules and criteria as the model
+  holds them, each part its yes confirms and each it leaves proposed, what changed with each correction in their words, the seven parts, and every open
+  question of this change (S7, S18). From code there is no analysis: it names what the yes confirms, and every open question. Show it exactly as it is, and wait.
+- **`off`:** nobody is asked, and nothing is confirmed: show the page when there is a `show`, and go on. The reply says the stop was skipped, and that questions are open (S10).
 
 On an explicit yes: `python3 <S>/run_check.py stop --command specify-product --issue-dir <I> --answer "<their words, as typed>"`. It
 keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named and each business intent whose capabilities
-are all confirmed, settles each open question as proposed and runs the check only, with no agent (S5). Not `ok`: do what `plain` says.
+are all confirmed, settles each question the page asked as proposed and runs the check only, with no agent (S5). Not `ok`: do what `plain` says.
 When they correct or drop something instead: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words,
 as typed>"`, the loop, and this step again, without a new review. Never confirm without the person's explicit yes.
 
 Not from code, after the yes: `python3 <C>/scripts/features.py next --issue-dir <I>`, and follow the loop, running it again at each `go-on`
 of `handoff.py next`, until it says `go-on` itself. At each `ask` show the page of a capability's features exactly as it is, and record the
 answer with `python3 <C>/scripts/features.py answer --issue-dir <I> --answer "<their words, as typed>" [--feature F3="no, <their why>" ...]
-[--rest yes]`, by label as in step 2 from code (S32). Its `plain` at `go-on` names each part still not confirmed: say it.
+[--rest yes]`, by label as in step 2 from code (S32). With `again`, their answers changed the analysis: it is the last page once more, answered as above. Its `plain` at `go-on` names each part still not confirmed: say it.
 
 ## Step 6: Close the run (S11, S14)
 

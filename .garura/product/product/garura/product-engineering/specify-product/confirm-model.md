@@ -1,20 +1,21 @@
 # Feature: Confirm the model on one page
 
-Serves: bi-38   ·   Stage: confirmed - 2026-12-28
+Serves: bi-38   ·   Stage: proposed
 
 ## Intent
-A script has checked the model, and so has a reviewer with fresh eyes where the project's review setting asks for one, which light does not, before the owner reads one page with every open question and its proposed answer, and only their explicit yes confirms the model [1].
+A script has checked the model, and so has a reviewer with fresh eyes where the project's review setting asks for one, which light does not, before the owner reads one page with every open question and its proposed answer, and only their explicit yes confirms the model [1]. R94, approved and not built yet: that page shows the analysis of the change [29], and asks only the open questions that belong to it [34].
 
 ## Context
 - Who: a product owner at the keyboard [2]; the product, on its own, for the check after each pass of the author and for the review the project's setting asks for [3] [4].
-- Depends on: none.
-- Read first: bi-38; the capability's rules; Write the model from a brief, for a correction at this page.
+- Depends on: A90, A93, Q62.
+- Read first: bi-38; the capability's rules; Write the model from a brief, for a correction at this page; Approve the analysis on one page, for what the page holds.
 - Out of scope: the page of each capability written from code, which Write the model of an existing product from its code covers.
 
 ## Expectation
 - What the person sees and enters:
   - Nothing while the check passes; when it still fails after its round, what fails [5]. Nothing of the review; its findings go to a new author [4].
-  - One page, whole [6]: what they approve, naming every part their yes confirms [7], what changed, the assumptions that matter most, each open question with its proposed answer and what it rests on, and links to the full files [2] [8]. They type yes, or answer a question otherwise.
+  - R94, approved and not built yet: one page, whole [6], that shows the analysis of the change, as Approve the analysis on one page says [29]. They type yes, or answer a question otherwise.
+  - R94: Today the page holds instead: what they approve, in the words of the README's summary, naming every part their yes confirms [7], what changed, the assumptions that matter most, each open question with its proposed answer and what it rests on, and links to the full files [2] [8]. They type yes, or answer a question otherwise.
 - When it is refused:
   - Specify a product > the check still fails after its one round of fixes
   - Confirm the model > the reply decides nothing
@@ -33,7 +34,14 @@ A script has checked the model, and so has a reviewer with fresh eyes where the 
 
   **The yes**
   - A question with no proposed answer stays open after the yes [11].
+  - R94: Today the page asks every open question of the model, and a yes settles each one that has a proposed answer [8] [11].
+  - R94, approved and not built yet: The page asks only the open questions that belong to this change, and a yes settles only those [34] (A93).
   - After the yes only the check runs: no author and no second review [11].
+
+  **The page that shows the analysis**
+  - R94, approved and not built yet: What the page holds, and what the yes confirms and leaves proposed, is as Approve the analysis on one page says [30].
+  - R94, approved and not built yet: The last page of a model written from code takes neither the README's summary nor the list of assumptions [31]; what stands there is Q62.
+  - R94, approved and not built yet: The features are confirmed by name after this page, and their pages show each assumption a feature rests on in full [33].
 - Acceptance criteria:
 
   **The check**
@@ -52,11 +60,18 @@ A script has checked the model, and so has a reviewer with fresh eyes where the 
   - Must never: the reviewer receives another reviewer's findings [23] (not proven by a test)
 
   **The yes**
-  - Given a plain yes, when it is recorded, then every part the page named is confirmed, each proposed answer settled, and the check runs [11] (proven by [25])
+  - Given a plain yes, when it is recorded, then every part that the page says the yes confirms is confirmed, each proposed answer that the page asked about settled, and the check runs [11] (proven by [25])
   - Given open questions, when the last page is made, then it holds every one [8] (proven by [26])
   - Given the last page turned off, when the run ends, then nothing is confirmed and the reply says the stop was skipped [2] (proven by [27])
   - Must never: a part is confirmed without the owner's explicit yes [2] [11] (proven by [27])
   - Must never: a part that is not proposed, or not in the index, is changed [11] (proven by [28])
+
+  **The page that shows the analysis**
+  - R94, approved and not built yet: Given a change of the model, when the last page is made, then it shows the analysis of that change [29] (not proven by a test)
+  - R94, approved and not built yet: Given an open question of an earlier change, when the page is made and the owner says yes, then the page did not ask it and it stays open [34] (not proven by a test)
+  - R94, approved and not built yet: Given a feature that rests on two assumptions, when its page is shown, then both stand there in full [33] (not proven by a test)
+  - R94, approved and not built yet: Given a model written from code, when its last page is made, then neither the README's summary nor the list of assumptions stands on it [31] (not proven by a test)
+  - R94, approved and not built yet: Given the last page turned off, when the pages of the model are written, then the analysis is still shown, and nothing is confirmed [32] (A90) (not proven by a test)
 - Example: a refusal worded on a feature page is named by the check, and a new author names the row instead; the reviewer finds a fee the brief never mentions, which moves to "Not asked for, may be needed"; the owner then types yes and answers one question otherwise, and that question is settled as they said.
 
 ## Sources
@@ -89,3 +104,9 @@ A script has checked the model, and so has a reviewer with fresh eyes where the 
 - [26] test: garura:core/components/commands/specify-product/scripts/test_run_manifest.py:178-196
 - [27] test: garura:core/components/commands/specify-product/scripts/test_run_manifest.py:214-222
 - [28] test: garura:core/components/commands/specify-product/scripts/test_set_stage.py:97-101
+- [29] person: statement-2026-12-29.md:26
+- [30] person: statement-2026-12-29.md:15-18
+- [31] person: statement-2026-12-29.md:21
+- [32] person: statement-2026-12-29.md:20
+- [33] person: statement-2026-12-29.md:20
+- [34] person: statement-2026-12-29-corrections.md:10

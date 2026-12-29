@@ -123,7 +123,8 @@ command does. An agent never calls another agent; only the command composes them
 14. **One page at every stop.** The person approves one page, never a set of files, in
     plain words, with what they approve, what changed since last time, the assumptions that
     matter most, every open question with its proposed answer and what it rests on, and links to the
-    full files. The page of `/design-ux` links the screens and says how to open them. The shape is in
+    full files. The page of `/fix-work` and the last page of `/specify-product` show the analysis of the change in place of the
+    assumptions (ADR 085): a script makes it from the one file the analysis is written in, and nothing on it is picked or summarised. The page of `/design-ux` links the screens and says how to open them. The shape is in
     `_shared/asking-a-person.md`. `_shared/stop_page.py` checks the page and
     keeps it as `<W>/stop.md`: at `evidence: full` before it is shown, else when the answer is recorded, which is refused
     when the page breaks a rule. The command shows exactly that page, and the run check accepts an answer

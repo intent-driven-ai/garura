@@ -497,6 +497,17 @@ def check(base):
     return {"ok": not errors, "errors": errors, "warnings": warnings[:40]}
 
 
+def with_analysis(result, issue_dir):
+    """The answer with what is wrong in the run's analysis of the change ([analysis]), each time: also after the person's yes, since their
+    answers about the features change pages. A model written from code has none, and neither has a check that no run asked for."""
+    import features
+    run = features.run_check.Run("specify-product", issue_dir)
+    if not run.data.get("started") or from_code.stage(issue_dir) is not None:
+        return result
+    found = ["[analysis] " + p for p in features.analysis_problems(run)]
+    return dict(result, ok=result["ok"] and not found, errors=result["errors"] + found)
+
+
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("product", nargs="?")
@@ -504,6 +515,8 @@ def main(argv):
     a = p.parse_args(argv[1:])
     mapping = a.issue_dir and from_code.stage(a.issue_dir) == "map"
     result = from_code.check_map(a.issue_dir) if mapping else check(a.product or places.path("product"))
+    if a.issue_dir and not mapping:
+        result = with_analysis(result, a.issue_dir.rstrip("/"))
     if a.issue_dir and result["ok"] and not mapping:
         try:
             decided = depths.write("specify-product", a.issue_dir.rstrip("/"))

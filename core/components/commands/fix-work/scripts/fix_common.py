@@ -82,6 +82,18 @@ def read_json(path, what):
         raise BadInput("the %s cannot be read (%s): %s" % (what, path, exc)) from exc
 
 
+def analysis_of(path):
+    """The analysis of a fix as it is for the finding this run fixes, when one analysis covers several (finding.json beside it names it)."""
+    import analysis
+    a = read_json(path, "analysis")
+    try:
+        with open(os.path.join(os.path.dirname(path), "finding.json"), encoding="utf-8") as fh:
+            finding = json.load(fh).get("id")
+    except (OSError, ValueError, AttributeError):
+        finding = None
+    return analysis.for_finding(a, finding)
+
+
 def emit(result, out=None):
     """Print one line of JSON, write it to `out` when given, and return the exit code."""
     text = json.dumps(result)

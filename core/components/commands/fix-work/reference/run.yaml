@@ -42,6 +42,7 @@ steps:
       - "<W>/parts/builder.md"
       - {path: "<W>/checks/analysis.json", key: ok, is: true}
   - id: guard-analysis
+    approved: true
     says: the defect analyst names the line that gives the promised behaviour, and the analysis passes its check
     agent: defect-analyst
     job: analysis
@@ -83,7 +84,7 @@ steps:
     outputs: [{path: "<W>/answer.json", key: words, typed: true, page: "<W>"}]
   - id: stop
     approved: true
-    says: the person agrees with the cause and the scope
+    says: the person says yes to the analysis, on the page made from it
     stop: human.fix-work
     default: "on"
     page: "<W>/stop.md"

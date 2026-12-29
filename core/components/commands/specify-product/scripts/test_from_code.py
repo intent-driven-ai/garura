@@ -1209,9 +1209,8 @@ class IntentsWithTheirCapabilities(FeaturesByName):
             self.assertIn(line, approve)
         self.assertNotIn("confirms nothing new", approve)
         self.assertEqual(json.loads(read(self.p.work + "/last-named.json"))["confirm"], ["cap-ordering", "cap-settling"])
-        held = page["show"].split("## Assumptions that matter most\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("A1 — An order is kept as long as the shop keeps it", held)  # ASSUMPTIONS.md as it stands
-        self.assertNotIn("A2", held)  # it names a dropped capability
+        self.assertNotIn("## Assumptions", page["show"])  # each capability's own page showed what it leans on (#1262)
+        self.assertNotIn("An order is kept as long as the shop keeps it", page["show"])
         self.assertEqual(self.stage_of("bi-1"), "proposed")
         self.p.show(page["page"])
         self.p.say("yes, approved")
@@ -1225,7 +1224,7 @@ class IntentsWithTheirCapabilities(FeaturesByName):
         named = features.named(self.p.issue)
         self.assertEqual(named["approve"][0].split(":")[0], "This yes confirms nothing new")
         self.assertEqual(json.loads(read(self.p.work + "/last-named.json"))["confirm"], [])
-        self.assertEqual(named["assumptions"], [])  # ASSUMPTIONS.md holds none
+        self.assertNotIn("assumptions", named)
 
 
 class AtTheDeepDepth(FromCodeRun):
@@ -1242,7 +1241,8 @@ class AtTheDeepDepth(FromCodeRun):
         for command in ("git -C shop rev-parse HEAD", "git -C shop log --format=%H -S 'gift card' -- orders/gift_cards.py",
                         "git -C shop show abc123:orders/gift_cards.py"):
             self.assertIsNone(limits.why_command(command), command)
-        self.assertIn("the author's words", limits.why_command("git -C shop log -1"))
+        self.assertIsNone(limits.why_command("git -C shop log -1"))  # it says where something came from (#1249)
+        self.assertIn("pull or merge request", limits.why_command("gh pr view 5 --comments"))
 
     def test_S31_at_deep_the_brief_searches_the_whole_history_and_a_dropped_feature_cites_it(self):
         self.map_it()

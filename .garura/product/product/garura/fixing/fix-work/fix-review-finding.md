@@ -1,21 +1,22 @@
 # Feature: Fix a review finding
 
-Serves: bi-43   ·   Stage: confirmed - 2026-12-28
+Serves: bi-43   ·   Stage: proposed
 
 ## Intent
-The person's words name the review findings to fix, and each is fixed in a run of its own on the pull request's own branch, proved as its kind asks: wrong behaviour as a defect, a missing test by breaking the line it guards, a lowered quality bar by putting it back [1].
+The person's words name the review findings to fix, and each is fixed and committed by itself on the pull request's own branch, proved as its kind asks: wrong behaviour as a defect, a missing test by breaking the line it guards, a lowered quality bar by putting it back [1]. R94, approved and not built yet: findings fixed together have one analysis, one page and one yes [28].
 
 ## Context
 - Who: a developer types /fix-work with ids, all, or words [2]; for a missing test the analyst names the line, the test writer writes the test and the product proves it [3]; the product puts a lowered bar back, and no agent starts [4].
-- Depends on: none.
-- Read first: bi-43; the capability's rules.
+- Depends on: A94, A95, A96, Q60.
+- Read first: bi-43; the capability's rules; Approve the analysis on one page.
 - Out of scope: the review and its verdict; how wrong behaviour is fixed, which Fix the defect with a test that fails first says; unfinished new code, which is fixed as wrong behaviour [4].
 
 ## Expectation
 - What the person sees and enters:
   - The findings taken; for each, what was wrong, what holds now and how it was proved [2] [5].
-  - For a missing test nothing, unless the rounds run out [3].
-  - For a lowered bar, with the fix's stop on, one page first; then what was put back [4].
+  - R94, approved and not built yet: first one page with the one analysis of all the findings that are fixed together, by default, as for every fix [26] [28].
+  - R94: Today for a missing test nothing, unless the rounds run out [3].
+  - For a lowered bar that is fixed alone, with the fix's stop on, one page first; then what was put back [4] (Q60).
 - When it is refused:
   - Fix a review finding > no pull request
   - Fix a review finding > unknown
@@ -37,6 +38,11 @@ The person's words name the review findings to fix, and each is fixed in a run o
   - "all", "fix it" or the issue's number mean every must-fix finding still open; words that fit no finding are a defect of its own; words that fit two are asked about [6] (proven by [9] [10] [11]).
   - The kind: bar when the floor guard found it, test when a test is missing or weak, else behaviour; the proof may change it [6] [12].
   - On another branch, a clean tree switches to it; no branch is cut and no issue filed [12].
+
+  **One analysis for all of them**
+  - R94, approved and not built yet: The findings that are fixed together are analysed first, in one analysis, and the person reads one page and says yes once [28].
+  - R94, approved and not built yet: After the yes, each finding is fixed one after the other, and each gets its own commit [28].
+  - R94: Today each finding is a run of its own, from its start to its commit, with its own analysis and its own stop [29].
 
   **A missing test**
   - The analysis names the criterion and one line of product code as it reads, with what it reads broken, and an empty scope [13] (proven by [14]).
@@ -73,7 +79,12 @@ The person's words name the review findings to fix, and each is fixed in a run o
   - Given an exception added to the quality bar, when restored, then it goes [8] (proven by [21])
   - Must never: a line the change did not lower is changed [8] (proven by [19])
   - Must never: a mark on new code is called gone before the check passes [8] (proven by [22])
-- Example: "fix the refund paid twice" takes F1. For F2, no test says a refund is never more than was paid; the new one passes, and fails on the broken copy. For F3, coverage was lowered from 90 to 70, and it reads 90 again.
+
+  **The yes to the analysis**
+  - R94, approved and not built yet: Given default settings and findings that are fixed together, when their analysis is there, then the person reads it once and nothing is fixed before their yes [26] [28] (not proven by a test)
+  - R94, approved and not built yet: Given a yes to the analysis of five findings, when they are fixed, then each of the five has its own commit [28] (not proven by a test)
+  - Must never: R94, approved and not built yet: findings that are fixed together bring more than one analysis, one page or one yes [27] [28] (not proven by a test)
+- Example: a developer types "all" for three findings, reads one page about the three and says yes once; three commits follow. F1 is a refund paid twice, fixed as a defect. For F2, no test says a refund is never more than was paid; the new one passes, and fails on the broken copy. For F3, coverage was lowered from 90 to 70, and it reads 90 again.
 
 ## Sources
 - Checked against: garura 4333345d52f81a1acae4d8f2169e8ad6a2eb1239
@@ -102,3 +113,7 @@ The person's words name the review findings to fix, and each is fixed in a run o
 - [23] test: garura:core/components/commands/fix-work/scripts/test_findings.py:141-155
 - [24] test: garura:core/components/commands/fix-work/scripts/test_findings.py:156-162
 - [25] test: garura:core/components/commands/fix-work/scripts/test_findings.py:132-140
+- [26] person: statement-2026-12-29.md:19
+- [27] person: statement-2026-12-29-corrections.md:6
+- [28] person: statement-2026-12-29-corrections.md:7
+- [29] code: garura:core/components/commands/fix-work/reference/findings.md:22-32

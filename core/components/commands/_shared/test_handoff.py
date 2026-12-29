@@ -1114,16 +1114,24 @@ class TheLastPageAsItStands(unittest.TestCase):
             "Patients of a physiotherapy clinic book their own visits, so the front desk stops taking the calls for it.",
             "Clinic visits lets the front desk book, move or cancel a patient's visit on the clinic's own screen."))
         write(product + "/ASSUMPTIONS.md", read(product + "/ASSUMPTIONS.md").replace("- A2 \u2014 a code", "- A2 \u2014 superseded: a code"))
+        said = json.loads(read(p.work + "/analysis.json"))  # the analysis still says what the first round said, so nobody gets to approve it
+        import features
+        self.assertIn("A2, which was replaced", " ".join(features.analysis_problems(p.run)))
+        write(p.work + "/analysis.json", dict(said, approve="The front desk books, moves or cancels a patient's visit on the clinic's own screen.", assumptions=said["assumptions"][:1]))
+        for page in ("README.md", "intents/bi-1.md", "care/booking/book-visit.md"):  # no page leans on it any more
+            write(product + "/" + page, read(product + "/" + page).replace(" (A2)", " (A1)").replace("A1, A2", "A1"))
         second = "Drop the code by email, the front desk knows each patient."
         self.correct(p, second)
-        page = p.cli("page")[1]["show"]
+        out = p.cli("page")[1]
+        self.assertEqual(out["next"], "ask", features.analysis_problems(p.run))
+        page = out["show"]
         approve = page.split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
-        self.assertTrue(approve.startswith("Clinic visits lets the front desk book, move or cancel a patient's visit on the clinic's own screen.\n"), approve)
+        self.assertTrue(approve.startswith("The front desk books, moves or cancels a patient's visit on the clinic's own screen.\n"), approve)
         self.assertNotIn("Patients book their own visits online", page)  # the first round's words, no longer what the model says
         changed = page.split("## What changed since last time\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn('You corrected the model 2 times, in your words:\n- "%s"\n- "%s"\nEach stands in full under Full files.' % (first, second), changed)
         self.assertNotIn("First time.", changed)
-        assumptions = page.split("## Assumptions that matter most\n", 1)[1].split("\n## ", 1)[0]
+        assumptions = page.split("## Assumptions\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn("A1", assumptions)
         self.assertNotIn("A2", assumptions)  # replaced, so left out
         self.assertIn("- [what you said, in full](%s/context/corrections/%s.md)" % (p.run.dir, p.run.command), page)
@@ -1195,7 +1203,7 @@ class ALeadWithNoNamesScript(Case):
         p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])
         p.cli("fix", "--say", "use two databases")
         self.assertIsNone(handoff.lead_of(p.run.manifest()).get("names"))
-        self.assertEqual(handoff.names_of(p.run)["summary"], "")
+        self.assertIsNone(handoff.names_of(p.run)["analysis"])
         page, _ = handoff.last_page(p.run, handoff.read(p.run))
         approve = page.split("## What you approve\n", 1)[1]
         self.assertTrue(approve.startswith("It is one service in Java that keeps its visits in one database."), approve[:120])

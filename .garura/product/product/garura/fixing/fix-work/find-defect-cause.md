@@ -1,20 +1,21 @@
 # Feature: Find the root cause of a defect
 
-Serves: bi-43   ·   Stage: confirmed - 2026-12-28
+Serves: bi-43   ·   Stage: proposed
 
 ## Intent
 A defect in words, or its issue, starts a run on its own fix branch, where it is reproduced, located and traced to the wrong logic, the feature and criterion it breaks and the files a fix may change; when it cannot go on, the run stops and asks, so a fix removes a cause, not a symptom, and nothing is fixed on a guess [1].
 
 ## Context
 - Who: a developer or a tester types /fix-work [2]; the defect analyst finds the cause and names the outcome [3] [4]; the product checks its work [3]; the person answers a stop [4].
-- Depends on: none.
-- Read first: bi-43; the capability's rules.
+- Depends on: A97, Q61, Q65.
+- Read first: bi-43; the capability's rules; Analyse the change against the code and the model.
 - Out of scope: a finding of the open review [5] (proven by [6]); the test that proves the defect and the fix; how many tries are allowed.
 
 ## Expectation
 - What the person sees and enters:
   - The product, the depth, an issue number and the defect in words, each optional [7]; then the fix's settings in one line [8].
-  - At a stop, every question at once, each with its proposed answer and what it rests on; for a new need, the need in their words and /specify-product [9].
+  - At a stop (whether it also needs the seven parts is Q65), every question at once, each with its proposed answer and what it rests on; for a new need, the need in their words and /specify-product [9].
+  - R94, approved and not built yet: the analysis on one page, as Approve the analysis on one page says [50].
   - R17, approved and not built yet: nothing, unless the test writer and the builder disagree, or the tries run out after the second new understanding; then each understanding, each changed test and each try's result [10] [11].
 - When it is refused:
   - Fix a defect > no such issue
@@ -27,10 +28,16 @@ A defect in words, or its issue, starts a run on its own fix branch, where it is
   - Check the analysis > criterion
   - Check the analysis > scope
   - Check the analysis > parts leak
+  - Analyse a change > a part is missing
+  - Analyse a change > no opening
+  - Analyse a change > an approach with no source
+  - Analyse a change > no gap
+  - Analyse a change > a commit not in the history
 - What the product keeps:
   - The issue's text, or the typed words, word for word as the report; the start commit [12].
+  - R93, approved and not built yet: the defect analysis as the seven parts of an analysis of a change, with the test writer's and the builder's part taken from it [49] [56] [51].
   - The defect analysis and its two parts [13]; the questions of a stop, in the issue's folder [9].
-  - R16, approved and not built yet: each test the project already has for the behaviour, whether it passes, and why it passes while the defect is there, in the test writer's part of the analysis, so the fix knows how the defect got through [14] [15] [16].
+  - R16, approved and not built yet: each test the project already has for the behaviour, whether it passes, and why it passes while the defect is there, under The blast radius of the analysis, and so in the test writer's part, so the fix knows how the defect got through [14] [15] [16].
   - R17, approved and not built yet: the updated understanding, the earlier one with why it changed, and each changed test with its reason [10] [17].
 - What it sends: with no issue named, a new Bug issue saying what the person did, saw and expected [12] [18].
 - Rules:
@@ -40,6 +47,9 @@ A defect in words, or its issue, starts a run on its own fix branch, where it is
   - The branch is fix/<n>-<slug>, from the title's first five words, never pushed; one that exists is never reused, reset or deleted [19] (proven by [21] [22]).
 
   **The analysis**
+  - R93, approved and not built yet: The result opens by saying what the person approves, and none of its parts has a limit of size [55].
+  - R93, approved and not built yet: The result is the seven parts, and they say how the thing works today, how it should work, and the gap [49] [56] [52].
+  - R93, approved and not built yet: Under Where it came from, the result says which commit brought the defect in, when, for which issue and why nobody noticed, and what the earlier issues on the same place asked for that must keep holding; when the commit cannot be found, what was looked at [57]. How this is found and read stands on Analyse the change against the code and the model.
   - The analyst reads the report, the model, the design and the quality bar [3].
   - The cause shares no run of eight words with the report or with what was seen [13].
   - The scope never names a test, the model, the screens or the design [13] (proven by [23]).
@@ -57,11 +67,13 @@ A defect in words, or its issue, starts a run on its own fix branch, where it is
   - R16, approved and not built yet: The tests that exist are found and run on the code as it is, before the cause is named [15] [32].
   - R16, approved and not built yet: When one passes while the defect is there, the reason is written, for example no test tries that case, or a test expects the wrong result [15].
   - R16, approved and not built yet: The builder's part names none of these tests [33].
+  - R16, approved and not built yet: The analysis names each of these tests under The blast radius; it is built together with R93 [53] [54].
   - R16: Today the analysis holds no tests that already exist [13].
 
   **Understanding the defect again when the tries run out**
   - R17, approved and not built yet: The tests are updated first, and each new or changed test fails before the builder fixes again; the builder never changes a test [10] [34].
   - R17, approved and not built yet: A person decides when the two disagree on whether a test matches the report [10] [35].
+  - R17, approved and not built yet: Whether each new understanding also waits for a new yes, now that the yes holds only for the analysis the person read, is Q61 [50].
   - R17, approved and not built yet: After the second new understanding, when the tries run out, the run stops and shows the person what was tried [11] [36].
   - R17: Today the run stops and asks when the tries run out [37] [38].
 - Acceptance criteria:
@@ -97,8 +109,14 @@ A defect in words, or its issue, starts a run on its own fix branch, where it is
   - R17, approved and not built yet: Given a result still failing after the tries allowed, when the fix stops, then the defect is understood again and the fix goes on [48] [34] (not proven by a test)
   - R17, approved and not built yet: Given an updated understanding, when a test changes, then it fails before the builder fixes again [34] (not proven by a test)
   - R17, approved and not built yet: Given a defect understood again twice, when the tries run out again, then the run stops and shows the person what was tried [11] [36] (not proven by a test)
-  - Must never: R17, approved and not built yet: the run stops to ask before the defect was understood again twice [48] [11] (not proven by a test)
+  - Must never: R17, approved and not built yet: the run stops to ask before the defect was understood again twice, apart from a new yes to a changed analysis (Q61) [48] [11] (not proven by a test)
   - Must never: R17, approved and not built yet: the earlier understanding is lost when it is updated [17] (not proven by a test)
+
+  **The analysis in seven parts**
+  - R93, approved and not built yet: Given a defect that is understood, when the analyst ends, then the result holds all seven parts [49] [56] (not proven by a test)
+  - R93, approved and not built yet: Given a defect that is understood, when the analyst ends, then the result names the commit that brought it in, or says what was looked at [57] (not proven by a test)
+  - R93, approved and not built yet: Given an analysis that does not say how the thing works today, how it should work or the gap, when it is checked, then it is refused [52] (not proven by a test)
+  - Must never: R93, approved and not built yet: the test writer or the builder gets the whole analysis [51] (not proven by a test)
 - Example: a tester types "/fix-work a code entered twice comes off twice"; issue 40 is filed and the work goes on fix/40-a-code-entered-twice-comes. A shopper who enters SAVE5 twice pays 40, not 45, and the cause is the total adding each listed code. Another defect, a visit on the wrong day on one phone only, cannot be made to happen; the analyst says it tried three time zones, and asks which phone it was.
 
 ## Sources
@@ -151,3 +169,12 @@ A defect in words, or its issue, starts a run on its own fix branch, where it is
 - [46] code: garura:core/components/commands/fix-work/scripts/check_analysis.py:178-179
 - [47] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:174-184
 - [48] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:12
+- [49] person: statement-2026-12-29.md:26
+- [50] person: statement-2026-12-29.md:18-19
+- [51] person: statement-2026-12-29.md:22
+- [52] person: statement-2026-12-29.md:12
+- [53] person: statement-2026-12-29.md:25
+- [54] person: statement-2026-12-29.md:11
+- [55] person: statement-2026-12-29-corrections.md:8-9
+- [56] person: statement-2026-12-29-where-it-came-from.md:6
+- [57] person: statement-2026-12-29-where-it-came-from.md:7

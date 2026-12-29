@@ -116,10 +116,10 @@
 - Facts: each finding with its move, kind, file, line and text; how many of Garura's own files it did not read [52].
 
 ## The approach to risky work
-- Facts: the approach in three to five sentences and its contract; the findings of each look; the person's yes as typed, or why the risky words of the task or the fix do not mean risk here [53] [54]. With the yes: when and on which computer it was given [323] [324], and word for word what was approved: the approach, its contract, the task or the defect's scope, the feature pages it covers, and what cannot be undone [323].
+- Facts: the approach in three to five sentences (R94, approved and not built yet: for a fix it stands in the analysis, with no limit of size [341]) and its contract; the findings of each look; the person's yes as typed, or why the risky words of the task or the fix do not mean risk here [53] [54]. With the yes: when and on which computer it was given [323] [324], and word for word what was approved: the approach, its contract, the task or the defect's scope, the feature pages it covers, and what cannot be undone [323].
 - One risk: the same issue, the same command, and the same task of /build-work or reported defect of /fix-work. The same risk in two tasks, or in /build-work and then in /fix-work, is asked for each; the yes to a plan is no yes to an approach [325].
 - States: approved -> still approved in every later run of that command on the issue, whether the run before broke off or closed, while all of what was approved is word for word the same; approved -> asked again, on any difference or any doubt, or on another computer. A later run goes on with the approach kept here and does not write it again (A75). A script compares them, never the page: a page in other words is no reason to ask [323].
-- With the doubt check off, who is asked stays as today (Q52): /build-work shows its page, which says that nobody doubted the approach; /fix-work asks only when its own stop is on [327]. A yes given then is recorded with no findings to wait for; the work may end with no yes, but never on one whose approach changed after it; a run that is not broken off stays as it was at standard and deep [326].
+- With the doubt check off, who is asked stays as today (Q52): /build-work shows its page, which says that nobody doubted the approach; /fix-work asks only when its own stop is on [327]. R94, approved and not built yet: that stop is on by default, and when it is off the analysis is still shown [335]. A yes given then is recorded with no findings to wait for; the work may end with no yes, but never on one whose approach changed after it; a run that is not broken off stays as it was at standard and deep [326].
 - Who may use it: the runs on the computer where the yes was given; on another the person is asked once more [324].
 
 ## The commit of a task
@@ -147,13 +147,19 @@
 ## A filed defect issue
 - Facts: a short title, a body saying what the person did, saw and expected, in their words, and the type Bug or the label bug [64]; recommended, R71: the story whose work brought it in, as its parent, and its severity [277].
 
+## An analysis of a change (approved, not built yet, R93, R94)
+- Facts: its opening, two or three sentences on what the person approves [339]; for findings of a review fixed together, the findings it covers [340]; its seven parts in order [343] [332]: Expectations, the new tests in plain words; Context, each source needed and what it gave, and what the product does today; Where it came from, for a fix the commit that brought the defect in, its date, its issue, why nobody noticed and what earlier issues asked for that must keep holding, or what was looked at [344], and for a new requirement the earlier commits and issues and what they decided [345]; Changes to the intent, which intent, in its own words, and what it says afterwards; The approach, which opens with the gap; The blast radius, what else is reached and which tests that are there are rewritten and why, or only run; Assumptions, each marked as suggested by a source or made up. After them the open questions for the person [333]. No part has a limit of size [341].
+- States: analysed -> shown -> approved, by the person's explicit yes, kept with their words, who and when; shown -> put right -> shown again, when the person says what is wrong (A92); approved -> still approved in a later run, while it is word for word the same (A89, Q63); approved -> asked again, when the analysis changes [334]. With the stop off: analysed -> shown, and the run goes on: a fix is made [335], and the parts of a model stay proposed (A90).
+- Who may see it: the person, all of it; in a fix, the test writer and the builder, each only its part [336]. The agents of /build-work get none of it [342].
+- Where it is kept: in the issue's folder (A87).
+
 ## A defect analysis
-- Facts: the outcome (fix, test, new need, cannot reproduce, needs a decision, needs a design), a one-sentence summary, the steps and what was seen and expected, the place, the cause (what and why), the feature and criterion it breaks, the scope (each file and what changes in it), for a missing test the one line that gives the behaviour and how it reads broken, the sources, what was tried, and the question for the person [65]; where code repositories are set, the one that holds the cause [314] (recommended, R87).
-- Who may see it: the analyst; the test writer sees only its part (the steps, the wrong and the right result), the builder only its part (the cause and the scope) [65] [66].
+- Facts: the outcome (fix, test, new need, cannot reproduce, needs a decision, needs a design), a one-sentence summary, the steps and what was seen and expected, the place, the cause (what and why), the feature and criterion it breaks, the scope (each file and what changes in it), for a missing test the one line that gives the behaviour and how it reads broken, the sources, what was tried, and the question for the person [65]; R93, approved and not built yet: these stand in the seven parts of an analysis of a change [337], whose opening takes the place of the one-sentence summary [339]; where code repositories are set, the one that holds the cause [314] (recommended, R87).
+- Who may see it: the analyst; the test writer sees only its part (the steps, the wrong and the right result), the builder only its part (the cause and the scope) [65] [66]; R93, approved and not built yet: the person sees all of it [336].
 
 ## The tests a defect already has (recommended, R16)
 - Facts: each test the project already has for the broken behaviour, whether it passes, and why it passes while the defect is there [73].
-- Who may see it: the test writer's part of the analysis only [73].
+- Who may see it: the person, under The blast radius of the analysis [333] [336]; of the agents that fix the defect, only the test writer, and never the builder [73].
 
 ## A defect understood again (recommended, R17)
 - Facts: what the tries showed, the updated cause and scope, the earlier understanding with why it changed, and each test added, changed or removed with its reason, and how many times it was understood again [74] [101].
@@ -554,6 +560,8 @@ The phases [293]:
 | 5. Validate: does it do what was promised | /validate-work | Choose the checks. Give the verdict. | One task per check that applies: hidden tests, performance, accessibility, security. Each failure to fix. |
 | 6. Run: in use, signed off, learned from | /learn-work | Ship it (no command yet, so a person says when it is done). Collect what happened. Draft the lessons. Yes to the lessons. Save them. The sign-off. | Each decision record. A change of the product model. |
 
+The table names the usual tasks as they are today. R94, approved and not built yet: in the row of /fix-work, "Yes to the cause" becomes "Yes to the analysis" [335]; in phase 2 the analysis is written before "Yes to the model", which becomes "Yes to the analysis", and the yes to the features follows it [338].
+
 The second Code row takes the place of plan and build for a bug. Shipping has no command yet, so a person says when it is done [293].
 
 The steps of each command as they stand today, by their short names; housekeeping shows only when it fails [295]:
@@ -904,3 +912,17 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [329] person: statement-2026-12-28-features-19-to-26.md:7
 - [330] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:29
 - [331] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:44
+- [332] person: statement-2026-12-29.md:10
+- [333] person: statement-2026-12-29.md:11
+- [334] person: statement-2026-12-29.md:18
+- [335] person: statement-2026-12-29.md:19
+- [336] person: statement-2026-12-29.md:22
+- [337] person: statement-2026-12-29.md:26
+- [338] person: statement-2026-12-29.md:20
+- [339] person: statement-2026-12-29-corrections.md:9
+- [340] person: statement-2026-12-29-corrections.md:7
+- [341] person: statement-2026-12-29-corrections.md:8
+- [342] person: statement-2026-12-29-corrections.md:5
+- [343] person: statement-2026-12-29-where-it-came-from.md:6
+- [344] person: statement-2026-12-29-where-it-came-from.md:7
+- [345] person: statement-2026-12-29-where-it-came-from.md:8

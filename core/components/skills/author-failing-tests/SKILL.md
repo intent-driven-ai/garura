@@ -24,7 +24,7 @@ Your brief hands these over. Read nothing else apart from the project's code and
 | `design` | in `task` | `<arch>/DESIGN.md`: the interfaces, the error codes, the test command, where tests live; for a screen, the source of its flow, whose states say what a person sees |
 | `constraints` | no | `<arch>/CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
 | `test_level` | in `task` | `unit` or `interface`, as your brief says (checks.test-level): what a test of an acceptance criterion calls |
-| `defect` | in `defect`, `guard` | `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result; in `guard`, what to do and the right result. Nothing more |
+| `defect` | in `defect`, `guard` | `parts/tests.md`: the steps that reproduce the defect, the wrong result, the right result, what the tests must show and which tests that are there are rewritten; in `guard`, what to do, the right result and what the tests must show. Nothing more |
 | `sent_back` | in `sent_back` | Each test the check named, with its result (`pass`, `error`, `no test`) and message |
 
 ## Never reads
@@ -118,9 +118,11 @@ hand back a passing test as red.
 You never know the cause, and you do not look for it. Follow the reproduction steps of
 `parts/tests.md` through the product's own interface (its endpoint, command, message or public
 function, the way a caller reaches it), and check the right result. The test must fail on today's code because the defect is
-there. A test that already exists and expects the wrong result is corrected: change only what it
+there. Your part lists the tests that are there and are rewritten; a person read that list and said yes to it. Correct these: change only what each
 expects, never delete it or make it check less, and record it under `corrected` with what it
-expected, why that was wrong, and what it expects now. Change no other existing test.
+expected, why that was wrong, and what it expects now. Change no other test that is there. When
+you find one that expects the wrong result and is not on the list, leave it as it is and report it (`also wrong: <test>, because <why>`): the person reads it first.
+Write one test for each line under "What the tests must show", and say which test holds which line (`E1: <name>`).
 
 ### 7. Guard mode: the code is right, and no test would notice if it stopped
 

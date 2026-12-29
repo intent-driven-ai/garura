@@ -24,6 +24,9 @@ import fix_run  # noqa: E402
 import guard_check  # noqa: E402
 import restore_bar  # noqa: E402
 import review_record as rr  # noqa: E402
+import analysis  # noqa: E402
+import run_check  # noqa: E402
+from test_manifest_support import ANALYSIS, Project, call, write  # noqa: E402
 
 CODE = "def refund(paid, asked):\n    if asked > paid:\n        raise ValueError('more than was paid')\n    return asked\n"
 PAGE = "# Feature: Pay back\n\n- Must never: more is paid back than was paid\n"
@@ -38,6 +41,8 @@ F = [{"id": "F1", "severity": "Required", "file": "src/refund.py", "line": 4, "w
      {"id": "F2", "severity": "Required", "criterion": "fn-pay-back/never-1", "what": "no test would fail if this stopped being true",
       "bare": True, "test": True, "sources": ["coverage-reviewer"]},
      {"id": "F3", "severity": "Optional", "file": "src/refund.py", "line": 1, "what": "the name of the module misleads", "sources": ["code-reviewer"]}]
+SEVEN = {**{k: ANALYSIS[k] for k in ("title", "approve", "expectations", "context", "history", "approach", "blast_radius", "assumptions")},
+         "intent": {"changes": False, "which": "fn-pay-back", "page": "pay-back.md", "words": "more is paid back than was paid", "says": "It stays."}}
 GUARDED = {"file": "src/refund.py", "line": 2, "from": "if asked > paid:", "to": "if False:"}
 
 
@@ -190,13 +195,115 @@ class WhichFinding(Base):
         self.assertEqual(list(rr.fixed_since(findings.ask_git(self.repo), start)), ["F2"])
 
 
+class SeveralTogether(Base):
+    """S24: several findings fixed together have one analysis, one page and one yes; each keeps its own parts and its own commit."""
+
+    def setUp(self):
+        super().setUp()
+        self.host = Host(self.commit("feat: pay back (#12)"), F)
+
+    def run_it(self, *args):
+        return quiet(findings.main, [*args, "--issue-dir", self.issue, "--repo", self.repo], self.host)
+
+    def analysed(self, **second):
+        promise = {"id": "fn-pay-back", "page": "pay-back.md", "criterion": "Must never: more is paid back than was paid"}
+        first = {"finding": "F1", "outcome": "fix", "summary": "Twice.", "location": {"file": "src/refund.py"}, "feature": promise, "sources": ["x"],
+                 "reproduction": {"steps": ["Ask for 5 back"], "command": "python3", "seen": "10 comes back", "expected": "5 comes back", "reproduced": True},
+                 "cause": {"what": "the amount is doubled", "why": "a factor stands in it"}, "scope": [{"file": "src/refund.py", "change": "no factor"}]}
+        guard = {"finding": "F2", "outcome": "test", "summary": "No test.", "guarded": GUARDED, "feature": promise, "sources": ["x"],
+                 "reproduction": {"steps": ["Ask for 6 back on 5"], "expected": "It is refused."}}
+        said = {"outcome": "fix", "summary": "Two findings.", **SEVEN, "scope": first["scope"], "items": [first, dict(guard, **second)],
+                "expectations": [{"id": "E1", "finding": "F1", "says": "5 comes back once."}, {"id": "E2", "finding": "F2", "says": "6 on 5 is refused."}]}
+        self.write(os.path.relpath(self.w("analysis.json"), self.repo), said)
+        return quiet(check_analysis.main, ["--analysis", self.w("analysis.json"), "--parts", self.w("parts"), "--report", self.w("report.md"), "--findings", "F1,F2",
+                                           "--product", os.path.join(self.repo, ".garura/product/product"), "--repo", self.repo])
+
+    def test_S24_one_report_one_analysis_and_each_finding_gets_its_own_parts(self):
+        code, out = self.run_it("together", "--findings", "F1,F2")
+        self.assertEqual((code, [f["kind"] for f in out["findings"]], out["alone"]), (0, ["behaviour", "test"], False))
+        report = self.read(os.path.relpath(self.w("report.md"), self.repo))
+        self.assertIn("the refund is paid twice", report)
+        self.assertIn("no test would fail", report)
+        code, out = self.analysed()
+        self.assertEqual((code, out["outcome"]), (0, "fix"), out)
+        for fid, kind, there, hidden in (("F1", "behaviour", "5 comes back once", "6 on 5"), ("F2", "test", "6 on 5 is refused", "comes back once")):
+            code, out = self.run_it("take", "--finding", fid)
+            self.assertEqual((code, out["kind"]), (0, kind), out)
+            part = self.read(os.path.relpath(self.w("parts/tests.md"), self.repo))
+            self.assertIn(there, part)
+            self.assertNotIn(hidden, part)
+            self.assertEqual(os.path.exists(self.w("parts/builder.md")), kind == "behaviour")  # what was cut for the first does not stay for the second
+            self.assertEqual(self.read(os.path.relpath(self.w("report.md"), self.repo)), report)  # the yes was given to it
+
+    def test_S24_a_finding_with_nothing_to_fix_keeps_its_question_and_the_others_go_on(self):
+        self.run_it("together", "--findings", "F1,F2")
+        code, out = self.analysed(outcome="needs_decision", stop={"reason": "two readings", "question": "Is a fee paid back too?"}, guarded=None)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.run_it("take", "--finding", "F1")[0], 0)
+        code, out = self.run_it("take", "--finding", "F2")
+        self.assertEqual((code, "Is a fee paid back too?" in out["plain"]), (1, True))
+
+    def test_S24_an_analysis_that_leaves_a_finding_out_or_lies_about_its_scope_is_refused(self):
+        self.run_it("together", "--findings", "F1,F2")
+        self.assertIn("no item for F2", " ".join(self.analysed(finding="F7")[1]["errors"]))
+        self.assertIn("holds every file of its items", " ".join(self.analysed(outcome="fix", scope=[{"file": "src/other.py", "change": "x"}])[1]["errors"]))
+        code, out = self.run_it("together", "--findings", "F1,F9")
+        self.assertEqual((code, "holds no such finding" in out["plain"]), (1, True))
+
+
+class OneYesForSeveral(unittest.TestCase):
+    """S24, from the one page to the commit of each finding, and what a changed analysis stops."""
+
+    def test_S24_one_page_and_one_yes_carry_each_finding_to_its_own_commit_until_the_analysis_changes(self):
+        p = Project("fix-work", {"fix-work": "on"}, level="light")
+        self.addCleanup(p.close)
+        p.git("switch", "-q", "-c", "feature/9-book")
+        write("src/bill.py", "y = 1\n")
+        p.commit("feat: a bill (#9)", 1700000000)
+        host = Host(subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
+                    [dict(F[0], file="src/book.py", what="a cancelled visit is listed"), dict(F[0], id="F2", file="src/bill.py", what="a cancelled visit is billed")])
+        host.view_pr = lambda ref: {"number": 7, "state": "open", "head": "feature/9-book", "base": "main", "comments": host.comments}
+        do = lambda *a: quiet(findings.main, [*a, "--issue-dir", p.issue], host)  # noqa: E731
+        self.assertEqual(do("together", "--findings", "F1,F2")[0], 0)
+        p.start()
+        item = lambda fid, file: {"finding": fid, "outcome": "fix", "summary": "x", "feature": ANALYSIS["feature"], "scope": [{"file": file, "change": "left out"}],  # noqa: E731
+                                  "reproduction": {"steps": ["cancel"], "seen": "there in " + fid, "expected": "gone"}, "cause": {"what": "cause of " + fid, "why": "w"}}
+        said = dict(ANALYSIS, items=[item("F1", "src/book.py"), item("F2", "src/bill.py")], scope=[{"file": f, "change": "left out"} for f in ("src/book.py", "src/bill.py")],
+                    expectations=[{"id": "E1", "finding": "F1", "says": "It is off the list."}, {"id": "E2", "finding": "F2", "says": "It is not billed."}])
+        write(p.work + "/analysis.json", said)
+        page = call(analysis.main, ["page", "--command", "fix-work", "--issue-dir", p.issue])[1]
+        for words in ("It is off the list", "It is not billed", "F1, cause of F1", "F2, src/bill.py"):
+            self.assertIn(words, page["show"])
+        p.records.append({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": page["show"]}]}})
+        p.say("yes, approved")
+        self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
+
+        def fixed(fid, file, test):
+            code, out = do("take", "--finding", fid)
+            self.assertEqual(code, 0, out)
+            self.assertIn("You approved this on", p.again("--new"))  # no analyst, and nobody is asked again
+            write(file, "z = 2\n")
+            write(test, "def test_it(): assert True\n")
+            quiet(check_scope.main, ["snapshot", "--files", test, "--out", p.work + "/snap.json"])
+            return quiet(check_scope.main, ["check", "--analysis", p.work + "/analysis.json", "--start-head", out["start_head"], "--issue", "9", "--work", p.work,
+                                            "--tests-snapshot", p.work + "/snap.json"])[1]
+        self.assertEqual(fixed("F1", "src/book.py", "tests/test_f1.py")["problems"], [])
+        p.commit("fix(book): it is off the list (F1, #9)", 1700000100)
+        self.assertEqual(fixed("F2", "src/bill.py", "tests/test_f2.py")["problems"], [])
+        write(p.work + "/analysis.json", dict(said, approve="Something else as well."))
+        out = quiet(check_scope.main, ["check", "--analysis", p.work + "/analysis.json", "--start-head", "HEAD", "--issue", "9", "--work", p.work, "--tests-snapshot", p.work + "/snap.json"])[1]
+        self.assertIn("You said yes on", " ".join(out["problems"]))  # F2 waits for the new yes, and the commit of F1 stays
+        self.assertIn("(F1, #9)", subprocess.run(["git", "log", "-1", "--format=%s"], capture_output=True, text=True).stdout)
+
+
 class MissingTest(Base):
     """S18"""
 
     def analysis(self, **change):
         a = dict({"outcome": "test", "summary": "Nothing checks that a refund stays within what was paid.", "scope": [],
                   "feature": {"id": "fn-pay-back", "criterion": "Must never: more is paid back than was paid"},
-                  "guarded": GUARDED, "sources": [{"part": "guarded", "source": "src/refund.py:2"}]}, **change)
+                  "guarded": GUARDED, "sources": [{"part": "guarded", "source": "src/refund.py:2"}],
+                  "reproduction": {"steps": ["Ask for 6 back on 5"], "expected": "It is refused."}, **SEVEN}, **change)
         self.write(os.path.relpath(self.w("analysis.json"), self.repo), a)
 
     def guard(self, test=GUARD, **change):
@@ -234,16 +341,15 @@ class MissingTest(Base):
     def test_s18_the_analysis_names_one_line_of_the_code_as_it_reads(self):
         self.write(os.path.relpath(self.w("report.md"), self.repo), "no test\n")
 
-        def check(tests="## What to do\nAsk for 6 back on 5.\n\n## Right result\nIt is refused.\n", **change):
+        def check(**change):
             self.analysis(**change)
-            self.write(os.path.relpath(self.w("parts/tests.md"), self.repo), tests)
             return quiet(check_analysis.main, ["--analysis", self.w("analysis.json"), "--parts", self.w("parts"), "--report",
                                                self.w("report.md"), "--product", os.path.join(self.repo, ".garura/product/product"), "--repo", self.repo])
         self.assertEqual(check()[0], 0, check())
         for change, says in (({"guarded": dict(GUARDED, line=3)}, "reads"), ({"guarded": dict(GUARDED, to="if asked  > paid:")}, "must change"),
                              ({"guarded": dict(GUARDED, file="tests/test_refund.py")}, "product's code"), ({"guarded": None}, "needs the file"),
                              ({"scope": [{"file": "src/refund.py", "change": "x"}]}, "scope stays empty"),
-                             ({"tests": "## What to do\nBreak src/refund.py\n"}, "names the guarded line")):
+                             ({"reproduction": {"steps": ["Break src/refund.py"], "expected": "It is refused."}}, "names the guarded line")):
             code, out = check(**change)
             self.assertEqual(code, 1, change)
             self.assertIn(says, " ".join(out["errors"]))

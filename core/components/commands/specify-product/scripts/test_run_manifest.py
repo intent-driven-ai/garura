@@ -26,6 +26,24 @@ INPUT = "statement-2026-12-15.md"
 PICKS = {"product-manager": [{"sections": ["interfaces.1"]}], "fresh-eyes-reviewer": [{"sections": ["doubt.1"]}]}
 
 
+ANALYSIS = {  # what the product manager says of the clinic's first model
+    "title": "patients book their own visits", "approve": "Patients book their own visits online, and the front desk stops taking calls for it.",
+    "changes": [{"page": "intents/bi-1.md", "title": "Patients book their own visits", "says": "It is new."},
+                {"page": "care/domain.md", "title": "Care", "says": "It is new."}, {"page": "DATA.md", "title": "What the product keeps", "says": "It is new."},
+                {"page": "care/booking/capability.md", "title": "Booking", "rules": ["For patients to book visits."]},
+                {"page": "care/booking/book-visit.md", "title": "Book a visit", "criteria": ["Given a free slot, when the patient books it, then the slot is theirs", "Must never: two patients hold the same slot", "Must never: a patient books without the emailed code"]}],
+    "expectations": [{"id": "E1", "says": "A patient who books a free slot holds it."}],
+    "context": {"today": "There is no product yet.", "sources": [{"source": "brief.md:1-7", "gave": "who books, and how"}]},
+    "history": {"says": "Nothing was built before.", "not_found": "There is no code yet.", "looked": []},
+    "intent": {"changes": True, "which": "bi-1", "page": "intents/bi-1.md", "words": "a patient books a visit without phoning",
+               "afterwards": "a patient books a visit without phoning", "says": "The intent is new."},
+    "approach": {"should": "Patients book by themselves.", "gap": "Everything is missing.", "says": "One capability with one feature.", "rests_on": []},
+    "blast_radius": {"reaches": "Nothing is there that it could reach.", "tests": [], "no_tests": "There are no tests yet."},
+    "assumptions": [{"number": "A1", "says": "the front desk measures its phone time", "from": "source", "rests_on": "brief.md:3"},
+                    {"number": "A2", "says": "a code sent by email proves who the patient is", "from": "made up"}],
+    "questions": ["Q1"]}
+
+
 def question(n=1, **more):
     """An interview question, with the product manager's guess."""
     return {"decides": "product", "question": ("How will you know the booking works?", "Who books for a patient who cannot?")[n - 1],
@@ -53,6 +71,7 @@ class ProductProject(RoleProject):
                 with open(os.path.join(folder, name), encoding="utf-8") as fh:
                     text = fh.read()
                 write(os.path.join(PRODUCT, os.path.relpath(os.path.join(folder, name), base)), text if self.passes or name != "README.md" else "# Clinic\n")
+        write(self.work + "/analysis.json", ANALYSIS)
 
     def done(self, settles=None, **more):
         return {"status": "done", "says": "Write mode: the model is written.", "product": "a clinic's bookings",
@@ -104,12 +123,12 @@ class ProductProject(RoleProject):
         for n in range(1, rounds + 1):
             if leave_out != ("review" if n == 1 else "second-review"):
                 self.review(n=n)
-        if leave_out == "check":
-            os.remove(self.run.work + "/check.json")
         if leave_out != "stop":
             self.last_page()
             if leave_out != "features":
                 self.features_page()
+        if leave_out == "check":  # the page of an analysis runs the check itself, so it is gone only after that
+            os.remove(self.run.work + "/check.json")
         if leave_out != "record":
             write(self.issue + "/evidence/%s-20261215-1200.md" % self.command, "# The run\n")
         return first

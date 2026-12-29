@@ -176,7 +176,7 @@ the way that is outside the issue becomes its own issue. Read
 - `docs/standards/harness-standard.md` — the principles
 - `core/grounding/glossary.md` — what each word means
 - `docs/components/` — commands, skills, agents and context
-- `docs/adr/_index.md` — decision records (ADR 072 to 080 for the 11 commands, ADR 081 for the side panels)
+- `docs/adr/_index.md` — decision records (ADR 072 to 080 and 085 for the 11 commands, ADR 081 for the side panels)
 <!-- garura:start — written by the Garura install; a re-install replaces this part, uninstall removes it -->
 ## Garura
 

@@ -5,6 +5,10 @@
 **Changed**
 - /learn-work finds what the next builder must know, kind by kind, and not general rules (#1240)
 - No limit of words on what a person approves or reads: a page holds everything in full, and a judged `/learn-work` run goes on to its page (#1247)
+- Before anything is built you read one analysis of the change, in seven parts, and say yes to it: in `/fix-work` for every fix (`human.fix-work: off` turns the waiting off), and at the last page of `/specify-product` (#1249)
+
+**Fixed**
+- The last page of `/specify-product` shows the change you approve, and no other part of the product (#1262)
 
 ## v3.1.0 — Garura becomes 11 commands (25 December 2026)
 

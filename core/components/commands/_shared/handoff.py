@@ -25,9 +25,9 @@ by the role its `lead` block names, which collects its own context and uses its 
                                        place of the one made from what the lead handed in; the lead then hands in no `product` or `approve`
       approves: and its tasks          (may be left out) what the title of the last page says after the product; ", and how it is built"
       names: scripts/x.py named ...    (may be left out) the command's own script that names, part by part, what the last yes
-                                       confirms: JSON {"approve": [lines under "What you approve"], "files": [{what, path}]}, and
-                                       when it gives "assumptions": [lines], those stand under "Assumptions that matter most",
-                                       and when it gives "summary", that stands first under "What you approve", in place of `approve`
+                                       confirms: JSON {"approve": [lines under "What you approve"], "files": [{what, path}]}. With
+                                       "analysis": true the page shows the run's analysis of the change (analysis.py), whole, and takes
+                                       nothing from what the lead handed in; "questions" is then the file of the questions it asks
 
 Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<command>):
     python3 handoff.py hand-in --command <name> --issue-dir <I> --role <role>    an agent's JSON, on standard input
@@ -95,6 +95,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import analysis  # noqa: E402
 import approvals  # noqa: E402
 import gather  # noqa: E402
 import issue_id  # noqa: E402
@@ -967,7 +968,7 @@ def handed_in(run, role, text, brief=None):
         wrong = stop_page.check(page, waiting, run.root)["errors"]
     if not wrong and is_lead and form["status"] == "done" and label["job"] != FIX and not lead_of(run.manifest()).get("page"):
         wrong = ["`%s` is missing, for the last page" % k for k in ("product", "approve") if not form.get(k)] or ["the last page: " + e for e in stop_page.check(
-            *last_page(run, dict(state, forms=state["forms"] + [number(run, kept)])), run.root)["errors"]]
+            *last_page(run, dict(state, forms=state["forms"] + [number(run, kept)])), run.root, parts=stop_page.parts_of(run.command, run.dir, run.root))["errors"]]
     if wrong:
         kept_at = os.path.join(run.work, "to-%s-form.json" % role)  # so a correction is one small edit, and not the whole form once more
         write_json(os.path.join(run.root, kept_at), form)
@@ -1069,9 +1070,10 @@ def made_page(run, form, head, shown, tail, files, elsewhere=()):
     return "\n".join(head + ["", "## Open questions", part] + tail) + "\n", ids + [q for q, _ in written if q not in also]
 
 
-def question_files(run):
-    """The files whose open questions the last page holds: this work's notes, and the file the work keeps its own questions in."""
-    kept = (lead_of(run.manifest()) or {}).get("questions")
+def question_files(run, named=None):
+    """The files whose open questions the last page holds: this work's notes, and the file the work keeps its own questions in; of an
+    analysis only the questions that belong to its change."""
+    kept = (named or names_of(run))["questions"] or (lead_of(run.manifest()) or {}).get("questions")
     return list(dict.fromkeys([ready_file(run)] + ([kept] if kept else [])))
 
 
@@ -1153,14 +1155,23 @@ def adr_name(path):
     return "ADR %s" % found[1] if found else "its decision record"
 
 
+def approve_first(run, form, named):
+    """What stands first under "What you approve": the opening of the analysis and the rules of the change, as the model holds them; from
+    code nothing beside what the yes confirms; else the lead's own words."""
+    if named["analysis"]:
+        return [literal(analysis.dot(named["analysis"].get("approve")))]
+    return [] if stop_page.parts_of(run.command, run.dir, run.root) is stop_page.FROM_CODE else [literal(form.get("approve", ""))]
+
+
 def last_page(run, state):
     """The page a person approves at the end, from what the lead handed in and the files that are there."""
     form, lead, questions = whole(run, state), lead_of(run.manifest()), ready_file(run)
     settled = {s["q"]: s for s in state["settled"]}
     named = names_of(run)
     head = ["# Approve: %s%s" % (literal(form.get("product", "the product").rstrip(".")), lead.get("approves", ", and how it is built" if lead["role"] == "tech-lead" else "")), "",
-            "## What you approve", literal(named["summary"] or form.get("approve", ""))] + ([""] + [literal(a) for a in named["approve"]] if named["approve"] else []) + [""]
-    for d in form.get("decisions") or []:
+            "## What you approve", *approve_first(run, form, named)] + ([""] + [literal(a) for a in named["approve"]] if named["approve"] else []) + (
+        ["", "What the model now holds, in its own words:"] + analysis.rules_shown(named["analysis"]) if named["analysis"] else []) + [""]
+    for d in [] if named["analysis"] else form.get("decisions") or []:
         yes = d.get("settles") in settled and settled[d["settles"]]["by"] == "person"
         if yes:
             first = " as %s on the %s page" % (d["settles"], "first" if settled[d["settles"]].get("page") == page_folder(1) else "earlier") if settled[d["settles"]].get("page") else ""
@@ -1173,17 +1184,25 @@ def last_page(run, state):
     said = changed_lines(state)
     head += ["", "## What changed since last time"] + (["You settled what it rests on: %s." % ", ".join(settled)] if any(s["by"] == "person" for s in state["settled"]) else []) + (
         ["You corrected the model %d time%s, in your words:" % (len(said), "" if len(said) == 1 else "s")] + said + ["Each stands in full under Full files."] if said else [])
+    if named["analysis"]:  # shown before in this run: what it said then, and what it says now
+        said_yes = next((s["on"][:10] for s in reversed(run.data.get("stops") or []) if s.get("analysis")), None)
+        again = analysis.changed_since_shown(run, named["analysis"], than=analysis.APPROVED if said_yes else analysis.SHOWN)
+        head += (["You said yes on %s. The analysis changed since:" % said_yes] if said_yes and again[0].startswith("- It said") else []) + (
+            again if again[0].startswith("- It said") else [])
     if head[-1] == "## What changed since last time":
         head.append("First time.")
-    head += ["", "## Assumptions that matter most"] + (
-        (["As they stand in the model now:"] + [literal(a, links=True) for a in named["assumptions"]] if named["assumptions"] else ["None."]) if named["assumptions"] is not None else listed(form))
+    if named["analysis"]:
+        for name, text in analysis.page_parts(named["analysis"]):
+            head += ["", "## " + name, text]
+    elif stop_page.parts_of(run.command, run.dir, run.root) is not stop_page.FROM_CODE:
+        head += ["", "## Assumptions that matter most"] + listed(form)
     files = [(w, f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"])))
              if w.get("always") or os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
     tail = ["", "## Full files"] + ["- [%s](%s)%s" % (w["what"], os.path.relpath(f, run.root), ": " + w["how"] if w.get("how") else "") for w, f in files] + [
         "- [%s](%s)" % (f["what"], f["path"]) for f in named["files"]] + (
         ["- [what you said, in full](%s)" % f for f in dict.fromkeys(
             local_corrections(run) if c.get("held") else corrections_file(run) for c in state["corrections"])] if said else []) + ["- [every question in full](%s)" % questions]
-    return made_page(run, form, head, [e for e in open_asks(state) if e.get("q")], tail, question_files(run))
+    return made_page(run, form, head, [e for e in open_asks(state) if e.get("q")], tail, question_files(run, named))
 
 
 # their corrections are kept with the issue and committed; shape-work's stay in its working folder, since they may speak of the hidden eval
@@ -1238,20 +1257,21 @@ def changed_lines(state, on=None):
 
 
 def names_of(run):
-    """What the command's own script (the lead's `names`) says the last yes confirms, part by part, or nothing; and the
-    assumptions that matter most when it reads them from the model as it stands (None: the lead's own, as it handed them in)."""
+    """What the command's own script (the lead's `names`) says the last yes confirms, part by part, or nothing; and the analysis of
+    the change, when the page shows one."""
     done = script_of(run, "names")
     if done is None:
-        return {"summary": "", "approve": [], "files": [], "assumptions": None}
+        return {"approve": [], "files": [], "analysis": None, "questions": None}
     try:
         said = json.loads(done.stdout) if done.returncode == 0 else None
     except ValueError:
         said = None
     if not isinstance(said, dict):
         raise Wrong("the command's own script could not name what the last page confirms: %s" % (done.stderr.strip() or done.stdout.strip())[-300:])
-    held = said.get("assumptions")
-    return {"summary": text_of(said.get("summary")), "approve": list(said.get("approve") or []), "files": list(said.get("files") or []),
-            "assumptions": [str(a) for a in held] if isinstance(held, list) else None}
+    if not said.get("ok", True):
+        raise Wrong(said.get("plain") or "the last page cannot be made")
+    return {"approve": list(said.get("approve") or []), "files": list(said.get("files") or []), "questions": said.get("questions"),
+            "analysis": analysis.read(os.path.join(run.root, run.work, analysis.FILE)) if said.get("analysis") else None}
 
 
 def entry_of(e, command, role, rests_on):
@@ -1634,8 +1654,14 @@ def page(run):
     if not whole(run, state):
         raise Wrong("the work was not handed in yet")
     accepted = accept(run, records_settled(run, state))
-    if not stops_for_a_person(run):
-        return {"ok": True, "next": "go-on", "accepted": accepted, "plain": "human.%s is off, so nobody is asked. What no person approved stays proposed." % run.command}
+    asks = stops_for_a_person(run)
+    off = {"ok": True, "next": "go-on", "accepted": accepted, "plain": "human.%s is off, so nobody is asked. What no person approved stays proposed." % run.command}
+    if not asks and stop_page.parts_of(run.command, run.dir, run.root) is not stop_page.ANALYSED:
+        return off
+    analysed = stop_page.parts_of(run.command, run.dir, run.root) is stop_page.ANALYSED
+    wrong = checked(run, state) if analysed else None  # what the person reads is checked each time it is shown, also after an earlier yes
+    if wrong:
+        return dict(wrong, accepted=accepted)
     draft = os.path.join(run.work, "stop-draft.md")
     own = script_of(run, "page")
     if own is not None and own.returncode != 0:
@@ -1652,6 +1678,10 @@ def page(run):
         raise Wrong("the last page the command's own script made is not right: %s" % "; ".join(kept["errors"]))
     if not kept["ok"]:
         return dict(start_to_fix(run, state, ["The last page is not right: %s" % e for e in kept["errors"]], "a script"), accepted=accepted)
+    if analysed:
+        analysis.keep_shown(run, analysis.read(os.path.join(run.root, run.work, analysis.FILE)))
+    if not asks:  # the analysis of a change is shown whatever the setting says, and nobody is waited for
+        return dict(off, page=kept["page"], show=read_text(os.path.join(run.root, kept["page"])), plain=off["plain"] + " Show the page and go on.")
     return {"ok": True, "next": "ask", "page": kept["page"], "show": read_text(os.path.join(run.root, kept["page"])), "accepted": accepted}
 
 

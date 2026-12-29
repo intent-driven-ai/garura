@@ -28,6 +28,7 @@ import uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
+import analysis  # noqa: E402
 import depth as depths  # noqa: E402
 import doubt
 import gather  # noqa: E402
@@ -92,7 +93,15 @@ REPORT = "A deleted visit comes back.\n"
 ANALYSIS = {"outcome": "fix", "summary": "A visit that was cancelled is listed again.",
             "cause": {"what": "the list reads every row", "why": "nothing leaves the cancelled ones out"},
             "feature": {"id": "fn-book", "page": "fn-book.md", "criterion": "a person books a free time"},
-            "scope": [{"file": "src/book.py", "change": "cancelled visits are left out of the list"}]}
+            "scope": [{"file": "src/book.py", "change": "cancelled visits are left out of the list"}],
+            "title": "a cancelled visit stays off the list", "approve": "A visit that was cancelled is no longer listed.",
+            "expectations": [{"id": "E1", "says": "A cancelled visit is not on the list."}],
+            "context": {"today": "The list shows every visit.", "sources": [{"source": "src/book.py", "gave": "how the list is read"}]},
+            "history": {"says": "The list never left one out.", "not_found": "The list was so from its first commit.", "looked": []},
+            "intent": {"changes": False, "says": "It stays as it is."},
+            "approach": {"should": "Only visits that stand are listed.", "gap": "Cancelled ones are not left out.", "says": "They are left out.", "rests_on": []},
+            "blast_radius": {"reaches": "Nothing else reads the list.", "tests": [], "no_tests": "None covers the list.", "missed": "No test cancels a visit."},
+            "assumptions": []}
 RISKY_FIX = {"ok": True, "outcome": "fix", "errors": [], "warnings": [], "risky": True, "risk_words": ["deleted"], "revert_flags": []}
 INDEX = "features: [{id: fn-book, stage: confirmed, page: fn-book.md}]\n"
 FEATURE = """# Feature: Book a visit
@@ -105,6 +114,16 @@ A person books a free time.
 - What the product keeps: the visit
 """
 TODO = "- [%s] Task 1: Install the tools\n- [%s] Task 2: Book a visit\n"
+
+
+def shows_analysis(text, work):
+    """The page as /fix-work has it: the seven parts of the analysis in place of the assumptions, and what a doubt found under Context."""
+    said = analysis.read(os.path.join(work, "analysis.json"))
+    found = stop_page.doubted(text)
+    text = stop_page.without_doubt(text)
+    parts = "\n\n".join("## %s\n%s%s" % (n, t, "\n\n### %s\n%s" % (stop_page.DOUBTED, found) if n == "Context" and found else "") for n, t in analysis.page_parts(said))
+    text = text.replace("## What you approve\n", "## What you approve\n%s\n\n" % analysis.dot(said["approve"]), 1)
+    return re.sub(r"(?ms)^## Assumptions that matter most\n.*?(?=^## )", lambda m: parts + "\n\n", text)
 
 
 def as_written(case, page, *texts):
@@ -388,7 +407,11 @@ class Project:
             write(self.session, "".join(json.dumps(r) + "\n" for r in self.records))
 
     def with_screens(self, text):
-        """The page of /design-ux links the screens the person looks at, and says how to open them."""
+        """The page of /design-ux links the screens the person looks at, and says how to open them; that of /fix-work shows the analysis."""
+        if stop_page.parts_of(self.command, self.issue) is stop_page.ANALYSED and "## Expectations" not in text:
+            if not os.path.exists(self.work + "/analysis.json"):
+                write(self.work + "/analysis.json", ANALYSIS)
+            text = shows_analysis(text, self.work)
         for path in (".garura/product/ux/index.html", ".garura/product/ux/SCREENS.md"):
             if self.command == "design-ux" and os.path.exists(path):
                 text += "- [the screens](%s): double-click it to open it\n" % path
@@ -415,7 +438,7 @@ class Project:
         and shown, and the answer. `typed` is what the person typed, when it is not what the run records."""
         place = stop_page.folder_of(self.command, self.issue, task, files)
         page = self.says_what_was_found(place) if page == DOUBT_PAGE else page
-        page = FILES_QUESTION if files else page
+        page = FILES_QUESTION if files else page if task else self.with_screens(page)
         draft = os.path.join(place, "stop-draft.md")
         write(draft, page)
         more = ["--files"] if files else ["--doubt"] + (["--task", task] if task else [])
@@ -493,7 +516,8 @@ class Project:
     def show_page(self, task=None):
         """What stop_page.py answers to the page of the approach, whose writer says nothing of an earlier yes."""
         draft = self.place_of(task) + "/stop-draft.md"
-        write(draft, self.says_what_was_found(self.place_of(task)))
+        page = self.says_what_was_found(self.place_of(task))
+        write(draft, page if task else self.with_screens(page))
         out = call(stop_page.main, ["--command", self.command, "--issue-dir", self.issue, "--draft", draft, "--doubt"] + self.task_of(task))[1]
         if out["ok"]:
             with open(self.place_of(task) + "/stop.md", encoding="utf-8") as fh:
@@ -625,13 +649,14 @@ class Project:
                     continue  # run_check.py start wrote it, and the gatherer's step is its brief and its agent
                 if path == ".garura/product/product/a.md":
                     path = ".garura/product/product/README.md"
-                content = dict(self.files.get(os.path.basename(path), {}))
+                content = dict(self.files.get(os.path.basename(path), ANALYSIS if os.path.basename(path) == "analysis.json" else {}))
                 if "key" in spec and "is" in spec:
                     content[spec["key"]] = spec["is"][0] if isinstance(spec["is"], list) else spec["is"]
                 if spec.get("typed"):
                     self.say("accept it because %s" % content[spec["key"]])
                 self.put(path, content or (APPROACH if os.path.basename(path) == "approach.md" else "words\n"))
-        if step.get("stop") and not os.path.exists(self.work + "/answer.json"):  # the yes to a risky fix is that answer too
+        if step.get("stop") and not os.path.exists(self.work + "/answer.json") and not (self.command == "fix-work" and doubt.of_a_risky_fix(
+                self.work, depths.load(self.work + "/depth.json"))):  # the yes to a risky fix is that answer too, and no other counts for it
             self.answer()
         if step.get("optional") and not step.get("outputs"):
             run_check.record_skip(self.run, step["id"], "not asked for")

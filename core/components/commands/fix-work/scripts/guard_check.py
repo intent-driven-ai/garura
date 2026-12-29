@@ -31,7 +31,7 @@ import sys
 import tempfile
 
 import run_tests
-from fix_common import BadInput, bad, emit, folders, git, git_plain, is_protected, is_test, norm, read_json, where
+from fix_common import analysis_of, BadInput, bad, emit, folders, git, git_plain, is_protected, is_test, norm, read_json, where
 
 LINKED = ("node_modules", ".venv", "venv")
 LEFT_OUT = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -101,7 +101,7 @@ def break_line(root, g):
 
 def run(args):
     repo = os.path.realpath(args.repo)
-    guarded = read_json(args.analysis, "analysis").get("guarded")
+    guarded = analysis_of(args.analysis).get("guarded")
     wrong = problems_of(guarded, repo)
     if wrong:
         raise BadInput(" ".join(wrong))

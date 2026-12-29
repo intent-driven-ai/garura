@@ -65,7 +65,7 @@ CLAIM = re.compile(r"(?i)\b(?:i|we) (?:think|believe|am sure|are sure|checked|kn
 EARLIER = re.compile(r"(?i)\b(?:first|last|earlier|previous|second) (?:look|doubt)\b|"
                      r"\bdoubt check\b|\breviewers? found\b")
 SENTENCE = r"(?<=[.!?])\s+(?=[A-Z`\"'(])"
-PART_NAMES = {"work": "the task or the scope", "pages": "the feature page", "undo": "what cannot be undone"}
+PART_NAMES = {"work": "the task or the scope", "pages": "the feature page", "undo": "what cannot be undone", "analysis": "the analysis", "told": "what the test writer and the builder are told"}
 
 
 def folder(work, task=None):
@@ -201,6 +201,12 @@ def covers(work, task=None, root="."):
     """What a yes to this approach is given to, a text for each part; None for one that cannot be read."""
     out = dict.fromkeys(("approach", "work", "pages", "undo"))
     out["approach"] = rollback.read(folder(work, task), "approach.md")
+    if not task:  # the yes to a fix is given to its whole analysis, and one that is not risky has no approach.md
+        out["analysis"] = out["told"] = None
+        found = read_json(os.path.join(work, "analysis.json"))
+        if isinstance(found, dict):
+            import analysis
+            out["analysis"], out["told"], out["approach"] = analysis.as_text(found), analysis.all_told(found), out["approach"] or ""
     issue_dir = os.path.dirname(os.path.dirname(os.path.normpath(work)))
     try:
         if task:
@@ -208,7 +214,8 @@ def covers(work, task=None, root="."):
             out["work"], ids, files = block["section"], block["covers"], block["files"]
         else:
             found = read_json(os.path.join(work, "analysis.json"))
-            ids, files = [str((found.get("feature") or {}).get("id"))], [i["file"] for i in found["scope"]]
+            ids = [str((one.get("feature") or {}).get("id")) for one in [found] + [i for i in found.get("items") or [] if isinstance(i, dict)]]
+            files = [i["file"] for i in found["scope"]]
             out["work"] = "\n".join("- %s: %s" % (i["file"], i.get("change")) for i in found["scope"])
         out["undo"] = "\n".join("- " + line for line in rollback.flag_lines(rollback.flags_in(files)))
         out["pages"] = "\n\n".join(tasklist.read(os.path.join(root, p)) for p in pages_of(root, ids, issue_dir))
@@ -320,6 +327,28 @@ def unanswered(work, words, decided, task=None, why=None, root="."):
     return ("%s names %s, and no one said yes to its approach. Do the doubt check and ask the person, or, when it does not really "
             "touch such a thing, say why with --not-risky \"<why>\"" % (
                 "task %s" % task if task else "the fix", ", ".join("\"%s\"" % w for w in words)))
+
+
+def keep_clear(work, why, words=None):
+    """Keep why the risky words of a fix do not mean it here (risk.json)."""
+    words = words if words is not None else (read_json(os.path.join(work, "checks", "analysis.json")) or {}).get("risk_words")
+    with open(os.path.join(work, "risk.json"), "w", encoding="utf-8") as fh:
+        json.dump({"touches": False, "words": words or [], "why": why.strip()}, fh)
+        fh.write("\n")
+
+
+def clear_of(work):
+    """What keep_clear kept in this run, or None."""
+    path = os.path.join(work, "risk.json")
+    said, began = read_json(path) or {}, (read_json(os.path.join(work, "run.json")) or {}).get("started") or 0
+    return said if said.get("touches") is False and os.path.getmtime(path) + 1 >= began else None
+
+
+def of_a_risky_fix(work, decided, root="."):
+    """Must the yes to this fix be the one to an approach that was doubted? Its check found risky words, checks.doubt-check is on, and
+    nobody said why the words do not mean it (risk.json of this run)."""
+    found = read_json(os.path.join(work, "checks", "analysis.json")) or {}
+    return bool(found.get("risky") and looks(decided) and not clear_of(work))
 
 
 def keep(command, issue_dir, task=None, root="."):

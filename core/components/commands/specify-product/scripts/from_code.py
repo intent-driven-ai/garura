@@ -576,8 +576,9 @@ def open_ids(product):
 
 
 def plain(text):
-    """`text` without each sentence that names a file: a file name is no word for a person, and the files are linked
-    under Full files."""
+    """`text` without the sources it cites in brackets, and without each sentence whose own words name a file: a file name is no
+    word for a person, and the files are linked under Full files."""
+    text = re.sub(r"\s*\([^()]*\)", lambda m: "" if stop_page.FILE_NAME.search(m[0]) else m[0], text)
     keep = [s for s in re.split(r"(?<=\.)\s+", text) if not stop_page.FILE_NAME.search(stop_page.A_TECHNOLOGY.sub("", s))]
     return " ".join(keep).strip()
 

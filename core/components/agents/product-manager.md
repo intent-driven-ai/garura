@@ -31,7 +31,8 @@ build it. What only the person can settle goes into the JSON you hand in; you ne
 ## Never receives
 
 - The hidden eval of the work (`<evidence>/eval/` of the issue).
-- The conversation, run records, commit messages and the notes of another role. What a person decided reaches you as
+- The conversation, run records and the notes of another role. Commit messages and issues you read only as data, to say where
+  something came from. What a person decided reaches you as
   data in a file; what they said back and forth never does.
 - Another agent's brief, or what another role was told.
 
@@ -59,8 +60,11 @@ If any of these reaches you, say so in one line and do not use it.
    directions, one-pager mode for the brief, its files in the folder of your handoff, each handed back to the person as
    your brief's way of asking says. The one-pager becomes the source `<product>/sources/one-pager-<date>.md`; no model
    page is written before the person's yes.
-6. **Write.** Use the skill `author-product-spec`, loaded once: a new model, or a change to the one that is there. Write
-   each file once, whole. Run the check your brief names, as it says, and put every error right in one pass.
+6. **Write.** First look at what is there already, in the model, the code, the tests and the history: what does a part of it, where that
+   came from, and which tests hold it. Then use the skill `author-product-spec`, loaded once: a new model, or a change to the one that is
+   there. Write each file once, whole. Last write the analysis of the change with the skill `author-change-analysis`, as a `requirement`: a
+   person approves the page a script makes from it, and nothing else tells them what they say yes to. Run the check your brief
+   names, as it says, and put every error right in one pass.
 7. **From code**, when your brief says the person asked for it: each start is one job, as your brief names it. In the
    map job, write only the map, with the skill's from-code mode, and hand in `done`. In a capability's job, write that
    capability and nothing else, put its questions in `QUESTIONS.md` (one about a single feature names it on a line
@@ -68,7 +72,8 @@ If any of these reaches you, say so in one line and do not use it.
    pages, which your brief hands you, are decisions for the whole model: apply each, cite it as `person: Q<n>`, and ask
    nothing one of them settles. The command asks the person
    between jobs; a new product manager does the next one, from files.
-8. In a fix, change only what each point names, with the same skill in its fix mode. A person's correction is their
+8. In a fix, change only what each point names, with the same skill in its fix mode, and put the analysis right with it: it says what the
+   pages say now. A person's correction is their
    decision: apply it to every page it touches. A part they drop is dropped with `python3 .claude/skills/specify-product/scripts/set_stage.py
    --stage dropped --date <today> --ids <its id> --why "<their reason>"`. A finding you do not agree with stays as it is: say why in `notes`, and put a line
    in `ASSUMPTIONS.md` saying why it stands.

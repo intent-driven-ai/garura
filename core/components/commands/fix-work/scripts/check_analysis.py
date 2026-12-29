@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the defect analysis that the author-defect-analysis skill writes, before any test or fix.
+"""Check the analysis of a fix that the author-change-analysis skill writes, before any test or fix, and cut its two parts.
 
 Usage:
     python3 check_analysis.py --analysis <W>/analysis.json --parts <W>/parts
@@ -13,8 +13,13 @@ With --issue-dir, an analysis that passes is also read for what is risky in it (
 cause and the scope that mark work a person says yes to first, `risky` is true when there are any, and
 `revert_flags` says what a revert of the files of the scope would leave behind (rollback.py).
 
+It cuts the test writer's part (parts/tests.md) and the builder's part (parts/builder.md) out of the analysis itself (_shared/analysis.py), so
+that neither is written by hand and neither holds what the other must not see. For several findings fixed together (`items`) each item is
+checked as an analysis of its own, and findings.py takes the parts of one finding when its turn comes.
+
 What it checks, by outcome:
   every outcome   a known outcome and a one-sentence summary
+  fix and test    the seven parts a person approves (analysis.py), each there and holding what it must
   fix             reproduction steps, the command or action that showed it, what was seen and
                   what was expected (and they differ); the location (a file that exists); the
                   cause (what and why) in its own words, sharing no run of 8 words with the
@@ -48,6 +53,7 @@ from fix_common import BadInput, bad, emit, folders, is_protected, is_test, norm
 from guard_check import problems_of
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
+import analysis  # noqa: E402
 import depth as depths  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
@@ -57,9 +63,6 @@ OUTCOMES = ("fix", "test", "new_need", "cannot_reproduce", "needs_decision", "ne
 STOPS = ("cannot_reproduce", "needs_decision", "needs_design")
 RUN = 8
 WORD = re.compile(r"[a-z0-9]+")
-TESTS_PART_HEADINGS = ("Steps to reproduce", "Wrong result", "Right result")
-GUARD_PART_HEADINGS = ("What to do", "Right result")
-BUILDER_PART_HEADINGS = ("Cause", "Scope")
 TEST_NAME = re.compile(r"[\w./-]*(?:test_[\w.-]+|_test\.\w+|\.(?:test|spec)\.\w+)")
 
 
@@ -83,10 +86,6 @@ def shared_run(text, other, n=RUN):
 
 def flat(text):
     return " ".join(words(text))
-
-
-def headings(text):
-    return {h.strip().lower() for h in re.findall(r"^#{2,3}\s+(.+?)\s*$", text, re.M)}
 
 
 def read_text(path):
@@ -136,40 +135,23 @@ def check_feature(a, product, errors):
         errors.append("The criterion is not a line of the page of %s: quote it as the page says it." % fid)
 
 
-def check_parts(a, parts, errors):
-    tests = read_text(os.path.join(parts, "tests.md"))
-    builder = read_text(os.path.join(parts, "builder.md"))
+def check_parts(a, tests, builder, errors):
     scope = [norm(s.get("file")) for s in a.get("scope") or [] if isinstance(s, dict)]
     location = norm((a.get("location") or {}).get("file") or "")
-    if tests is None:
-        errors.append("parts/tests.md is missing: the test writer's part.")
-    else:
-        have = headings(tests)
-        for h in TESTS_PART_HEADINGS:
-            if h.lower() not in have:
-                errors.append("parts/tests.md lacks the heading '%s'." % h)
-        if "cause" in have or "scope" in have:
-            errors.append("parts/tests.md holds a Cause or Scope heading; the test writer never sees the analysis.")
-        for path in sorted(set(scope + ([location] if location else []))):
-            if path and (path in tests or (os.path.basename(path) in tests and "/" in path)):
-                errors.append("parts/tests.md names %s, a file of the cause or the scope." % path)
-        cause = a.get("cause") or {}
-        for key in ("what", "why"):
-            hit = shared_run(tests, cause.get(key))
-            if hit:
-                errors.append("parts/tests.md repeats the cause ('%s')." % hit)
-    if builder is None:
-        errors.append("parts/builder.md is missing: the builder's part.")
-    else:
-        have = headings(builder)
-        for h in BUILDER_PART_HEADINGS:
-            if h.lower() not in have:
-                errors.append("parts/builder.md lacks the heading '%s'." % h)
-        for name in sorted(set(TEST_NAME.findall(builder))):
-            errors.append("parts/builder.md names a test (%s); the builder never sees the tests." % name)
+    for path in sorted(set(scope + ([location] if location else []))):
+        if path and (path in tests or (os.path.basename(path) in tests and "/" in path)):
+            errors.append("The test writer's part names %s, a file of the cause or the scope: say the steps, the results, the expectations and why a "
+                          "test is rewritten without it." % path)
+    cause = a.get("cause") or {}
+    for key in ("what", "why"):
+        hit = shared_run(tests, cause.get(key))
+        if hit:
+            errors.append("The test writer's part repeats the cause ('%s')." % hit)
+    for name in sorted(set(TEST_NAME.findall(builder or ""))):
+        errors.append("The builder's part names a test (%s); the builder never sees the tests." % name)
 
 
-def check_fix(a, args, report_text, errors, warnings):
+def check_fix(a, args, report_text, parts, errors, warnings):
     rep = a.get("reproduction") or {}
     if not rep.get("steps"):
         errors.append("No reproduction steps: write how the defect is made to happen.")
@@ -216,10 +198,10 @@ def check_fix(a, args, report_text, errors, warnings):
         warnings.append("The location %s is not in the scope; say why in the run record." % loc["file"])
     if not a.get("sources"):
         errors.append("No sources: name what each part rests on (file and lines, the report, the page).")
-    check_parts(a, args.parts, errors)
+    check_parts(a, *parts, errors)
 
 
-def check_test(a, args, errors):
+def check_test(a, args, tests, errors):
     """S18: the code is right, and a test must guard it."""
     check_feature(a, args.product, errors)
     errors.extend(problems_of(a.get("guarded"), args.repo))
@@ -227,20 +209,66 @@ def check_test(a, args, errors):
         errors.append("The code is right, so nothing in it changes: the scope stays empty.")
     if not a.get("sources"):
         errors.append("No sources: name what each part rests on (file and lines, the finding, the page).")
-    tests = read_text(os.path.join(args.parts, "tests.md"))
-    if tests is None:
-        errors.append("parts/tests.md is missing: the test writer's part.")
-        return
-    errors.extend("parts/tests.md lacks the heading '%s'." % h for h in GUARD_PART_HEADINGS if h.lower() not in headings(tests))
     guarded = a.get("guarded") or {}
     for key in ("file", "from"):
         if not blank(guarded.get(key)) and str(guarded[key]).strip() in tests:
-            errors.append("parts/tests.md names the guarded line (%s); the test checks what a person sees, not that line."
+            errors.append("The test writer's part names the guarded line (%s); the test checks what a person sees, not that line."
                           % str(guarded[key]).strip())
 
 
+def rewritten_problems(a, repo):
+    """A test the analysis says is rewritten is one that is there."""
+    out = []
+    for path, names in sorted(analysis.rewritten(a).items()):
+        there = read_text(os.path.join(repo, path)) if is_test(path) else None
+        if there is None or any(n not in there for n in names or ()):
+            out.append("The blast radius says that %s is rewritten, and there is no such test: name its file, as tests/test_x.py::name." % "::".join([path, *sorted(names or ())]))
+    return out
+
+
+def write_parts(folder, tests, builder):
+    os.makedirs(folder, exist_ok=True)
+    for name, text in (("tests.md", tests), ("builder.md", builder)):
+        path = os.path.join(folder, name)
+        if text is not None:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        elif os.path.exists(path):
+            os.remove(path)
+
+
 def check(args):
+    """The whole file, and for several findings fixed together each item of it as an analysis of its own."""
     a = read_json(args.analysis, "analysis")
+    items = analysis.listed(a.get("items"))
+    whole = [] if a.get("outcome") not in ("fix", "test") else ["%s." % p.rstrip(".") for p in analysis.problems(
+        a, analysis.FIX, args.product if a.get("model") != "absent" else None, args.repo)] + rewritten_problems(a, args.repo)
+    whole += ["%s." % p for p in analysis.item_problems(a)]
+    if not items:
+        out = check_one(a, args, None)
+        out["errors"] = whole + out["errors"]
+        if out["ok"] and a.get("outcome") in ("fix", "test"):
+            write_parts(args.parts, *analysis.cut_parts(a))
+        return dict(out, ok=not out["errors"])
+    errors, warnings, scope, wanted = whole, [], set(), args.findings or []
+    named = [str(i.get("finding")) for i in items]
+    errors += ["The analysis has no item for %s." % f for f in wanted if f not in named] + ["The analysis has an item for %s, which is not fixed in this run." % f for f in named if wanted and f not in wanted]
+    for i in items:
+        if i.get("outcome") == "bar":  # a script puts a lowered bar back, and nobody analyses it
+            continue
+        one = check_one(analysis.for_finding(dict(a, scope=[], stop=None), i.get("finding")), args, i.get("finding"))
+        errors += ["%s: %s" % (i.get("finding"), e) for e in one["errors"]]
+        warnings += ["%s: %s" % (i.get("finding"), w) for w in one["warnings"]]
+        scope |= {norm(s.get("file")) for s in analysis.listed(i.get("scope"))}
+    if {norm(s.get("file")) for s in analysis.listed(a.get("scope"))} != scope:
+        errors.append("The scope of the whole analysis holds every file of its items, and no other.")
+    outcomes = {i.get("outcome") for i in items}
+    if a.get("outcome") != ("fix" if outcomes & {"fix", "bar"} else "test" if "test" in outcomes else a.get("outcome")):
+        errors.append("The outcome of the whole analysis is fix as soon as one finding is built.")
+    return {"ok": not errors, "outcome": a.get("outcome"), "errors": errors, "warnings": warnings}
+
+
+def check_one(a, args, finding):
     report_text = read_text(args.report)
     if report_text is None:
         raise BadInput("the report cannot be read: %s" % args.report)
@@ -251,9 +279,9 @@ def check(args):
     if blank(a.get("summary")):
         errors.append("No summary: say what is wrong in one sentence of your own.")
     if outcome == "fix":
-        check_fix(a, args, report_text, errors, warnings)
+        check_fix(a, args, report_text, analysis.cut_parts(a, finding), errors, warnings)
     elif outcome == "test":
-        check_test(a, args, errors)
+        check_test(a, args, analysis.cut_parts(a, finding)[0], errors)
     elif outcome == "new_need":
         if blank(a.get("new_need")):
             errors.append("The outcome is a new need, but the need is not written.")
@@ -281,6 +309,7 @@ def main(argv=None):
     where.arguments(p, issue=False)
     p.add_argument("--out", default=None)
     p.add_argument("--issue-dir")
+    p.add_argument("--findings", type=lambda v: [f.strip().upper() for f in v.split(",") if f.strip()], help="F1,F3: the findings one analysis covers")
     args = p.parse_args(argv)
     try:
         folders(args)
@@ -289,11 +318,15 @@ def main(argv=None):
         if args.issue_dir and result["ok"]:  # the cause is known now, so what is risky in it is too
             result["settings"] = depths.write("fix-work", args.issue_dir.rstrip("/"), root=args.home)["plain"]
         if result["ok"] and result["outcome"] == "fix":
-            files = [i["file"] for i in read_json(args.analysis, "analysis").get("scope") or []]
-            said = "\n".join([read_text(args.report), read_text(os.path.join(args.parts, "builder.md")) or ""] + files)
+            a = read_json(args.analysis, "analysis")
+            files = [i["file"] for i in a.get("scope") or []]
+            builders = [analysis.cut_parts(a, i.get("finding"))[1] or "" for i in analysis.listed(a.get("items")) or [{}]]
+            said = "\n".join([read_text(args.report)] + builders + files)
             words = depths.ask_words(said)
             result.update(risk_words=words, risky=bool(words), revert_flags=rollback.flag_lines(rollback.flags_in(files)))
         return emit(result, args.out)
+    except analysis.Bad as exc:
+        return bad("check_analysis.py", exc)
     except depths.BadDepth as exc:
         return bad("check_analysis.py", exc)
     except BadInput as exc:

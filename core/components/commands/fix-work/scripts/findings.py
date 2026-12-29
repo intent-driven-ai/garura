@@ -3,6 +3,7 @@
 
 Usage:
     python3 findings.py pick --typed "<what the person typed, as it came>" [--issue <n>] [--repo .] [--config C]
+    python3 findings.py together --findings F1,F3 --issue-dir <I> [--repo .] [--config C]
     python3 findings.py take --finding F3 --issue-dir <I> [--kind behaviour|test|bar] [--repo .] [--config C]
 
 pick   reads the last verdict of the pull request of this branch (else of the issue) through
@@ -12,10 +13,14 @@ pick   reads the last verdict of the pull request of this branch (else of the is
        Words that name no finding are an ordinary defect: "findings" is empty.
        Refused, with nothing taken: a finding the review does not hold, one already fixed, one a
        person accepted, and an id with no open pull request to look in.
+together  several findings are fixed in one go, so they get one analysis, one page and one yes: writes <W>/report.md with
+       each of them in the reviewer's words, and <W>/findings.json. Refused as `take` is.
 take   writes one finding for the run: <I>/context/fix-work/report.md, what is wrong in the reviewer's
        words, and finding.json beside it, with its place, its suggested fix, the commit the run
        starts from and the one the change started from. It refuses when the checkout is not on the
-       pull request's own branch, or holds changes no one committed.
+       pull request's own branch, or holds changes no one committed. After `together` the report and the analysis stay as they
+       are, since the yes was given to them; the finding's own parts are cut out of that analysis, and a finding the analysis
+       found nothing to fix for is refused with its question.
 
 The kind says how a finding is proved:
     bar         the quality bar was lowered: the floor guard found it
@@ -36,10 +41,12 @@ import re
 import shutil
 import sys
 
+from check_analysis import write_parts
 from fix_common import ISSUES_DIR, BadInput, bad, changes, emit, folders, git, open_copy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import analysis  # noqa: E402
 import issue_id  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
@@ -239,7 +246,7 @@ def merge_base(repo, base, remote="origin"):
     raise BadInput("the base branch %s cannot be found, here or on the remote" % base)
 
 
-OF_A_REVIEW = re.compile(r"# F\d+ \(.*\), from the review of pull request ")
+OF_A_REVIEW = re.compile(r"# F\d+.*, from the review of pull request ")
 
 
 def keep_the_defect(work):
@@ -255,15 +262,80 @@ def keep_the_defect(work):
             shutil.copyfile(os.path.join(work, name), os.path.join(work, kept))
 
 
-def take(args, client):
-    fid, branch = args.finding.strip().upper(), branch_of(args.repo)
+def under_review(args, client):
+    """The open review of the branch the checkout is on, or a refusal."""
+    branch = branch_of(args.repo)
     pr = open_pr(client, branch, None, args.place)
     if not pr or pr["head"] != branch:
         raise BadInput("the checkout is on %s, which has no open pull request; switch to the pull request's own branch" % branch)
     dirty = [p for p in changes(args.repo, "HEAD") if not p.startswith(ISSUES_DIR)]
-    if dirty and not args.kind:  # with --kind the run is under way, and its test may be there
-        return {"ok": False, "plain": "A fix starts clean, and these files have changes no one committed: %s." % ", ".join(dirty[:8])}
-    review = Review(pr, args.repo, args.issue_dir)
+    if dirty and not getattr(args, "kind", None):  # with --kind the run is under way, and its test may be there
+        return pr, None, {"ok": False, "plain": "A fix starts clean, and these files have changes no one committed: %s." % ", ".join(dirty[:8])}
+    return pr, Review(pr, args.repo, args.issue_dir), None
+
+
+def work_of(args):
+    work = where.mine(os.path.join(args.issue_dir, "context", "fix-work"), args.home)
+    os.makedirs(work, exist_ok=True)
+    return work
+
+
+def said(f, number, head="#"):
+    return "%s %s (%s), from the review of pull request #%s\n\n%s\n%s" % (
+        head, f["id"], f.get("severity"), number, f.get("what"), "\nIt is about: %s\n" % f["criterion"] if f.get("criterion") else "")
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def write_json(path, data):
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=1)
+        fh.write("\n")
+
+
+def together(args, client):
+    pr, review, refused = under_review(args, client)
+    if refused:
+        return refused
+    ids = list(dict.fromkeys(i.upper() for i in ID.findall(args.findings)))
+    why = ["%s: %s" % (i, review.why_not(i)) for i in ids if review.why_not(i)]
+    if why or not ids:
+        return {"ok": False, "plain": "Nothing was started. %s." % ("; ".join(why) or "No finding is named")}
+    found, work = [review.findings[i] for i in ids], work_of(args)
+    keep_the_defect(work)
+    for name in ("finding.json", "analysis.json", "approach.md", "answer.json"):  # what an earlier run left is about something else
+        if os.path.exists(os.path.join(work, name)):
+            os.remove(os.path.join(work, name))
+    with open(os.path.join(work, "report.md"), "w", encoding="utf-8") as fh:
+        fh.write("# %s, from the review of pull request #%s\n\nThese findings are fixed together: one analysis covers them all.\n\n" % (", ".join(ids), pr["number"])
+                 + "\n".join(said(f, pr["number"], "##") for f in found))
+    rows = [dict(row(f), kind=kind_of(f), fix=f.get("fix")) for f in found]
+    write_json(os.path.join(work, "findings.json"), {"pr": pr["number"], "findings": rows})
+    return {"ok": True, "findings": rows, "alone": len(rows) == 1 or all(r["kind"] == "bar" for r in rows)}
+
+
+def its_own(work, fid):
+    """(the analysis that covers this finding and others, its item), when the run began with `together`; else (None, None)."""
+    if fid not in [f.get("id") for f in (read_json(os.path.join(work, "findings.json")) or {}).get("findings") or []]:
+        return None, None
+    a = read_json(os.path.join(work, "analysis.json")) or {}
+    return a, next((i for i in a.get("items") or [] if isinstance(i, dict) and i.get("finding") == fid), None)
+
+
+STOPPED = ("new_need", "cannot_reproduce", "needs_decision", "needs_design")
+
+
+def take(args, client):
+    fid, branch = args.finding.strip().upper(), branch_of(args.repo)
+    pr, review, refused = under_review(args, client)
+    if refused:
+        return refused
     why = review.why_not(fid)
     if why:
         return {"ok": False, "plain": "%s: %s." % (fid, why)}
@@ -271,15 +343,22 @@ def take(args, client):
     data = {k: f.get(k) for k in ("id", "severity", "file", "line", "what", "fix", "criterion", "move", "sources")}
     data.update(kind=args.kind or kind_of(f), pr=pr["number"], branch=branch, reviewed=review.last["sha"],
                 start_head=git(args.repo, "rev-parse", "HEAD").strip(), base=merge_base(args.repo, pr["base"], where.remote_of(args.place)))
-    work = where.mine(os.path.join(args.issue_dir, "context", "fix-work"), args.home)
-    os.makedirs(work, exist_ok=True)
-    keep_the_defect(work)
-    with open(os.path.join(work, "report.md"), "w", encoding="utf-8") as fh:
-        fh.write("# %s (%s), from the review of pull request #%s\n\n%s\n%s" % (
-            fid, f.get("severity"), pr["number"], f.get("what"), "\nIt is about: %s\n" % f["criterion"] if f.get("criterion") else ""))
-    with open(os.path.join(work, "finding.json"), "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=1)
-        fh.write("\n")
+    work = work_of(args)
+    a, item = its_own(work, fid)
+    if a and not item:
+        return {"ok": False, "plain": "The analysis of these findings holds nothing on %s." % fid}
+    if item and item.get("outcome") in STOPPED:
+        stop = item.get("stop") or {}
+        return {"ok": False, "outcome": item["outcome"], "plain": "%s is not fixed: %s" % (fid, stop.get("question") or stop.get("reason") or item.get("new_need") or item.get("summary"))}
+    if item:
+        data["kind"] = args.kind or {"test": "test", "bar": "bar"}.get(item.get("outcome"), "behaviour")
+        if item.get("outcome") != "bar":
+            write_parts(os.path.join(work, "parts"), *analysis.cut_parts(a, fid))
+    else:
+        keep_the_defect(work)
+        with open(os.path.join(work, "report.md"), "w", encoding="utf-8") as fh:
+            fh.write(said(f, pr["number"]))
+    write_json(os.path.join(work, "finding.json"), data)
     return dict(data, ok=True)
 
 
@@ -290,12 +369,15 @@ def main(argv=None, client=None):
     s.add_argument("--typed", default="")
     s.add_argument("--issue", type=issue_id.typed_text)
     s.add_argument("--setup-yes", default="")
+    g = sub.add_parser("together")
+    g.add_argument("--findings", required=True)
+    g.add_argument("--issue-dir", required=True)
     t = sub.add_parser("take")
     t.add_argument("--finding", required=True)
     t.add_argument("--issue-dir", required=True)
     t.add_argument("--kind", choices=KINDS)
-    for s in (s, t):
-        where.arguments(s, issue=s is not t)
+    for s in (s, g, t):
+        where.arguments(s, issue=s not in (g, t))
         s.add_argument("--config", default=".garura/core/config.yaml")
     args = p.parse_args(argv)
     refused = where.refuse("fix-work", args.home or ".")
@@ -306,7 +388,7 @@ def main(argv=None, client=None):
             return emit(dict(NOTHING, issue=args.issue or None))
         folders(args)
         client = client or tracker.Tracker(where.tracker_config(args.place, args.config if not args.place.apart else None))
-        return emit((pick if args.cmd == "pick" else take)(args, client))
+        return emit({"pick": pick, "together": together, "take": take}[args.cmd](args, client))
     except where.NeedsYes as ask:
         return emit({"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)})
     except (BadInput, where.Stop, tracker.HostError, tracker.Unsupported) as exc:

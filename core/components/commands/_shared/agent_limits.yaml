@@ -50,6 +50,11 @@ kinds:
   conversation:
     says: the conversation the work was made in
     paths: ["~/.claude/projects/**/*.jsonl"]
+  request-words:
+    says: the words of a pull or merge request and its comments
+    commands:
+      - "\\bgh\\s+pr\\b"
+      - "\\bglab\\s+mr\\b"
   author-words:
     says: the author's words about the change (commit messages, the pull request's text)
     commands:
@@ -72,10 +77,12 @@ agents:
       - "<issues>/*/<context>/learn-work/lessons-input.json"
   tech-lead:
     never: [eval, run-records, working-files, conversation, author-words]
-  product-manager:
-    never: [eval, run-records, working-files, conversation, author-words]
+  product-manager:  # it reads the history: which commits and issues made the product as it is there (#1249)
+    never: [eval, run-records, working-files, conversation, request-words]
     may_open:
       - "<issues>/*/<context>/specify-product/input/**"   # what the person gave, as they gave it
+      - "<issues>/*/<context>/specify-product/analysis.json"  # the analysis of the change, which it writes
+      - "<issues>/*/<context>/specify-product/check.json"
       - "<issues>/*/<context>/specify-product/map/map.json"  # from code: the map it writes, then works from
       - "<issues>/*/<context>/specify-product/map/map.md"
       - "<issues>/*/<context>/learn-work/model.json"  # what it says the model needs after merged work, which it writes
@@ -115,6 +122,7 @@ agents:
     may_open:  # the run's own analysis, which it writes
       - "<issues>/*/<context>/fix-work/report.md"
       - "<issues>/*/<context>/fix-work/finding.json"
+      - "<issues>/*/<context>/fix-work/findings.json"  # several findings, fixed together with one analysis
       - "<issues>/*/<context>/fix-work/analysis.json"
       - "<issues>/*/<context>/fix-work/parts/**"
       - "<issues>/*/<context>/fix-work/repro/**"
