@@ -80,7 +80,7 @@ what will be different, what is touched and whether a test they trust is rewritt
 5. **The approach** (`approach`). It opens with how it should work (`should`) and the gap between that and today (`gap`). Then how it will be
    done, and what that rests on (`rests_on`). For a requirement: what is added or changed in the model, in the code and in the tests.
 6. **The blast radius** (`blast_radius`). What else this reaches: other callers, commands, pages, people. Then each test that is there and that
-   the change touches: rewritten, with why, or only run. A test that is not named here may not be rewritten later. For a fix also why the
+   the change touches: rewritten, with why, or only run. Name a rewritten one as `<file>::<its name>`: only that one may then be changed. For a fix also why the
    tests that are there did not catch it (`missed`).
 7. **Assumptions** (`assumptions`). Everything you took for granted, one line each, marked `source` (something suggests it, and you name
    it) or `made up` (nothing does, and you decided). A choice you made because nobody said is made up, however sensible it is. When the
@@ -89,7 +89,7 @@ what will be different, what is touched and whether a test they trust is rewritt
 The shape of the file stands at the top of `_shared/analysis.py`.
 
 **For a requirement** add `changes`: each page of the model this work changed, with its `title` and the new or changed rules and criteria
-quoted word for word from the page as it is now. And `questions`: the open questions that belong to this change, by id. An assumption
+quoted from the page as it is now: whole lines, every new or changed one, and "Must never" with it. And `questions`: the open questions that belong to this change, by id. An assumption
 the model holds carries its `number` and its words. When a page changes afterwards, the analysis changes with it.
 
 **Several findings of a review fixed together are one analysis**, never one each: one opening, one set of the seven parts, and under

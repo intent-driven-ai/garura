@@ -122,6 +122,7 @@ def shows_analysis(text, work):
     found = stop_page.doubted(text)
     text = stop_page.without_doubt(text)
     parts = "\n\n".join("## %s\n%s%s" % (n, t, "\n\n### %s\n%s" % (stop_page.DOUBTED, found) if n == "Context" and found else "") for n, t in analysis.page_parts(said))
+    text = text.replace("## What you approve\n", "## What you approve\n%s\n\n" % analysis.dot(said["approve"]), 1)
     return re.sub(r"(?ms)^## Assumptions that matter most\n.*?(?=^## )", lambda m: parts + "\n\n", text)
 
 

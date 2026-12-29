@@ -1241,7 +1241,8 @@ class AtTheDeepDepth(FromCodeRun):
         for command in ("git -C shop rev-parse HEAD", "git -C shop log --format=%H -S 'gift card' -- orders/gift_cards.py",
                         "git -C shop show abc123:orders/gift_cards.py"):
             self.assertIsNone(limits.why_command(command), command)
-        self.assertIn("the author's words", limits.why_command("git -C shop log -1"))
+        self.assertIsNone(limits.why_command("git -C shop log -1"))  # it says where something came from (#1249)
+        self.assertIn("pull or merge request", limits.why_command("gh pr view 5 --comments"))
 
     def test_S31_at_deep_the_brief_searches_the_whole_history_and_a_dropped_feature_cites_it(self):
         self.map_it()

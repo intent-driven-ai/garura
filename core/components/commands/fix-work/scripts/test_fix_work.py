@@ -323,7 +323,7 @@ class RiskyFixTest(Repo):
         with open(config, encoding="utf-8") as fh:
             before = fh.read()
         write(self.repo, ".garura/core/config.yaml", before + "human:\n  fix-work: off\n")
-        self.assertNotIn("yes", " ".join(self.scope("--not-risky", "it only counts the code once")["problems"]))
+        self.assertEqual([p for p in self.scope("--not-risky", "it only counts the code once")["problems"] if "config.yaml" not in p], [])
         write(self.repo, ".garura/core/config.yaml", before)
         self.assertIn("no one said yes", " ".join(self.scope()["problems"]))
         write(self.work, "answer.json", '{"words": "yes, go"}')
@@ -557,8 +557,19 @@ class ScopeTest(Repo):
                     self.analysis(blast_radius=dict(a["blast_radius"], tests=[{"test": "tests/test_discounts.py::test_one_code", "do": "rewrite", "why": "it is wrong"}]))
                 out = quiet(check_scope.main, ["check", "--analysis", os.path.join(self.work, "analysis.json"), "--start-head", self.start, "--issue", "12", "--repo", self.repo,
                                                "--tests-snapshot", snap])[1]
-                said = "tests/test_discounts.py was there already and is rewritten, and the analysis you read does not say so" in " ".join(out["problems"])
+                said = "tests/test_discounts.py::test_one_code was there already and is rewritten, and the analysis you read does not say so" in " ".join(out["problems"])
                 self.assertEqual(said, not ok and not named, out)
+
+    def test_S23_leave_to_rewrite_one_test_is_none_for_its_neighbour(self):
+        two = OLD_TEST.replace("\n\nif __name__", "\n    def test_none(self):\n        self.assertEqual(total({\"sum\": 50, \"discounts\": {}}, []), 50)\n\n\nif __name__")
+        write(self.repo, "tests/test_discounts.py", two)
+        self.commit("two tests", "tests/test_discounts.py")
+        start = sh(self.repo, "git", "rev-parse", "HEAD").strip()
+        says = lambda text: (write(self.repo, "tests/test_discounts.py", text), check_scope.rewrites(self.repo, start, "tests/test_discounts.py", {"test_one_code"}))[1]  # noqa: E731
+        self.assertEqual(says(two.replace("45)", "44)")), [])
+        self.assertEqual(says(two.replace("[]), 50)", "[]), 51)")), ["test_none"])
+        self.assertEqual(says(two.replace("test_none(self):\n", "test_none(self):\n        return\n")), ["test_none"])  # it only gained a line, and checks nothing
+        self.assertEqual(says(two.replace("class TotalTest", "class OtherTest")), ["a line outside its tests"])
 
     def test_S23_every_expectation_the_person_read_has_its_test(self):
         self.analysis()

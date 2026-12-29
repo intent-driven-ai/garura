@@ -63,7 +63,8 @@ Also open, and asked on another page: Q7, Q8
 
 **The page of a change** (`/fix-work`, and the last page of `/specify-product`) has the seven parts of its analysis in place of the assumptions
 that matter most: Expectations, Context, Where it came from, Changes to the intent, The approach, The blast radius, Assumptions. A
-script makes it from the analysis (`analysis.py`), whole, and nobody writes or shortens it.
+script makes it from the analysis (`analysis.py`), whole, and nobody writes or shortens it. A fix that stopped to ask has nothing to approve yet:
+its questions go on the page above, checked with `stop_page.py --ask`.
 
 A technical choice goes to an architect, so it takes another form, in the terms engineers use. One question is one
 area of architecture, with everything to decide in it, and never one product name:

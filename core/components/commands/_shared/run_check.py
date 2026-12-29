@@ -649,6 +649,15 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
                         "check says, show the page with what it found, and record the answer with --doubt."}
             if doubt.difference(about, doubt.covers(os.path.join(run.root, run.work), root=run.root)):
                 return {"ok": False, "plain": "No answer was recorded: the analysis changed after the page was made. Make the page again, show it and ask again."}
+        kept = (read_json(os.path.join(run.root, run.work, "stop.json")) or {}).get("analysis")
+        if kept:
+            import analysis
+            try:
+                same_words = analysis.digest(analysis.read(os.path.join(run.root, run.work, analysis.FILE))) == kept
+            except analysis.Bad:
+                same_words = False
+            if not same_words:
+                return {"ok": False, "plain": "No answer was recorded: the analysis changed after the page was made. Make the page again, show it and ask again."}
     entry.update({"skipped": True} if skipped else {"answer": answer})
     if not skipped:
         entry.update(by=approvals.who(run.root, run.dir, run.command), on=stamp(entry["at"])[:19] + "Z", **({"declined": True} if declined else {}))

@@ -498,11 +498,11 @@ def check(base):
 
 
 def with_analysis(result, issue_dir):
-    """The answer with what is wrong in the run's analysis of the change ([analysis]), until the person said yes to it. A model written
-    from code has none, and neither has a check that no run asked for."""
+    """The answer with what is wrong in the run's analysis of the change ([analysis]), each time: also after the person's yes, since their
+    answers about the features change pages. A model written from code has none, and neither has a check that no run asked for."""
     import features
     run = features.run_check.Run("specify-product", issue_dir)
-    if not run.data.get("started") or from_code.stage(issue_dir) is not None or any(s.get("answer") for s in run.data.get("stops") or []):
+    if not run.data.get("started") or from_code.stage(issue_dir) is not None:
         return result
     found = ["[analysis] " + p for p in features.analysis_problems(run)]
     return dict(result, ok=result["ok"] and not found, errors=result["errors"] + found)

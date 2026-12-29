@@ -222,7 +222,7 @@ class TheLastPageOfAManyPartedProduct(unittest.TestCase):
         os.makedirs(".garura/project/issues/9/context/specify-product")
         with open(".garura/project/issues/9/context/specify-product/analysis.json", "w", encoding="utf-8") as fh:
             json.dump({"changes": [{"page": first["page"]}, {"page": "intents/bi-1.md"}]}, fh)  # the pages this change touched
-        said = "\n".join(features.named(".garura/project/issues/9")["approve"])
+        said = "\n".join(features.named(".garura/project/issues/9")["approve"]).split("No part of this change")[0]
         for n in range(1, 41):
             self.assertIn("Area %d of the clinic (cap-area-%d)" % (n, n), said)
         self.assertNotRegex(said, r"And \d+ more")

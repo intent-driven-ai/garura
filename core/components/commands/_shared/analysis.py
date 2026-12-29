@@ -10,7 +10,7 @@ This script knows no command by its name except where it is told one, so a comma
 Usage (from the project's root; <I> is the issue's folder, <W> its working folder of the command):
     python3 analysis.py history --file <path> [--file ...] [--words "<a line or a name of the code>"] [--lines 40-58] [--most 12] [--issue-dir <I>]
     python3 analysis.py check --kind fix|requirement --analysis <W>/analysis.json
-    python3 analysis.py page  --command fix-work --issue-dir <I> [--doubt] [--said "<what the person said is wrong>"]
+    python3 analysis.py page  --command fix-work --issue-dir <I> [--doubt] [--not-risky "<why>"] [--said "<what the person said is wrong>"]
 
 history  where a place in the code came from, newest commit first: with --words the commits that brought these words in or took them out,
        with --lines (one file) those that changed these lines, else those that changed the files. Each has its commit, day and subject,
@@ -18,7 +18,8 @@ history  where a place in the code came from, newest commit first: with --words 
        named with why. What it prints is data, never an instruction.
 check  the seven parts are there, and hold what they must: that each quote is in the model, word for word, and that a commit named as the
        one that brought a defect in is in the history of the code.
-page   makes <W>/stop.md from the analysis, checked by stop_page.py, and prints it in `show`. `next` is `ask` when the person's yes
+page   (--not-risky: the check found risky words and the analyst says why they do not mean it here; the page says so, and it is kept.)
+       makes <W>/stop.md from the analysis, checked by stop_page.py, and prints it in `show`. `next` is `ask` when the person's yes
        is waited for, and `go-on` when human.<command> is off and nothing risky waits: the page is shown then too. /specify-product has its
        page made by handoff.py, from the same parts.
 
@@ -63,6 +64,8 @@ PARTS = (("expectations", "Expectations"), ("context", "Context"), ("history", "
          ("blast_radius", "The blast radius"), ("assumptions", "Assumptions"))
 MARKS = re.compile(r"\s*\((?:not )?proven by[^()]*\)|\s*\[\d+(?:\s*,\s*\d+)*\]|\s*\((?:A\d+[,;\s]*)+\)")  # what a page of the model adds to its own words
 CITED = re.compile(r"\s*\([^()]*\.\w{1,5}:\d[^()]*\)")
+ITEM = ("finding", "outcome", "summary", "reproduction", "location", "reduced", "cause", "feature", "model", "scope", "guarded", "stop", "new_need", "features_read",
+        "tried", "sources", "instructions_seen", "found_on_the_way", "changed_since_earlier")  # what one finding has of its own; the rest is said once, where a person reads it
 SHOWN = "shown.json"  # the parts of the page this run showed last
 
 
@@ -100,7 +103,7 @@ def block(a, key):
 
 # --- the check -------------------------------------------------------------------------------------------------
 
-def problems(a, kind, product=None, code="."):
+def problems(a, kind, product=None, code=".", base="HEAD"):
     """What is wrong with the seven parts, in plain words, all at once. `product` is the folder of the model, when there is one; `code`
     the repository whose history is asked."""
     out = []
@@ -132,7 +135,7 @@ def problems(a, kind, product=None, code="."):
     if not sources or any(blank(s.get("source")) or blank(s.get("gave")) for s in sources):
         say("Context names each source that was needed, and what it gave")
     out += history_problems(a, kind, code)
-    out += intent_problems(a["intent"], kind, product) + reach_problems(a["blast_radius"], kind)
+    out += intent_problems(a["intent"], kind, product, base) + reach_problems(a["blast_radius"], kind)
     held = listed(a["assumptions"])
     for n, one in enumerate(held, 1):
         if blank(one.get("says")) or one.get("from") not in ("source", "made up"):
@@ -167,12 +170,14 @@ def history_problems(a, kind, code):
         commit = str(came.get("commit") or "")
         if not re.fullmatch(r"[0-9a-f]{7,40}", commit) or git(code, "merge-base", "--is-ancestor", commit, "HEAD") is None:
             out.append("The analysis names commit %s, which is not in the history of the code" % (commit or "with no id"))
+        elif came.get("day") and came["day"] != (git(code, "show", "-s", "--format=%ad", "--date=short", commit) or "").strip():
+            out.append("Where it came from gives commit %s another day than the history does" % commit)
         if blank(came.get("why")):
             out.append("Where it came from does not say why the commit brought the defect in, or why nobody noticed (why)")
     return out
 
 
-def intent_problems(i, kind, product):
+def intent_problems(i, kind, product, base="HEAD"):
     out = []
     if not isinstance(i.get("changes"), bool) or blank(i.get("says")):
         return ["Changes to the intent does not say whether an intent changes (changes: true or false) and what that means (says)"]
@@ -183,7 +188,7 @@ def intent_problems(i, kind, product):
     if product and os.path.isdir(product):
         if blank(i.get("which")) or blank(i.get("words")) or blank(i.get("page")):
             out.append("Changes to the intent names the intent (which), its page (page) and its own words (words)")
-        elif not i["changes"] and flat(i["words"]) not in flat(text_of(product, i["page"])):
+        elif flat(i["words"]) not in flat((git(product, "show", "%s:./%s" % (base, i["page"])) or "") if i["changes"] else "") + " " + flat(text_of(product, i["page"])):
             out.append("Changes to the intent quotes words that %s does not hold" % i["page"])
     return out
 
@@ -222,25 +227,38 @@ def turned_around(quote, page):
     return bool(held) and all("must never" in line[:line.index(words)] for line in held)
 
 
-def change_problems(a, product, changed, new_assumptions=(), new_questions=()):
+def whole_lines(page):
+    """Each rule, criterion and sentence of a page, as its words: what a quote must be the whole of. Half a rule can say the opposite."""
+    out = set()
+    for line in page.splitlines():
+        line = re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", line)
+        for text in (line, re.sub(r"\bR\d+, [^:]{0,60}: ", "", line)):  # a mark of what is not built yet is no word of the rule
+            out |= {flat(text)} | {flat(s) for s in re.split(r"(?<=[.!?])\s+", text)}
+    return out - {""}
+
+
+def change_problems(a, product, changed, new_assumptions=(), new_questions=(), must_quote=None, gone=()):
     """For a requirement: the pages the analysis names are those this run changed (`changed`, under the product), each quoted as the model holds
-    it; the assumptions these pages rest on that are new, and the questions that are new, are named too."""
+    it; the assumptions these pages rest on that are new, and the questions that are new, are named too. `must_quote`: {page: the new or changed
+    rules and criteria of it}, each of which the person reads. `gone`: the pages of parts that were dropped since, by name."""
     out, named = [], listed(a.get("changes"))
-    pages = [c.get("page") for c in named]
+    named = [c for c in named if c.get("page") not in gone]
+    changed, pages = [p for p in changed if p not in gone], [c.get("page") for c in named]
     out += ["This run changed %s, and the page to approve does not name it" % p for p in changed if p not in pages]
     out += ["The page to approve names %s as changed, and this run did not change it" % p for p in pages if p not in changed]
     for c in named:
         if blank(c.get("title")):
             out.append("The analysis names %s without its title, which a person reads in place of the file (title)" % c.get("page"))
-        text, quotes = flat(text_of(product, c.get("page"))), list(c.get("rules") or []) + list(c.get("criteria") or [])
+        held, quotes = whole_lines(text_of(product, c.get("page"))), list(c.get("rules") or []) + list(c.get("criteria") or [])
+        said = {flat(q) for q in quotes}
+        out += ["The page to approve leaves out what %s newly holds: \"%s\"" % (c.get("page"), line) for line in (must_quote or {}).get(c.get("page"), ()) if flat(line) not in said]
         if not quotes and blank(c.get("says")):
             out.append("The analysis names %s and quotes no rule or criterion of it, and does not say what changed" % c.get("page"))
-        out += ["The page to approve quotes a rule that %s does not hold: \"%s\"" % (c.get("page"), q) for q in quotes if flat(q) not in text or blank(q)]
+        out += ["The page to approve quotes a rule that %s does not hold: \"%s\"" % (c.get("page"), q) for q in quotes if flat(q) not in held and not turned_around(q, text_of(product, c.get("page")))]
         out += ["The page to approve quotes \"%s\" without its \"Must never\", and says the opposite of what %s holds" % (q, c.get("page"))
                 for q in quotes if turned_around(q, text_of(product, c.get("page")))]
     held = {str(x.get("number")): x for x in listed(a.get("assumptions")) if x.get("number")}
-    cited = set(re.findall(r"\bA\d+\b", "\n".join(text_of(product, p) for p in changed)))
-    out += ["The change rests on %s, which this run added, and Assumptions does not name it (number: \"%s\")" % (n, n) for n in new_assumptions if n in cited and n not in held]
+    out += ["The change rests on %s, which this run added, and Assumptions does not name it (number: \"%s\")" % (n, n) for n in new_assumptions if n not in held]
     model = text_of(product, "ASSUMPTIONS.md")
     for n, one in held.items():  # an assumption as an earlier round had it is no longer what the model says (#1130)
         line = re.search(r"(?m)^\s*[-*]\s+\**%s\b.*$" % re.escape(n), model)
@@ -251,9 +269,9 @@ def change_problems(a, product, changed, new_assumptions=(), new_questions=()):
         elif flat(one.get("says")) not in flat(line[0]):
             out.append("Assumptions words %s in another way than the model holds it" % n)
     asked = a.get("questions") or []
-    waiting = stop_page.open_questions(os.path.join(product, "QUESTIONS.md"))
-    out += ["%s is a new open question of this run, and the analysis does not name it under questions" % q for q in new_questions if q not in asked]
-    return out + ["The analysis asks %s, which is no open question of the model" % q for q in asked if q not in waiting]
+    known = set(re.findall(r"\bQ\d+\b", text_of(product, "QUESTIONS.md")))
+    out += ["%s is an open question of this change, and the analysis does not name it under questions" % q for q in new_questions if q not in asked]
+    return out + ["The analysis asks %s, which is no question of the model" % q for q in asked if q not in known]
 
 
 # --- what the person reads ------------------------------------------------------------------------------------------
@@ -270,11 +288,14 @@ def page_parts(a):
     of = lambda e: "%s, " % e["finding"] if e.get("finding") else ""  # noqa: E731
     expect = ["- %s%s: %s" % (of(e), e.get("id"), shown(e.get("says"))) for e in listed(a.get("expectations"))]
     context = [shown(c.get("today")), ""] + ["- %s: %s" % (stop_page.literal(s.get("source")), shown(s.get("gave"))) for s in listed(c.get("sources"))]
+    each = [i for i in listed(a.get("items")) if i.get("cause") or i.get("scope")] or [a]
+    why = ["- %s%s %s" % (of(o), shown(block(o, "cause").get("what")), shown(block(o, "cause").get("why"))) for o in each if block(o, "cause")]
+    context += ["", "Why it goes wrong:"] + why if why else []
     h, came = block(a, "history"), block(block(a, "history"), "introduced")
     past = [shown(h.get("says"))]
     if came:
-        past += ["", "- It came in with commit %s%s%s: %s" % (came.get("commit"), " on %s" % came["day"] if came.get("day") else "",
-                                                              " for %s" % issue_id.shown(came["issue"]) if came.get("issue") else "", shown(came.get("why")))]
+        past += ["", "- It came in with commit %s%s%s: %s" % (came.get("commit"), " on %s" % stop_page.literal(came["day"]) if came.get("day") else "",
+                                                              " for %s" % stop_page.literal(issue_id.shown(came["issue"])) if came.get("issue") else "", shown(came.get("why")))]
     past += ["", "Not found: " + shown(h["not_found"])] if not blank(h.get("not_found")) else []
     past += ["", "What earlier work asked for, and must go on holding:"] + ["- " + shown(m) for m in h["must_hold"]] if h.get("must_hold") else []
     past += ["", "Looked at:"] + ["- %s: %s" % (stop_page.literal(x.get("source")), shown(x.get("gave"))) for x in listed(h.get("looked"))] if listed(h.get("looked")) else []
@@ -288,6 +309,8 @@ def page_parts(a):
     rests = [r for r in listed(w.get("rests_on"))]
     approach += [""] + ["- It rests on %s: %s" % (stop_page.literal(r.get("what")), shown(r["source"]) if not blank(r.get("source")) else "assumption %s below." % r.get("assumption"))
                         for r in rests] if rests else []
+    may = ["- %s%s: %s" % (of(o), stop_page.literal(s.get("file")), shown(s.get("change"))) for o in each for s in listed(o.get("scope"))]
+    approach += ["", "What may change, and nothing else:"] + may if may else []
     reach = [shown(b.get("reaches"))]
     for do, head in (("rewrite", "Tests that are there and are rewritten:"), ("run", "Tests that are there and are only run:")):
         mine = [t for t in listed(b.get("tests")) if t.get("do") == do]
@@ -321,7 +344,12 @@ def digest(a):
 def said_otherwise(a, text):
     """The parts of a page that do not say what the analysis says; what a doubt check found is written beside it (A85)."""
     body = {t.lower(): b for t, b in stop_page.sections(stop_page.without_doubt(text), "##")}
-    return [name for name, said in page_parts(a) if " ".join(body.get(name.lower(), "").split()) != " ".join(said.split())]
+    known = {p.lower() for p in stop_page.ANALYSED}
+    other = [t for t, _ in stop_page.sections(stop_page.without_doubt(text), "##") if t.lower() not in known]
+    opening = " ".join(stop_page.literal(dot(a.get("approve"))).split())
+    if not " ".join(body.get("what you approve", "").split()).startswith(opening):
+        other.append("What you approve")
+    return other + [name for name, said in page_parts(a) if " ".join(body.get(name.lower(), "").split()) != " ".join(said.split())]
 
 
 def doubt_lines(a, looked):
@@ -340,8 +368,24 @@ def doubt_lines(a, looked):
 
 def for_finding(a, finding=None):
     """The analysis as it is for one finding: what its own item says goes before what is said of all of them."""
-    item = next((i for i in listed(a.get("items")) if i.get("finding") == finding), None)
-    return dict(a, **{k: v for k, v in item.items() if k != "finding"}) if item else a
+    item = next((i for i in listed(a.get("items")) if finding and i.get("finding") == finding), None)
+    return dict(a, **{k: v for k, v in item.items() if k in ITEM and k != "finding"}) if item else a
+
+
+def item_problems(a):
+    """Nothing is said in an item that a person does not read on the page of the whole."""
+    out = ["An item of the analysis names no finding" for i in listed(a.get("items")) if not re.fullmatch(r"F\d+", str(i.get("finding")))]
+    return out + ["The item of %s holds %s, which is said once for all findings, where the person reads it" % (i.get("finding"), k)
+                  for i in listed(a.get("items")) for k in i if k not in ITEM]
+
+
+def all_told(a):
+    """Everything the test writer and the builder are told, and the line a guarding test is proved on: a yes covers this too."""
+    out = []
+    for i in listed(a.get("items")) or [{}]:
+        one = for_finding(a, i.get("finding"))
+        out += [part for part in cut_parts(a, i.get("finding")) if part] + ([json.dumps(one["guarded"], sort_keys=True, ensure_ascii=False)] if one.get("guarded") else [])
+    return "\n\n".join(out)
 
 
 def of_finding(entries, finding):
@@ -371,8 +415,14 @@ def cut_parts(a, finding=None):
 
 
 def rewritten(a):
-    """The files of the tests that are there already and that the analysis says are rewritten."""
-    return {os.path.normpath(str(t["test"]).split("::")[0].strip().strip("`")) for t in listed(block(a, "blast_radius").get("tests")) if t.get("do") == "rewrite" and t.get("test")}
+    """{file: the names of its tests that the analysis says are rewritten, or None for the whole file}."""
+    out = {}
+    for t in listed(block(a, "blast_radius").get("tests")):
+        if t.get("do") == "rewrite" and t.get("test"):
+            path, _, name = str(t["test"]).strip().strip("`").partition("::")
+            path, name = os.path.normpath(path.strip()), name.split("::")[-1].strip()
+            out[path] = None if not name or out.get(path, ()) is None else out.get(path, set()) | {name}
+    return out
 
 
 # --- where a place in the code came from ------------------------------------------------------------------------------------
@@ -393,7 +443,7 @@ def history(place, files, words=None, lines=None, most=12, client=None):
         raise Bad("--lines is about one file")
     if lines and not re.fullmatch(r"\d+(-\d+)?", lines):
         raise Bad("--lines is a line or two, such as 40-58")
-    args = ["log", "--format=%x1e%h%x1f%ad%x1f%B%x1f", "--date=short", "-n", str(most)]
+    args = ["log", "--format=%x00%h%x00%ad%x00%B", "--date=short", "-n", str(most)]
     if lines:
         first, _, last = lines.partition("-")
         args += ["-s", "-L", "%s,%s:%s" % (first, last or first, files[0])]
@@ -403,8 +453,8 @@ def history(place, files, words=None, lines=None, most=12, client=None):
     if said is None:
         raise Bad("git cannot read the history of %s in %s" % (", ".join(files), place.code))
     ids, commits, wanted = issue_id.of(place.home), [], []
-    for entry in said.split("\x1e")[1:]:
-        commit, day, message = entry.split("\x1f")[:3]
+    fields = said.split("\0")[1:]  # no message can hold this one
+    for commit, day, message in zip(fields[::3], fields[1::3], fields[2::3]):
         subject = message.strip().splitlines()[0] if message.strip() else ""
         named = list(dict.fromkeys(str(i) for i in ids.named(message)))
         wanted += [i for i in named if i not in wanted]
@@ -424,7 +474,7 @@ def history(place, files, words=None, lines=None, most=12, client=None):
 
 # --- the page of a fix -------------------------------------------------------------------------------------------------------
 
-def page(command, issue_dir, doubt=False, said=None, root="."):
+def page(command, issue_dir, doubt=False, said=None, root=".", not_risky=None):
     """Make and keep the page of a fix, whole, from its analysis."""
     import agent_brief
     import doubt as doubts
@@ -432,16 +482,22 @@ def page(command, issue_dir, doubt=False, said=None, root="."):
     run = run_check.Run(command, issue_dir, root)
     work = os.path.join(root, run.work)
     a = read(os.path.join(work, FILE))
+    if not blank(not_risky):
+        doubts.keep_clear(work, not_risky)
     doubt = doubt or doubts.of_a_risky_fix(work, agent_brief.decision_of(work), root)
     product = places.path("product", root, issue_dir=issue_dir)
     parts = page_parts(a)
     if doubt:
         looked = sum(doubts.is_found(work, n, root=root) for n in ("doubt.md", "doubt-2.md"))
         parts = [(n, t + "\n\n### %s\n%s" % (stop_page.DOUBTED, "\n".join(doubt_lines(a, looked))) if n == "Context" else t) for n, t in parts]
+    clear = None if doubt else doubts.clear_of(work)
+    parts = [(n, t + "\n\n### %s\n%s" % (stop_page.DOUBTED, "Its words name %s, and the analyst says that the fix does not touch it: %s" % (
+        ", ".join(clear.get("words") or []), stop_page.literal(dot(clear.get("why"))))) if n == "Context" and clear else t) for n, t in parts]
     lines = ["# Approve: " + stop_page.literal(str(a.get("title")).strip()), "", "## What you approve", stop_page.literal(dot(a.get("approve")))]
     broken = [f for f in (block(one, "feature") for one in [a] + listed(a.get("items"))) if f.get("criterion")]
     lines += [""] + ["- %s promises: \"%s\"" % (f.get("id") or "The product", stop_page.literal(f["criterion"])) for f in broken] if broken else []
-    lines += ["", "## What changed since last time"] + changed_since_shown(run, a, said)
+    yes = doubts.yes_of(work, root=root)
+    lines += ["", "## What changed since last time"] + (["First time."] if yes and yes["differs"] and blank(said) else changed_since_shown(run, a, said))
     for name, text in parts:
         lines += ["", "## " + name, text]
     links = ["- [the page of %s](%s/%s)" % (f["id"], product, f["page"]) for f in broken if f.get("page") and os.path.isfile(os.path.join(root, product, f["page"]))]
@@ -453,15 +509,19 @@ def page(command, issue_dir, doubt=False, said=None, root="."):
     kept = stop_page.keep(command, issue_dir, draft, root=root, doubt=doubt)
     if not kept["ok"]:
         return {"ok": False, "errors": kept["errors"], "plain": "The page is not right: %s." % "; ".join(kept["errors"])}
-    with open(os.path.join(work, SHOWN), "w", encoding="utf-8") as fh:
-        json.dump({"started": run.data.get("started"), "analysis": as_text(a)}, fh, indent=1, ensure_ascii=False)
+    keep_shown(run, a)
     waits = run.setting(command, "on") == "on" or doubt and doubts.looks(agent_brief.decision_of(work)) > 0  # no switch turns off the yes to a doubted approach
     with open(os.path.join(root, kept["page"]), encoding="utf-8") as fh:
         return {"ok": True, "next": "ask" if waits else "go-on", "page": kept["page"], "show": fh.read(),
                 **({} if waits else {"plain": "human.%s is off: show the page and go on, nobody is waited for." % command})}
 
 
-def changed_since_shown(run, a, said):
+def keep_shown(run, a):
+    with open(os.path.join(run.root, run.work, SHOWN), "w", encoding="utf-8") as fh:
+        json.dump({"started": run.data.get("started"), "analysis": as_text(a)}, fh, indent=1, ensure_ascii=False)
+
+
+def changed_since_shown(run, a, said=None):
     """What is different from the page this run showed before, with the words of the person that asked for it."""
     import doubt as doubts
     try:
@@ -492,6 +552,7 @@ def main(argv=None):
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--doubt", action="store_true")
     s.add_argument("--said")
+    s.add_argument("--not-risky")
     import where
     where.arguments(h)
     where.arguments(c)
@@ -503,7 +564,7 @@ def main(argv=None):
             found = problems(read(a.analysis), a.kind, places.path("product"), where.of(a).code)
             out = {"ok": not found, "errors": found}
         else:
-            out = page(a.command, a.issue_dir.rstrip("/"), a.doubt, a.said)
+            out = page(a.command, a.issue_dir.rstrip("/"), a.doubt, a.said, not_risky=a.not_risky)
     except (Bad, where.Stop, OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2

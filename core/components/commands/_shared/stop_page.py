@@ -56,6 +56,8 @@ what it was then and what it is now. The page of /design-ux links the screens, a
 A command whose roles collect their own context has a page before the work too, on which a person settles what the work
 rests on. handoff.py writes it and keeps it in <W>/choices/ (`beside`).
 
+With --ask it is a page that only asks: a fix that stopped before there was anything to approve. It is kept in <W>/ask/.
+
 With --files it is no page: it is merge-work's question about uncommitted files nobody can place, kept in
 <W>/files/. One short paragraph for each file <W>/left.json is not sure about, with no heading: what the file
 is, what is proposed and why, and what to type ("commit it", "leave it out" or "ignore it").
@@ -545,7 +547,8 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
                 os.remove(path)
         return result
     os.makedirs(work, exist_ok=True)
-    text = with_notes(text, [literal(n) for n in notes], PARTS[2] if parts is PARTS else "Assumptions" if parts is ANALYSED else PARTS[1])
+    text = with_notes(text, ([""] + ["### What the context did not answer"] if notes and parts is ANALYSED else []) + [literal(n) for n in notes],
+                      PARTS[2] if parts is PARTS else "Context" if parts is ANALYSED else PARTS[1])
     about = doubt or parts is ANALYSED and command == "fix-work"  # a yes is given to what the page is about, word for word
     differs = doubts.changed(own, task, root) if about else None
     text = with_notes(text, ["- " + literal(differs)], PARTS[1]) if differs else text
@@ -566,10 +569,11 @@ def main(argv=None):
     p.add_argument("--doubt", action="store_true")
     p.add_argument("--task")
     p.add_argument("--files", action="store_true")
+    p.add_argument("--ask", action="store_true", help="a page that only asks, because the work stopped: kept in <W>/ask, and no analysis is approved on it")
     import where
     a = where.own_paths(p.parse_args(argv))
     try:
-        result = keep(a.command, a.issue_dir.rstrip("/"), a.draft, a.questions, doubt=a.doubt, task=a.task, files=a.files)
+        result = keep(a.command, a.issue_dir.rstrip("/"), a.draft, a.questions, doubt=a.doubt, task=a.task, files=a.files, beside="ask" if a.ask else None)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2

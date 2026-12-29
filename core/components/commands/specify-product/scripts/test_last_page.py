@@ -16,12 +16,24 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import features  # noqa: E402
 import from_code  # noqa: E402
+import stop_page  # noqa: E402
 import test_check_product_model as model  # noqa: E402
 import test_run_manifest as runs  # noqa: E402
 from test_manifest_support import COMMANDS, RoleCase, call, run_check, write  # noqa: E402
 
 PRODUCT = runs.PRODUCT
+Q2 = """
+## Q2 — who is told
+- Question: Is the person told that they were removed?
+- Proposed answer: No.
+- Rests on: removal.md:1
+- Why it matters: they may wonder
+- Example: a clinic; a shop; a bank
+- Blocking: no
+"""
+Q9 = Q2.replace("Q2 — who is told", "Q9 — opening hours").replace("Is the person told that they were removed?", "Is the clinic open on Sundays?")
 RULE = "An administrator removes a person only after somebody else owns that person's plans"
 NEVER = "a plan is left with no owner"
 CAPABILITY = """# Capability: Removing people
@@ -83,7 +95,7 @@ ANALYSIS = {
     "blast_radius": {"reaches": "The list of people loses a name.", "tests": [], "no_tests": "Nothing tests people today."},
     "assumptions": [{"number": "A3", "says": "A removed person is told by nobody.", "from": "made up"},
                     {"number": "A4", "says": "A plan has one owner at a time.", "from": "source", "rests_on": "removal.md:2"}],
-    "questions": [],
+    "questions": ["Q2"],
 }
 
 
@@ -108,6 +120,11 @@ class AProductThatIsThere(runs.ProductProject):
                                       "page": "care/paying/capability.md"})
         write(PRODUCT + "/care/paying/capability.md", "# Capability: Paying\n\nFor patients to pay. Serves bi-1.\n\n| Action | Who | Gives | Gets back | Refused when (and the message) |\n"
                                                       "|---|---|---|---|---|\n| Pay | patient | a card | a receipt | none |\n")
+        index["features"].append({"id": "fn-pay", "title": "Pay by card", "capability": "cap-removing", "intents": ["bi-1"], "stage": "proposed",
+                                  "page": "care/paying/pay.md"})  # an earlier run left it proposed, under the capability this run writes
+        write(PRODUCT + "/care/paying/pay.md", model.FEATURE.replace("Book a visit", "Pay by card", 1))
+        with open(PRODUCT + "/QUESTIONS.md", "a", encoding="utf-8") as fh:
+            fh.write(Q9)
         write(PRODUCT + "/_index.yaml", yaml.safe_dump(index, sort_keys=False))
         for page in ("intents/bi-1.md", "care/booking/book-visit.md"):
             self.change(PRODUCT + "/" + page, "proposed", "confirmed - 2026-12-01")
@@ -131,14 +148,22 @@ class AProductThatIsThere(runs.ProductProject):
         with open(PRODUCT + "/ASSUMPTIONS.md", "a", encoding="utf-8") as fh:
             fh.write(A3 + "\n" + A4 + "\n")
         self.change(PRODUCT + "/README.md", "taking the calls for it.", "taking the calls for it. An administrator also removes people (removal.md:1-3).")
+        with open(PRODUCT + "/QUESTIONS.md", "a", encoding="utf-8") as fh:
+            fh.write(Q2)
         write(self.work + "/analysis.json", self.said)
 
 
+    def last_page_as_it_is(self):
+        """The person answers the page that was made before."""
+        self.say("yes, approved")
+        return run_check.record_stop(self.run, "yes, approved", projects=self.projects)
+
+
 class TheLastPage(unittest.TestCase):
-    def written(self, said=ANALYSIS):
+    def written(self, said=ANALYSIS, settings=None):
         kind = type("P", (AProductThatIsThere,), {"said": said})
         case = type("C", (RoleCase, unittest.TestCase), {"command": "specify-product", "project_class": kind, "absent": runs.SpecifyProductRun.absent, "picks": runs.PICKS})()
-        p = case.project("light")
+        p = case.project("light", settings=settings)
         self.addCleanup(case.doCleanups)
         p.collect(p.started)
         return p, p.write_it(p.choices()[1]["prompt"])
@@ -197,13 +222,82 @@ class TheLastPage(unittest.TestCase):
         self.assertIn("Paying", page)  # named, as one this yes does not confirm
         self.assertTrue(p.last_page()["ok"])
         self.assertEqual((p.stages()["cap-removing"], p.stages()["cap-paying"]), ("confirmed", "proposed"))
+        self.assertIn("Pay by card (fn-pay)", page.split("No part of this change")[1])
+        shown = p.features()
+        self.assertNotIn("Pay by card", shown["show"])
+        p.show(shown["page"])
+        p.features(words="yes")  # a plain yes covers the features of this change
+        self.assertEqual((p.stages()["fn-remove-person"], p.stages()["fn-pay"]), ("confirmed", "proposed"))
 
     def test_S33_the_page_asks_and_the_yes_settles_only_the_questions_of_this_change(self):
         p, page = self.page()
-        self.assertNotIn("### Q1", page)
+        self.assertIn("### Q2: Is the person told that they were removed?", page)
+        self.assertNotIn("Q9", page)
         self.assertTrue(p.last_page()["ok"])
-        with open(PRODUCT + "/QUESTIONS.md", encoding="utf-8") as fh:
-            self.assertNotIn("## Settled", fh.read())
+        self.assertEqual(list(stop_page.open_questions(PRODUCT + "/QUESTIONS.md")), ["Q1", "Q9"])  # Q9 has a proposed answer too, and nobody was asked
+
+    def test_S33_a_new_question_the_analysis_leaves_out_is_refused(self):
+        self.refused(change(questions=[]), "Q2 is an open question of this change")
+
+    def test_S33_a_new_criterion_or_rule_the_analysis_leaves_out_is_refused(self):
+        less = dict(ANALYSIS["changes"][1], criteria=ANALYSIS["changes"][1]["criteria"][:1])
+        self.refused(change(changes=[ANALYSIS["changes"][0], less]), "leaves out what care/removing/remove-person.md newly holds")
+        self.refused(change(changes=[dict(ANALYSIS["changes"][0], rules=[], says="It is new."), ANALYSIS["changes"][1]]), "newly holds")
+
+    def test_S33_what_the_run_changed_stays_its_change_when_it_is_committed_before_the_yes(self):
+        p, _ = self.page()
+        p.git("add", "-A")
+        p.git("commit", "-q", "-m", "the model")
+        self.assertEqual(features.analysis_problems(p.run), [])
+        self.assertIn("care/removing/capability.md", features.pages_changed(p.run))
+
+    def test_S33_half_a_rule_is_no_quote(self):
+        half = dict(ANALYSIS["changes"][0], rules=[RULE, "An administrator removes a person"])
+        self.refused(change(changes=[half, ANALYSIS["changes"][1]]), "quotes a rule that care/removing/capability.md does not hold")
+
+    def test_S33_when_the_analysis_changes_after_the_yes_the_page_comes_back_with_what_changed(self):
+        p, _ = self.page()
+        self.assertTrue(p.last_page()["ok"])
+        self.assertNotIn("again", p.features())
+        write(p.work + "/analysis.json", change(approve="An administrator can remove a person at once."))
+        page = p.features()
+        self.assertNotIn("again", page)  # the features the person has before them are answered first
+        p.show(page["page"])
+        out = p.features(words="yes")
+        self.assertEqual((out["next"], out["again"]), ("ask", True), out)
+        changed = out["show"].split("## What changed since last time\n")[1].split("\n## ")[0]
+        self.assertRegex(changed, r"You said yes on \d{4}-\d\d-\d\d")
+        for words in ("takes over that person's plans first", "remove a person at once"):
+            self.assertIn(words, changed)
+        p.show(out["page"])
+        p.say("yes, approved")
+        self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
+        self.assertEqual(p.features()["next"], "go-on")
+
+    def test_S33_after_the_yes_an_analysis_that_no_longer_says_what_the_model_holds_is_refused(self):
+        p, _ = self.page()
+        self.assertTrue(p.last_page()["ok"])
+        p.change(PRODUCT + "/care/removing/capability.md", RULE, "An administrator removes nobody")
+        self.assertIn("quotes a rule", " ".join(features.analysis_problems(p.run)))
+        with open(PRODUCT + "/care/removing/capability.md", encoding="utf-8") as fh:
+            self.assertIn("removes nobody", fh.read())
+
+    def test_S33_no_yes_is_recorded_to_an_analysis_that_changed_after_its_page(self):
+        p, _ = self.page()
+        write(p.work + "/analysis.json", change(approve="Something else."))
+        self.assertIn("changed after the page was made", p.last_page_as_it_is()["plain"])
+
+    def test_S10_with_the_stop_off_the_analysis_is_shown_and_nobody_is_waited_for(self):
+        p, _ = self.written(settings={"specify-product": "off"})
+        out = p.cli("page")[1]
+        self.assertEqual((out["next"], p.stages()["cap-removing"]), ("go-on", "proposed"))
+        for part in stop_page.ANALYSED:
+            self.assertIn("## " + part, out["show"])
+
+    def test_S33_a_rule_that_begins_with_a_word_on_stages_is_a_change_like_any_other(self):
+        strip = lambda t: features.STAGE_LINE.sub("", t).split()  # noqa: E731
+        self.assertNotEqual(strip("- At this stage: refunds need no approval"), strip("- At this stage: refunds need a yes"))
+        self.assertEqual(strip("Serves: bi-1 \u00b7 Stage: proposed"), strip("Serves: bi-1 \u00b7 Stage: confirmed - 2026-12-01"))
 
     def test_defect_1262_a_features_page_shows_each_assumption_in_full(self):
         p, _ = self.page()

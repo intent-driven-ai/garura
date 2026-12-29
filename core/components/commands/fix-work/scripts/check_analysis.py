@@ -218,8 +218,12 @@ def check_test(a, args, tests, errors):
 
 def rewritten_problems(a, repo):
     """A test the analysis says is rewritten is one that is there."""
-    return ["The blast radius says that %s is rewritten, and there is no such test: name its file, as tests/test_x.py::name." % f
-            for f in sorted(analysis.rewritten(a)) if not (is_test(f) and os.path.isfile(os.path.join(repo, f)))]
+    out = []
+    for path, names in sorted(analysis.rewritten(a).items()):
+        there = read_text(os.path.join(repo, path)) if is_test(path) else None
+        if there is None or any(n not in there for n in names or ()):
+            out.append("The blast radius says that %s is rewritten, and there is no such test: name its file, as tests/test_x.py::name." % "::".join([path, *sorted(names or ())]))
+    return out
 
 
 def write_parts(folder, tests, builder):
@@ -239,6 +243,7 @@ def check(args):
     items = analysis.listed(a.get("items"))
     whole = [] if a.get("outcome") not in ("fix", "test") else ["%s." % p.rstrip(".") for p in analysis.problems(
         a, analysis.FIX, args.product if a.get("model") != "absent" else None, args.repo)] + rewritten_problems(a, args.repo)
+    whole += ["%s." % p for p in analysis.item_problems(a)]
     if not items:
         out = check_one(a, args, None)
         out["errors"] = whole + out["errors"]

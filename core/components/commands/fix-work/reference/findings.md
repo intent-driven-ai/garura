@@ -59,7 +59,7 @@ the code as it is, and fails when the line it guards is broken.
    person's files. Not `ok`: read `plain`. Green on the broken copy: the test goes back to its writer, told in
    the product's words what it must notice and never the line. Red on the code as it is: the behaviour is
    wrong; take it again with `--kind behaviour`. At most `tries` rounds, then stop and ask.
-4. Freeze the test (`check_scope.py snapshot`), then the scope, the floor and the tests `checks.test-scope` picks as in
+4. Freeze the test (`check_scope.py snapshot`, with `--analysis` and `--shows` as in step 3 of `SKILL.md`), then the scope, the floor and the tests `checks.test-scope` picks as in
    step 5 of `SKILL.md`. The scope is empty: any change to the product's code fails the check.
 
 ## A lowered quality bar (`kind: bar`, S19)

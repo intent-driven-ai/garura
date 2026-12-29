@@ -98,15 +98,41 @@ def read_text(path):
 IMPORTS = re.compile(r"^\s*(?:import\b|from\s+\S+\s+import\b|(?:const|let|var)\b.*\brequire\(|using\s+[\w.]+;|#include\b|use\s+[\w:\\]+)|^\s*[)}\]];?\s*$")
 
 
-def rewrites(repo, start, path):
-    """The first line of a test that was there at the start and is changed or gone now, or None. Lines that were added, blank lines
-    and imports do not count."""
+HEAD_OF = re.compile(r"^(\s*)(?:(?:async\s+)?(?:def|func|function|fn)\s+(?:\([^)]*\)\s*)?(\w+)|(?:it|test|specify)(?:\.\w+)*\(\s*([\"'`])(.+?)\3|"
+                     r"(?:(?:public|private|protected|internal|static|async|final)\s+)*(?:void|Task|fun)\s+`?([\w ]+?)`?\s*\()")
+
+
+def test_at(lines, n):
+    """The name of the function or test that holds line n (counted from 0), or None when it stands in none."""
+    indent = lambda ln: len(ln) - len(ln.lstrip())  # noqa: E731
+    own = HEAD_OF.match(lines[n])
+    if own:
+        return own[2] or own[4] or own[5]
+    for ln in reversed(lines[:n]):
+        found = HEAD_OF.match(ln)
+        if found and indent(ln) < indent(lines[n]):
+            return found[2] or found[4] or found[5]
+        if ln.strip() and indent(ln) == 0 and indent(lines[n]) and not found and not ln.startswith(("@", "#", ")", "}")):
+            return None
+    return None
+
+
+def rewrites(repo, start, path, allowed=()):
+    """The tests that were there at the start and that the change rewrites though nobody read that it would: a line of one is changed, gone or
+    added. `allowed`: the names the analysis gives. New tests, blank lines and imports do not count; a line that stands in no test counts when
+    it is changed or gone, for others may lean on it."""
     try:
-        said = git(repo, "diff", "--no-renames", "-U0", start, "--", path)
+        before, said = git(repo, "show", "%s:%s" % (start, path)).splitlines(), git(repo, "diff", "--no-renames", "-U0", start, "--", path)
     except BadInput:
-        return None
-    gone = [ln[1:] for ln in said.splitlines() if ln.startswith("-") and not ln.startswith("---")]
-    return next((ln.strip() for ln in gone if ln.strip() and not IMPORTS.match(ln)), None)
+        return []
+    now, out = read_text(os.path.join(repo, path)).splitlines(), []
+    there = {test_at(before, n) for n, ln in enumerate(before) if HEAD_OF.match(ln)}
+    for m in re.finditer(r"(?m)^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", said):
+        old, new = (range(int(m[i]) - 1, int(m[i]) - 1 + int(m[i + 1] or 1)) for i in (1, 3))
+        hit = [(test_at(before, n), True) for n in old if before[n].strip() and not IMPORTS.match(before[n])]
+        hit += [(test_at(now, n), False) for n in new if now[n].strip() and not IMPORTS.match(now[n])]
+        out += [name or "a line outside its tests" for name, gone in hit if name not in allowed and (gone or name in there)]
+    return list(dict.fromkeys(out))
 
 
 def waits_for_yes(args):
@@ -179,8 +205,9 @@ def check(args):
         else:
             problems.append("%s changed, but it is not in the analysis's scope." % path)
     for path, status in sorted(changed.items()):
-        if is_test(path) and status == "M" and os.path.normpath(path) not in named and rewrites(args.repo, args.start_head, path):
-            problems.append("%s was there already and is rewritten, and the analysis you read does not say so." % path)
+        if is_test(path) and status == "M" and named.get(os.path.normpath(path), ()) is not None:
+            problems += ["%s::%s was there already and is rewritten, and the analysis you read does not say so." % (path, name)
+                         for name in rewrites(args.repo, args.start_head, path, named.get(os.path.normpath(path), ()))]
     if args.place.apart:  # the home is not in the change, so what this run's agents wrote there is asked of the session record
         ours, others = handoff.pages_changed(run_check.Run("fix-work", args.place.issue_dir, args.home))
         problems += ["%s changed; a fix never changes the product model, the design or the quality bar." % p for p in ours]

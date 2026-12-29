@@ -32,7 +32,7 @@ the page quotes nothing.
    changed, so the new reviewer never knows that another one looked; `keep` writes `<T>/doubt-2.md`, and step 3 follows.
    There is no third look.
 5. **The page.** For a fix the author puts what each look found into the analysis, under `doubt`: `{"look": 1, "found": "...", "then": "<its class, and what
-   changed because of it>"}` for each finding, and changes the approach and whatever else follows from it there; `analysis.py page --command fix-work --doubt` makes the page from
+   changed because of it>"}` for each finding, and changes the approach and whatever else follows from it there; `analysis.py page --command fix-work --issue-dir <I> --doubt` makes the page from
    it, with the findings under Context. For a task the author writes `<T>/stop-draft.md` by `_shared/asking-a-person.md`: "What you approve" says the
    approach as it is now, and what cannot be undone; a part `## What the doubt check found` holds each finding in a line,
    with its class and what changed because of it, or that it found no fault; after two looks, what "the first look" and

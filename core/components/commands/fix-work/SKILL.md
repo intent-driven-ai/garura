@@ -64,7 +64,7 @@ check's answer says how the fix is made (sign-in, permissions, secrets, money, d
 
 **A risky fix (S21).** The check says `risky`. With `checks.doubt-check` on `once` or `twice`, first do steps 1 to 4 of
 `<S>/doubt-check.md`, with the analyst as the author (job `approach` after the doubt), also with `stop` off. An analyst whose `says`
-starts "Not risky:" gives you the `--not-risky "<why>"` of step 5's scope check.
+starts "Not risky:" gives you a `--not-risky "<why>"` for the page and for step 5's scope check.
 
 **The page (S16).** `python3 <S>/analysis.py page --command fix-work --issue-dir <I>`, with `--doubt` for a risky fix, makes it from the analysis
 alone and checks it, as `python3 <S>/stop_page.py --command fix-work` does. Not `ok`: the analyst puts the analysis right. Show `show`
@@ -127,7 +127,7 @@ the builder may tidy the fix's files once (job `tidy`; at `same` a next `tests-a
 
 A stop before the fix changes nothing in the project: `python3 <C>/scripts/check_scope.py check --none --start-head <start_head> --issue <n>`
 confirms it. After the tries ran out, name the test and the last attempt, left uncommitted; the next run analyses the defect again.
-Write each question to `<I>/context/grounding-questions.md`, then ask them all at once by `_shared/asking-a-person.md`, each with its
+Write each question to `<I>/context/grounding-questions.md`, then ask them all at once by `_shared/asking-a-person.md` (`stop_page.py --ask`), each with its
 proposed answer and what it rests on, from what the agents handed in. A new need: ask nothing, name the need and `/specify-product`.
 
 ## Step 8: Close the run (S13, S14)

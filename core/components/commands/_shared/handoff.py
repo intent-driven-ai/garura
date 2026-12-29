@@ -1184,6 +1184,11 @@ def last_page(run, state):
     said = changed_lines(state)
     head += ["", "## What changed since last time"] + (["You settled what it rests on: %s." % ", ".join(settled)] if any(s["by"] == "person" for s in state["settled"]) else []) + (
         ["You corrected the model %d time%s, in your words:" % (len(said), "" if len(said) == 1 else "s")] + said + ["Each stands in full under Full files."] if said else [])
+    if named["analysis"]:  # shown before in this run: what it said then, and what it says now
+        again = analysis.changed_since_shown(run, named["analysis"])
+        said_yes = next((s["on"][:10] for s in reversed(run.data.get("stops") or []) if s.get("answer")), None)
+        head += (["You said yes on %s. The analysis changed since:" % said_yes] if said_yes and again[0].startswith("- It said") else []) + (
+            again if again[0].startswith("- It said") else [])
     if head[-1] == "## What changed since last time":
         head.append("First time.")
     if named["analysis"]:
@@ -1653,6 +1658,10 @@ def page(run):
     off = {"ok": True, "next": "go-on", "accepted": accepted, "plain": "human.%s is off, so nobody is asked. What no person approved stays proposed." % run.command}
     if not asks and stop_page.parts_of(run.command, run.dir, run.root) is not stop_page.ANALYSED:
         return off
+    analysed = stop_page.parts_of(run.command, run.dir, run.root) is stop_page.ANALYSED
+    wrong = checked(run, state) if analysed else None  # what the person reads is checked each time it is shown, also after an earlier yes
+    if wrong:
+        return dict(wrong, accepted=accepted)
     draft = os.path.join(run.work, "stop-draft.md")
     own = script_of(run, "page")
     if own is not None and own.returncode != 0:
@@ -1669,6 +1678,8 @@ def page(run):
         raise Wrong("the last page the command's own script made is not right: %s" % "; ".join(kept["errors"]))
     if not kept["ok"]:
         return dict(start_to_fix(run, state, ["The last page is not right: %s" % e for e in kept["errors"]], "a script"), accepted=accepted)
+    if analysed:
+        analysis.keep_shown(run, analysis.read(os.path.join(run.root, run.work, analysis.FILE)))
     if not asks:  # the analysis of a change is shown whatever the setting says, and nobody is waited for
         return dict(off, page=kept["page"], show=read_text(os.path.join(run.root, kept["page"])), plain=off["plain"] + " Show the page and go on.")
     return {"ok": True, "next": "ask", "page": kept["page"], "show": read_text(os.path.join(run.root, kept["page"])), "accepted": accepted}

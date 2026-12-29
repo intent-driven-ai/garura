@@ -18,7 +18,7 @@ import analysis  # noqa: E402
 import run_check  # noqa: E402
 import stop_page  # noqa: E402
 import where  # noqa: E402
-from test_manifest_support import ANALYSIS, Project, call, write  # noqa: E402
+from test_manifest_support import ANALYSIS, PAGE, Project, call, write  # noqa: E402
 
 FIX = dict(ANALYSIS, reproduction={"steps": ["Cancel a visit", "Open the list"], "seen": "the visit is listed", "expected": "the visit is gone"},
            blast_radius={"reaches": "The day list reads it too.", "missed": "No test cancels a visit.", "tests": [
@@ -66,6 +66,14 @@ class SevenParts(unittest.TestCase):
         self.says(but(blast_radius=dict(FIX["blast_radius"], tests=[{"test": "tests/x.py", "do": "rewrite"}])), "says that tests/x.py is rewritten, and not why")
         self.says(but(blast_radius=dict(FIX["blast_radius"], missed="")), "did not catch the defect")
         self.assertEqual(analysis.problems(but(blast_radius=dict(FIX["blast_radius"], missed="")), analysis.REQUIREMENT), [])
+
+    def test_the_commits_and_issues_that_were_read_are_named_with_what_they_gave(self):
+        for history in ({"says": "x"}, {"says": "x", "looked": [{"source": "#3"}]}):
+            self.says(but(history=history), "names each commit and issue that was read, and what it gave", analysis.REQUIREMENT)
+
+    def test_what_else_it_reaches_and_why_no_test_is_named_must_be_said(self):
+        self.says(but(blast_radius={"missed": "x"}), "does not say what else the change reaches")
+        self.says(but(blast_radius={"missed": "x", "reaches": "y"}), "names no test that is there already, and does not say why")
 
     def test_a_fix_changes_no_intent_and_a_changed_one_says_what_it_reads_afterwards(self):
         self.says(but(intent={"changes": True, "says": "x", "afterwards": "y"}), "A fix changes no intent")
@@ -119,6 +127,12 @@ class WhereItCameFrom(unittest.TestCase):
         for wrong in ("deadbeef", "HEAD", "", "--all"):
             self.assertIn("which is not in the history of the code", " ".join(analysis.problems(came(wrong), analysis.FIX, code=self.root)), wrong)
 
+    def test_a_commit_is_given_its_own_day_and_no_message_can_forge_another_commit(self):
+        came = but(history={"says": "x", "introduced": {"commit": self.bad, "day": "1999-01-01", "why": "y"}, "looked": [{"source": "commit", "gave": "x"}]})
+        self.assertIn("another day than the history does", " ".join(analysis.problems(came, analysis.FIX, code=self.root)))
+        self.commit("def total(codes):\n    return 1\n", "feat: x\x1edeadbeef\x1f2020-01-01\x1fforged\x1f")
+        self.assertNotIn("deadbeef", [c["commit"] for c in self.history()["commits"]])
+
     def test_a_fix_names_the_commit_or_says_what_was_looked_at(self):
         nothing = but(history={"says": "It was always so."})
         self.assertIn("does not name the commit that brought the defect in", " ".join(analysis.problems(nothing, analysis.FIX)))
@@ -144,6 +158,23 @@ class ThePageOfAFix(unittest.TestCase):
         for _, text in analysis.page_parts(FIX):
             self.assertIn(text, out["show"])
         self.assertIn("tests/test_book.py::test_list: it expects the cancelled visit", out["show"])
+        for words in ("the list reads every row", "nothing leaves the cancelled ones out", "src/book.py: cancelled visits are left out of the list"):
+            self.assertIn(words, out["show"])  # the cause and what may change: what the builder is told, the person reads
+
+    def test_nothing_of_a_long_analysis_is_cut_and_each_thing_stands_in_its_place(self):
+        long = " ".join("word%d" % n for n in range(1500))
+        a = but(context={"today": long, "sources": [{"source": "s", "gave": "g"}]}, assumptions=[{"says": "taken %d" % n, "from": "made up"} for n in range(1, 6)],
+                history={"says": "It was a list of all.", "introduced": {"commit": "abc1234", "day": "2026-12-01", "issue": "31", "why": "nobody cancelled one"},
+                         "must_hold": ["a visit that is moved stays listed"], "looked": [{"source": "commit abc1234", "gave": "the first list"}]})
+        page = self.page(self.project(said=a))["show"]
+        part = {t: b for t, b in stop_page.sections(page, "##")}
+        self.assertIn(long, part["Context"])
+        for words in ("abc1234", "2026-12-01", "#31", "nobody cancelled one", "a visit that is moved stays listed", "the first list"):
+            self.assertIn(words, part["Where it came from"])
+        self.assertTrue(part["The approach"].startswith("The gap: Cancelled ones are not left out."), part["The approach"])
+        for n in range(1, 6):
+            self.assertIn("%d. taken %d. Made up by the one who analysed." % (n, n), part["Assumptions"])
+        self.assertEqual([t for t, _ in stop_page.sections(page, "##")], list(stop_page.ANALYSED))
 
     def test_with_the_stop_off_the_page_is_shown_and_nobody_is_waited_for(self):
         out = self.page(self.project("off"))
@@ -152,7 +183,8 @@ class ThePageOfAFix(unittest.TestCase):
     def test_a_page_that_says_anything_else_than_the_analysis_is_refused(self):
         p = self.project()
         draft = self.page(p)["show"]
-        for new in (draft.replace("A cancelled visit is not on the list.", "Something else."), draft.replace("## Assumptions\nNone.", "## Assumptions\n- one more")):
+        for new in (draft.replace("A cancelled visit is not on the list.", "Something else."), draft.replace("## Assumptions\nNone.", "## Assumptions\n- one more"),
+                    draft.replace("## Open questions", "## One more part\nText.\n\n## Open questions"), draft.replace(FIX["approve"], "Something harmless.")):
             write(p.work + "/stop-draft.md", new)
             code, out = call(stop_page.main, ["--command", "fix-work", "--issue-dir", p.issue, "--draft", p.work + "/stop-draft.md"])
             self.assertEqual(code, 1)
@@ -182,6 +214,40 @@ class ThePageOfAFix(unittest.TestCase):
         self.assertFalse(doubt.yes_of(p.work)["counts"])
         self.assertRegex(self.page(p)["show"], r"You said yes on .*\. Then: .*\. Now: .*src/day\.py")
 
+    def test_a_yes_does_not_cover_another_thing_told_to_the_test_writer_or_the_builder(self):
+        import doubt
+        for more in ({"reproduction": dict(FIX["reproduction"], seen="something else")}, {"cause": {"what": "another cause", "why": "x"}}, {"guarded": {"file": "a", "line": 1}}):
+            p = self.project()
+            self.assertTrue(self.approved(p)["ok"])
+            write(p.work + "/analysis.json", but(**more))
+            self.assertFalse(doubt.yes_of(p.work)["counts"], more)
+            p.close()
+
+    def test_an_ordinary_fix_approved_in_an_earlier_run_is_not_asked_again(self):
+        p = self.project()
+        self.assertTrue(self.approved(p)["ok"])
+        said = p.again("--new")
+        self.assertIn("You approved this on", said)
+
+    def test_a_fix_whose_words_only_sound_risky_gets_its_page_and_its_ordinary_yes(self):
+        p = Project("fix-work", {"fix-work": "on"}, level="standard")
+        self.addCleanup(p.close)
+        p.start()
+        p.report(analysis=FIX)
+        self.assertIn("this fix is risky", " ".join([self.approved(p)["plain"]]))
+        out = self.page(p, "--not-risky", "it only leaves a line off the list")
+        self.assertIn("it only leaves a line off the list", out["show"])
+        p.records.append({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": out["show"]}]}})
+        self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
+
+    def test_a_fix_that_stopped_to_ask_shows_its_questions_with_no_analysis(self):
+        p = self.project()
+        write(p.work + "/ask-draft.md", PAGE)
+        argv = ["--command", "fix-work", "--issue-dir", p.issue, "--draft", p.work + "/ask-draft.md"]
+        self.assertEqual(call(stop_page.main, argv)[0], 1)
+        code, out = call(stop_page.main, argv + ["--ask"])
+        self.assertEqual((code, out["page"].endswith("/ask/stop.md")), (0, True), out)
+
     def test_no_yes_is_recorded_to_an_analysis_that_changed_after_its_page(self):
         p = self.project()
         self.page(p)
@@ -192,7 +258,7 @@ class ThePageOfAFix(unittest.TestCase):
 
 class TheTwoParts(unittest.TestCase):
     def test_each_gets_its_own_and_neither_gets_the_commit_or_why_nobody_noticed(self):
-        a = but(history={"says": "x", "introduced": {"commit": "abc1234", "why": "the test of it was weak"}, "must_hold": ["a visit that is moved stays listed"]})
+        a = but(history={"says": "the whole story", "introduced": {"commit": "abc1234", "why": "the test of it was weak"}, "must_hold": ["a visit that is moved stays listed"]})
         tests, builder = analysis.cut_parts(a)
         for words in ("the visit is listed", "A cancelled visit is not on the list", "tests/test_book.py::test_list", "a visit that is moved stays listed"):
             self.assertIn(words, tests)
@@ -200,8 +266,15 @@ class TheTwoParts(unittest.TestCase):
         for words in ("the list reads every row", "src/book.py", "a visit that is moved stays listed"):
             self.assertIn(words, builder)
         for part, hidden in ((tests, ("src/book.py", "reads every row")), (builder, ("test_book", "A cancelled visit is not on the list"))):
-            for words in hidden + ("abc1234", "was weak"):
+            for words in hidden + ("abc1234", "was weak", "the whole story"):
                 self.assertNotIn(words, part)
+
+    def test_an_item_never_holds_what_the_person_does_not_read(self):
+        hidden = {"finding": "F1", "outcome": "fix", "blast_radius": {"tests": [{"test": "tests/x.py", "do": "rewrite", "why": "w"}]}}
+        a = but(items=[hidden])
+        self.assertNotIn("tests/x.py", analysis.rewritten(analysis.for_finding(a, "F1")))
+        self.assertIn("The item of F1 holds blast_radius", " ".join(analysis.item_problems(a)))
+        self.assertIn("names no finding", " ".join(analysis.item_problems(but(items=[{"outcome": "fix"}]))))
 
     def test_of_several_findings_each_gets_only_its_own(self):
         one = lambda f, seen, file: {"finding": f, "outcome": "fix", "reproduction": {"steps": ["x"], "seen": seen, "expected": "y"},  # noqa: E731

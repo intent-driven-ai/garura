@@ -50,6 +50,11 @@ kinds:
   conversation:
     says: the conversation the work was made in
     paths: ["~/.claude/projects/**/*.jsonl"]
+  request-words:
+    says: the words of a pull or merge request and its comments
+    commands:
+      - "\\bgh\\s+pr\\b"
+      - "\\bglab\\s+mr\\b"
   author-words:
     says: the author's words about the change (commit messages, the pull request's text)
     commands:
@@ -73,7 +78,7 @@ agents:
   tech-lead:
     never: [eval, run-records, working-files, conversation, author-words]
   product-manager:  # it reads the history: which commits and issues made the product as it is there (#1249)
-    never: [eval, run-records, working-files, conversation]
+    never: [eval, run-records, working-files, conversation, request-words]
     may_open:
       - "<issues>/*/<context>/specify-product/input/**"   # what the person gave, as they gave it
       - "<issues>/*/<context>/specify-product/analysis.json"  # the analysis of the change, which it writes

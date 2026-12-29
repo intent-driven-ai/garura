@@ -151,33 +151,65 @@ def about(blocks, features):
 
 
 KEPT_BESIDE = ("README.md", "ASSUMPTIONS.md", "QUESTIONS.md", "RECOMMENDATIONS.md")  # what lists the pages, and is none of them
-STAGE_LINE = re.compile(r"(?i)\**Stage:\**[^\n\u00b7]*")
+STAGE_LINE = re.compile(r"(?i)\**Stage:\**[ \t]*(?:proposed|confirmed|dropped|superseded)\b(?:[ \t]+-[ \t]+\d{4}-\d{2}-\d{2})?")
 
 
-def at_head(root, path):
-    """A file as the last commit holds it; "" when it holds none."""
-    done = subprocess.run(["git", "-C", root, "show", "HEAD:./" + path], capture_output=True, text=True)
+def base_of(run):
+    """The commit the run started from: what it changed stays its change when somebody commits it before the person's yes."""
+    return run.data.get("home_head") or run.data.get("head") or "HEAD"
+
+
+def at_base(run, path):
+    """A file as it was when the run started; "" when it was not there."""
+    done = subprocess.run(["git", "-C", run.root, "show", "%s:./%s" % (base_of(run), path)], capture_output=True, text=True)
     return done.stdout if done.returncode == 0 else ""
 
 
 def pages_changed(run):
-    """The pages of the model whose words this run changed, under the product: a stage a script set is no change of words."""
-    rel = places.path("product", run.root)
+    """The pages of the model whose words this run changed, under the product: a stage a script set is no change of words, and
+    neither is what lay there uncommitted before the run."""
+    rel, names = places.path("product", run.root), set()
+    for args in (("diff", "--name-only", "--no-renames", "--relative", "-z", base_of(run), "--", rel), ("ls-files", "--others", "--exclude-standard", "-z", "--", rel)):
+        names |= set(subprocess.run(["git", "-C", run.root, *args], capture_output=True, text=True).stdout.split("\0")) - {""}
     out = []
-    for path in handoff.changed_since(run, run.data.get("started") or 0):
-        name = os.path.relpath(path, rel)
-        if name.startswith(("..", "sources")) or not name.endswith(".md") or name in KEPT_BESIDE:
+    for path in sorted(names):
+        name, full = os.path.relpath(path, rel), os.path.join(run.root, path)
+        if name.startswith("sources") or not name.endswith(".md") or name in KEPT_BESIDE or not os.path.isfile(full) or os.path.getmtime(full) + 1 < (run.data.get("started") or 0):
             continue
-        if STAGE_LINE.sub("", at_head(run.root, path)).split() != STAGE_LINE.sub("", read(os.path.join(run.root, path))).split():
+        if STAGE_LINE.sub("", at_base(run, path)).split() != STAGE_LINE.sub("", read(full)).split():
             out.append(name)
     return out
 
 
 def new_in(run, name, ids_of):
-    """The ids a file of the model holds now and did not hold at the last commit, in its order."""
+    """The ids a file of the model holds now and did not hold when the run started, in its order."""
     path = os.path.join(places.path("product", run.root), name)
-    before = set(ids_of(at_head(run.root, path)))
+    before = set(ids_of(at_base(run, path)))
     return [i for i in ids_of(read(os.path.join(run.root, path))) if i not in before]
+
+
+def counted(text):
+    """The lines of a page a person says yes to: each rule of a capability (## Rules), and each acceptance criterion and "Must never" line."""
+    rules = [ln for ln in from_code.part_of(text, "Rules") if re.match(r"\s*[-*]\s+\S", ln)] if re.match(r"#\s+Capability", text) else []
+    criteria = [ln for ln in text.splitlines() if re.match(r"\s*[-*]\s+(?:R\d+, [^:]*: )?(?:Given\b|Must never\b)", ln)]
+    return [re.sub(r"^\s*[-*]\s+", "", re.sub(r"\bR\d+, [^:]{0,60}: ", "", ln)).strip() for ln in rules + criteria]
+
+
+def new_lines(run, page):
+    """Those of a page that were not there in the same words when the run started."""
+    path = os.path.join(places.path("product", run.root), page)
+    before = {analysis.flat(ln) for ln in counted(at_base(run, path))}
+    return [ln for ln in counted(read(os.path.join(run.root, path))) if analysis.flat(ln) not in before]
+
+
+def questions_of_change(run, changed):
+    """The open questions that belong to this change (A93): new or worded anew in this run, or named among what a changed page depends on."""
+    path = os.path.join(places.path("product", run.root), "QUESTIONS.md")
+    blocks = lambda t: {q: " ".join(t[a:b].split()) for q, a, b in stop_page.question_spans(t)}  # noqa: E731
+    before, now = blocks(at_base(run, path)), blocks(read(os.path.join(run.root, path)))
+    product = os.path.join(run.root, places.path("product", run.root))
+    needs = set(re.findall(r"\bQ\d+\b", "\n".join(ln for p in changed for ln in read(os.path.join(product, p)).splitlines() if re.match(r"\s*[-*]\s+Depends on:", ln))))
+    return [q for q in now if now[q] != before.get(q) or q in needs]
 
 
 def analysis_file(run):
@@ -191,9 +223,11 @@ def analysis_problems(run):
     except analysis.Bad as exc:
         return [str(exc)]
     product = os.path.join(run.root, places.path("product", run.root))
-    return analysis.problems(a, analysis.REQUIREMENT, product, run.place.code or run.root) + analysis.change_problems(
-        a, product, pages_changed(run), new_in(run, "ASSUMPTIONS.md", lambda t: re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b", t)),
-        new_in(run, "QUESTIONS.md", lambda t: [q for q, _, _ in stop_page.question_spans(t)]))
+    changed, every = pages_changed(run), entries(product)
+    gone = {e.get("page") for kind, _ in KINDS for e in every[kind] if not live(e)}
+    return analysis.problems(a, analysis.REQUIREMENT, product, run.place.code or run.root, base_of(run)) + analysis.change_problems(
+        a, product, changed, new_in(run, "ASSUMPTIONS.md", lambda t: re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b(?! \S superseded)", t)),
+        questions_of_change(run, changed), {p: new_lines(run, p) for p in changed}, gone)
 
 
 def touched(run):
@@ -495,6 +529,8 @@ def next_step(run):
         if out.get("next") != "go-on":
             return out
     product = os.path.join(run.root, places.path("product", run.root))
+    if analysis_changed(run) and current(st) is None:  # a yes holds for the words it was given to (A89): the page is made again, and its answer is the last page's
+        return dict(handoff.page(run), again=True)
     for c in entries(product)["capabilities"]:
         key = str(c.get("id"))
         if not live(c):
@@ -508,8 +544,6 @@ def next_step(run):
         out = step(run, st, key)
         if out is not None:
             return out
-    if analysis_changed(run):  # a yes holds for the words it was given to (A89): the page is made again, and its answer is recorded as the last page's
-        return dict(handoff.page(run), again=True)
     return {"ok": True, "next": "go-on", "plain": still_open(product)}
 
 
