@@ -1,6 +1,6 @@
 # Feature: Confirm the model on one page
 
-Serves: bi-38   ·   Stage: proposed
+Serves: bi-38   ·   Stage: confirmed - 2026-12-29
 
 ## Intent
 A script has checked the model, and so has a reviewer with fresh eyes where the project's review setting asks for one, which light does not, before the owner reads one page with every open question and its proposed answer, and only their explicit yes confirms the model [1]. R94, approved and not built yet: that page shows the analysis of the change [29], and asks only the open questions that belong to it [34].

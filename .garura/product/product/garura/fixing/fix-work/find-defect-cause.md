@@ -1,6 +1,6 @@
 # Feature: Find the root cause of a defect
 
-Serves: bi-43   ·   Stage: proposed
+Serves: bi-43   ·   Stage: confirmed - 2026-12-29
 
 ## Intent
 A defect in words, or its issue, starts a run on its own fix branch, where it is reproduced, located and traced to the wrong logic, the feature and criterion it breaks and the files a fix may change; when it cannot go on, the run stops and asks, so a fix removes a cause, not a symptom, and nothing is fixed on a guess [1].

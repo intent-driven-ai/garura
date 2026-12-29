@@ -2,7 +2,7 @@
 
 Recommended: R94, from the person
 
-Serves: bi-38   ·   Stage: proposed
+Serves: bi-38   ·   Stage: confirmed - 2026-12-29
 
 ## Intent
 Before anything is built, the person reads the whole analysis of the change on one page made from that analysis alone, and their yes holds for exactly what they read [1] [2] [3].

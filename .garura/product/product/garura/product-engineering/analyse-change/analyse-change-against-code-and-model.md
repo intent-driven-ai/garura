@@ -2,7 +2,7 @@
 
 Recommended: R93, from the person
 
-Serves: bi-38   ·   Stage: proposed
+Serves: bi-38   ·   Stage: confirmed - 2026-12-29
 
 ## Intent
 Before anything is built, a change is held against what the product does today, in its model, its code and its tests, and against the commits and issues that made it so, so that the person learns what is there already, how it came to be there, what is missing and which tests will show that it has landed, with nothing taken for granted in silence [1] [2] [3] [14].
