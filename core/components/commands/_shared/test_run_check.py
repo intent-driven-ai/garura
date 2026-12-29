@@ -545,7 +545,7 @@ class Runs(unittest.TestCase):
         root, work = self.p.root, self.p.work
         _, out = self.correction_round([("Read", {"file_path": "%s/%s/cap-C1/answer.json" % (root, work)}),
                                         ("Bash", {"command": "git -C %s log -5" % root})])
-        self.assertEqual([f["path"] for f in out["leaks"]["found"]], [work + "/cap-C1/answer.json", "git -C . log -5"], out)
+        self.assertEqual([f["path"] for f in out["leaks"]["found"]], [work + "/cap-C1/answer.json"], out)  # the history it may read (#1249)
         self.assertNotIn(root, out["plain"])
         self.assertNotIn(root, json.dumps(self.p.closed_as()))
 
@@ -573,7 +573,7 @@ class Runs(unittest.TestCase):
     def test_S11_no_run_record_quotes_a_home_path(self):
         home = os.path.dirname(self.p.root)
         elsewhere = os.path.join(home, "notes", "refunds.md")
-        leak = lambda: [("Bash", {"command": "git -C %s log -5" % self.p.root})]  # noqa: E731
+        leak = lambda: [("Read", {"file_path": "%s/%s/evidence/demo-0.md" % (self.p.root, self.p.issue)})]  # noqa: E731
         with unittest.mock.patch.dict(os.environ, {"HOME": home}):
             self.manager(leak())
             record = self.p.issue + "/evidence/demo-1.md"
@@ -590,7 +590,7 @@ class Runs(unittest.TestCase):
             with open(out["record"], encoding="utf-8") as fh:
                 summary = fh.read()
         for text in (full, summary):
-            self.assertIn("git -C . log -5", text)
+            self.assertIn(".garura/project/issues/9/evidence/demo-0.md", text)
             self.assertNotIn(home, text)
         self.assertIn("Read ~/notes/refunds.md and src/book.py;", summary)
 

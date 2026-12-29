@@ -61,6 +61,10 @@ Also open, and asked on another page: Q7, Q8
 - [<what it is>](<path from the project's root>)
 ```
 
+**The page of a change** (`/fix-work`, and the last page of `/specify-product`) has the seven parts of its analysis in place of the assumptions
+that matter most: Expectations, Context, Where it came from, Changes to the intent, The approach, The blast radius, Assumptions. A
+script makes it from the analysis (`analysis.py`), whole, and nobody writes or shortens it.
+
 A technical choice goes to an architect, so it takes another form, in the terms engineers use. One question is one
 area of architecture, with everything to decide in it, and never one product name:
 

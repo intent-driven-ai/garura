@@ -626,6 +626,7 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
     if not skipped and (not words_of(answer) or words_of(answer) in DECIDES_NOTHING):
         return {"ok": False, "plain": "That reply decides nothing; ask again with what each choice changes."}
     entry = {"stop": "human." + name, "setting": setting, "at": time.time()}
+    about = None
     if not skipped and steps[0].get("page"):
         if run.evidence() != "full" and stop_page.standing(run.work)[0]:  # shown from its draft, unchecked: checked now
             draft = draft_of(run)
@@ -640,11 +641,21 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
         if problem:
             return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
         entry["page"] = stop_page.digest(text)
+        about = (read_json(os.path.join(run.root, run.work, "stop.json")) or {}).get("covers")
+        if about:  # the page of a fix shows its analysis, and the yes is given to that, word for word (doubt.py)
+            import doubt
+            if doubt.of_a_risky_fix(os.path.join(run.root, run.work), agent_brief.decision_of(os.path.join(run.root, run.work)), run.root):
+                return {"ok": False, "plain": "No answer was recorded: this fix is risky, so the yes is given to an approach that was doubted. Do what the doubt "
+                        "check says, show the page with what it found, and record the answer with --doubt."}
+            if doubt.difference(about, doubt.covers(os.path.join(run.root, run.work), root=run.root)):
+                return {"ok": False, "plain": "No answer was recorded: the analysis changed after the page was made. Make the page again, show it and ask again."}
     entry.update({"skipped": True} if skipped else {"answer": answer})
     if not skipped:
         entry.update(by=approvals.who(run.root, run.dir, run.command), on=stamp(entry["at"])[:19] + "Z", **({"declined": True} if declined else {}))
         if run.command != "merge-work" and not declined:  # the yes to a merge goes to the branch it lands on (merge_run.py)
             approvals.add(os.path.join(run.root, run.dir), approval_of(run.command, entry))
+        if about and not declined:
+            keep_yes(run, entry, text, projects)
     run.data["stops"].append(entry)
     run.save()
     usage.keep(run, projects)
@@ -654,6 +665,21 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
         except handoff.Wrong as exc:
             return {"ok": False, "stop": entry, "plain": "The yes was recorded. %s" % exc}
     return {"ok": True, "stop": entry}
+
+
+def given_to(run, text, projects=None, task=None):
+    """What a yes is given to, beside the words of it: a later run takes it again only while all of that is the same (doubt.py)."""
+    import doubt
+    work = os.path.join(run.root, run.work)
+    sessions = [*run.data["sessions"], session_reads.current_session(projects, run.root)]
+    return {"risk": doubt.risk(work, task), "covers": doubt.covers(work, task, run.root), "computer": doubt.computer(), "shown": text,
+            "started": run.data["started"], "sessions": [s for s in dict.fromkeys(sessions) if s]}
+
+
+def keep_yes(run, entry, text, projects=None):
+    """The yes to the analysis of a fix, beside its page, the way the yes to a risky approach is kept."""
+    write_json(os.path.join(run.root, run.work, "answer.json"), {"words": entry["answer"], "at": entry["at"], "on": entry["on"], "by": entry["by"], "task": None,
+                                                                 "page": entry["page"], **given_to(run, text, projects)})
 
 
 def yes_problem(yes, root, projects=None):
@@ -703,9 +729,7 @@ def record_beside(run, answer, task=None, files=False, projects=None):
     entry = {"words": answer, "at": at, "on": stamp(at)[:19] + "Z", "by": approvals.who(run.root, run.dir, run.command), "task": task,
              "page": stop_page.digest(text)}
     if not files:
-        sessions = [*run.data["sessions"], session_reads.current_session(projects, run.root)]
-        entry.update(risk=doubt.risk(work, task), covers=covers, computer=doubt.computer(), shown=text,
-                     started=run.data["started"], sessions=[s for s in dict.fromkeys(sessions) if s])
+        entry.update(given_to(run, text, projects, task))
     approvals.add(os.path.join(run.root, run.dir), {"at": entry["on"], "command": run.command, "words": answer,
                                                     "by": "%s, for %s" % (entry["by"], "task %s" % task if task else "files left uncommitted" if files else "a risky fix")})
     write_json(os.path.join(run.root, place, "answer.json"), entry)

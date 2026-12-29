@@ -54,13 +54,14 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [075](075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md) | The Product Model Takes the IDSD v4 Shape, With the ICE Inside Each Feature Page | Accepted |
 | [076](076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md) | Memory Is Renamed Context, and Is Still Read Only Through Its Tool | Accepted |
 | [077](077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md) | Engineering Practice Is Kept as Context Pages in Garura's Own Words | Accepted |
-| [078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md) | How Much a Run Checks and Writes Down Is a Setting | Accepted |
+| [078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md) | How Much a Run Checks and Writes Down Is a Setting | Accepted; amended in part by 085 |
 | [079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md) | A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role | Accepted; amended in part by 080 |
 | [080](080-a-command-never-calls-another-command.md) | A Command Never Calls Another Command | Accepted |
 | [081](081-two-side-panels-stand-beside-the-commands-and-one-session-runs-a-projects-work.md) | Two Side Panels Stand Beside the Commands, and One Session Runs a Project's Work | Accepted; amended in part by 084 |
 | [082](082-issues-may-live-on-another-tracker-and-each-write-there-is-seen-first.md) | Issues May Live on Another Tracker Than the Pull Requests, and Each Write There Is Seen First | Proposed |
 | [083](083-garuras-home-and-the-teams-code-may-be-apart-and-an-executor-is-one-issue-in-one-repository.md) | Garura's Home and the Team's Code May Be Apart, and an Executor Is One Issue in One Repository | Accepted |
 | [084](084-an-executor-finishes-its-own-work-and-the-orchestrator-only-orchestrates.md) | An Executor Finishes Its Own Work, and the Orchestrator Only Orchestrates | Accepted |
+| [085](085-a-person-approves-one-analysis-of-a-change-in-seven-parts-before-anything-is-built.md) | A Person Approves One Analysis of a Change, in Seven Parts, Before Anything Is Built | Accepted |
 
 ## Retired
 

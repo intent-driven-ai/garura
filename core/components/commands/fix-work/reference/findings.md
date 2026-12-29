@@ -14,7 +14,17 @@ review, so it lands on the pull request's own branch, and the next review finds 
 - `on_branch: false`: the tree must be clean; then `git switch <branch>`. Never cut a branch, never file
   an issue: the issue is the pull request's (`issue`).
 
-Fix the findings one after the other. **Each finding is a run of its own**, from its start to its commit:
+**Several findings have one analysis, one page and one yes (S24).** With more than one of them, first:
+
+1. `python3 <C>/scripts/findings.py together --findings <F1,F3> --issue-dir <I>` writes `<W>/report.md` with all of them. `alone` true: go on below,
+   without this list. Then `run_check.py start --new`, as below.
+2. The `defect-analyst` works as step 2 of `SKILL.md` says, with `<W>/findings.json` among its inputs, and the check gets `--findings <F1,F3>`. A
+   risky one makes the whole risky: one approach, one doubt.
+3. The page and the yes, as in step 2 of `SKILL.md`: one page for all of them.
+
+Then fix them one after the other. **Each finding is a run of its own**, from its start to its commit. After one yes for several, `take` cuts the finding's
+own parts out of the analysis, `start` says `approved`, and no analyst starts and nobody is asked again; a finding the analysis found nothing to
+fix for is refused with its question, which goes in the reply:
 
 1. `python3 <C>/scripts/findings.py take --finding <F-id> --issue-dir <I>`. It writes `<W>/report.md` and
    `<W>/finding.json`: the finding's `kind`, its place, the reviewer's suggested fix (a lead to check, not
@@ -54,7 +64,7 @@ the code as it is, and fails when the line it guards is broken.
 
 ## A lowered quality bar (`kind: bar`, S19)
 
-1. No agent starts here: nothing is analysed or written. With `human.fix-work` on, write the page by
+1. No agent starts here: nothing is analysed or written. Alone, and with `human.fix-work` on, write the page by
    `_shared/asking-a-person.md` from what `finding.json` says was lowered and what comes back, check it with `stop_page.py`,
    and take the stop first.
 2. `python3 <C>/scripts/restore_bar.py --finding <W>/finding.json --out <W>/checks/restore.json` puts the

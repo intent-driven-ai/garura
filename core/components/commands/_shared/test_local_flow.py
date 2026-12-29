@@ -15,6 +15,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_manifest_support import ANALYSIS  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMANDS = os.path.dirname(HERE)
 OPEN_PR = os.path.join(os.path.dirname(COMMANDS), "skills", "open-pr", "scripts", "open_pr.py")
@@ -422,10 +425,9 @@ class LocalFlow(unittest.TestCase):
         about = {"feature": {"id": "fn-book-visit"}, "sources": [{"part": "cause", "source": "book.py"}]}
 
         def analysed(w, fix, data, tests, builder=None):
-            self.write(w + "/analysis.json", json.dumps(dict(about, **data)))
-            self.write(w + "/parts/tests.md", tests)
-            if builder:
-                self.write(w + "/parts/builder.md", builder)
+            seven = {k: ANALYSIS[k] for k in ("title", "approve", "expectations", "context", "history", "approach", "blast_radius", "assumptions")}
+            intent = {"changes": False, "which": "fn-book-visit", "page": "book.md", "words": data["feature"]["criterion"], "says": "It stays."}
+            self.write(w + "/analysis.json", json.dumps(dict(about, **seven, intent=intent, **data)))
             self.script(fix + "check_analysis.py", "--analysis", w + "/analysis.json", "--parts", w + "/parts", "--report", w + "/report.md")
 
         def behaviour(w, fix):

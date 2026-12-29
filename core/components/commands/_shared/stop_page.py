@@ -5,6 +5,10 @@ Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<c
     python3 stop_page.py --command <name> --issue-dir <I> --draft <W>/stop-draft.md
                          [--questions <file> ...] [--doubt [--task <id>]]
 
+The page of /fix-work and the last one of /specify-product show the analysis of the change (analysis.py), and a script makes them from it:
+in place of "Assumptions that matter most" they hold its seven parts (ANALYSED), and a page that says anything else than the analysis is
+refused. The last page of a model written from code has neither (FROM_CODE). Every other page is drafted by its command:
+
 The command drafts the page in the shape of _shared/asking-a-person.md ("The page at a stop"), runs
 this script, and then shows <W>/stop.md to the person exactly as it is. The page is:
 
@@ -91,6 +95,8 @@ import places  # noqa: E402
 
 PARTS = ("What you approve", "What changed since last time", "Assumptions that matter most", "Open questions",
          "Full files")
+ANALYSED = PARTS[:2] + ("Expectations", "Context", "Where it came from", "Changes to the intent", "The approach", "The blast radius", "Assumptions") + PARTS[3:]
+FROM_CODE = PARTS[:2] + PARTS[3:]
 QUESTION_PARTS = (("Answer", r"answer\s*(?:\(proposed\))?"), ("Rests on", r"rests on"),
                   ("Why it matters", r"why it matters"), ("Example", r"examples?"))
 AREA_PARTS = tuple((n, n.lower()) for n in ("To decide", "Recommendation", "Because", "Rejected", "Revisit when", "Source"))
@@ -141,6 +147,17 @@ def sections(text, mark):
         elif out:
             out[-1][1].append(line)
     return [(t, "\n".join(b).strip()) for t, b in out]
+
+
+def without_doubt(text):
+    """The page without what a doubt check found, which stands under Context on a page of an analysis."""
+    return re.sub(r"(?ms)^#{2,3} %s[ \t]*\n.*?(?=^#{2,3} |\Z)" % DOUBTED, "", text)
+
+
+def doubted(text):
+    """What a page says the doubt check found, as a part of its own or under Context; None when it says nothing of it."""
+    m = re.search(r"(?ms)^#{2,3} %s[ \t]*\n(.*?)(?=^#{2,3} |\Z)" % DOUBTED, text)
+    return m[1].strip() or None if m else None
 
 
 def part(body, pattern):
@@ -279,7 +296,7 @@ def open_part(path):
 
 # --- the check -----------------------------------------------------------------------------------
 
-def check(text, waiting, root=".", elsewhere=()):
+def check(text, waiting, root=".", elsewhere=(), parts=PARTS):
     """`waiting`: the open questions the page must hold; `elsewhere`: those another page asks, which this one may only name."""
     errors = []
     if not re.search(r"^#\s+\S", text, re.M):
@@ -287,17 +304,17 @@ def check(text, waiting, root=".", elsewhere=()):
     found = sections(text, "##")
     titles = [t for t, _ in found]
     body = {t.lower(): b for t, b in found}
-    for name in PARTS:
+    for name in parts:
         if name.lower() not in body:
             errors.append("the page has no part '## %s'" % name)
         elif not body[name.lower()]:
             errors.append("the part '## %s' is blank; write None when there is nothing" % name)
-    known = [t.lower() for t in titles if t.lower() in [p.lower() for p in PARTS]]
-    if known != [p.lower() for p in PARTS if p.lower() in known]:
-        errors.append("the parts come in this order: %s" % ", ".join(PARTS))
+    known = [t.lower() for t in titles if t.lower() in [p.lower() for p in parts]]
+    if known != [p.lower() for p in parts if p.lower() in known]:
+        errors.append("the parts come in this order: %s" % ", ".join(parts))
 
     named = FILE_NAME.search(A_TECHNOLOGY.sub("", body.get("what you approve", "")))
-    if named:
+    if named and parts is not ANALYSED:  # there it quotes the model word for word, and analysis.py holds the opening to this rule
         errors.append("'What you approve' names the file %s: say it in the person's words and link to it under "
                       "Full files" % named.group(0))
 
@@ -468,6 +485,24 @@ def asked_beside(work, page, started=0):
     return out
 
 
+def parts_of(command, issue_dir, root=".", beside=False):
+    """The parts the page of a command has: the seven of its analysis where one is approved, and no assumptions on the last one from code."""
+    if beside or command not in ("fix-work", "specify-product"):
+        return PARTS
+    work = os.path.join(root, folder_of(command, issue_dir))
+    if command == "fix-work":
+        try:  # a lowered quality bar, fixed alone, is put back by a script, and nobody analyses it
+            finding = json.loads(read(os.path.join(work, "finding.json")))
+        except (OSError, ValueError):
+            finding = {}
+        return PARTS if finding.get("kind") == "bar" else ANALYSED
+    try:
+        coded = json.loads(read(os.path.join(work, "map", "state.json")))
+    except (OSError, ValueError):
+        return ANALYSED
+    return FROM_CODE if (coded.get("started") or 0) == started_at(command, issue_dir, root) else ANALYSED
+
+
 def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False, beside=None, elsewhere=()):
     """Check the draft and keep it as <W>/stop.md; with a problem, keep no page and take an older one away. `elsewhere`: the
     questions that a page still to come asks."""
@@ -475,13 +510,21 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     work = os.path.join(root, place)
     page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
     text = read(os.path.join(root, draft)).strip() + "\n"
+    parts = parts_of(command, issue_dir, root, beside=bool(beside or task or files))
     if files:
         left = json.loads(read(os.path.join(root, folder_of(command, issue_dir), "left.json")))
         result = check_files(text, [u["file"] for u in left["unsure"]])
     else:
         waiting = [q for path in questions or [default_questions(command, issue_dir)] for q in open_questions(os.path.join(root, path))]
-        result = check(text, waiting, root, set(elsewhere) | asked_beside(os.path.join(root, folder_of(command, issue_dir)), page, started_at(command, issue_dir, root)))
-    if doubt and not dict(sections(text, "##")).get(DOUBTED):
+        result = check(text, waiting, root, set(elsewhere) | asked_beside(os.path.join(root, folder_of(command, issue_dir)), page, started_at(command, issue_dir, root)), parts)
+    if parts is ANALYSED:
+        import analysis
+        try:
+            said = analysis.read(os.path.join(root, folder_of(command, issue_dir), analysis.FILE))
+            result["errors"] += ["the part '## %s' does not say what the analysis says: make the page from it again" % n for n in analysis.said_otherwise(said, text)]
+        except analysis.Bad as exc:
+            result["errors"].append(str(exc))
+    if doubt and not doubted(text):
         result["errors"].append("the page has no part '## %s'; say each finding and what changed, or that it found no fault" % DOUBTED)
         result["ok"] = False
     import agent_brief
@@ -489,7 +532,7 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     own = os.path.join(root, folder_of(command, issue_dir))
     looks = answers_of(agent_brief.decision_of(own)) if doubt else []
     if looks and doubts.is_found(own, "doubt-2.md", task, root) and not all(
-            re.search(r"(?i)\b%s look\b" % n, dict(sections(text, "##")).get(DOUBTED) or "") for n in ("first", "second")):
+            re.search(r"(?i)\b%s look\b" % n, doubted(text) or "") for n in ("first", "second")):
         result["errors"].append("'%s' does not say what the first look and the second look found, each in its own words" % DOUBTED)
     shows = screens_problem(text, root) if command == "design-ux" and not doubt and not files and not beside else None
     result["errors"] += [shows] if shows else []
@@ -502,14 +545,15 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
                 os.remove(path)
         return result
     os.makedirs(work, exist_ok=True)
-    text = with_notes(text, [literal(n) for n in notes])
-    differs = doubts.changed(own, task, root) if doubt else None
+    text = with_notes(text, [literal(n) for n in notes], PARTS[2] if parts is PARTS else "Assumptions" if parts is ANALYSED else PARTS[1])
+    about = doubt or parts is ANALYSED and command == "fix-work"  # a yes is given to what the page is about, word for word
+    differs = doubts.changed(own, task, root) if about else None
     text = with_notes(text, ["- " + literal(differs)], PARTS[1]) if differs else text
     with open(page, "w", encoding="utf-8") as fh:
         fh.write(text)
     result.update(page=os.path.join(place, "stop.md"), sha256=digest(text))
-    with open(kept, "w", encoding="utf-8") as fh:  # beside a risky approach, what the page is about: a yes is given to that
-        json.dump(dict(result, **({"covers": doubts.covers(own, task, root)} if doubt else {})), fh, indent=1)
+    with open(kept, "w", encoding="utf-8") as fh:
+        json.dump(dict(result, **({"covers": doubts.covers(own, task, root)} if about else {}), **({"analysis": analysis.digest(said)} if parts is ANALYSED else {})), fh, indent=1)
     return result
 
 

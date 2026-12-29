@@ -73,14 +73,16 @@ class Page(unittest.TestCase):
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(self.root)
         self.put(".garura/product/product/README.md", "# Model\n")
-        self.work = ".garura/project/issues/9/context/specify-product"
+        self.work = ".garura/project/issues/9/context/learn-work"
 
     def put(self, path, text):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(text)
 
-    def run_page(self, text=PAGE, command="specify-product", *more):
+    def run_page(self, text=PAGE, command="learn-work", *more):
+        """The page of a command that shows no analysis (those that do are in test_analysis.py), with the questions of the model."""
+        more = more or (("--questions", ".garura/product/product/QUESTIONS.md") if command == "learn-work" else ())
         self.put(self.work + "/stop-draft.md", text)
         with contextlib.redirect_stdout(io.StringIO()) as out:
             code = stop_page.main(["--command", command, "--issue-dir", ".garura/project/issues/9",
@@ -100,7 +102,7 @@ class Page(unittest.TestCase):
         self.assertIn("changed after", stop_page.standing(self.work)[0])
 
     def asked(self, record, at="2026-12-17T10:42:03Z", started=1700000000):
-        self.put(self.work + "/run.json", json.dumps({"command": "specify-product", "started": started}))
+        self.put(self.work + "/run.json", json.dumps({"command": "learn-work", "started": started}))
         base = {"work": "write capability C14", "project": "Garura", "want": ["domain-knowledge"], "questions": [], "search": "quick", "judged": False,
                 "at": at, "sections": []}
         self.put(".garura/project/issues/9/context/asked/product-manager.json", json.dumps({"issue": 9, "role": "product-manager", "asked": [{**base, **record}]}))
@@ -218,10 +220,10 @@ class Page(unittest.TestCase):
 
     def test_a_question_another_page_of_this_run_asks_may_be_named_only(self):
         self.put(".garura/product/product/QUESTIONS.md", QUESTIONS.split("## Q3")[0])
-        self.put(self.work + "/run.json", json.dumps({"command": "specify-product", "started": 1700000000}))
+        self.put(self.work + "/run.json", json.dumps({"command": "learn-work", "started": 1700000000}))
         second = "### Q2: How large is the fee?\n- Answer: none proposed, because no source gives a number.\n- Why it matters: It is charged.\n- Example: A clinic, a shop.\n\n"
         self.put("first.md", PAGE.replace("## Full files", second + "## Full files"))
-        kept = stop_page.keep("specify-product", ".garura/project/issues/9", "first.md", beside="choices")
+        kept = stop_page.keep("learn-work", ".garura/project/issues/9", "first.md", questions=[".garura/product/product/QUESTIONS.md"], beside="choices")
         self.assertTrue(kept["ok"], kept)
         named = PAGE.replace("## Full files", "Also open: Q2\n\n## Full files")
         code, out = self.run_page(named)

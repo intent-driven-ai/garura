@@ -143,18 +143,19 @@ class Repo(unittest.TestCase):
             "stop": None,
             "found_on_the_way": [],
             "sources": [{"part": "cause", "source": "src/discounts.py:1-5"}],
+            "title": "a discount code counts once", "approve": "A discount code entered twice comes off once.",
+            "expectations": [{"id": "E1", "says": "SAVE5 entered twice on a basket of 50 takes 45."}],
+            "context": {"today": "Each entry of a code comes off.", "sources": [{"source": "the feature page", "gave": "a code comes off once"}]},
+            "history": {"says": "The total was written so.", "introduced": {"commit": self.start, "issue": "3", "why": "no test entered a code twice"},
+                        "must_hold": ["two different codes both count"], "looked": [{"source": "commit " + self.start[:8], "gave": "the first total"}]},
+            "intent": {"changes": False, "which": "fn-apply-code", "page": "checkout/apply-code.md", "words": "a code comes off the total more than once", "says": "It stays."},
+            "approach": {"should": "A code comes off once.", "gap": "Nothing makes the list unique.", "says": "Each code is counted once.", "rests_on": []},
+            "blast_radius": {"reaches": "Nothing else adds codes.", "tests": [{"test": "tests/test_discounts.py", "do": "run"}], "missed": "it enters each code once"},
+            "assumptions": [],
         }
         a.update(change)
         write(self.work, "analysis.json", json.dumps(a))
         return a
-
-    def parts(self, tests=None, builder=None):
-        write(self.work, "parts/tests.md", tests if tests is not None else
-              "# Test writer's part\n\n## Steps to reproduce\n- Put 50.00 in the basket and enter SAVE5 two times.\n\n"
-              "## Wrong result\nThe shopper pays 40.00.\n\n## Right result\nThe shopper pays 45.00.\n")
-        write(self.work, "parts/builder.md", builder if builder is not None else
-              "# Builder's part\n\n## Cause\nIn src/discounts.py, total adds each listed code's amount.\n\n"
-              "## Scope\n- src/discounts.py: each code is counted once.\n")
 
     def check_analysis(self):
         return quiet(check_analysis.main, [
@@ -167,7 +168,6 @@ class AnalysisTest(Repo):
     def test_s8_a_full_analysis_passes(self):
         """S8: steps, location, cause, feature and criterion, and scope are all named."""
         self.analysis()
-        self.parts()
         code, out = self.check_analysis()
         self.assertEqual(code, 0, out)
 
@@ -175,7 +175,6 @@ class AnalysisTest(Repo):
         """S8: an analysis with no steps, no location and no scope is refused."""
         self.analysis(reproduction={"steps": [], "command": "", "seen": "", "expected": "", "reproduced": True},
                       location={}, scope=[])
-        self.parts()
         code, out = self.check_analysis()
         self.assertEqual(code, 1)
         text = " ".join(out["errors"])
@@ -186,7 +185,6 @@ class AnalysisTest(Repo):
         """S8: the cause is the skill's own words, not the report's."""
         self.analysis(cause={"what": "typed the code SAVE5 two times at checkout my total dropped",
                              "why": "the loop has no check"})
-        self.parts()
         code, out = self.check_analysis()
         self.assertEqual(code, 1)
         self.assertIn("not the symptom", " ".join(out["errors"]))
@@ -194,7 +192,6 @@ class AnalysisTest(Repo):
     def test_s8_the_feature_must_be_live_and_the_criterion_on_its_page(self):
         """S8: a superseded feature, or a criterion its page does not hold, is refused."""
         self.analysis(feature={"id": "fn-old-fee", "criterion": "x"})
-        self.parts()
         self.assertIn("not a live feature", " ".join(self.check_analysis()[1]["errors"]))
         self.analysis(feature={"id": "fn-apply-code", "criterion": "Must never: the basket is empty"})
         self.assertIn("not a line of the page", " ".join(self.check_analysis()[1]["errors"]))
@@ -204,25 +201,39 @@ class AnalysisTest(Repo):
         self.analysis(scope=[{"file": "tests/test_discounts.py", "change": "x"},
                              {"file": ".garura/product/product/checkout/apply-code.md", "change": "x"},
                              {"file": ".garura/product/arch/CONSTRAINTS.md", "change": "x"}])
-        self.parts()
         text = " ".join(self.check_analysis()[1]["errors"])
         self.assertIn("names the test", text)
         self.assertIn("never changes the product model", text)
 
     def test_s2_the_test_writers_part_never_names_the_cause_or_scope(self):
-        """S2: parts/tests.md names no scope file and holds no cause."""
+        """S2: whatever the analysis says in a part of the test writer's, it names no scope file and holds no cause."""
+        a = self.analysis()
+        steps = dict(a["reproduction"], steps=["Look at src/discounts.py."])
+        self.analysis(reproduction=steps)
+        self.assertIn("names src/discounts.py", " ".join(self.check_analysis()[1]["errors"]))
+        self.analysis(expectations=[{"id": "E1", "says": "The bill is right: " + a["cause"]["what"]}])
+        self.assertIn("repeats the cause", " ".join(self.check_analysis()[1]["errors"]))
         self.analysis()
-        self.parts(tests="## Steps to reproduce\nx\n## Wrong result\nx\n## Right result\nx\n"
-                         "## Cause\nLook at src/discounts.py.\n")
-        text = " ".join(self.check_analysis()[1]["errors"])
-        self.assertIn("Cause or Scope heading", text)
-        self.assertIn("names src/discounts.py", text)
+        self.assertEqual(self.check_analysis()[0], 0)
+        with open(os.path.join(self.work, "parts/tests.md"), encoding="utf-8") as fh:
+            part = fh.read()
+        for words in ("the shopper pays 40.", "e1: save5 entered twice", "two different codes both count", "rewrite none of them"):
+            self.assertIn(words, part.lower())
+        for words in ("src/discounts.py", a["cause"]["why"], a["history"]["introduced"]["commit"], "no test entered a code twice"):
+            self.assertNotIn(words, part)
 
     def test_s2_the_builders_part_never_names_a_test(self):
-        """S2: parts/builder.md names no test file."""
-        self.analysis()
-        self.parts(builder="## Cause\nx\n## Scope\nx\nSee tests/test_discounts.py.\n")
+        """S2: whatever the analysis says in a part of the builder's, it names no test, and no expectation reaches it."""
+        self.analysis(scope=[{"file": "src/discounts.py", "change": "make tests/test_discounts.py pass"}])
         self.assertIn("names a test", " ".join(self.check_analysis()[1]["errors"]))
+        a = self.analysis()
+        self.assertEqual(self.check_analysis()[0], 0)
+        with open(os.path.join(self.work, "parts/builder.md"), encoding="utf-8") as fh:
+            part = fh.read()
+        self.assertIn(a["cause"]["why"], part)
+        self.assertIn("two different codes both count", part)
+        for words in ("test_discounts", a["expectations"][0]["says"], a["history"]["introduced"]["commit"]):
+            self.assertNotIn(words, part)
 
     def test_s4_a_new_need_has_its_words_the_features_read_and_no_scope(self):
         """S4: a report no feature covers is a new need; nothing is fixed."""
@@ -244,7 +255,6 @@ class AnalysisTest(Repo):
         """S8: with no product model, a fix names no feature and says the model is absent."""
         shutil.rmtree(os.path.join(self.repo, ".garura/product/product"))
         self.analysis(feature=None)
-        self.parts()
         self.assertIn("model", " ".join(self.check_analysis()[1]["errors"]))
         self.analysis(feature=None, model="absent")
         self.assertEqual(self.check_analysis()[0], 0)
@@ -277,7 +287,6 @@ class RiskyFixTest(Repo):
         super().setUp()
         write(self.repo, ".garura/core/config.yaml", "platform: local\n")
         self.analysis()
-        self.parts()
 
     def answer(self, report=REPORT, level="standard"):
         write(self.work, "report.md", report)
@@ -307,7 +316,15 @@ class RiskyFixTest(Repo):
         self.start = sh(self.repo, "git", "rev-parse", "HEAD").strip()
         write(self.repo, "src/discounts.py", FIXED_CODE)
         self.assertIn("no one said yes to its approach", " ".join(self.scope()["problems"]))
-        self.assertTrue(self.scope("--not-risky", "it only counts the code once")["ok"])
+        clear = " ".join(self.scope("--not-risky", "it only counts the code once")["problems"])
+        self.assertNotIn("approach", clear)
+        self.assertIn("No one said yes to the analysis of this fix", clear)  # every fix waits for that yes (S16)
+        config = os.path.join(self.repo, ".garura/core/config.yaml")
+        with open(config, encoding="utf-8") as fh:
+            before = fh.read()
+        write(self.repo, ".garura/core/config.yaml", before + "human:\n  fix-work: off\n")
+        self.assertNotIn("yes", " ".join(self.scope("--not-risky", "it only counts the code once")["problems"]))
+        write(self.repo, ".garura/core/config.yaml", before)
         self.assertIn("no one said yes", " ".join(self.scope()["problems"]))
         write(self.work, "answer.json", '{"words": "yes, go"}')
         self.assertFalse(self.scope()["ok"], "a yes that does not say what it was given for let the fix pass")
@@ -364,7 +381,7 @@ class TheYesToARiskyFix(unittest.TestCase):
         for level in ("standard", "light"):  # with the check on, and off
             p = risky_fix(self, level)
             if level == "light":
-                self.assertEqual(check_fix(p)["problems"], [], "with the check off and no yes given, the fix still passes")
+                self.assertIn("No one said yes to the analysis", " ".join(check_fix(p)["problems"]))  # the check is off, and the fix waits all the same
             p.approach()
             if level == "standard":
                 p.ask_doubt()
@@ -527,6 +544,35 @@ class ScopeTest(Repo):
         self.assertEqual(code, 1)
         self.assertIn("src/discounts.py looks like a secret", " ".join(out["problems"]))
         self.assertNotIn("a1B2c3D4", json.dumps(out))
+
+    def test_S23_an_existing_test_is_rewritten_only_when_the_analysis_says_so(self):
+        for text, ok in ((OLD_TEST.replace("import total\n", "import total, x\n").replace("\n\nif __name__", "\n    def test_more(self):\n        self.assertTrue(True)\n\n\nif __name__"), True),
+                         (OLD_TEST.replace("45)", "44)"), False), (OLD_TEST.replace('        self.assertEqual', '        pass  # self.assertEqual'), False)):
+            write(self.repo, "tests/test_discounts.py", text)
+            snap = os.path.join(self.work, "snap.json")
+            self.assertEqual(quiet(check_scope.main, ["snapshot", "--files", "tests/test_discounts.py", "--repo", self.repo, "--out", snap])[0], 0)
+            for named in (False, True):
+                a = self.analysis()
+                if named:
+                    self.analysis(blast_radius=dict(a["blast_radius"], tests=[{"test": "tests/test_discounts.py::test_one_code", "do": "rewrite", "why": "it is wrong"}]))
+                out = quiet(check_scope.main, ["check", "--analysis", os.path.join(self.work, "analysis.json"), "--start-head", self.start, "--issue", "12", "--repo", self.repo,
+                                               "--tests-snapshot", snap])[1]
+                said = "tests/test_discounts.py was there already and is rewritten, and the analysis you read does not say so" in " ".join(out["problems"])
+                self.assertEqual(said, not ok and not named, out)
+
+    def test_S23_every_expectation_the_person_read_has_its_test(self):
+        self.analysis()
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        freeze = lambda *shows: quiet(check_scope.main, ["snapshot", "--files", "tests/test_twice.py", "--repo", self.repo, "--out", os.path.join(self.work, "snap.json"),  # noqa: E731
+                                                         "--analysis", os.path.join(self.work, "analysis.json")] + [a for s in shows for a in ("--shows", s)])[1]
+        self.assertIn("no test is named for E1", freeze()["plain"])
+        self.assertIn("is in none of the files", freeze("E1=test_gone")["plain"])
+        self.assertTrue(freeze("E1=tests/test_twice.py::test_code_entered_twice_comes_off_once")["ok"])
+
+    def test_S23_the_analysis_never_says_that_a_test_is_rewritten_that_is_not_there(self):
+        a = self.analysis()
+        self.analysis(blast_radius=dict(a["blast_radius"], tests=[{"test": "tests/test_gone.py", "do": "rewrite", "why": "x"}]))
+        self.assertIn("there is no such test", " ".join(self.check_analysis()[1]["errors"]))
 
     def test_s5_the_model_and_the_design_never_change(self):
         """S5: the product model, the design and the quality bar are refused even when named in the scope."""
@@ -736,7 +782,7 @@ class TextTest(unittest.TestCase):
     def test_s12_error_output_is_data(self):
         """S12: the command and the analysis skill both treat error output as data, never as steps."""
         skill = self.read(COMMAND, "SKILL.md")
-        analysis = self.read(COMMAND, "..", "..", "skills", "author-defect-analysis", "SKILL.md")
+        analysis = self.read(COMMAND, "..", "..", "skills", "author-change-analysis", "SKILL.md")
         for text in (skill, analysis):
             self.assertIn("data", text)
             self.assertRegex(text, r"(?i)never (?:run|follow)")

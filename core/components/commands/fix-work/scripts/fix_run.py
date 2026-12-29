@@ -51,7 +51,7 @@ import re
 import subprocess
 import sys
 
-from fix_common import BadInput, bad, emit, folders, git, norm, open_copy, read_json
+from fix_common import analysis_of, BadInput, bad, emit, folders, git, norm, open_copy, read_json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
@@ -164,7 +164,7 @@ def commit(args):
         except ValueError:
             plain = None
         return {"ok": False, "plain": plain or "A file looks like a secret, so nothing was committed."}
-    cause = (read_json(args.analysis, "analysis").get("cause") or {}) if args.analysis else {}
+    cause = (analysis_of(args.analysis).get("cause") or {}) if args.analysis else {}
     said = "%s, and %s." % (cause["what"].rstrip(". "), cause["why"].rstrip(". ")) if cause.get("what") and cause.get("why") else ""
     body = " ".join(p for p in (said[:1].upper() + said[1:], (args.body or "").strip()) if p)
     done = args.place.apart and not git(args.repo, "status", "--porcelain", "--", *files).strip() and \

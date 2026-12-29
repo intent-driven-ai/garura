@@ -70,12 +70,14 @@ model a product owner trusts and a builder can start from.
 - **Modes:** interview mode (one question at a time, each with a guess) when the input cannot name
   the user, the need and a measure, or with `--interview`; refine mode when the input is an idea,
   not yet a need; write mode otherwise and for every change.
-- **Skills:** `author-product-spec`, `propose-intent-options` (refine mode).
+- **Skills:** `author-product-spec`, `author-change-analysis`, `propose-intent-options` (refine mode).
 - **Agents:** `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given only `<product>` and fixed questions.
 - **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`, `features.py` (the pages of
   each capability's features).
+- **The page:** the last page shows the analysis of the change, in seven parts, and nothing from elsewhere: what is there already, where it
+  came from, what is added, what it reaches and what was assumed. It is refused when it leaves out a page the run changed.
 - **Stop:** `human.specify-product`, on by default. Nothing is confirmed that the person did not name
-  with a yes: the last page confirms the capabilities it names (from code, nothing new), and each
+  with a yes: the last page confirms the capabilities of this change (from code, nothing new), and each
   capability's features are then answered one by one, by label; with the stop off, every stage stays `proposed`.
 
 ## design-ux — UX designed
@@ -178,14 +180,17 @@ after a review, it fixes findings of the open review.
   proved the other way round: green on the code as it is, red in a throwaway copy where the guarded line is
   broken. A lowered quality bar is put back from git, and the floor guard must find nothing of it.
 - **Agents** (the command holds the workflow and does no work; ADR 079): `defect-analyst`, which finds the cause and
-  writes the two parts, and for a risky fix the approach and the page; `test-engineer`, which never receives the cause or
+  writes the analysis, and for a risky fix the approach; `test-engineer`, which never receives the cause or
   the scope; `code-builder`, which never receives the test. At `light` one `code-builder` writes the test first and then
   the fix (job `tests-and-code`). `fresh-eyes-reviewer` for a risky fix, as in `build-work`. The branch and the commit are scripts
   (`fix_run.py branch --cut`, `fix_run.py commit`).
 - **Scripts:** `fix_run.py`, `check_analysis.py`, `run_tests.py`, `check_scope.py`, `findings.py` (which
   finding, and whether it may be fixed), `guard_check.py` (breaks the guarded line in a copy),
   `restore_bar.py`, and the shared `floor_guard.py` and `run_check.py`.
-- **Stop:** `human.fix-work`, off by default (it shows the cause before the fix). It always stops
+- **The page:** `analysis.py` makes it from the analysis, whole: the tests that will be written, how it works today, the commit and the issue
+  the defect came from, the approach, every test that is rewritten, and each assumption. It also cuts the test writer's and the
+  builder's part out of it. Several findings have one analysis, one page and one yes.
+- **Stop:** `human.fix-work`, on by default: nothing is tested or fixed before your yes. With it off the page is shown, and the fix goes on. It always stops
   when the defect cannot be reproduced, the cause needs a person's decision, or the fix needs a
   design change. A report the model does not cover is a new need and goes to `/specify-product`.
 

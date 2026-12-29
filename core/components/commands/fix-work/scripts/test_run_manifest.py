@@ -12,6 +12,7 @@ import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import analysis  # noqa: E402
 import run_check  # noqa: E402
 import stop_page
 from test_manifest_support import ANALYSIS, REPORT, RISKY_FIX, ManifestCase, call, write
@@ -160,6 +161,16 @@ class RiskyFixRun(FixWorkRun):
     def test_S21_no_yes_is_recorded_before_the_doubt(self):
         p = self.project()
         self.assertIn("doubt.md", run_check.record_beside(p.run, "yes, approved")["plain"])
+
+    def test_S21_the_ordinary_yes_does_not_stand_for_the_yes_to_a_risky_fix(self):
+        p = self.project()
+        for step in p.run.manifest()["steps"]:
+            if step["id"] in ("report", "analysis", "approach", "doubt"):
+                p.do_step(step)
+        page = call(analysis.main, ["page", "--command", "fix-work", "--issue-dir", p.issue])[1]  # with no --doubt said
+        self.assertIn("### What the doubt check found", page["show"])
+        self.assertIn("this fix is risky", run_check.record_stop(p.run, "yes, approved")["plain"])
+        self.assertTrue(run_check.record_beside(p.run, "yes, approved")["ok"])
 
     def test_S21_at_deep_a_second_new_reviewer_doubts_it_before_the_yes(self):
         p = self.project("deep")
