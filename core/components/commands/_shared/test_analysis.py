@@ -276,6 +276,11 @@ class TheTwoParts(unittest.TestCase):
         self.assertIn("The item of F1 holds blast_radius", " ".join(analysis.item_problems(a)))
         self.assertIn("names no finding", " ".join(analysis.item_problems(but(items=[{"outcome": "fix"}]))))
 
+    def test_a_cause_said_for_all_findings_stands_on_the_page_when_a_builder_is_told_it(self):
+        a = but(cause={"what": "one cause for all", "why": "w"}, items=[{"finding": "F1", "outcome": "fix"}])
+        self.assertIn("one cause for all", analysis.all_told(a))
+        self.assertIn("one cause for all", dict(analysis.page_parts(a))["Context"])
+
     def test_of_several_findings_each_gets_only_its_own(self):
         one = lambda f, seen, file: {"finding": f, "outcome": "fix", "reproduction": {"steps": ["x"], "seen": seen, "expected": "y"},  # noqa: E731
                                      "cause": {"what": "cause of " + f, "why": "z"}, "scope": [{"file": file, "change": "c"}]}

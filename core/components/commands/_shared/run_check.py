@@ -658,6 +658,9 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
                 same_words = False
             if not same_words:
                 return {"ok": False, "plain": "No answer was recorded: the analysis changed after the page was made. Make the page again, show it and ask again."}
+            if not declined:  # what this yes is given to, whatever page is made after it
+                entry["analysis"] = kept
+                analysis.keep_shown(run, analysis.read(os.path.join(run.root, run.work, analysis.FILE)), analysis.APPROVED)
     entry.update({"skipped": True} if skipped else {"answer": answer})
     if not skipped:
         entry.update(by=approvals.who(run.root, run.dir, run.command), on=stamp(entry["at"])[:19] + "Z", **({"declined": True} if declined else {}))

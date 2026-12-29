@@ -1118,9 +1118,13 @@ class TheLastPageAsItStands(unittest.TestCase):
         import features
         self.assertIn("A2, which was replaced", " ".join(features.analysis_problems(p.run)))
         write(p.work + "/analysis.json", dict(said, approve="The front desk books, moves or cancels a patient's visit on the clinic's own screen.", assumptions=said["assumptions"][:1]))
+        for page in ("README.md", "intents/bi-1.md", "care/booking/book-visit.md"):  # no page leans on it any more
+            write(product + "/" + page, read(product + "/" + page).replace(" (A2)", " (A1)").replace("A1, A2", "A1"))
         second = "Drop the code by email, the front desk knows each patient."
         self.correct(p, second)
-        page = p.cli("page")[1]["show"]
+        out = p.cli("page")[1]
+        self.assertEqual(out["next"], "ask", features.analysis_problems(p.run))
+        page = out["show"]
         approve = page.split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
         self.assertTrue(approve.startswith("The front desk books, moves or cancels a patient's visit on the clinic's own screen.\n"), approve)
         self.assertNotIn("Patients book their own visits online", page)  # the first round's words, no longer what the model says

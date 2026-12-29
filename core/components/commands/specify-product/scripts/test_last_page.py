@@ -251,6 +251,13 @@ class TheLastPage(unittest.TestCase):
         self.assertEqual(features.analysis_problems(p.run), [])
         self.assertIn("care/removing/capability.md", features.pages_changed(p.run))
 
+    def test_S33_numbered_rules_and_rules_on_two_lines_are_counted_whole(self):
+        page = "# Capability: X\n\n## Rules\n\n1. A refund is paid\n   once.\n2) A fee is never paid back.\n- One more.\n\n## Actions\n- no rule\n"
+        self.assertEqual(features.counted(page), ["A refund is paid once.", "A fee is never paid back.", "One more."])
+        import analysis
+        self.assertIn("a refund is paid once", analysis.whole_lines(page))
+        self.assertNotIn("a refund is paid", analysis.whole_lines(page))
+
     def test_S33_half_a_rule_is_no_quote(self):
         half = dict(ANALYSIS["changes"][0], rules=[RULE, "An administrator removes a person"])
         self.refused(change(changes=[half, ANALYSIS["changes"][1]]), "quotes a rule that care/removing/capability.md does not hold")
@@ -269,7 +276,10 @@ class TheLastPage(unittest.TestCase):
         self.assertRegex(changed, r"You said yes on \d{4}-\d\d-\d\d")
         for words in ("takes over that person's plans first", "remove a person at once"):
             self.assertIn(words, changed)
-        p.show(out["page"])
+        again = p.features()  # picked up again with no answer yet: it still waits, and still says what changed
+        self.assertEqual((again["next"], again.get("again")), ("ask", True), again)
+        self.assertIn("remove a person at once", again["show"].split("## What changed since last time\n")[1].split("\n## ")[0])
+        p.show(again["page"])
         p.say("yes, approved")
         self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
         self.assertEqual(p.features()["next"], "go-on")

@@ -123,12 +123,12 @@ class ProductProject(RoleProject):
         for n in range(1, rounds + 1):
             if leave_out != ("review" if n == 1 else "second-review"):
                 self.review(n=n)
-        if leave_out == "check":
-            os.remove(self.run.work + "/check.json")
         if leave_out != "stop":
             self.last_page()
             if leave_out != "features":
                 self.features_page()
+        if leave_out == "check":  # the page of an analysis runs the check itself, so it is gone only after that
+            os.remove(self.run.work + "/check.json")
         if leave_out != "record":
             write(self.issue + "/evidence/%s-20261215-1200.md" % self.command, "# The run\n")
         return first

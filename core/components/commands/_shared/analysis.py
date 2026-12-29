@@ -66,7 +66,8 @@ MARKS = re.compile(r"\s*\((?:not )?proven by[^()]*\)|\s*\[\d+(?:\s*,\s*\d+)*\]|\
 CITED = re.compile(r"\s*\([^()]*\.\w{1,5}:\d[^()]*\)")
 ITEM = ("finding", "outcome", "summary", "reproduction", "location", "reduced", "cause", "feature", "model", "scope", "guarded", "stop", "new_need", "features_read",
         "tried", "sources", "instructions_seen", "found_on_the_way", "changed_since_earlier")  # what one finding has of its own; the rest is said once, where a person reads it
-SHOWN = "shown.json"  # the parts of the page this run showed last
+SHOWN = "shown.json"  # what the page this run made last says
+APPROVED = "approved.json"  # what the page the person said yes to says
 
 
 class Bad(Exception):
@@ -227,10 +228,21 @@ def turned_around(quote, page):
     return bool(held) and all("must never" in line[:line.index(words)] for line in held)
 
 
+def unwrapped(page):
+    """The lines of a page, each with the lines it runs on over."""
+    out = []
+    for line in page.splitlines():
+        if out and out[-1].strip() and re.match(r"\s+(?![-*]\s|\d+[.)]\s)\S", line) and re.match(r"\s*(?:[-*]|\d+[.)])\s", out[-1]):
+            out[-1] += " " + line.strip()
+        else:
+            out.append(line)
+    return out
+
+
 def whole_lines(page):
     """Each rule, criterion and sentence of a page, as its words: what a quote must be the whole of. Half a rule can say the opposite."""
     out = set()
-    for line in page.splitlines():
+    for line in unwrapped(page):
         line = re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", line)
         for text in (line, re.sub(r"\bR\d+, [^:]{0,60}: ", "", line)):  # a mark of what is not built yet is no word of the rule
             out |= {flat(text)} | {flat(s) for s in re.split(r"(?<=[.!?])\s+", text)}
@@ -288,7 +300,7 @@ def page_parts(a):
     of = lambda e: "%s, " % e["finding"] if e.get("finding") else ""  # noqa: E731
     expect = ["- %s%s: %s" % (of(e), e.get("id"), shown(e.get("says"))) for e in listed(a.get("expectations"))]
     context = [shown(c.get("today")), ""] + ["- %s: %s" % (stop_page.literal(s.get("source")), shown(s.get("gave"))) for s in listed(c.get("sources"))]
-    each = [i for i in listed(a.get("items")) if i.get("cause") or i.get("scope")] or [a]
+    each = [dict(for_finding(a, i.get("finding")), finding=i.get("finding")) for i in listed(a.get("items")) if i.get("outcome", "fix") == "fix"] or [a]
     why = ["- %s%s %s" % (of(o), shown(block(o, "cause").get("what")), shown(block(o, "cause").get("why"))) for o in each if block(o, "cause")]
     context += ["", "Why it goes wrong:"] + why if why else []
     h, came = block(a, "history"), block(block(a, "history"), "introduced")
@@ -516,16 +528,16 @@ def page(command, issue_dir, doubt=False, said=None, root=".", not_risky=None):
                 **({} if waits else {"plain": "human.%s is off: show the page and go on, nobody is waited for." % command})}
 
 
-def keep_shown(run, a):
-    with open(os.path.join(run.root, run.work, SHOWN), "w", encoding="utf-8") as fh:
+def keep_shown(run, a, name=SHOWN):
+    with open(os.path.join(run.root, run.work, name), "w", encoding="utf-8") as fh:
         json.dump({"started": run.data.get("started"), "analysis": as_text(a)}, fh, indent=1, ensure_ascii=False)
 
 
-def changed_since_shown(run, a, said=None):
+def changed_since_shown(run, a, said=None, than=SHOWN):
     """What is different from the page this run showed before, with the words of the person that asked for it."""
     import doubt as doubts
     try:
-        with open(os.path.join(run.root, run.work, SHOWN), encoding="utf-8") as fh:
+        with open(os.path.join(run.root, run.work, than), encoding="utf-8") as fh:
             before = json.load(fh)
     except (OSError, ValueError):
         before = {}

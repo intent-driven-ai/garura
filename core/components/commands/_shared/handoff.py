@@ -1185,8 +1185,8 @@ def last_page(run, state):
     head += ["", "## What changed since last time"] + (["You settled what it rests on: %s." % ", ".join(settled)] if any(s["by"] == "person" for s in state["settled"]) else []) + (
         ["You corrected the model %d time%s, in your words:" % (len(said), "" if len(said) == 1 else "s")] + said + ["Each stands in full under Full files."] if said else [])
     if named["analysis"]:  # shown before in this run: what it said then, and what it says now
-        again = analysis.changed_since_shown(run, named["analysis"])
-        said_yes = next((s["on"][:10] for s in reversed(run.data.get("stops") or []) if s.get("answer")), None)
+        said_yes = next((s["on"][:10] for s in reversed(run.data.get("stops") or []) if s.get("analysis")), None)
+        again = analysis.changed_since_shown(run, named["analysis"], than=analysis.APPROVED if said_yes else analysis.SHOWN)
         head += (["You said yes on %s. The analysis changed since:" % said_yes] if said_yes and again[0].startswith("- It said") else []) + (
             again if again[0].startswith("- It said") else [])
     if head[-1] == "## What changed since last time":

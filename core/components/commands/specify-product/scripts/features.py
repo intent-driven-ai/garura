@@ -190,9 +190,10 @@ def new_in(run, name, ids_of):
 
 def counted(text):
     """The lines of a page a person says yes to: each rule of a capability (## Rules), and each acceptance criterion and "Must never" line."""
-    rules = [ln for ln in from_code.part_of(text, "Rules") if re.match(r"\s*[-*]\s+\S", ln)] if re.match(r"#\s+Capability", text) else []
+    text = "\n".join(analysis.unwrapped(text))
+    rules = [ln for ln in from_code.part_of(text, "Rules") if re.match(r"\s*(?:[-*]|\d+[.)])\s+\S", ln)] if re.match(r"#\s+Capability", text) else []
     criteria = [ln for ln in text.splitlines() if re.match(r"\s*[-*]\s+(?:R\d+, [^:]*: )?(?:Given\b|Must never\b)", ln)]
-    return [re.sub(r"^\s*[-*]\s+", "", re.sub(r"\bR\d+, [^:]{0,60}: ", "", ln)).strip() for ln in rules + criteria]
+    return [re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", re.sub(r"\bR\d+, [^:]{0,60}: ", "", ln)).strip() for ln in rules + criteria]
 
 
 def new_lines(run, page):
@@ -549,7 +550,7 @@ def next_step(run):
 
 def analysis_changed(run):
     """Does the run's analysis say anything else than the page the person said yes to?"""
-    kept = (read_json(os.path.join(run.root, run.work, "stop.json")) or {}).get("analysis")
+    kept = next((s["analysis"] for s in reversed(run.data.get("stops") or []) if s.get("analysis")), None)  # of the yes, not of a page made since
     try:
         return bool(kept) and analysis.digest(analysis.read(analysis_file(run))) != kept
     except analysis.Bad:
