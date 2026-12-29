@@ -1,11 +1,11 @@
 # Capability: Set how deep the commands work, which model does each job and how many tries a builder gets
 
-Serves: bi-34
+Serves: bi-51
 
-You choose one depth, light, standard or deep, and it sets every check; a check you set on its own wins [1] [2]. At light, risky work alone gets the standard checks [3]. You also choose each job's model, a builder's tries, when a stopped agent is woken and how work lands [4] [5]. A run says its settings in one line [6].
+You choose one depth, light, standard or deep, and it sets every check; a check you set on its own wins [1] [2]. At light, risky work alone gets the standard checks [3]. You also choose each job's model, a builder's tries and when a stopped agent is woken [4] [5]. A run says its settings in one line [6].
 
 **For:** a team lead (A9); a person who types a depth with a command [1] [7].
-**Out:** stops (C18); what each check does (C1 to C11); proving the depth kept (C19); upgrades (C12).
+**Out:** stops; what each check does (C1 to C11); proving the depth kept (C19); upgrades (C12); how finished work lands on its base (Merge the work and clean up after it, C8).
 **Recommended, approved:** R61 to R65; R66 rejected.
 **Never:** runs on a setting or a value it does not know; lets a risky part raise a setting of the whole run [8] [9].
 
@@ -28,7 +28,6 @@ You choose one depth, light, standard or deep, and it sets every check; a check 
 |Give an agent its effort|the product|the agent, the run's settings|its effort|none|
 |Set the tries|team lead|the command, a number|a builder's rounds|none|
 |Set when a stopped agent is woken|team lead|tokens, or default|a number|none|
-|Set the merge style|team lead|squash, merge or rebase|how work lands|none|
 |Set the evidence switch|team lead|on or off|all evidence, or none|a value it does not know: as in Set a check|
 |Check who reads each setting|the product|the settings|a result|a setting nobody reads: "<setting> is read by nothing: remove it, or name its reader."|
 

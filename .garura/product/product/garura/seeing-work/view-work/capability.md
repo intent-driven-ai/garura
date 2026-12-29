@@ -1,12 +1,11 @@
 # Capability: See where an issue's work stands and which command comes next
 
-Serves: bi-25
+Serves: bi-48
 
 A person types /view-work with an issue, with all, with a product's name, or alone; a script reads the files, git and the tracker and prints the view; the command shows it word for word, then one plain line with the next command and why [1] [2] [3].
 
 **For:** anyone on the team, at any time, on any branch [4].
 **Out:** doing what the view names, which each other command does.
-**Recommended, not built:** setting the status of each item and of its plan in one approved session (R34); one plan as a tree (R35); each plan's branch against main (R36); choosing which piece of work is worked next (R37).
 **Never:** while it shows the work, writes a file, a status, a run record, a commit, a branch or a tracker comment, also not to put right what the view shows; runs the command it names; reads the hidden eval; names another command than the table's, or adds a reason of its own [5] [6].
 
 ## Rules

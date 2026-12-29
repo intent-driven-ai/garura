@@ -1,11 +1,11 @@
 # Capability: Trust that each run did every step, and that each agent saw only what it may
 
-Serves: bi-33, bi-10, bi-11
+Serves: bi-51
 
 Agents work out of sight, so nothing is taken on their word [1]. At a run's end a script checks, from its files and the session's record, that every step left its result in order, that your stop was answered in your words on the page you saw, and that every agent was given and opened only what it may [2]. If anything is missing, the run closes as incomplete and says what [3]. What it used and cost is kept [4].
 
 **For:** a person who relies on the work (A8); the command's scripts [1] [2].
-**Out:** asking and recording a stop (C18); the depth and evidence settings (C20); what the context tool gives a role (C14); a run's decisions (C16).
+**Out:** asking and recording a stop; the depth and evidence settings (C20); what the context tool gives a role; a run's decisions.
 **Recommended, not built, open:** record the effort each step ran on (R60).
 **Never:** closes a run as done with a step missing or out of order, a leak or a stop not answered; says no agent overstepped, or closes as done, when that was not checked (Q22) [3] [5] [14].
 

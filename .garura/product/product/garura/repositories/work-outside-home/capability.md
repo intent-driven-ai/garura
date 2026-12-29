@@ -1,12 +1,12 @@
 # Capability: Work on code that lives outside the home
 
-Serves: bi-37   ·   Stage: proposed
+Serves: bi-49   ·   Stage: confirmed - 2026-12-28
 
 A person says once where the code is; every command works in the right repository [1].
 
 **Words:** the *home* holds Garura's files [2]. The *code* is one team repository [1]. An *executor* is one issue in one repository [3].
 **For:** a team lead (A9); a developer (A10).
-**Out:** where issues are kept (bi-35) [4]; starting executors unasked [5]; one issue in several repositories (C27).
+**Out:** where issues are kept (bi-49) [4]; starting executors unasked [5]; one issue in several repositories (C27).
 **Recommended, approved:** R85 to R90; the builder proposed the set-up yes [8].
 **Never:** uses another folder than the one set [2]; puts Garura's files in the team's code; blames one executor for another [6].
 

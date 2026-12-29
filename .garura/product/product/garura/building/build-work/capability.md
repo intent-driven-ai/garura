@@ -1,6 +1,6 @@
 # Capability: Build the tasks of the branch's issue test first, one commit per task
 
-Serves: bi-8, bi-9, bi-10, bi-11, bi-12, bi-13
+Serves: bi-42
 
 /shape-work's tasks for the branch's issue become tested code one at a time, one commit each, nonstop [15] [16].
 

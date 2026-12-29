@@ -123,7 +123,7 @@
 - Who may use it: the runs on the computer where the yes was given; on another the person is asked once more [324].
 
 ## The commit of a task
-- Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56]. The line names the issue only as fn-name-issue-where-id-means says [313].
+- Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56]. The line names the issue only as fn-say-where-code-is says [313].
 
 ## The approval of a build's start
 - Facts: the person's words as typed, who and when, when the stop of /build-work is on [57].
@@ -172,10 +172,10 @@
 - Facts: the files the finding may change, what was put back, the places left for a hand, whether the guard is clean, and what it still finds [70].
 
 ## The commit of a fix
-- Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-name-issue-where-id-means says [313].
+- Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-say-where-code-is says [313].
 
 ## The pull request of the work
-- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77], which stands there only when no other repository of the issue waits [322] (A42). It names the issue only as fn-name-issue-where-id-means says [313]. For a fix with no plan, its title is what the commit says now works, and its text says what the commits say and, when one is named, the promise that was broken (A61).
+- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77], which stands there only when no other repository of the issue waits [322] (A42). It names the issue only as fn-say-where-code-is says [313]. For a fix with no plan, its title is what the commit says now works, and its text says what the commits say and, when one is named, the promise that was broken (A61).
 - States: opened -> updated by a later review; merged only by /merge-work, on a person's yes unless the project turned that stop off [76] [78] [113] (Q9).
 
 ## The self-review
@@ -306,7 +306,7 @@
 - Who may change it: only the script that collects it [134].
 
 ## A lesson
-- Facts: its id, its issue, its one place (the project's context, a decision record or the changelog), what it is about (the design, the UX or the ways of working) [142], its rule, the evidence it cites; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects; for the changelog its part, its line and its issue [135].
+- Facts: its id, its issue, its one place (the project's context or a decision record), what it is about (the design, the UX or the ways of working) [142], its rule, the evidence it cites; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects [135].
 - States: drafted -> a context update waiting for a person -> written to the project's context, by the person's plain yes [136].
 - Who may change it: the lessons analyst drafts it; only a script writes it to its place [136].
 
@@ -322,17 +322,12 @@
 - States: tried -> posted as one comment on the issue; or refused, with its reason [139].
 
 ## The record of a learning run
-- Facts: the issues and pull requests, the stop and the person's reply, what it read and its problems, each lesson with where it went and its evidence, the changelog lines, the decision records drafted, the sign-off and what was left open [140].
+- Facts: the issues and pull requests, the stop and the person's reply, what it read and its problems, each lesson with where it went and its evidence, the decision records drafted, the sign-off and what was left open [140].
 
 ## An answer moved up to the project's context (recommended, R33)
 - Facts: the approved answer, the issue it came from, the person's yes or no, who and their words [143].
 - States: approved in one issue's short-term context -> in the project's context, on a person's yes; or left where it is, with the no recorded [143].
 - Who may change it: only a person moves it up [143].
-
-## The plan of a business intent (recommended, R34, R35, R36)
-- Facts: the work toward one business intent as a tree of its work items, each with its status (Not Started, In Progress, Now, Blocked, Done or Dropped); the plan's Status (Not Started, In Progress, Paused, Done or Dropped) and Direction (next, next in line, later, or none); its branch, or none; the plans it needs [151] [152] [153].
-- States: each status and the direction change only when a person sets them in a session and says "approved"; an item whose own issue closed is put on that list as Done [152] [154].
-- Who may change it: only a person; nothing works a status out from the work under it [152] [155].
 
 ## The view of one issue (printed, never kept)
 - Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, each note [144], and, where code repositories are set, for each one the issue needs its branch, its request and whether it landed (A60); the QA verdict is that of the one repository the view looks at (A68, Q50).
@@ -371,7 +366,7 @@
 ## The settings of a run
 - Facts: the command; the depth and where it came from (what the person typed, the config or the default); each risky part with the word that made it risky; each part raised to standard and why; for each setting its value, who decided it (the team, the depth or the default), its value for each part and the most any part needs; what each setting the command uses comes to, and all of it in one plain line [252].
 - States: written at the start of a run, and again each time a step of the run asks; the depth typed at the start is asked for again [253].
-- Who may change it: only the command's scripts [253]; one changed by hand is named at the run's close (fn-prove-depth-kept).
+- Who may change it: only the command's scripts [253]; one changed by hand is named at the run's close (fn-prove-run-steps).
 
 ## The project's instructions from Garura
 - Facts: the project's rules for working with Garura, under the project's name [167].
@@ -409,19 +404,6 @@
 ## What an uninstall did (printed, never kept)
 - Facts: each part removed, or that would be in a dry run, with their count; each part put back or left kept; each machine-wide setting kept or purged; the older pages left [178] [179] [182].
 
-## What a role was given
-- Facts: the work, the project, the kinds and questions asked, the search, the topics and facts, and when; each section with its id, subject, heading, text as written, kind, the tier it came from, its version and whether it is a new decision; the open choices with their options, the conflicts, and the questions nothing answered [184] [185].
-- States: one entry added for each request of the role that looked something up; never changed [186].
-- Who may see it: the role, through what it holds; no lookup and no other role reads it [184] [187].
-
-## The pages gathered for a run
-- Facts: each page copied whole, with the tier, path, version and fingerprint it came from, who reads it, why, and whether the run must have it; each page no tier holds [188].
-- States: a copy whose source did not change is left alone; a changed source or a copy changed by hand is written again; a fresh start takes away the copies the new list does not name [189].
-
-## The list of what the context offers
-- Facts: the kinds, the subjects of each and where each is from, the version of the context and when the list was made [190].
-- States: made again when it is a day old; work already under way keeps the list it began with [191].
-
 ## A context update
 - Facts: its id, by day and number; its issue; what is missing; its target tier (short-term or project) and place; the draft; where the draft came from (a person, the web, the model or the context); its sources; who asked and when; whether it blocks; who decided, their words, when, and where (a session or a review tool); the fingerprint its place had when it was raised [194] [195].
 - States: waiting -> approved or rejected, by a person, once -> applied, written once [196].
@@ -431,33 +413,6 @@
 - Facts: the context update it is kept as, with the role, the question, the answer, its source (the web, the model or a person), each address opened, for a person's words who said them and what they replace, and the reason of a decision; its page holds the question, the answer and where it came from [199] [200].
 - States: waiting -> approved, then written in its issue, or refused; a person's words are approved at once; an approval cut off before the writing shows as waiting [201] [202].
 - Who may change it: only the command that asked the person approves or refuses it [203].
-
-## An answer kept for the project
-- Facts: the approved answer's page, with who approved it, when and its source, in the project's context, named by the answer and its issue [204].
-- States: written; keeping it again writes the same page [205].
-- Who may see it: every later issue's lookup, as a decision of the project [206].
-
-## A decision record
-- Facts: its id, by day and a number counted across every issue; its issue; the command; the question; the answer; who decided and when; each step, in order, with what was looked for, what was found, and its source (tier, file, first and last line, fingerprint, the exact text, its version and up to three lines around it); the context update it rests on, or none [207] [208] [209].
-- States: kept once, one per line in its issue, never changed; a line that is not whole stops that issue's records until it is fixed or removed [210] [211].
-- Who may see it: a person or a script that lists the issue's decisions; no lookup reads it [212] [213].
-
-## A problem of a decision (sent, never kept)
-- Facts: the decision record's id; no source, a source missing or a source changed; the step; its source as kept; what is wrong; the lines now and the lines around them, or none [214].
-
-## Where a section came from (sent, never kept)
-- Facts: the section's id, the role it was given to, what it says, when, its tier, file, version, lines and quote, the text of those lines now, and whether it is still there [215].
-
-## What each role used, counted
-- Facts: for each role, each page of Phoenix context and the number of finished works that used it; each work, by its issue and command, with the role, already counted [216] [217].
-- States: a work and role are counted once, never again [217].
-- Who may see it: a later search for that role; what is shared holds the counts alone, with no work and no project [218] [219].
-
-## A rule offered to Phoenix context
-- Facts: its id, its title, when it holds, what to do, because, what it decides, the pages of Phoenix context it points to, how it came about (an approved answer, a correction, a finding, the web or the model, with the day and each address, never who), the answer it was made of, the role that drafted it, whether it still needs a person's yes, its request's link, its attempt, and the reviewer's reason [220] [221].
-- States: drafted -> submitted, by a submission -> approved when the reviewer merges it, or refused when the reviewer closes it or takes it away; refused -> drafted again [222] [223].
-- Who may see it: the project's own list of its rules; no lookup and no role; the reviewer of Phoenix context sees a submitted one [224] [225].
-- Who may change it: a person, a script or an agent drafts it; only a person or a script submits it [226].
 
 ## The page approved at a stop
 - Facts: the page's text, its number of words, its fingerprint and the open questions it shows [228].
@@ -534,7 +489,12 @@
 
 ## The local tracker's ignore lines
 - Facts: the issue file, the comments file and the pull request file of any issue, under one line naming them, in the repository's own ignore list [268].
+- States: decided on 2026-12-21, not delivered yet: the three files are committed and these lines go, or no one else finds them (Q25) [329].
 - Who may change it: the product adds a missing line; a person may edit the list [268].
+
+## An item of a plan (recommended, R68)
+- Facts: a piece of work of the plan, its own issue, and its status, among them In Progress, Done and Dropped [330].
+- States: it becomes Done when its own issue closes as done, and Dropped when that closes as not planned; it never follows from the items under it [330] [331].
 
 ## The record of approved tracker writes (recommended, R69)
 - Facts: each write a person approved in one session, in order, and for each whether it is made yet, with the issue it made [274].
@@ -804,11 +764,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [148] code: garura:core/components/commands/view-work/scripts/view.py:144-151
 - [149] code: garura:core/components/commands/_shared/places.py:143-152
 - [150] code: garura:core/components/commands/view-work/scripts/view.py:124-141
-- [151] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:8
-- [152] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:9
-- [153] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:10
-- [154] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:25
-- [155] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:79
 - [156] code: garura:core/components/plays/install-garura/SKILL.md:72-75
 - [157] code: garura:core/components/plays/install-garura/scripts/install.py:285-300
 - [158] code: garura:core/components/plays/install-garura/scripts/install.py:481-490
@@ -837,14 +792,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [181] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:210-227
 - [182] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:166-173
 - [183] code: garura:core/components/plays/install-garura/scripts/adapters/claude.py:132-134
-- [184] code: garura:core/tools/context/asking.py:18-20
-- [185] code: garura:core/tools/context/asking.py:125-144
-- [186] code: garura:core/tools/context/asking.py:190-198
-- [187] test: garura:core/tools/context/test_finder.py:545-548
-- [188] code: garura:core/tools/context/gathered.py:5-9
-- [189] code: garura:core/tools/context/gathered.py:114-122
-- [190] code: garura:core/tools/context/asking.py:214-223
-- [191] test: garura:core/tools/context/test_finder.py:607-621
 - [192] code: garura:core/tools/context/pull.py:8-10
 - [193] code: garura:core/tools/context/context.py:608-612
 - [194] code: garura:core/tools/context/updates.py:126-134
@@ -857,29 +804,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [201] code: garura:core/tools/context/learning.py:35
 - [202] code: garura:core/tools/context/learning.py:73-74
 - [203] code: garura:core/tools/context/learning.py:9-10
-- [204] code: garura:core/tools/context/learning.py:124-129
-- [205] test: garura:core/tools/context/test_learning.py:353-362
-- [206] code: garura:core/tools/context/library.py:359-362
-- [207] code: garura:core/tools/context/citations.py:177-182
-- [208] code: garura:core/tools/context/citations.py:99-109
-- [209] code: garura:core/tools/context/citations.py:162-164
-- [210] code: garura:core/tools/context/citations.py:14-15
-- [211] code: garura:core/tools/context/citations.py:92-95
-- [212] code: garura:core/tools/context/citations.py:189-191
-- [213] code: garura:core/tools/context/context.py:336-348
-- [214] code: garura:core/tools/context/citations.py:193-204
-- [215] code: garura:core/tools/context/asking.py:266-280
-- [216] code: garura:core/tools/context/asking.py:256-263
-- [217] code: garura:core/tools/context/search.py:383-393
-- [218] code: garura:core/tools/context/search.py:575-577
-- [219] code: garura:core/tools/context/search.py:398-400
-- [220] code: garura:core/tools/context/learning.py:183-189
-- [221] code: garura:core/tools/context/learning.py:204
-- [222] code: garura:core/tools/context/learning.py:202-203
-- [223] code: garura:core/tools/context/submissions.py:106-124
-- [224] code: garura:core/tools/context/learning.py:18-19
-- [225] code: garura:core/tools/context/submissions.py:10-12
-- [226] code: garura:core/components/commands/_shared/handoff.py:106
 - [227] code: garura:core/config.yaml:116-129
 - [228] code: garura:core/components/commands/_shared/stop_page.py:59-61
 - [229] code: garura:core/components/commands/_shared/run_check.py:390-392
@@ -977,3 +901,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [317] code: garura:core/components/commands/_shared/agent_limits.yaml:24-47
 - [318] person: statement-2026-12-25-own-files.md:4-5
 - [328] person: statement-2026-12-28.md:4
+- [329] person: statement-2026-12-28-features-19-to-26.md:7
+- [330] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:29
+- [331] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:44

@@ -1,6 +1,6 @@
 # Capability: Specify the product
 
-Serves: bi-1, bi-2, bi-3
+Serves: bi-38
 
 **For:** a product owner. It turns a brief, plain words, a change of mind, or a product's code, tests and documents into the product model the later commands read [1] [2].
 **Out:** screens, technical design and the work plan, which later commands write [2].

@@ -1,6 +1,6 @@
 # Capability: Remove exactly what an install placed
 
-Serves: bi-28
+Serves: bi-50
 
 The admin tool uninstall reads the install record a project holds and takes out exactly the parts, settings and tools it names, puts back what the person had where a part was laid, and keeps the team's work [1] [2] [3]. It is the reverse of the install [4] [5].
 

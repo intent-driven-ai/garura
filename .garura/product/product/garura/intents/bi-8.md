@@ -1,19 +1,3 @@
 # Good enough to ship is a check, not a wish
 
-**Outcome:** The project's quality bar is written down once, with numbers someone chose and, for each one enforced, the tool and the exact command that gives the verdict, so the later steps run it near the work [1] [2].
-**Why:** Agents write more code than a person reads, so good enough to ship has to live in checks that run near the work [1].
-**Asked by:** a tech lead or a developer [3]
-**Proof it is met:**
-- Every enforced row of the bar names the command that gives its verdict, every exception an owner and an expiry date, and the check refuses a bar where one does not [4] [5].
-**Must not:** weaken a bar that is there, or change it unless someone asked [6].
-**Stage:** confirmed - 2026-12-21
-**Source:** [1], [2], [3], [4], [5], [6]
-
-## Sources
-- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
-- [1] code: garura:core/components/skills/author-quality-floor/SKILL.md:10-13
-- [2] code: garura:core/components/commands/_shared/constraints.py:1-6
-- [3] document: garura:core/components/commands/design-tech/reference/ice.md:28-29
-- [4] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:479-506
-- [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:461-476
-- [6] code: garura:core/components/skills/author-quality-floor/SKILL.md:185-189
+> Superseded on 2026-12-28 by bi-40 (statement-2026-12-28-intents.md:11): it was one of 37 business intents, which the product owner found too many. Its proof and its limits now stand in bi-40, "Decide how the product will be built".

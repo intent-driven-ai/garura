@@ -1,18 +1,3 @@
 # A builder builds each screen without asking
 
-**Outcome:** Each screen says what it is for, what stands on it, its empty, loading, error and success states and where each refusal shows, so a builder builds the interface without asking how a screen behaves [1].
-**Why:** The screens are what a builder follows for every live feature [1].
-**Asked by:** a product owner [2]
-**Proof it is met:**
-- Every screen of every flow has its four states, and every refusal of a live feature is named in a state by its row of the Actions table; the check refuses a design where one is not [3] [4].
-**Must not:** word a refusal again on a screen, or name a technology or build a component [5].
-**Stage:** confirmed - 2026-12-21
-**Source:** [1], [2], [3], [4], [5]
-
-## Sources
-- Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
-- [1] document: garura:core/components/commands/design-ux/reference/ice.md:5-8
-- [2] document: garura:core/components/commands/design-ux/reference/ice.md:31
-- [3] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:298-343
-- [4] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:450-486
-- [5] document: garura:core/components/commands/design-ux/reference/ice.md:14-22
+> Superseded on 2026-12-28 by bi-39 (statement-2026-12-28-intents.md:10): it was one of 37 business intents, which the product owner found too many. Its proof and its limits now stand in bi-39, "See the screens before they are built".

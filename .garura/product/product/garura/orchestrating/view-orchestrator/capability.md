@@ -1,10 +1,10 @@
 # Capability: See a project's work across its sessions, in the orchestrator panel
 
-Serves: bi-25
+Serves: bi-49
 
 A person types /view-orchestrator, and a side panel shows what runs now, what waits on them, what comes next, what landed and where the model is behind [1] [2].
 
-**Built, not confirmed yet** (R81, R83).
+**Built and confirmed** (R81, R83) [24].
 **For:** whoever runs a project in several sessions (A14).
 **Out:** running the work (C25) [22]; the phases and tasks of one session (the executor panel) [3]; the agents of a whole team (Argus) [4].
 **Never:** starts, hands out, checks or lands work, or writes in an issue [1]; stands blank [22]; lists another project's sessions [6]; answers a question for the person [6]; shows a part of the model that nothing written names [6].
@@ -55,3 +55,4 @@ A person types /view-orchestrator, and a side panel shows what runs now, what wa
 - [21] person: interview-2026-12-24.md:1
 - [22] person: statement-2026-12-24-review.md:1
 - [23] person: statement-2026-12-24-parts.md:1
+- [24] person: statement-2026-12-28-confirmed.md:3-13

@@ -1,6 +1,6 @@
 # Capability: Fix a reported defect, or a review finding, with a test that fails first
 
-Serves: bi-8, bi-11, bi-13, bi-14, bi-15
+Serves: bi-43
 
 A defect or review finding is traced to its cause, shown by a failing test, committed with its fix [1].
 

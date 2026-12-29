@@ -1,6 +1,6 @@
 # Domain: Learning
 
-After work merges, what it taught is written down where the next person or agent finds it: rules in the project's context, decision records and the changelog, each lesson citing what happened [1] [2]. It reads the code and the tests of the merged work, runs none, and learns the design, the UX and the ways of working [5]. The person's acceptance of the work is recorded in their own words, on the QA verdict it rests on [1] [3]. It writes a lesson to the project's context only on the person's yes, never to Phoenix context, and never accepts a decision record [4].
+After work merges, what it taught is written down where the next person or agent finds it: rules in the project's context and decision records, each lesson citing what happened [1] [2]. It reads the code and the tests of the merged work, runs none, and learns the design, the UX and the ways of working [5]. The person's acceptance of the work is recorded in their own words, on the QA verdict it rests on [1] [3]. It writes a lesson to the project's context only on the person's yes, never to Phoenix context, and never accepts a decision record [4].
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344

@@ -2,7 +2,7 @@
 
 ## Q28 — High priority, low in Next
 - Question: An issue has the highest priority in the tracker, but only annoys. Does it stand low in Next, below work that stops a person?
-- Feature: fn-order-groups-of-work
+- Feature: fn-group-and-order-next-work
 - Proposed answer: Yes. Next goes by what can start, harm and size. The priority in the tracker does not count.
 - Rests on: statement-2026-12-24-next.md:10-14, the later decision; Q14, which put priority first
 - Why it matters: You decided priority first on 2026-12-17, and another order on 2026-12-24.
@@ -11,16 +11,16 @@
 
 ## Q38 — A commit for each issue after the merge
 - Question: A group keeps a commit for each issue, so one can be taken back alone. The merge joins them into one, unless the project's setting keeps them. What happens for a group?
-- Feature: fn-land-checked-work
+- Feature: fn-follow-work-until-landed
 - Proposed answer: The commits are kept. At the first set-up you are asked once to change the project's setting so that merges keep them.
-- Rests on: statement-2026-12-24-next.md:7; Set how finished work lands on its base
+- Rests on: statement-2026-12-24-next.md:7; Merge the work and clean up after it
 - Why it matters: Otherwise taking back one issue takes back the whole group.
 - Example: #17 and #19 land together; #19 turns out wrong and is taken back, and #17 stays.
 - Blocking: no
 
 ## Q42 — Who finds the pages that landed work made untrue
 - Question: Who finds the pages that landed work made untrue: the session that did the work, or the one that runs the project?
-- Feature: fn-hold-drift-until-model-catches-up
+- Feature: fn-show-project-work
 - Proposed answer: The session that did the work names them, and the other notes them in its list.
 - Rests on: statement-2026-12-25-who-does-what.md:3; before, statement-2026-12-24-review.md:1 gave it to the session with the panel
 - Why it matters: If each leaves it to the other, a page stays wrong and Drift does not show it.
@@ -29,7 +29,7 @@
 
 ## Q51 — When a landed copy stays
 - Question: An issue needs two repositories and one has landed. Does the copy of the landed one stay until the issue is closed?
-- Feature: fn-clear-landed-copy
+- Feature: fn-give-session-own-copy
 - Proposed answer: No. It goes at once when its work landed. It stays only when it holds something unsaved, or when this was the last repository and its issue could not be closed yet.
 - Rests on: A71, the builder's word on what is built. Against it: statement-2026-12-25.md:12 says that a copy stays while its issue is not closed
 - Why it matters: A no clears your machine sooner; a yes changes what the product does today.
@@ -38,7 +38,7 @@
 
 ## Q48 — The one list two sessions share
 - Question: Two sessions on one issue never write in one file. Does that hold for the shared task list too, where each ticks its own tasks?
-- Feature: fn-build-own-repositorys-tasks
+- Feature: fn-finish-issue-in-every-repository
 - Proposed answer: No, the task list is the one exception. Each session keeps its own working files, and they tick the one list one at a time, each only its own tasks.
 - Rests on: A72, the builder's word. Against it: statement-2026-12-25.md:8 names no exception
 - Why it matters: A yes changes what the product does today.
@@ -47,7 +47,7 @@
 
 ## Q49 — More work while the landed copy is still there
 - Question: The copy of landed work was kept, and more work starts on the same issue. Does it get a new copy beside the kept one?
-- Feature: fn-go-on-after-landing
+- Feature: fn-finish-issue-in-every-repository
 - Proposed answer: No. It goes on in the kept copy; only when that is gone does it get a new one, from the newest base. Either way it gets its own request, review and yes.
 - Rests on: A69, the builder's word. Against it: statement-2026-12-25.md:11 gives later work a new copy
 - Why it matters: Work in the kept copy does not start from the newest code.
@@ -56,7 +56,7 @@
 
 ## Q50 — The verdicts the view shows
 - Question: An issue is in several repositories. Does /view-work show the QA verdict of each?
-- Feature: fn-show-qa-verdict
+- Feature: fn-show-issue-state
 - Proposed answer: Yes, one for each repository, by name, and "none yet" where nobody checked.
 - Rests on: statement-2026-12-25.md:13, each repository gets its own verdict. Today the view shows one, of the repository it looks at
 - Why it matters: One pass could hide the fail of another repository.
@@ -65,7 +65,7 @@
 
 ## Q47 — Hidden text inside an agent's own file
 - Question: An agent saves the output of a script, and that output shows lines of a test it may not see. It reads its file back. Is that still a leak?
-- Feature: fn-find-agent-leaks
+- Feature: fn-keep-agents-to-limits
 - Proposed answer: Yes. Its own file is free to read, but hidden text shown from it is still named.
 - Rests on: statement-2026-12-25-own-files.md:5
 - Why it matters: Otherwise a builder can see the hidden tests through a saved file, and nothing names it.
@@ -74,7 +74,7 @@
 
 ## Q52 — A risky approach with the doubt check off
 - Question: With the doubt check off, who still asks for your yes to a risky approach?
-- Feature: fn-doubt-risky-approach
+- Feature: fn-get-yes-before-risky-work
 - Proposed answer: As today: /build-work always, saying nobody doubted the approach; /fix-work only when its own stop is on. This differs from Q21, which says no switch turns this yes off.
 - Rests on: statement-2026-12-25-approved-risk.md:18, 21, which add no stop
 - Why it matters: A risky fix can start with nobody asked.
@@ -90,7 +90,27 @@
 - Example: A bakery owner reads back six lines: who orders, what they want, why now, and what is left out.
 - Blocking: no
 
+## Q56 — The notes of each release, before an upgrade
+- Question: You deleted the feature that writes notes with each release of Garura. Does the page before an upgrade still show the notes of each release between the two versions?
+- Feature: fn-upgrade-garura
+- Proposed answer: Yes. It shows the notes of each release that has some, and says so for a release that has none.
+- Rests on: statement-2026-12-28-features-8-to-13.md:11, which keeps "Show what an upgrade changes and wait for a yes" as it was, with its notes, and deletes "Cut each release with notes on what it changes"
+- Why it matters: Without notes the person sees only which files change, not what the new version does for them.
+- Example: A clinic's project is two releases behind. One release has notes and one has none; the page shows the first and says that the second has none.
+- Blocking: no
+
+## Q57 — When the quality bar is checked at light
+- Question: At the light depth, when are the checks of the quality bar run: only the checks of types and secrets at each checkpoint, or all of them once, before the run ends?
+- Feature: fn-set-depth
+- Proposed answer: All of them once, before the run ends, as Garura does today.
+- Rests on: what Garura's settings do today. Against it: the page "Set how deep the commands work", which says "basic", the checks of types and secrets at each checkpoint
+- Why it matters: Checked once at the end, every rule of the bar is looked at, but a broken rule shows only after all the work is built. With a no, the two basic checks show it earlier, and the other rules are never checked at light.
+- Example: A clinic's team builds five tasks at light. A password left in task 1 is found at the end of the run, not at the first checkpoint.
+- Blocking: no
+
 ## Settled
+- Q55 — Whether the intent "Decide how much agents do alone, and trust what they did" still says where the work stops for a person: No. Those words left its outcome, because the capability behind them was deleted. Decided 2026-12-28 (A84)
+- Q54 — Old intent numbers left on other lines: No, they do not stay: every line that named an old intent names the new one. Decided 2026-12-28
 - Q44 — One issue in several repositories: it is planned once and worked by one session for each repository; the first limit to one repository is over. Decided 2026-12-25
 - Q45 — More work after a landing: it goes on in a new copy from the newest base, with a request, a review and a yes of its own; while the landed copy is still there: Q49. Decided 2026-12-25
 - Q41 — When the check starts: the session that runs the project's work checks nothing; the session that has the work tests it and has it reviewed before it says it is ready. Decided 2026-12-25
@@ -114,9 +134,9 @@
 - Q23 — Which models the settings name: as Garura works today, a model for each step of each role that thinks and one each for the test writer, the builder and the reviewers; nothing reads a "thinking" model; the README is corrected. Decided 2026-12-21
 - Q22 — When what the agents opened cannot be checked: the run closes as incomplete, never as done, and says the agents were not checked. Decided 2026-12-21
 - Q21 — Which waits a switch turns off: Yes, as proposed: the yes to risky work and an answer from the web or a model are asked whatever the switch says; the README is corrected. Decided 2026-12-18
-- Q20 — Whether a lesson may skip the project on its way to Phoenix context: Yes, as proposed: a rule may go to Phoenix context's reviewer straight from the issue; the reviewer's merge is the person's step. Decided 2026-12-17
-- Q18 — What makes a page of context out of date: its source changed after it was written, or an index lists a page that is gone; age alone never. Decided 2026-12-17
-- Q19 — Whether an agent still reads a page that is named: Yes: the agent still reads it, with the warning beside it, and nothing waits; only a person changes the page. Decided 2026-12-17
+- Q20 — Whether a lesson may skip the project on its way to Phoenix context: Yes, as proposed: a rule may go to Phoenix context's reviewer straight from the issue; the reviewer's merge is the person's step. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28.
+- Q18 — What makes a page of context out of date: its source changed after it was written, or an index lists a page that is gone; age alone never. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28.
+- Q19 — Whether an agent still reads a page that is named: Yes: the agent still reads it, with the warning beside it, and nothing waits; only a person changes the page. Decided 2026-12-17. The part of Garura this was about left the model on 2026-12-28.
 - Q17 — What the purge of an uninstall may take away: As Garura does today: only the coding tool's settings outside the project that the record names, never the team's work or any context; the tool's words are put right. Decided 2026-12-17
 - Q15 — Whether the install may bring Phoenix context on the machine up to date: Yes, as Garura does today: the install brings that copy up to date, and the admin tool's words are put right. Decided 2026-12-17
 - Q16 — Where a person gets the prompt that installs or upgrades Garura: One prompt for both, shown where the one line is shown today; it names the version, and the agents treat it as an upgrade when the project already has Garura's settings. Decided 2026-12-17
