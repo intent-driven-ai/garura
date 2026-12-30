@@ -3,7 +3,7 @@
 
 One agent writes one file, <W>/analysis.json, with the skill author-change-analysis. Everything else is cut from that file by a
 script, so that nothing is written twice and nobody sees another one's part:
-  - the page a person approves (`page_parts`): all seven parts, whole, and nothing picked from anywhere else;
+  - the page a person approves (`page_parts`): every part it has, whole, and nothing picked from anywhere else;
   - the test writer's part and the builder's part of a fix (`cut_parts`).
 This script knows no command by its name except where it is told one, so a command that starts work on an issue (#1233) can use it too.
 
@@ -127,6 +127,10 @@ def problems(a, kind, product=None, code=".", base="HEAD"):
     named = stop_page.FILE_NAME.search(stop_page.A_TECHNOLOGY.sub("", str(a.get("approve") or "")))
     if named:
         say("The first sentences name the file %s: say it in the person's words" % named[0])
+    for where, key, name in ((a, "assumptions", "assumptions"), (block(a, "blast_radius"), "tests", "the tests of the blast radius"), (block(a, "history"), "looked", "what was looked at")):
+        value = where.get(key)
+        if value is not None and (not isinstance(value, list) or any(not isinstance(v, dict) for v in value)):  # else it would be left off the page, and nobody would know
+            say("The analysis writes %s in a form the page cannot show: a list, with an object for each" % name)
     if out:
         return out  # what a part must hold is asked once it is there
     ids = [e.get("id") for e in listed(a["expectations"])]

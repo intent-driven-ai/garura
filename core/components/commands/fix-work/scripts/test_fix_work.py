@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMAND = os.path.dirname(HERE)
@@ -516,9 +517,20 @@ class ScopeTest(Repo):
         quiet(check_scope.main, ["snapshot", "--files", *files, "--repo", self.repo, "--out", out])
         return out
 
+    def setUp(self):
+        super().setUp()
+        patch = unittest.mock.patch.object(check_scope, "waits_for_yes", return_value=None)  # the yes has tests of its own (S16, S21)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def scope(self, *extra):
-        return quiet(check_scope.main, ["check", "--analysis", os.path.join(self.work, "analysis.json"),
+        return quiet(check_scope.main, ["check", "--analysis", os.path.join(self.work, "analysis.json"), "--work", ".garura/project/issues/12/context/fix-work",
                                         "--start-head", self.start, "--issue", "12", "--repo", self.repo, *extra])
+
+    def test_S16_the_check_never_runs_without_the_place_of_the_yes(self):
+        self.analysis()
+        code, out = quiet(check_scope.main, ["check", "--analysis", os.path.join(self.work, "analysis.json"), "--start-head", self.start, "--issue", "12", "--repo", self.repo])
+        self.assertEqual((code, "needs --work" in out["error"]), (2, True), out)
 
     def test_s5_a_fix_inside_its_scope_passes(self):
         """S5: the scope file and the new test changed, and the ticked todo line; nothing else."""
@@ -558,7 +570,7 @@ class ScopeTest(Repo):
                 if named:
                     self.analysis(blast_radius=dict(a["blast_radius"], tests=[{"test": "tests/test_discounts.py::test_one_code", "do": "rewrite", "why": "it is wrong"}]))
                 out = quiet(check_scope.main, ["check", "--analysis", os.path.join(self.work, "analysis.json"), "--start-head", self.start, "--issue", "12", "--repo", self.repo,
-                                               "--tests-snapshot", snap])[1]
+                                               "--work", ".garura/project/issues/12/context/fix-work", "--tests-snapshot", snap])[1]
                 said = "tests/test_discounts.py::test_one_code was there already and is rewritten, and the analysis you read does not say so" in " ".join(out["problems"])
                 self.assertEqual(said, not ok and not named, out)
 

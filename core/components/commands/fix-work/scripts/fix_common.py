@@ -94,6 +94,22 @@ def analysis_of(path):
     return analysis.for_finding(a, finding)
 
 
+def bar_problem(work, home="."):
+    """Why a lowered quality bar may not be put back yet, or None: the person said yes to the page of this run that says what comes back, or
+    to the one analysis of several findings that names it."""
+    import doubt
+    import stop_page
+    full = os.path.join(home, work)
+    yes = doubt.yes_of(full, root=home)
+    if yes and yes["counts"]:
+        return None
+    last = next((s for s in reversed((doubt.read_json(os.path.join(full, "run.json")) or {}).get("stops") or []) if s.get("answer")), {})
+    problem, text = stop_page.standing(full)
+    if last and not last.get("declined") and not problem and stop_page.digest(text) == last.get("page"):
+        return None
+    return "No one said yes to putting this back: show the person what comes back, and wait for the answer"
+
+
 def emit(result, out=None):
     """Print one line of JSON, write it to `out` when given, and return the exit code."""
     text = json.dumps(result)

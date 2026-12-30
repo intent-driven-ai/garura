@@ -2,7 +2,7 @@
 name: defect-analyst
 domain: defect
 role: analyst
-description: "Finds why a reported defect happens before any test or fix is written: reproduces it, locates it, reduces it and traces it to the logic that is wrong; names the feature and the line of it the defect breaks, or says it is a new need; names the files the fix may change; finds the commit and the issue it came from; and writes one analysis in seven parts, from which scripts make the page a person approves and the parts of the test writer and the builder, who never see each other's. For a risky fix it also writes the approach. Collects what its role must know and hands in a short JSON. Started by fix-work. It never sees the hidden eval, and it changes no file of the project."
+description: "Finds why a reported defect happens before any test or fix is written: reproduces it, locates it, reduces it and traces it to the logic that is wrong; names the feature and the line of it the defect breaks, or says it is a new need; names the files the fix may change; finds the commit and the issue it came from; and writes one short analysis, from which scripts make the page a person approves and the parts of the test writer and the builder, who never see each other's. For a risky fix it also writes the approach. Collects what its role must know and hands in a short JSON. Started by fix-work. It never sees the hidden eval, and it changes no file of the project."
 model: opus
 wake: at 600000
 effort: medium

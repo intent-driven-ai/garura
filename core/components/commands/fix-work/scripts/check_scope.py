@@ -45,7 +45,7 @@ import os
 import re
 import sys
 
-from fix_common import (ISSUES_DIR, BadInput, analysis_of, bad, changes, emit, folders, git, is_protected, is_test,
+from fix_common import (ISSUES_DIR, BadInput, analysis_of, bad, bar_problem, changes, emit, folders, git, is_protected, is_test,
                         norm, read_json)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
@@ -178,6 +178,8 @@ def check(args):
             problems.append("Nothing was put back.")
         secret = secret_check.refusal(args.repo, sorted(changed))
         problems += [secret + "."] if secret else []
+        waits = bar_problem(args.work, args.home)
+        problems += [waits + "."] if waits else []
         return {"ok": not problems, "mode": "bar", "changed": sorted(changed), "scope": back, "tests": [], "problems": problems}
 
     a = analysis_of(args.analysis)
@@ -211,14 +213,13 @@ def check(args):
     secret = secret_check.refusal(args.repo, sorted(changed))
     if secret:
         problems.append(secret + ".")
-    if args.work:
-        work = os.path.join(args.home, args.work)
-        decided = os.path.join(work, "depth.json")
-        open_still = doubt.unanswered(work, (doubt.read_json(os.path.join(work, "checks", "analysis.json")) or {}).get("risk_words"),
-                                      depths.load(decided) if os.path.exists(decided) else None, why=args.not_risky, root=args.home)
-        waits = None if open_still else waits_for_yes(args)
-        if open_still or waits:
-            problems.append((open_still or waits) + ".")
+    work = os.path.join(args.home, args.work)
+    decided = os.path.join(work, "depth.json")
+    open_still = doubt.unanswered(work, (doubt.read_json(os.path.join(work, "checks", "analysis.json")) or {}).get("risk_words"),
+                                  depths.load(decided) if os.path.exists(decided) else None, why=args.not_risky, root=args.home)
+    waits = None if open_still else waits_for_yes(args)
+    if open_still or waits:
+        problems.append((open_still or waits) + ".")
     out = {"ok": not problems, "mode": "fix", "changed": sorted(changed), "scope": sorted(scope), "tests": sorted(snap), "problems": problems}
     if args.place.apart and others:  # named, and not held against this run
         out["changed_by_others"] = others
@@ -252,6 +253,8 @@ def main(argv=None):
             return emit(snapshot(args), args.out)
         if not (args.none or args.analysis or args.restored):
             raise BadInput("check needs --analysis, --restored, or --none for a run that stopped")
+        if not args.none and not args.work:
+            raise BadInput("check needs --work <W>, the run's working folder: the person's yes stands there")
         return emit(check(args), args.out)
     except (BadInput, depths.BadDepth) as exc:
         return bad("check_scope.py", exc)

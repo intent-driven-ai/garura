@@ -21,7 +21,7 @@ Your brief hands these over. Read nothing else apart from the project's code.
 | `mode` | yes | `build` or `tidy` (a task of the plan); `fix` or `fix_tidy` (a defect) |
 | `task` | in `build`, `tidy` | The task's block in `<specs>/plan.md`: what it delivers, the criterion ids it covers |
 | `builder_part` | in `fix`, `fix_tidy` | `parts/builder.md`: the feature, the cause, the files in scope and what the fix must change |
-| `feature_pages` | yes | The feature pages the work serves, under `<product>`, and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page or a flow names as `<action> > <case>` |
+| `feature_pages` | yes; for a defect only when the analysis names one | The feature pages the work serves, under `<product>`, and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page or a flow names as `<action> > <case>` |
 | `design` | in `build`; when it exists otherwise | `<arch>/DESIGN.md`: the structure, the interfaces, the error codes; for a screen, the source of its flow under `<ux>/screens/` (or its wire in `SCREENS.md`) with every state, and `DESIGN-SYSTEM.md` |
 | `constraints` | when it exists | `<arch>/CONSTRAINTS.md`: the quality bar, never to be weakened |
 | `check_result` | yes | The command's check result in plain words: which criteria still fail and the message. On the first round of a build, all of the task's criteria |
@@ -129,7 +129,7 @@ Return this JSON to the agent:
 
 `rests_on` holds each choice that rests on a part you were given to know, by its id.
 In `tidy` and `fix_tidy`, `tidy` is `{"needed": true, "what": "..."}` or `{"needed": false,
-"why": "..."}`. In `fix`, `criteria` holds the one criterion the defect broke.
+"why": "..."}`. In `fix`, `criteria` holds the one criterion the defect broke, when your part names one.
 
 ## Rules
 

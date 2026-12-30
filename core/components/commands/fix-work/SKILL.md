@@ -116,7 +116,7 @@ the builder may tidy the fix's files once (job `tidy`; at `same` a next `tests-a
 ## Step 6: Commit (S7)
 1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in `<specs>/todo.md` whose title names the issue. Then
    close the run (step 8), so what it writes goes in the same commit.
-2. `python3 <C>/scripts/fix_run.py commit --issue <n> --subject "fix(<the feature's area>): <what now works, from the
+2. `python3 <C>/scripts/fix_run.py commit --issue <n> --subject "fix(<the area>): <what now works, from the
    builder's says>" --analysis <W>/analysis.json --body "Show the bug first: the test failed before the fix and passes after
    it." --files <the tests> <the scope's changed files> [<specs>/todo.md] [<what changed in <evidence>>]`. It refuses a file
    that looks like a secret, unprinted.

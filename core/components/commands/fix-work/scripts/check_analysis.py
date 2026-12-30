@@ -19,7 +19,7 @@ checked as an analysis of its own, and findings.py takes the parts of one findin
 
 What it checks, by outcome:
   every outcome   a known outcome and a one-sentence summary
-  fix and test    the seven parts a person approves (analysis.py), each there and holding what it must
+  fix and test    the parts a person approves (analysis.py), each holding what it must
   fix             reproduction steps, the command or action that showed it, what was seen and
                   what was expected (and they differ); the location (a file that exists); the
                   cause (what and why) in its own words, sharing no run of 8 words with the
@@ -111,10 +111,11 @@ def live_features(product):
     return out
 
 
-def check_feature(a, product, errors):
-    """A fix names a feature only when the analyst had to look in the product model; one it names is there, and quoted."""
+def check_feature(a, product, errors, needed=False):
+    """A fix names a feature only when the analyst had to look in the product model; one it names is there, and quoted. A missing test
+    (`needed`) always does: the promise is what the test guards."""
     feature = a.get("feature") or {}
-    if not os.path.isdir(product) or not feature:
+    if not os.path.isdir(product) or not feature and not needed:
         return
     features = live_features(product)
     fid = feature.get("id") if isinstance(feature, dict) else None
@@ -202,7 +203,7 @@ def check_fix(a, args, report_text, parts, errors, warnings):
 
 def check_test(a, args, tests, errors):
     """S18: the code is right, and a test must guard it."""
-    check_feature(a, args.product, errors)
+    check_feature(a, args.product, errors, needed=True)
     errors.extend(problems_of(a.get("guarded"), args.repo))
     if a.get("scope"):
         errors.append("The code is right, so nothing in it changes: the scope stays empty.")

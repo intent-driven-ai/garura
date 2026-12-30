@@ -161,7 +161,10 @@ class Team(unittest.TestCase):
         self.write(self.home, work + "/analysis.json", json.dumps({"outcome": "fix", "summary": "The link has no end.", "reproduction": {
             "steps": ["ask for a link"], "command": "python3 tests/test_link.py", "reproduced": True, "seen": "it lasts for ever", "expected": "it ends after an hour"},
             "location": {"file": "src/link.py"}, "cause": {"what": "the age of the link is never set", "why": "lasts() gives back nothing useful"},
-            "scope": [{"file": "src/link.py", "change": "give it an hour"}], "sources": ["src/link.py:1"], "feature": {"id": None, "why": "no model"}}))
+            "scope": [{"file": "src/link.py", "change": "give it an hour"}], "sources": ["src/link.py:1"], "title": "a link ends", "approve": "A reset link ends after an hour.", "assumptions": [],
+            "expectations": [{"id": "E1", "says": "A link of two hours is refused."}], "history": {"not_found": "It never ended."}, "approach": {"says": "It gets an age."}}))
+        self.script(session, "_shared/analysis.py", "page", "--command", "fix-work", "--issue-dir", folder)
+        self.script(session, "_shared/run_check.py", "stop", "--command", "fix-work", "--issue-dir", folder, "--answer", "yes, approved", "--code", repository)
         self.write(self.home, work + "/parts/tests.md", "## Steps\nx\n")
         self.write(self.home, work + "/parts/builder.md", "The cause: src/link.py gives no age.\n")
         brief = self.script(session, "_shared/agent_brief.py", "--agent", "code-builder", "--job", "fix", "--run", work, "--input", "the cause and the scope=" + work + "/parts/builder.md")
@@ -174,7 +177,7 @@ class Team(unittest.TestCase):
         self.write(copy, "src/link.py", "def lasts():\n    return 1  # hour\n")
         self.script(session, "fix-work/scripts/run_tests.py", "--expect", "pass", *red)
         self.script(session, "fix-work/scripts/check_scope.py", "check", "--analysis", work + "/analysis.json", "--start-head", head, "--issue", issue,
-                    "--tests-snapshot", work + "/tests-snapshot.json", "--out", work + "/checks/scope.json")
+                    "--work", work, "--tests-snapshot", work + "/tests-snapshot.json", "--out", work + "/checks/scope.json")
         self.script(session, "_shared/floor_guard.py", "--start-head", head, "--bar", "fixed", "--out", work + "/checks/floor.json", "--issue-dir", folder)
         picked = self.script(session, "_shared/pick_tests.py", "--base", head, "--test-command", "python3", "--out", work + "/checks/test-scope.json", "--issue-dir", folder)
         self.assertEqual(picked["tests"], ["tests/test_link.py"])

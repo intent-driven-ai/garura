@@ -71,6 +71,12 @@ class SevenParts(unittest.TestCase):
         self.says(but(approach=rests), "Assumptions does not say so")  # there is no first assumption
         self.assertEqual(analysis.problems(but(approach=rests, assumptions=[{"says": "One list for each clinic.", "from": "made up"}]), analysis.FIX), [])
 
+    def test_nothing_is_left_off_the_page_because_it_was_written_in_another_form(self):
+        self.says(but(assumptions=["I assumed that codes never stack."]), "writes assumptions in a form the page cannot show")
+        for tests in (["tests/x.py is rewritten"], {"test": "tests/x.py", "do": "rewrite", "why": "w"}):
+            self.says(but(blast_radius={"tests": tests}), "the tests of the blast radius in a form the page cannot show")
+        self.says(but(history={"not_found": "x", "looked": ["#3"]}), "what was looked at in a form the page cannot show")
+
     def test_an_assumption_with_no_mark_of_where_it_comes_from_is_refused(self):
         self.says(but(assumptions=[{"says": "One list."}]), "whether a source suggests it")
         self.says(but(assumptions=[{"says": "One list.", "from": "source"}]), "names none")
@@ -253,6 +259,14 @@ class ThePageOfAFix(unittest.TestCase):
         self.assertIn("it only leaves a line off the list", out["show"])
         p.records.append({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": out["show"]}]}})
         self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
+
+    def test_guidance_nobody_could_give_is_said_also_on_a_page_with_no_context(self):
+        guard = {k: FIX[k] for k in ("title", "approve", "expectations", "history", "approach", "assumptions", "feature")}
+        p = self.project(said=dict(guard, outcome="test"))
+        write(p.issue + "/context/asked/defect-analyst.json", {"asked": [{"work": "guard a promise", "at": "2099-01-01T00:00:00Z", "unanswered_because": "it could not be read."}]})
+        page = self.page(p)["show"]
+        self.assertNotIn("## Context", page)
+        self.assertIn('could not get the guidance for "guard a promise"', page)
 
     def test_a_fix_that_stopped_to_ask_shows_its_questions_with_no_analysis(self):
         p = self.project()

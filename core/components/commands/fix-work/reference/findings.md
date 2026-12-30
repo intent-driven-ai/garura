@@ -74,7 +74,7 @@ the code as it is, and fails when the line it guards is broken.
    and nowhere else (the one edit this command makes itself, since a script names it exactly), and run it again with `--check`. When the new code itself is unfinished (a stub, an error
    that is swallowed), there is nothing to put back: take it again with `--kind behaviour`.
 3. The scope: `check_scope.py check --restored <W>/checks/restore.json --start-head <start_head> --issue <n>
-   --out <W>/checks/scope.json`. Then the tests `checks.test-scope` picks, as in step 5 of `SKILL.md`. A suite that fails
+   --work <W> --out <W>/checks/scope.json`. Then the tests `checks.test-scope` picks, as in step 5 of `SKILL.md`. A suite that fails
    now shows what the lowered bar was hiding: put nothing down again, stop and ask, and name what fails.
 
 ## The commit, and what comes next

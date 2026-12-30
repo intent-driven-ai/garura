@@ -6,7 +6,7 @@ Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<c
                          [--questions <file> ...] [--doubt [--task <id>]]
 
 The page of /fix-work and the last one of /specify-product show the analysis of the change (analysis.py), and a script makes them from it:
-in place of "Assumptions that matter most" they hold its seven parts (ANALYSED), and a page that says anything else than the analysis is
+in place of "Assumptions that matter most" they hold the parts of it (ANALYSED; of a fix only those it has), and a page that says anything else than the analysis is
 refused. The last page of a model written from code has neither (FROM_CODE). Every other page is drafted by its command:
 
 The command drafts the page in the shape of _shared/asking-a-person.md ("The page at a stop"), runs
@@ -488,7 +488,7 @@ def asked_beside(work, page, started=0):
 
 
 def parts_of(command, issue_dir, root=".", beside=False):
-    """The parts the page of a command has: the seven of its analysis where one is approved, and no assumptions on the last one from code."""
+    """The parts the page of a command has: those of its analysis where one is approved, and no assumptions on the last one from code."""
     if beside or command not in ("fix-work", "specify-product"):
         return PARTS
     work = os.path.join(root, folder_of(command, issue_dir))
@@ -551,7 +551,7 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
         return result
     os.makedirs(work, exist_ok=True)
     text = with_notes(text, ([""] + ["### What the context did not answer"] if notes and analysed else []) + [literal(n) for n in notes],
-                      PARTS[2] if parts is PARTS else "Context" if analysed else PARTS[1])
+                      PARTS[2] if parts is PARTS else "Context" if "Context" in parts and analysed else PARTS[1])
     about = doubt or analysed and command == "fix-work"  # a yes is given to what the page is about, word for word
     differs = doubts.changed(own, task, root) if about else None
     text = with_notes(text, ["- " + literal(differs)], PARTS[1]) if differs else text

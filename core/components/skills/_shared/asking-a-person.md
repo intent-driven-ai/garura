@@ -61,8 +61,8 @@ Also open, and asked on another page: Q7, Q8
 - [<what it is>](<path from the project's root>)
 ```
 
-**The page of a change** (`/fix-work`, and the last page of `/specify-product`) has the seven parts of its analysis in place of the assumptions
-that matter most: Expectations, Context, Where it came from, Changes to the intent, The approach, The blast radius, Assumptions. A
+**The page of a change** (`/fix-work`, and the last page of `/specify-product`) has the parts of its analysis in place of the assumptions
+that matter most: Expectations, Context, Where it came from, Changes to the intent, The approach, The blast radius, Assumptions. A fix has only those it needs. A
 script makes it from the analysis (`analysis.py`), whole, and nobody writes or shortens it. A fix that stopped to ask has nothing to approve yet:
 its questions go on the page above, checked with `stop_page.py --ask`.
 

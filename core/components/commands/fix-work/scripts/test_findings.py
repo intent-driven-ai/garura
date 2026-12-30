@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -26,6 +27,7 @@ import restore_bar  # noqa: E402
 import review_record as rr  # noqa: E402
 import analysis  # noqa: E402
 import run_check  # noqa: E402
+import stop_page  # noqa: E402
 from test_manifest_support import ANALYSIS, Project, call, write  # noqa: E402
 
 CODE = "def refund(paid, asked):\n    if asked > paid:\n        raise ValueError('more than was paid')\n    return asked\n"
@@ -349,6 +351,7 @@ class MissingTest(Base):
         for change, says in (({"guarded": dict(GUARDED, line=3)}, "reads"), ({"guarded": dict(GUARDED, to="if asked  > paid:")}, "must change"),
                              ({"guarded": dict(GUARDED, file="tests/test_refund.py")}, "product's code"), ({"guarded": None}, "needs the file"),
                              ({"scope": [{"file": "src/refund.py", "change": "x"}]}, "scope stays empty"),
+                             ({"feature": None}, "No feature of the product model is named"),
                              ({"reproduction": {"steps": ["Break src/refund.py"], "expected": "It is refused."}}, "names the guarded line")):
             code, out = check(**change)
             self.assertEqual(code, 1, change)
@@ -360,7 +363,11 @@ class MissingTest(Base):
         snap = self.w("tests-snapshot.json")
         quiet(check_scope.main, ["snapshot", "--files", "tests/test_never.py", "--repo", self.repo, "--out", snap])
         args = ["check", "--analysis", self.w("analysis.json"), "--start-head", self.git("rev-parse", "HEAD"), "--issue", "12",
-                "--tests-snapshot", snap, "--repo", self.repo]
+                "--tests-snapshot", snap, "--repo", self.repo, "--work", ".garura/project/issues/12/context/fix-work"]
+        self.assertIn("No one said yes", " ".join(quiet(check_scope.main, args)[1]["problems"]))
+        patch = unittest.mock.patch.object(check_scope, "waits_for_yes", return_value=None)
+        patch.start()
+        self.addCleanup(patch.stop)
         self.assertEqual(quiet(check_scope.main, args)[0], 0)
         self.write("src/refund.py", CODE + "\n")
         self.assertIn("src/refund.py changed", " ".join(quiet(check_scope.main, args)[1]["problems"]))
@@ -377,12 +384,36 @@ class LoweredBar(Base):
         self.start = start
         self.write(os.path.relpath(self.w("finding.json"), self.repo), {
             "id": "F1", "kind": "bar", "file": path, "line": 0, "move": move, "what": what, "base": self.base, "start_head": start})
+        if getattr(self, "said_yes", True):
+            self.says()
         code, out = quiet(restore_bar.main, ["--finding", self.w("finding.json"), "--out", self.w("checks/restore.json"), "--repo", self.repo] + list(more))
         return code, out
 
     def scope(self):
         return quiet(check_scope.main, ["check", "--restored", self.w("checks/restore.json"), "--start-head", self.start, "--issue", "12",
-                                        "--repo", self.repo])
+                                        "--repo", self.repo, "--work", ".garura/project/issues/12/context/fix-work"])
+
+    def says(self, page="# Approve: 90 comes back\n", **stop):
+        """The page of this run, and what the person answered to it."""
+        rel = os.path.relpath(self.w(""), self.repo)
+        self.write(rel + "/stop.md", page)
+        self.write(rel + "/stop.json", {"ok": True, "sha256": stop_page.digest(page)})
+        self.write(rel + "/run.json", {"stops": [dict({"stop": "human.fix-work", "answer": "yes", "page": stop.pop("to", None) or stop_page.digest(page)}, **stop)]})
+
+    def test_s19_nothing_is_put_back_before_the_person_said_yes(self):
+        self.said_yes = False
+        low = "[coverage:report]\nfail_under = 60\nshow = yes\n"
+        self.write("setup.cfg", low)
+        code, out = self.restore(1, "setup.cfg", "a threshold of the quality bar was lowered: `fail_under = 60`")
+        self.assertEqual((code, self.read("setup.cfg")), (1, low))
+        self.assertIn("No one said yes to putting this back", out["plain"])
+        for answer in ({"answer": None}, {"declined": True}, {"to": "of another page"}):
+            self.says(**answer)
+            self.assertEqual(self.restore(1, "setup.cfg", "a threshold of the quality bar was lowered: `fail_under = 60`")[0], 1, answer)
+        self.assertIn("No one said yes", " ".join(self.scope()[1]["problems"]))
+        self.says()
+        self.assertEqual(self.restore(1, "setup.cfg", "a threshold of the quality bar was lowered: `fail_under = 60`")[0], 0)
+        self.assertEqual(self.scope()[0], 0)
 
     def test_s19_a_threshold_reads_again_as_it_did_and_the_rest_of_the_file_stays(self):
         self.write("setup.cfg", "[coverage:report]\nfail_under = 60\nshow = no\n")
