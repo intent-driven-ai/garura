@@ -800,7 +800,7 @@ features:
   capability: cap-prove-run
   intents:
   - bi-51
-  stage: proposed
+  stage: confirmed
   page: proving-work/prove-run/keep-agents-to-limits.md
 - id: fn-show-run-cost
   capability: cap-prove-run

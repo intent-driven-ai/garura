@@ -72,15 +72,6 @@
 - Example: A builder saves a test run's output and reads it. The result alone is fine; the test's own lines are a leak.
 - Blocking: no
 
-## Q52 — A risky approach with the doubt check off
-- Question: With the doubt check off, who still asks for your yes to a risky approach?
-- Feature: fn-get-yes-before-risky-work
-- Proposed answer: /build-work always asks, saying that nobody doubted the approach. /fix-work shows the analysis and waits for your yes, as for every fix; only a project that turned that wait off sees the analysis and is not asked. This differs from Q21, which says no switch turns this yes off.
-- Rests on: statement-2026-12-29.md:19, by which every fix waits by default and a project that says off is shown the analysis; statement-2026-12-25-approved-risk.md:18, 21, which add no other stop
-- Why it matters: In a project that turned both off, a risky fix starts with nobody asked.
-- Example: With the check and the wait both off, a fix that deletes double refunds shows its analysis and goes on; a task that deletes old visits still waits for a yes.
-- Blocking: no
-
 ## Q53 — How long the restatement of an interview may be
 - Question: After an interview you say yes to a restatement of what you want, of five to eight lines. Does that limit go too?
 - Feature: fn-interview-owner
@@ -108,70 +99,15 @@
 - Example: A clinic's team builds five tasks at light. A password left in task 1 is found at the end of the run, not at the first checkpoint.
 - Blocking: no
 
-## Q58 — One builder for the tests and the fix, at light
-- Question: You decided that the builder does not see the tests that will be written. At the light depth one builder writes both the test and the fix. Does that stay?
-- Feature: fn-analyse-change
-- Proposed answer: Yes. At light the one builder still writes both, the test first, so it gets both parts of the analysis; at standard and deep the two stay apart.
-- Rests on: the rule of the capability "Fix a reported defect, or a review finding, with a test that fails first", which says that at light one builder writes both. Against it: statement-2026-12-29.md:22 names no exception
-- Why it matters: A no means that light needs a second agent for every fix, which takes longer and costs more.
-- Example: At light one builder writes the test that a code counts once, sees it fail, and makes the fix; at standard one writes the test and another makes the fix.
-- Blocking: no
-
-## Q59 — A risky fix in a project that turned the wait off
-- Question: A project has turned the wait of /fix-work off, and a fix touches something risky, such as money or sign-in. Does it still wait for your yes?
-- Feature: fn-approve-analysis
-- Proposed answer: Yes, as today: when the approach of a risky fix is doubted by fresh reviewers, it waits for your yes whatever that setting says. Every other fix shows its analysis and goes on.
-- Rests on: Q21, which says that no switch turns off the yes to risky work; statement-2026-12-29.md:19, which says that such a project keeps what it has. A risky fix that nobody doubts is Q52
-- Why it matters: A no lets a fix that moves money or deletes records start with nobody asked.
-- Example: A shop turned the wait off. A wrong label on a button is fixed at once; a refund that is paid twice waits for a yes.
-- Blocking: no
-
-## Q60 — A lowered quality bar that is put back
-- Question: A review finds that the quality bar was lowered, and /fix-work puts it back as it was. No agent works on that. Does it need an analysis in seven parts too?
-- Feature: fn-fix-review-finding
-- Proposed answer: No. It keeps the page it has today, which says what will be put back, and by default it waits for your yes like every other fix. That is for a lowered bar fixed alone; fixed together with other findings, it stands in the one analysis of them all, as you decided (Q66).
-- Rests on: the feature "Fix a review finding", which puts the bar back with no agent and shows one page first. Against it: statement-2026-12-29.md:19 speaks of every fix
-- Why it matters: A yes to seven parts means that an agent has to analyse something a script only puts back.
-- Example: A change lowered the coverage limit from 90 to 70. The page says that it goes back to 90, and you say yes.
-- Blocking: no
-
-## Q61 — A defect that is understood again after your yes
-- Question: You approved on 2026-12-17 that a defect is understood again, up to twice, before the run stops to ask you (R17, not built yet). Now a changed analysis needs a new yes. Once R17 is built, which of the two holds?
-- Feature: fn-find-defect-cause
-- Proposed answer: The new yes. Each time the defect is understood in another way, you read what changed and say yes before the fix goes on.
-- Rests on: statement-2026-12-29.md:18, the later decision, which names no exception. Against it: Q8, which stops the run only after the second new understanding
-- Why it matters: A yes means that a fix can wait for you up to twice more; a no means that it goes on with a cause you never read.
-- Example: You approved a fix in the total of the basket. After three tries the cause turns out to be in the list of codes; you are shown that and asked again.
-- Blocking: no
-
-## Q62 — The last page of a model written from code
-- Question: You decided that the last page of a model written from code no longer takes the README's summary or the list of assumptions. What do you read there instead?
-- Feature: fn-confirm-model
-- Proposed answer: What your yes confirms, each part by name; what changed since last time; the open questions; and the links. It has no analysis in seven parts, because the model describes what is there and nothing is going to be built.
-- Rests on: statement-2026-12-29.md:21, which changes nothing else of such a model; statement-2026-12-29.md:15, which names what stands on the page beside the parts of the analysis
-- Why it matters: Without an answer the page could be nearly empty, or an analysis would be written for a change that does not exist.
-- Example: The model of a clinic's booking app is written from its code. The last page names its four capabilities and its two open questions, and asks for your yes.
-- Blocking: no
-
-## Q63 — A yes to an analysis, in a later run or on another computer
-- Question: You said yes to an analysis, and the work goes on in a later run, perhaps on another computer. Does your yes still hold?
-- Feature: fn-approve-analysis
-- Proposed answer: Yes, in both, while the analysis is word for word what you approved. The approach to risky work keeps its own rule: on another computer you are asked once more.
-- Rests on: statement-2026-12-29.md:18, which ends a yes only when the analysis changes. Against it: statement-2026-12-25-approved-risk.md:19, by which a yes to a risky approach counts only on the computer where it was given
-- Why it matters: A no for another computer means that you are asked twice about the same words when a colleague takes the work over.
-- Example: You approve the fix of a wrong total in the evening. A colleague goes on with it the next morning, and the fix starts without asking again.
-- Blocking: no
-
-## Q65 — A defect that ends with nothing to fix
-- Question: Sometimes a defect cannot be made to happen, turns out to be something new, or needs a decision from you first. Does that also need the seven parts and your approval?
-- Feature: fn-find-defect-cause
-- Proposed answer: No. The run stops, says what it tried or read, and asks its question, as today. The seven parts and the page come when there is something to fix.
-- Rests on: statement-2026-12-29.md:19, which speaks of every fix. Against it: statement-2026-12-29.md:10 and statement-2026-12-29-where-it-came-from.md:6, by which an analysis always has all its parts, seven of them
-- Why it matters: A yes means that you are asked to approve an analysis whose approach and tests are empty.
-- Example: A visit shows on the wrong day on one phone only, and nobody can make it happen again. You are asked which phone it was, and approve nothing.
-- Blocking: no
-
 ## Settled
+- Q65 — A defect that ends with nothing to fix: it asks its question, and there is no analysis to approve. Decided 2026-12-30
+- Q63 — A yes in a later run: it holds on the same computer while the analysis is the same; on another computer the person is asked again. Decided 2026-12-30
+- Q62 — The last page of a model written from code: it shows what the yes confirms, what changed, the open questions and the links. Decided 2026-12-30
+- Q61 — A defect that is understood again after the yes: the new analysis is shown and needs a new yes. Decided 2026-12-30
+- Q60 — A lowered quality bar that is put back: a short page and the person's yes come first; it needs no analysis. Decided 2026-12-30
+- Q59 — A risky fix in a project that turned the wait off: it waits, as every fix does; no setting turns the wait off. Decided 2026-12-30
+- Q58 — One builder for the test and the fix, at light: yes, it still writes both. Decided 2026-12-30
+- Q52 — A risky approach with the doubt check off: /fix-work always waits for the yes; /build-work stays as it is. Decided 2026-12-30 (A100)
 - Q66 — Several review findings fixed in one go: there is one analysis that covers them all, one page and one yes; each finding still gets its own commit. Decided 2026-12-29 (A94, A95, A96)
 - Q64 — The analysis of a new requirement, when it is built: /build-work stays as it is for now; giving its test writer and its builder their part of the analysis is an issue of its own. Decided 2026-12-29
 - Q55 — Whether the intent "Decide how much agents do alone, and trust what they did" still says where the work stops for a person: No. Those words left its outcome, because the capability behind them was deleted. Decided 2026-12-28 (A84)

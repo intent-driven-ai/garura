@@ -28,7 +28,7 @@ commit        one commit of exactly the files named, after secret_check.py found
               never printed): the subject; a body that opens with the cause of the analysis in one sentence, when --analysis
               names it, then --body; and the line "Issue: #<n>" where that id means something, with no trailer. It says what is
               still changed in the tree. With the code apart, the files under .garura/ go into a commit of the home
-settings      fix-work.tries (3 when absent) and human.fix-work (on when absent)
+settings      fix-work.tries (3 when absent) and `human`, which is always on: no setting skips the yes to a fix
 status        writes <checkpoint>/fix-work.json with the step, the time and any key=value given
 tick          ticks each open task or checkpoint of the branch's task list (<specs>/todo.md) whose title names #<n>
               ("- [ ] Task 4: Take each code off once (#12)"), through the shared reader
@@ -206,9 +206,8 @@ def settings(args):
     except OSError:
         text = ""
     tries = _setting(text, "fix-work", "tries")
-    human = _setting(text, "human", "fix-work")
     return {"ok": True, "tries": int(tries) if tries and tries.isdigit() and int(tries) > 0 else 3,
-            "human": "off" if (human or "on").lower() in ("off", "false", "no") else "on"}
+            "human": "on"}  # a person always reads the analysis of a fix
 
 
 def status(args):

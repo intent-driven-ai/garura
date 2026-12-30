@@ -189,7 +189,7 @@ class RiskyFixRun(FixWorkRun):
                 run_check.record_stop(p.run, skipped=True)
             _, out = p.check()
             self.assertEqual([m["step"] for m in out["missing"]], [left_out] if left_out else [], out)
-            self.assertTrue(out["stops"][0]["ok"])
+            self.assertEqual(out["stops"][0]["ok"], not left_out)  # a skip is refused, whatever the config says
             p.close()
 
     def later(self, evidence="full", session=None, typed=None):

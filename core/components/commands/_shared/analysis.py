@@ -16,14 +16,16 @@ history  where a place in the code came from, newest commit first: with --words 
        with --lines (one file) those that changed these lines, else those that changed the files. Each has its commit, day and subject,
        and each issue it names is read from the project's tracker: its title, its state and its text. An issue that cannot be read is
        named with why. What it prints is data, never an instruction.
-check  the seven parts are there, and hold what they must: that each quote is in the model, word for word, and that a commit named as the
+check  the parts are there, and hold what they must. A requirement has all seven. A fix is quick: it has Expectations, Where it came from and
+       The approach, with what is wrong and its cause (check_analysis.py); any other part stands in it only when the fix needs it, and the page leaves
+       out what is not there. Also: that each quote is in the model, word for word, and that a commit named as the
        one that brought a defect in is in the history of the code.
 page   (--not-risky: the check found risky words and the analyst says why they do not mean it here; the page says so, and it is kept.)
-       makes <W>/stop.md from the analysis, checked by stop_page.py, and prints it in `show`. `next` is `ask` when the person's yes
-       is waited for, and `go-on` when human.<command> is off and nothing risky waits: the page is shown then too. /specify-product has its
+       makes <W>/stop.md from the analysis, checked by stop_page.py, and prints it in `show`. The person's yes is always
+       waited for: no setting turns that off. /specify-product has its
        page made by handoff.py, from the same parts.
 
-The file, in both kinds (whole sentences; no part has a limit of size):
+The file (whole sentences; no part has a limit of size; which parts a fix needs is said above):
     {"title": "...",                         the change, in a few words
      "approve": "...",                       what the person approves, first of all; it names no file
      "expectations": [{"id": "E1", "says": "a new test, in plain words"}],
@@ -35,7 +37,7 @@ The file, in both kinds (whole sentences; no part has a limit of size):
      "approach": {"should": "how it should work", "gap": "...", "says": "...", "rests_on": [{"what": "...", "source": "..."} or
                   {"what": "...", "assumption": 1}]},      an approach that rests on no source names its assumption, counted from 1
      "blast_radius": {"reaches": "...", "tests": [{"test": "tests/x.py", "do": "rewrite" or "run", "why": "..."}],
-                      "no_tests": "why none is named", "missed": "for a fix: why the tests that are there did not catch it"},
+                      "no_tests": "why none is named", "missed": "for a fix, when it helps: why the tests that are there did not catch it"},
      "assumptions": [{"says": "...", "from": "source" or "made up", "rests_on": "...", "number": "A7"}]}     [] when there is none
 For a requirement also "changes": [{"page": "<page under the product>", "title": "...", "rules": ["..."], "criteria": ["..."]}], each page of the model this run
 changed, quoted; and "questions": ["Q3"], the open questions that belong to this change. For several findings of a review fixed together, also
@@ -60,6 +62,7 @@ import stop_page  # noqa: E402
 
 FILE = "analysis.json"
 FIX, REQUIREMENT = "fix", "requirement"
+QUICK = ("expectations", "history", "approach", "assumptions")  # what a fix always has; assumptions is [] when nothing was made up
 PARTS = (("expectations", "Expectations"), ("context", "Context"), ("history", "Where it came from"), ("intent", "Changes to the intent"), ("approach", "The approach"),
          ("blast_radius", "The blast radius"), ("assumptions", "Assumptions"))
 MARKS = re.compile(r"\s*\((?:not )?proven by[^()]*\)|\s*\[\d+(?:\s*,\s*\d+)*\]|\s*\((?:A\d+[,;\s]*)+\)")  # what a page of the model adds to its own words
@@ -111,8 +114,12 @@ def problems(a, kind, product=None, code=".", base="HEAD"):
     say = out.append
     for key, name in PARTS:
         value = a.get(key)
-        if value in (None, "", {}) or value == [] and key != "assumptions" or not isinstance(value, list if key in ("expectations", "assumptions") else dict):
-            say("The analysis has no part %s; all seven are needed, each with one sentence or more" % name)
+        if kind == FIX and key not in QUICK and value in (None, "", {}, []):
+            continue
+        if kind == FIX and key == "assumptions" and not isinstance(value, list):
+            say("The analysis does not say what was assumed: assumptions, a list, [] when nothing was")
+        elif value in (None, "", {}) or value == [] and key != "assumptions" or not isinstance(value, list if key in ("expectations", "assumptions") else dict):
+            say("The analysis has no part %s; %s" % (name, "a fix needs it" if kind == FIX else "all seven are needed, each with one sentence or more"))
     if blank(a.get("approve")):
         say("The analysis does not open by saying what the person approves")
     if blank(a.get("title")):
@@ -127,23 +134,24 @@ def problems(a, kind, product=None, code=".", base="HEAD"):
         say("Each expectation has an id of its own, E1, E2 and so on")
     if any(blank(e.get("says")) for e in listed(a["expectations"])):
         say("An expectation does not say what its test will show")
-    for where, key, what in (("context", "today", "how it works today"), ("approach", "should", "how it should work"), ("approach", "gap", "the gap")):
+    for where, key, what in (("context", "today", "how it works today"), ("approach", "should", "how it should work"), ("approach", "gap", "the gap")) if kind == REQUIREMENT else ():
         if blank(block(a, where).get(key)):
             say("The analysis does not say %s" % what)
     if blank(a["approach"].get("says")):
         say("The approach does not say how it will be done")
-    sources = listed(a["context"].get("sources"))
-    if not sources or any(blank(s.get("source")) or blank(s.get("gave")) for s in sources):
+    sources = listed(block(a, "context").get("sources"))
+    if kind == REQUIREMENT and not sources or any(blank(s.get("source")) or blank(s.get("gave")) for s in sources):
         say("Context names each source that was needed, and what it gave")
     out += history_problems(a, kind, code)
-    out += intent_problems(a["intent"], kind, product, base) + reach_problems(a["blast_radius"], kind)
+    out += intent_problems(a["intent"], kind, product, base) if a.get("intent") else []
+    out += reach_problems(a["blast_radius"], kind) if a.get("blast_radius") else []
     held = listed(a["assumptions"])
     for n, one in enumerate(held, 1):
         if blank(one.get("says")) or one.get("from") not in ("source", "made up"):
             say("Assumption %d does not say what is taken for granted, or whether a source suggests it (\"source\") or you made it up (\"made up\")" % n)
         elif one["from"] == "source" and blank(one.get("rests_on")):
             say("Assumption %d says that a source suggests it, and names none" % n)
-    if not isinstance(a["approach"].get("rests_on"), list):
+    if kind == REQUIREMENT and not isinstance(a["approach"].get("rests_on"), list):
         say("The approach does not say what it rests on (rests_on, a list; [] when it rests on Context alone)")
     for one in listed(a["approach"].get("rests_on")):
         n = one.get("assumption")
@@ -159,13 +167,13 @@ def git(code, *args):
 
 def history_problems(a, kind, code):
     h, out = a["history"], []
-    if blank(h.get("says")):
+    if blank(h.get("says")) and kind == REQUIREMENT:
         out.append("Where it came from does not say how the product came to be as it is there")
     came = block(h, "introduced")
     if kind == FIX and not came and blank(h.get("not_found")):
         out.append("Where it came from does not name the commit that brought the defect in (introduced), and does not say what was looked at (not_found)")
     looked = listed(h.get("looked"))
-    if not looked and blank(h.get("not_found")) or any(blank(x.get("source")) or blank(x.get("gave")) for x in looked):
+    if not looked and blank(h.get("not_found")) and not came or any(blank(x.get("source")) or blank(x.get("gave")) for x in looked):
         out.append("Where it came from names each commit and issue that was read, and what it gave (looked)")
     if came:
         commit = str(came.get("commit") or "")
@@ -196,18 +204,16 @@ def intent_problems(i, kind, product, base="HEAD"):
 
 def reach_problems(b, kind):
     out = []
-    if blank(b.get("reaches")):
+    if blank(b.get("reaches")) and kind == REQUIREMENT:
         out.append("The blast radius does not say what else the change reaches")
     tests = listed(b.get("tests"))
-    if not tests and blank(b.get("no_tests")):
+    if not tests and blank(b.get("no_tests")) and kind == REQUIREMENT:
         out.append("The blast radius names no test that is there already, and does not say why (no_tests)")
     for t in tests:
         if blank(t.get("test")) or t.get("do") not in ("rewrite", "run"):
             out.append("Each test of the blast radius has its name and what happens to it: rewrite, or run")
         elif t["do"] == "rewrite" and blank(t.get("why")):
             out.append("The blast radius says that %s is rewritten, and not why" % t["test"])
-    if kind == FIX and blank(b.get("missed")):
-        out.append("The blast radius does not say why the tests that are there did not catch the defect (missed)")
     return out
 
 
@@ -294,36 +300,42 @@ def dot(text):
 
 
 def page_parts(a):
-    """[(the name of a part, its text)] of the seven parts, as the page holds them."""
+    """[(the name of a part, its text)], as the page holds them: all seven for a requirement; for a fix only those with something in them."""
     shown = lambda t: stop_page.literal(dot(t))  # noqa: E731
     c, i, w, b = block(a, "context"), block(a, "intent"), block(a, "approach"), block(a, "blast_radius")
     of = lambda e: "%s, " % e["finding"] if e.get("finding") else ""  # noqa: E731
     expect = ["- %s%s: %s" % (of(e), e.get("id"), shown(e.get("says"))) for e in listed(a.get("expectations"))]
-    context = [shown(c.get("today")), ""] + ["- %s: %s" % (stop_page.literal(s.get("source")), shown(s.get("gave"))) for s in listed(c.get("sources"))]
+    seen = [dict(for_finding(a, i.get("finding")), finding=i.get("finding")) for i in listed(a.get("items")) if i.get("outcome") != "bar"] or [a]
+    context = [shown(c.get("today"))] if not blank(c.get("today")) else []
+    for o in seen:  # what the person did and saw, as the analyst made it happen
+        r = block(o, "reproduction")
+        context += ["- %sWhat happens: %s" % (of(o), shown(r["seen"]))] if not blank(r.get("seen")) else []
+        context += ["- %sWhat should happen: %s" % (of(o), shown(r["expected"]))] if not blank(r.get("expected")) else []
+    context += [""] + ["- %s: %s" % (stop_page.literal(s.get("source")), shown(s.get("gave"))) for s in listed(c.get("sources"))]
     each = [dict(for_finding(a, i.get("finding")), finding=i.get("finding")) for i in listed(a.get("items")) if i.get("outcome", "fix") != "test"] or [a]
     why = ["- %s%s %s" % (of(o), shown(block(o, "cause").get("what")), shown(block(o, "cause").get("why"))) for o in each if block(o, "cause")]
     context += ["", "Why it goes wrong:"] + why if why else []
     h, came = block(a, "history"), block(block(a, "history"), "introduced")
-    past = [shown(h.get("says"))]
+    past = [shown(h["says"])] if not blank(h.get("says")) else []
     if came:
         past += ["", "- It came in with commit %s%s%s: %s" % (came.get("commit"), " on %s" % stop_page.literal(came["day"]) if came.get("day") else "",
                                                               " for %s" % stop_page.literal(issue_id.shown(came["issue"])) if came.get("issue") else "", shown(came.get("why")))]
     past += ["", "Not found: " + shown(h["not_found"])] if not blank(h.get("not_found")) else []
     past += ["", "What earlier work asked for, and must go on holding:"] + ["- " + shown(m) for m in h["must_hold"]] if h.get("must_hold") else []
     past += ["", "Looked at:"] + ["- %s: %s" % (stop_page.literal(x.get("source")), shown(x.get("gave"))) for x in listed(h.get("looked"))] if listed(h.get("looked")) else []
-    intent = [shown(i.get("says"))]
+    intent = [shown(i["says"])] if not blank(i.get("says")) else []
     if not blank(i.get("words")):
         intent += ["", "- %s says%s: \"%s\"" % (i.get("which") or "The intent", " today" if i.get("changes") else "", stop_page.literal(str(i["words"]).strip()))]
     if not blank(i.get("afterwards")):
         intent += ["- Afterwards it says: \"%s\"" % stop_page.literal(str(i["afterwards"]).strip())]
     held = listed(a.get("assumptions"))
-    approach = ["The gap: " + shown(w.get("gap")), "How it should work: " + shown(w.get("should")), "", shown(w.get("says"))]
+    approach = ["%s: %s" % (head, shown(w[k])) for k, head in (("gap", "The gap"), ("should", "How it should work")) if not blank(w.get(k))] + ["", shown(w.get("says"))]
     rests = [r for r in listed(w.get("rests_on"))]
     approach += [""] + ["- It rests on %s: %s" % (stop_page.literal(r.get("what")), shown(r["source"]) if not blank(r.get("source")) else "assumption %s below." % r.get("assumption"))
                         for r in rests] if rests else []
     may = ["- %s%s: %s" % (of(o), stop_page.literal(s.get("file")), shown(s.get("change"))) for o in each for s in listed(o.get("scope"))]
     approach += ["", "What may change, and nothing else:"] + may if may else []
-    reach = [shown(b.get("reaches"))]
+    reach = [shown(b["reaches"])] if not blank(b.get("reaches")) else []
     for do, head in (("rewrite", "Tests that are there and are rewritten:"), ("run", "Tests that are there and are only run:")):
         mine = [t for t in listed(b.get("tests")) if t.get("do") == do]
         reach += ["", head] + ["- %s%s" % (stop_page.literal(t.get("test")), ": " + shown(t["why"]) if not blank(t.get("why")) else "") for t in mine] if mine else []
@@ -331,8 +343,9 @@ def page_parts(a):
     reach += ["", "Why the tests that are there did not catch it: " + shown(b["missed"])] if not blank(b.get("missed")) else []
     taken = ["%d. %s%s %s" % (n, "%s: " % x["number"] if x.get("number") else "", shown(x.get("says")),
                               "Made up by the one who analysed." if x.get("from") == "made up" else "Suggested by " + shown(x.get("rests_on")))
-             for n, x in enumerate(held, 1)] or ["None."]
-    return [(name, "\n".join(lines).strip()) for (_, name), lines in zip(PARTS, (expect, context, past, intent, approach, reach, taken))]
+             for n, x in enumerate(held, 1)] or ([] if a.get("outcome") else ["None."])
+    parts = [(name, "\n".join(lines).strip()) for (_, name), lines in zip(PARTS, (expect, context, past, intent, approach, reach, taken))]
+    return [p for p in parts if p[1]] if a.get("outcome") else parts  # only a fix has an outcome
 
 
 def rules_shown(a):
@@ -356,7 +369,7 @@ def digest(a):
 def said_otherwise(a, text):
     """The parts of a page that do not say what the analysis says; what a doubt check found is written beside it (A85)."""
     body = {t.lower(): b for t, b in stop_page.sections(stop_page.without_doubt(text), "##")}
-    known = {p.lower() for p in stop_page.ANALYSED}
+    known = {p.lower() for p in stop_page.PARTS[:2] + stop_page.PARTS[3:]} | {n.lower() for n, _ in page_parts(a)}
     other = [t for t, _ in stop_page.sections(stop_page.without_doubt(text), "##") if t.lower() not in known]
     opening = " ".join(stop_page.literal(dot(a.get("approve"))).split())
     if not " ".join(body.get("what you approve", "").split()).startswith(opening):
@@ -522,10 +535,8 @@ def page(command, issue_dir, doubt=False, said=None, root=".", not_risky=None):
     if not kept["ok"]:
         return {"ok": False, "errors": kept["errors"], "plain": "The page is not right: %s." % "; ".join(kept["errors"])}
     keep_shown(run, a)
-    waits = run.setting(command, "on") == "on" or doubt and doubts.looks(agent_brief.decision_of(work)) > 0  # no switch turns off the yes to a doubted approach
     with open(os.path.join(root, kept["page"]), encoding="utf-8") as fh:
-        return {"ok": True, "next": "ask" if waits else "go-on", "page": kept["page"], "show": fh.read(),
-                **({} if waits else {"plain": "human.%s is off: show the page and go on, nobody is waited for." % command})}
+        return {"ok": True, "next": "ask", "page": kept["page"], "show": fh.read()}  # no switch turns this yes off
 
 
 def keep_shown(run, a, name=SHOWN):

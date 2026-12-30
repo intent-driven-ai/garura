@@ -30,7 +30,7 @@ only the issue's own folder may have changed.
 A test that was there already may gain lines. When one of its lines is changed or taken out (an import is no matter), the analysis must say
 that this test is rewritten, so that the person has read it (S23).
 
-With --work, and human.fix-work on, a fix is ok only when the person said yes to its analysis and nothing of it changed since (S16).
+With --work, a fix is ok only when the person said yes to its analysis and nothing of it changed since (S16).
 With --work, a fix whose analysis is risky (checks/analysis.json) is ok only when the person said yes to its
 approach (doubt.py), while checks.doubt-check is on; --not-risky says why its words do not mean it. A yes whose approach, scope,
 feature page or revert flags changed since is refused, also with the check off.
@@ -136,11 +136,8 @@ def rewrites(repo, start, path, allowed=()):
 
 
 def waits_for_yes(args):
-    """Why a fix cannot end while the person's yes to its analysis is missing, or None: human.fix-work is off, or the yes counts."""
+    """Why a fix cannot end while the person's yes to its analysis is missing, or None when the yes counts. No setting turns this off."""
     work = args.work
-    run = run_check.Run("fix-work", os.path.dirname(os.path.dirname(os.path.normpath(work))), args.home)
-    if run.setting("fix-work", "on") != "on":
-        return None
     full = os.path.join(args.home, work)
     yes = doubt.yes_of(full, root=args.home)
     if yes and yes["counts"]:

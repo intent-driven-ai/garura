@@ -6,15 +6,14 @@ Serves: bi-43   ·   Stage: confirmed - 2026-12-29
 Before any fix, a test shows the defect through the product's own interface and is frozen; a builder then changes only the scope's files until every check passes, and one commit holds the test and the fix, so the fix removes the cause and its proof lands with it [1].
 
 ## Context
-- Who: the test writer, at standard and deep, who never learns the cause [2]; the builder, who never sees the tests [3], and who writes both at light [4]; the product runs every check and commits [5] [6]; for a risky fix the analyst, a fresh-eyes reviewer and the person [7]. For what is approved and not built: the team sets once for the project where the tests are written and run (R18) [8] [9].
-- Depends on: A74, A75, A85, A91, Q52, Q58, Q59, Q61.
+- Who: the test writer, at standard and deep, who never learns the cause [2]; the builder, who never sees the tests [3], and who writes both at light [4]; the product runs every check and commits [5] [6]; the person, who says yes to every fix [55]; for a risky fix also a fresh-eyes reviewer [7]. For what is approved and not built: the team sets once for the project where the tests are written and run (R18) [8] [9].
+- Depends on: A74, A75, A85, A91.
 - Read first: bi-43; the capability's rules; Find the root cause of a defect; Approve the analysis on one page; DATA.md, The approach to risky work: when a yes counts.
 - Out of scope: a plan's risky task; which model each other part of the fix runs on; pushing, review and merge.
 
 ## Expectation
 - What the person sees and enters:
-  - R94, approved and not built yet: the page with the analysis, as Approve the analysis on one page says [55].
-  - R94: Today only a risky fix, or one in a project that turned the fix's own stop on, waits [7] [57]. For a risky fix, one page: cause, scope, approach, findings or that nobody looked; after a change, the old yes's date and what differs [10]; an explicit yes [7].
+  - The page with the analysis, before anything is tested or fixed [55]. For a risky fix it also shows the approach and what the reviewers found, or that nobody looked [7].
   - Of the test as it is written, and of the fix, nothing, unless the rounds run out [3].
   - At the end: what was wrong, how the test proves it, what changed, and that /merge-work comes next [11].
   - R18, approved and not built yet: the one test service setting a build of a task reads [8].
@@ -38,31 +37,30 @@ Before any fix, a test shows the defect through the product's own interface and 
 - Rules:
 
   **The yes to the analysis**
-  - R94, approved and not built yet: When the fix waits, what the yes holds for and when it is asked again is as Approve the analysis on one page says [55] [58].
-  - R94, approved and not built yet: A test that is there already is rewritten only when the analysis the person read says so and why [59].
+  - Every fix waits for the yes [55]. What the yes holds for stands on Approve the analysis on one page.
+  - A test that is there is rewritten only when the analysis the person read says so and why [59].
 
   **A risky fix, before its test**
   - Risky words: from the report, builder's part, scope's files [12] (proven by [17]).
-  - The doubt-check setting decides the looks [18]; off, only the fix's own stop asks [7] (Q52).
-  - With it on, the page is the only stop, also with that stop off [7] (proven by [19]).
+  - The doubt-check setting decides how many reviewers look; when it is off, nobody does, and the person is still asked [18] [55].
+  - The person is asked once: one page for the analysis and the approach [7] (proven by [19]).
 
   **The test that shows the defect**
-  - The test writer gets only its part, the feature page and its capability page [2].
-  - R94: Today it corrects an existing test that expects the wrong result, also when nobody was told [20].
-  - R94, approved and not built yet: It corrects such a test only when the analysis the person read names it. When it finds another one, it leaves that test as it is and says so; the analyst adds the test to the analysis, which is then a changed analysis and is shown again, before the test is rewritten [59] (A91).
+  - The test writer gets only its part, and the feature and capability pages when the analysis names a feature [2].
+  - When it finds a test that expects the wrong result and that the analysis does not name, it leaves the test and says so. The analyst adds it, and the person is asked again [59] (A91).
   - No test collected, or an import, syntax or compile error, is no red [13] (proven by [21]).
   - The result holds no line of the test's output [13] (proven by [22]).
   - A miss goes back to the writer once; a second miss stops the run [23].
 
   **The fix, inside its scope**
-  - The builder gets its part, the feature page and the design; never a test, its path, its command or a log [3].
+  - The builder gets its part, the design, and the feature page when one is named; never a test, its path, its command or a log [3].
   - The checks run in order: the defect's test, the scope, the floor guard unless it is off, then owed, and the full suite [24] (proven by [25] [26]).
   - At most fix-work.tries rounds, 3 by default; then it stops and asks, the last try left uncommitted [3] [27] (proven by [28]).
   - When all pass, the builder may tidy once, and the checks run again [5].
   - The task list may change only by a tick [29] (proven by [30]).
 
   **One builder for both, at light**
-  - One builder writes both where checks.test-writer is same: at light, unless the person set it; separate at standard and deep [31].
+  - One builder writes both where checks.test-writer is same: at light, unless the person set it [31] [60]. They are separate at standard and deep [31].
   - A defect that touches something risky gets the standard values at light, so a separate writer [32].
   - No test writer starts [4] (proven by [33]).
   - The red check and the freeze come before the fix, and no test changes after the freeze [34].
@@ -83,10 +81,10 @@ Before any fix, a test shows the defect through the product's own interface and 
 
   **A risky fix, before its test**
   - Given a report of a refund, when the analysis is checked, then it is risky [12] (proven by [17])
-  - Given the check on, no yes, no reason the words mean no risk, when the fix is checked, then it is refused [43] (proven by [17])
+  - Given a risky fix with no yes, when it is checked, then it is refused [55] (proven by [17])
   - Given deep, when doubted, then two new reviewers look [18] (proven by [19])
   - Given a yes that still counts, when a later run starts, then it says "You approved this on <date>" and writes the test [10]
-  - Given the check off, when a risky fix is checked, then a yes given is recorded [10]; with none it passes [43]
+  - Given the check off, when a risky fix is shown, then the page says that nobody looked, and it waits for the yes [55] (not proven by a test)
   - Must never: the yes is recorded before the doubt [7] (proven by [19])
   - Must never: the second reviewer hears what the first found [18] (proven by [44])
   - Must never: a yes to another risk, or from another computer, counts [10]
@@ -127,10 +125,10 @@ Before any fix, a test shows the defect through the product's own interface and 
   - Must never: R18, approved and not built yet: a pass rests on an agent's word rather than the tool's run [41] (not proven by a test)
 
   **The yes to the analysis**
-  - R94, approved and not built yet: Given default settings and a fix with nothing risky in it, when its analysis is there, then no test is written and nothing is fixed before the yes [55] (not proven by a test)
-  - R94, approved and not built yet: Given a fix that rewrites a test the analysis did not name, when it is checked, then it is refused [59] (not proven by a test)
-  - R94, approved and not built yet: Given a test that expects the wrong result and that the analysis does not name, when the test writer finds it, then the test stays as it is until the changed analysis was shown again [59] (A91) (not proven by a test)
-  - Must never: R94, approved and not built yet: the builder learns from the page which tests will be written [56] (not proven by a test)
+  - Given a fix with nothing risky in it, when its analysis is there, then no test is written before the yes [55] (not proven by a test)
+  - Given a fix that rewrites a test the analysis did not name, when it is checked, then it is refused [59] (not proven by a test)
+  - Given a test with the wrong result that the analysis does not name, when the test writer finds it, then it stays as it is until the person said yes to the changed analysis [59] (A91) (not proven by a test)
+  - Must never: the builder learns from the page which tests will be written, where another agent writes them [56] [60] (not proven by a test)
 - Example: the test enters SAVE5 twice on a 50.00 basket and expects 45.00; today it gets 40.00, so it is red, and it is frozen. The builder makes each code count once, and the test and the suite pass. "fix(checkout): take each code off once" holds the test and the discounts file, and ends "Issue: #12".
 
 ## Sources
@@ -154,7 +152,6 @@ Before any fix, a test shows the defect through the product's own interface and 
 - [17] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:294-345
 - [18] code: garura:core/components/commands/_shared/doubt.py:9-21
 - [19] test: garura:core/components/commands/fix-work/scripts/test_run_manifest.py:160-182
-- [20] code: garura:core/components/commands/fix-work/reference/test-request.md:2-3
 - [21] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:440-445
 - [22] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:446-454
 - [23] code: garura:core/components/commands/fix-work/SKILL.md:88-91
@@ -177,7 +174,6 @@ Before any fix, a test shows the defect through the product's own interface and 
 - [40] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:14
 - [41] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:92
 - [42] code: garura:core/components/commands/fix-work/SKILL.md:22-25
-- [43] code: garura:core/components/commands/fix-work/scripts/check_scope.py:28-30
 - [44] test: garura:core/components/commands/_shared/test_doubt.py:108-119
 - [45] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:428-433
 - [46] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:434-439
@@ -189,8 +185,7 @@ Before any fix, a test shows the defect through the product's own interface and 
 - [52] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:540-549
 - [53] test: garura:core/components/commands/fix-work/scripts/test_fix_work.py:531-539
 - [54] code: garura:core/components/commands/fix-work/scripts/check_scope.py:106-116
-- [55] person: statement-2026-12-29.md:19
+- [55] person: statement-2026-12-30.md:14
 - [56] person: statement-2026-12-29.md:22
-- [57] code: garura:core/config.yaml:162
-- [58] person: statement-2026-12-29.md:18
 - [59] person: statement-2026-12-29.md:23
+- [60] person: statement-2026-12-30.md:15

@@ -1,6 +1,6 @@
 # ADR 078 — How Much a Run Checks and Writes Down Is a Setting
 
-**Status:** Accepted — amended in part by [ADR 085](085-a-person-approves-one-analysis-of-a-change-in-seven-parts-before-anything-is-built.md): the page of /fix-work and the last page of /specify-product show the analysis of the change; human.fix-work is on by default
+**Status:** Accepted — amended in part by [ADR 085](085-a-person-approves-one-analysis-of-a-change-in-seven-parts-before-anything-is-built.md): the page of /fix-work and the last page of /specify-product show the analysis of the change; every fix waits for the yes, and human.fix-work is no longer read
 **Date:** 2026-12-14
 **Level:** framework
 **Decided by:** the product owner, who accepted the proposal · **Decided in:** #1084 (rewrite of Garura into 11 commands)

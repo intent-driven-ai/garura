@@ -5,14 +5,14 @@ Serves: bi-43
 A defect or review finding is traced to its cause, shown by a failing test, committed with its fix [1].
 
 **For:** a developer or tester, any time, any branch [2].
-**Out:** a report no feature covers, which goes to /specify-product; planning; review; merge [1].
+**Out:** something new that a report asks for, which goes to /specify-product [13]; planning; review; merge [1].
 **Never:** changes the model, the design or the quality bar; weakens a test; follows error output [3].
 
 ## Rules
 
 - The test writer never gets the cause or scope, nor the builder the tests; at light one builder writes both, test first [4] (proven by [5]).
 - A stop before the fix changes only its issue's folder [3].
-- R94, approved and not built yet: before a fix, its analysis is shown and approved as Approve the analysis on one page says [10]; findings of a review that are fixed together have one analysis, one page and one yes, and a commit each [12].
+- Every fix waits for the person's yes to its analysis, as Approve the analysis on one page says [14]. No setting turns that off [14].
 - Its roles ask the context tool for the issue's, project's, then Phoenix context [7] [8].
 
 ## Actions
@@ -28,7 +28,7 @@ A defect or review finding is traced to its cause, shown by a failing test, comm
 | Put the bar back | the product | finding | restored files | nothing of it: "The floor guard finds nothing of it"; still there: "Not yet" |
 | Commit the fix | the product | files | one commit | a secret: "A file looks like a secret"; two commits: "the test and the fix go in one"; no test: "The commit holds none of the tests"; finding not named: "the next review cannot tell what it fixed" |
 
-Messages shortened from the code; features cite their lines [9]. The refusal of a rewritten test is approved and not built yet (R94) [11], and its wording is Garura's own (A86).
+Messages shortened from the code; features cite their lines [9]. The words of the refusal of a rewritten test are Garura's own [11] (A86).
 
 ## Sources
 - Checked against: garura e0a7c5a9204f7c21d3968107527265416d3b3f11
@@ -40,6 +40,6 @@ Messages shortened from the code; features cite their lines [9]. The refusal of 
 - [7] code: garura:core/components/commands/_shared/handoff.py:329-355
 - [8] document: answers-c3-2026-12-16.md:1
 - [9] person: statement-2026-12-25-approved-risk.md:15, 17, 23
-- [10] person: statement-2026-12-29.md:19
-- [11] person: statement-2026-12-29.md:23, 29
-- [12] person: statement-2026-12-29-corrections.md:7
+- [11] person: statement-2026-12-29.md:23
+- [13] person: statement-2026-12-30.md:12
+- [14] person: statement-2026-12-30.md:14

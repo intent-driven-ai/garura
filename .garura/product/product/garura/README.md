@@ -9,7 +9,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-40 Decide how the product will be built: a designer is able to describe how it should be built, through its technical design, quality bar and decision records [218]. Proof: every live action has an interface and every refusal one error code; every accepted record names who accepted it and when; every enforced row of the quality bar names its command.
 - bi-41 Break the work into small tasks: a builder is able to break the work into smaller tasks that agents carry out with high confidence [218]. Proof: every live line of the planned features is covered by a task, and every task is an execution unit.
 - bi-42 Build what was asked, and prove it with tests: a builder is able to create tests from the expectations of the product, which prove that what is built is what was asked [218]. Proof: every committed task has a red result before its code and a green one after; no task's commit holds a file changed before it or one nobody placed; no risky task is committed without a yes or a reason on record, and an approved risk is asked again only when it changed or on another computer.
-- bi-43 Fix a defect at its cause: a builder or a designer is able to fix a defect quickly, without a full product model [218]. Proof: every fix commit holds a test red before it and green after, and no file outside its scope; every finding's commit names it, and the next review counts it fixed. Partly met: see "Asked for, not built".
+- bi-43 Fix a defect at its cause: a builder or a designer is able to fix a defect quickly, without a full product model [218]. Proof: every fix commit holds a test red before it and green after, and no file outside its scope; every finding's commit names it, and the next review counts it fixed.
 - bi-44 Have work reviewed by someone who did not write it: a builder is able to have the work reviewed by a new agent that did not write the code [218]. Proof: no verdict approves while a must-fix finding, a weakened bar or an untested promise stands unaccepted; every acceptance is on the pull request and in the issue's record, with who, when and why.
 - bi-45 Land finished work safely: a builder is able to land finished work through a pull request, its review and a rollback plan [218]. Proof: no pull request is merged with a blocker the ready check names, or a must-fix finding no person accepted; every merge leaves its rollback plan, naming the real merge commit; the tree is clean at the end of every run, apart from what the person left out.
 - bi-46 Check that the product does what was promised: a validator or a product owner is able to check the product against the business intents [218]. Proof: every planned line has a scenario or a reason, kept outside the plan; no verdict reads pass while a scenario failed or did not run, or for more than was checked; every number in a verdict was measured by a tool the quality bar names. Partly met: see "Asked for, not built".
@@ -23,7 +23,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 - Product engineering
   - Specify the product (C1): write the model from a brief; interview the owner when the input is thin; confirm the model on one page; write the model of an existing product from its code.
-  - Analyse a change before it is built (C28), approved, not built yet: analyse the change against the code and the model (R93); approve the analysis on one page (R94) [256].
+  - Analyse a change before it is built (C28): analyse the change against the code and the model; approve the analysis on one page [256].
 - Product design
   - Design the screens and flows (C2): draw the screens that the person clicks through, following a design system for every flow for a feature; approve the screens on one page.
 - Technical design
@@ -33,7 +33,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - Building
   - Build the tasks of the branch's issue test first, one commit per task (C5): build the issue's tasks one at a time, one commit each, in which the usage guide the hidden eval reaches the work by (R11) and a feature held fixed once its build has started (R12) are recommended, not built; write the failing tests first, then the code, in which sending the tests to another service (R13) is recommended, not built; check the work against the quality bar; get a yes before risky work.
 - Fixing
-  - Fix a reported defect, or a review finding, with a test that fails first (C6): find the root cause of a defect, in which finding the tests a defect already has (R16) and understanding the defect again when the tries run out (R17) are recommended, not built; fix the defect with a test that fails first, in which sending a fix's tests to another service (R18) is recommended, not built; fix a review finding.
+  - Fix a reported defect, or a review finding, with a test that fails first (C6): find the root cause of a defect, in which understanding the defect again when the tries run out (R17) is recommended, not built; fix the defect with a test that fails first, in which sending a fix's tests to another service (R18) is recommended, not built; fix a review finding.
 - Reviewing
   - Review the committed work and give it a verdict by rule, without merging (C7): open the work's one pull request; review the work with agents who did not write it, and give one verdict by rule, a fix that has no plan (R91) included, in which checking the whole built work against its standards (R19), sending each finding to whoever can fix it (R20) and checking the whole work again as the product changes (R21) are recommended, not built; show the findings to a person for their review, not delivered yet as a default, in which sending a finding that keeps coming back to a person (R22) and the project's rubric saying when a verdict stands without a person (R23) are recommended, not built.
 - Merging
@@ -104,7 +104,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - Q5 — A missing architecture choice: nothing stops; the design is made from what the context tool gives back, and needs the person's approval only when it rests on Phoenix context or beyond. Decided 2026-12-16 [38]
 - 2026-12-17: C5 builds the tasks /shape-work made for the issue of the current branch, one at a time, committing each, with no stop for the person between tasks; it never builds all open tasks [47] [48].
 - Q7 — Whether a build stops for the person: it never builds all open tasks; it builds the tasks /shape-work made for the current branch's issue, one at a time, committing each, with no stop after each task. Decided 2026-12-17 [48]
-- 2026-12-17: the doubt check off, as at light, is a setting, not a defect: a risky task may then end with no yes; who is asked stays as today (Q52) [47] [44] [45] [46].
+- 2026-12-17: the doubt check off, as at light, is a setting, not a defect: a risky task may then end with no yes (A100) [47] [44] [45] [46].
 - 2026-12-17: the recommendation R15 is approved and written as a proposed feature of C4: an execution unit is a task that passes every test at once, and /shape-work splits every task until it is one [52].
 - 2026-12-17: the recommendations R11, R12, R13 and R14 are approved and written as proposed features of C5; R12 as the owner words it: once the build has started a feature never changes, and the design can change, with the tests and the eval updated [47]. R14 was rejected on 2026-12-28 [229].
 - 2026-12-17: the recommendations R16, R17 and R18 are approved and written as proposed features of C6; a fix's tests go to another service through the same setting as a task's [63] [64].
@@ -198,16 +198,20 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-28: what was asked for on the side panels and is built since is confirmed with that: the two panels and what they show (R80, R81; C23, C24), the groups and the order of the work to come (R83, C24), running a project's work (R84, C25), and the model put right by /learn-work on a yes (R82, C10) [176] [181] [185] [191].
 - 2026-12-28: working on code outside the home (R85 to R90, C26) and one issue in several repositories (R92, C27) are built [204] and confirmed with that too. C26 holds what the product owner confirmed on 2026-12-24 [198] [201] and what the reviews settled after that. It also holds two things that the one who builds it proposed and the product owner had not asked for: the yes to a set-up command, and the clearing of a landed copy [203]. The same confirmation covers the review of a fix with no plan (R91, C7) [202], the next command and the pull request's state (C11) [203], a session for each repository (C25), and the pages this work changed in C3, C4, C7, C8, C10, C11 and C24.
 - 2026-12-24: an issue is named in the code only where its id means something, and with home and code apart the branch may hold none [199]. Where another command's page takes the issue from the branch, closes it at the merge or writes "#<n>", C26 and C27 win when code repositories are set (A44).
-- 2026-12-29: before anything is built, one analysis in seven parts says what the product does today, how it came to be so, the gap, the tests that will show that the change has landed, and what else it reaches, for a new requirement and for a fix [273] [257] [258]. This is a new capability, "Analyse a change before it is built", with two features, under bi-38; bi-38 gains one proof, and bi-43 stays word for word [256] [255].
+- 2026-12-29: before anything is built, one analysis says what is there today, how it came to be so, what changes and which tests will show it [257] [258]. This is a new capability, "Analyse a change before it is built", with two features, under bi-38; bi-38 gains one proof, and bi-43 stays word for word [256] [255].
 - 2026-12-29: the page a person approves is made from that analysis alone, with nothing from the README and nothing picked from the list of assumptions [259] [260]. It replaces a page made of the README's summary and the assumptions that matter most. The last page of a model written from code stops taking these two as well, and keeps its other pages [261].
 - 2026-12-29: a yes confirms only what the change touched, and no longer counts when the analysis changes after it [262].
-- 2026-12-29: /fix-work waits for the person's yes on every fix by default, and no longer only on a risky one; a project whose settings say off gets the analysis shown and no wait [263]. A test that is there already is never rewritten without the person having read that it will be [264].
-- 2026-12-29: the tests a defect already has (R16) are built together with this; understanding a defect again (R17) is not part of it [265].
+- 2026-12-29: a test that is there already is never rewritten without the person having read that it will be [264].
 - 2026-12-29: an analysis opens by saying in two or three sentences what the person approves, and the page shows that opening as it stands [268]. No part of an analysis has a limit of size; one sentence is only the least a part may have [269].
 - 2026-12-29: findings of a review that are fixed together have one analysis, one page and one yes, and each finding still gets its own commit [270].
 - 2026-12-29: the page asks only the open questions that belong to the change, and a yes settles only those [271].
 - 2026-12-29: /build-work stays as it is for now [272].
 - 2026-12-29: an analysis gains a seventh part, Where it came from, the third in the order, because the product owner found six not enough [274] [273]. For a fix it says which commit brought the defect in, when, for which issue and why nobody noticed; for a new requirement, which earlier commits and issues made the product as it is there [275]. The one who writes the model may read the history and the issues for this [276].
+- 2026-12-30: a fix is quick: its analysis works from the defect, the code, git and the issues, and holds only what that fix needs. A new requirement keeps all seven parts [277].
+- 2026-12-30: every fix waits for the person's yes, and no setting turns that off. A new analysis is shown and asked again [278].
+- 2026-12-30: when a person overrides Garura, the record says who approved and why [279].
+- 2026-12-30: Q52, Q58 to Q63 and Q65 are settled, as QUESTIONS.md says [280].
+- 2026-12-30: the analysis of a change and its approval (R93, R94) are built [281]. The feature "Let each agent see only what it may" is confirmed, with the rule that the agent writing the model may read git and the issues [282].
 
 ## Not asked for, may be needed
 
@@ -215,7 +219,6 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Asked for, not built
 
-- One analysis of each change, and its approval on one page (R93, R94), are approved and stand in the features of C28; what they change in the features of C1 and C6 and in "Let each agent see only what it may" is marked there. They are built next, on the same branch [266]. Open work.
 - A command that starts work on an issue will use the same analysis later [267]. Open work.
 - Giving the test writer and the builder of /build-work their part of the analysis of a new requirement is an issue of its own [272]. Open work.
 - Understand a product from a video or a prototype, not only from words, documents or code [6]. Open work.
@@ -232,7 +235,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - A missing architecture choice stops nothing: the design is made from what the context tool gives back, and needs the person's approval only when it rests on Phoenix context or beyond [38]; today a page asks the architect before the design is written, and every design waits for the person's yes [39] [40]. Open work.
 - Under Q5 a missing test command stops no build either [38]; today a design with no test command stops the check of every task [43]. Open work.
 - What only a document asks of building is recommended, not built: R11, R12 and R13 are approved and stand, marked so, inside the features of C5; R14 is rejected.
-- What only a document asks of fixing is recommended, not built: R16, R17 and R18 are approved and stand, marked so, inside the features of C6.
+- What only a document asks of fixing is recommended, not built: R17 and R18 are approved and stand, marked so, inside the features of C6.
 - What only a document asks of reviewing is recommended, not built: R19, R20, R21, R22 and R23 are approved and stand, marked so, inside the features of C7.
 - Every review shows its findings to a person, who decides whether each is fixed or the work goes on [230]; today /review-work does not stop for a person by default, and posts its verdict either way [232]. Open work.
 - The review checks accessibility when the product has a web screen [69]; today no reviewer of /review-work checks it [73]. Open work.
@@ -259,7 +262,6 @@ Garura gives a coding agent commands that take software from a written need to m
 - A team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included (R79, open) [174]. Open work.
 - A risk approved once is not asked about again while it is unchanged (C5, C6), with what the start and the check of a run then count (C19) [208]. Open work.
 - Design a surface that is an agent interface or an API; today only screens are designed (bi-39) [220].
-- Fix a defect that no feature of the product model covers; today it goes to /specify-product first (bi-43) [220].
 - Check the product against the business intents themselves; today the check is against the features' criteria (bi-46) [220].
 
 ## Suspected defects
@@ -289,7 +291,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42, Q47 to Q53, Q56 to Q63 and Q65 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42, Q47 to Q51, Q53, Q56 and Q57 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -523,10 +525,7 @@ Q28, Q38, Q42, Q47 to Q53, Q56 to Q63 and Q65 are open in QUESTIONS.md; the othe
 - [260] person: statement-2026-12-29.md:5
 - [261] person: statement-2026-12-29.md:21
 - [262] person: statement-2026-12-29.md:17-18
-- [263] person: statement-2026-12-29.md:19
 - [264] person: statement-2026-12-29.md:23
-- [265] person: statement-2026-12-29.md:25
-- [266] person: statement-2026-12-29.md:29
 - [267] person: statement-2026-12-29.md:27
 - [268] person: statement-2026-12-29-corrections.md:9
 - [269] person: statement-2026-12-29-corrections.md:8
@@ -537,3 +536,9 @@ Q28, Q38, Q42, Q47 to Q53, Q56 to Q63 and Q65 are open in QUESTIONS.md; the othe
 - [274] person: statement-2026-12-29-where-it-came-from.md:5
 - [275] person: statement-2026-12-29-where-it-came-from.md:7-8
 - [276] person: statement-2026-12-29-where-it-came-from.md:10
+- [277] person: statement-2026-12-30.md:12-13
+- [278] person: statement-2026-12-30.md:14
+- [279] person: statement-2026-12-30.md:8
+- [280] person: statement-2026-12-30.md:15-19
+- [281] person: statement-2026-12-30.md:20
+- [282] person: statement-2026-12-30.md:9

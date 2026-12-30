@@ -187,10 +187,10 @@ after a review, it fixes findings of the open review.
 - **Scripts:** `fix_run.py`, `check_analysis.py`, `run_tests.py`, `check_scope.py`, `findings.py` (which
   finding, and whether it may be fixed), `guard_check.py` (breaks the guarded line in a copy),
   `restore_bar.py`, and the shared `floor_guard.py` and `run_check.py`.
-- **The page:** `analysis.py` makes it from the analysis, whole: the tests that will be written, how it works today, the commit and the issue
-  the defect came from, the approach, every test that is rewritten, and each assumption. It also cuts the test writer's and the
+- **The page:** `analysis.py` makes it from the analysis: what is wrong and why, the commit and the issue it came from, what will change, the
+  tests, and what the analyst assumed. Anything else stands on it only when the fix needs it. The script also cuts the test writer's and the
   builder's part out of it. Several findings have one analysis, one page and one yes.
-- **Stop:** `human.fix-work`, on by default: nothing is tested or fixed before your yes. With it off the page is shown, and the fix goes on. It always stops
+- **Stop:** always: nothing is tested or fixed before your yes, a new analysis asks again, and no setting skips it. It also stops
   when the defect cannot be reproduced, the cause needs a person's decision, or the fix needs a
   design change. A report the model does not cover is a new need and goes to `/specify-product`.
 

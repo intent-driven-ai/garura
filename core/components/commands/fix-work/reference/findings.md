@@ -64,7 +64,7 @@ the code as it is, and fails when the line it guards is broken.
 
 ## A lowered quality bar (`kind: bar`, S19)
 
-1. No agent starts here: nothing is analysed or written. Alone, and with `human.fix-work` on, write the page by
+1. No agent starts here: nothing is analysed or written. Alone, write the page by
    `_shared/asking-a-person.md` from what `finding.json` says was lowered and what comes back, check it with `stop_page.py`,
    and take the stop first.
 2. `python3 <C>/scripts/restore_bar.py --finding <W>/finding.json --out <W>/checks/restore.json` puts the

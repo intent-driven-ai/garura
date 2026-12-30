@@ -7,7 +7,7 @@ Before any test or code of a risky task, its builder writes the approach with wh
 
 ## Context
 - Who: the product names what a revert leaves behind; the builder writes the approach; a fresh-eyes reviewer; the person [2] [3].
-- Depends on: A74, A75, Q52.
+- Depends on: A74, A75, A100.
 - Read first: bi-42; DATA.md, The approach to risky work: when a yes counts.
 - Out of scope: fixes, which Fix the defect with a test that fails first covers; the rollback plan of a merge.
 
@@ -29,7 +29,7 @@ Before any test or code of a risky task, its builder writes the approach with wh
   **The approach and the yes**
   - Risky words: sign-in, permissions, secrets, money, deletion, migrations, deploys, releases [7].
   - The approach: 3-5 sentences, and every line covered [8] (proven by [9]).
-  - The doubt-check setting decides the looks [8]; off, the page says nobody doubted it [3] (Q52).
+  - The doubt-check setting decides the looks [8]; off, the page says nobody doubted it [3].
 - Acceptance criteria:
 
   **What a revert leaves behind**

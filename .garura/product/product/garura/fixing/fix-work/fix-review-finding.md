@@ -3,20 +3,19 @@
 Serves: bi-43   ·   Stage: confirmed - 2026-12-29
 
 ## Intent
-The person's words name the review findings to fix, and each is fixed and committed by itself on the pull request's own branch, proved as its kind asks: wrong behaviour as a defect, a missing test by breaking the line it guards, a lowered quality bar by putting it back [1]. R94, approved and not built yet: findings fixed together have one analysis, one page and one yes [28].
+The person's words name the review findings to fix, and each is fixed and committed by itself on the pull request's own branch, proved as its kind asks: wrong behaviour as a defect, a missing test by breaking the line it guards, a lowered quality bar by putting it back [1]. Findings fixed together have one analysis, one page and one yes [28].
 
 ## Context
 - Who: a developer types /fix-work with ids, all, or words [2]; for a missing test the analyst names the line, the test writer writes the test and the product proves it [3]; the product puts a lowered bar back, and no agent starts [4].
-- Depends on: A94, A95, A96, Q60.
+- Depends on: A94, A95, A96.
 - Read first: bi-43; the capability's rules; Approve the analysis on one page.
 - Out of scope: the review and its verdict; how wrong behaviour is fixed, which Fix the defect with a test that fails first says; unfinished new code, which is fixed as wrong behaviour [4].
 
 ## Expectation
 - What the person sees and enters:
   - The findings taken; for each, what was wrong, what holds now and how it was proved [2] [5].
-  - R94, approved and not built yet: first one page with the one analysis of all the findings that are fixed together, by default, as for every fix [26] [28].
-  - R94: Today for a missing test nothing, unless the rounds run out [3].
-  - For a lowered bar that is fixed alone, with the fix's stop on, one page first; then what was put back [4] (Q60).
+  - First one page with the analysis of all the findings fixed together, and one yes [28].
+  - For a lowered bar fixed alone, first a short page that says what comes back, and their yes; then what was put back [4] [26].
 - When it is refused:
   - Fix a review finding > no pull request
   - Fix a review finding > unknown
@@ -40,9 +39,8 @@ The person's words name the review findings to fix, and each is fixed and commit
   - On another branch, a clean tree switches to it; no branch is cut and no issue filed [12].
 
   **One analysis for all of them**
-  - R94, approved and not built yet: The findings that are fixed together are analysed first, in one analysis, and the person reads one page and says yes once [28].
-  - R94, approved and not built yet: After the yes, each finding is fixed one after the other, and each gets its own commit [28].
-  - R94: Today each finding is a run of its own, from its start to its commit, with its own analysis and its own stop [29].
+  - The findings are analysed first, in one analysis; the person says yes once [28].
+  - After the yes, they are fixed one after the other, each with its own commit [28].
 
   **A missing test**
   - The analysis names the criterion and one line of product code as it reads, with what it reads broken, and an empty scope [13] (proven by [14]).
@@ -52,6 +50,7 @@ The person's words name the review findings to fix, and each is fixed and commit
   - Any change to product code fails the scope [3] (proven by [18]).
 
   **A lowered quality bar**
+  - It is put back only after the person's yes, and needs no analysis [26].
   - "Before" is the commit the change started from [8].
   - A deleted test comes back whole; a changed line reads again as it did; a line taken out stands where it stood; a mark on its own line goes; nothing else changes [8] (proven by [19] [20] [21]).
   - Where git holds no line, that place is named and its mark is taken off by hand, then checked [4] [8] (proven by [22]).
@@ -81,9 +80,10 @@ The person's words name the review findings to fix, and each is fixed and commit
   - Must never: a mark on new code is called gone before the check passes [8] (proven by [22])
 
   **The yes to the analysis**
-  - R94, approved and not built yet: Given default settings and findings that are fixed together, when their analysis is there, then the person reads it once and nothing is fixed before their yes [26] [28] (not proven by a test)
-  - R94, approved and not built yet: Given a yes to the analysis of five findings, when they are fixed, then each of the five has its own commit [28] (not proven by a test)
-  - Must never: R94, approved and not built yet: findings that are fixed together bring more than one analysis, one page or one yes [27] [28] (not proven by a test)
+  - Given findings fixed together, when their analysis is there, then nothing is fixed before the one yes [28] (not proven by a test)
+  - Given a yes to five findings, when they are fixed, then each has its own commit [28] (not proven by a test)
+  - Given a lowered bar fixed alone, when its page is there, then nothing is put back before the yes [26] (not proven by a test)
+  - Must never: findings fixed together bring more than one analysis, one page or one yes [27] [28] (not proven by a test)
 - Example: a developer types "all" for three findings, reads one page about the three and says yes once; three commits follow. F1 is a refund paid twice, fixed as a defect. For F2, no test says a refund is never more than was paid; the new one passes, and fails on the broken copy. For F3, coverage was lowered from 90 to 70, and it reads 90 again.
 
 ## Sources
@@ -113,7 +113,6 @@ The person's words name the review findings to fix, and each is fixed and commit
 - [23] test: garura:core/components/commands/fix-work/scripts/test_findings.py:141-155
 - [24] test: garura:core/components/commands/fix-work/scripts/test_findings.py:156-162
 - [25] test: garura:core/components/commands/fix-work/scripts/test_findings.py:132-140
-- [26] person: statement-2026-12-29.md:19
+- [26] person: statement-2026-12-30.md:16
 - [27] person: statement-2026-12-29-corrections.md:6
 - [28] person: statement-2026-12-29-corrections.md:7
-- [29] code: garura:core/components/commands/fix-work/reference/findings.md:22-32

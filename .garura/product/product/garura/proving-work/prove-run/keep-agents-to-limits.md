@@ -1,6 +1,6 @@
 # Feature: Let each agent see only what it may
 
-Serves: bi-51   ·   Stage: proposed
+Serves: bi-51   ·   Stage: confirmed - 2026-12-30
 
 ## Intent
 Each agent starts from one brief that holds nothing it must never receive, hands its work back as one short form of a fixed shape, and has its words and opened files held against its limits, so an agent that saw what it may not ends the run as incomplete [1] [2] [3] [4].
@@ -33,7 +33,7 @@ Each agent starts from one brief that holds nothing it must never receive, hands
 
   **One brief, with nothing it must never receive**
   - An agent never receives the hidden eval, the run records, the command's working files, the conversation or the author's words; a builder never the tests [8].
-  - R93, approved and not built yet: The one who writes the model may read the history of the code, with its commit messages, and the earlier issues, for the analysis of a change, as data [32]. Its other limits stay.
+  - The agent that writes the model may read git and the issues, as data [32] [33].
   - A builder's task reaches it with each test path replaced; a test writer is kept from code written since the tests were asked for [9].
   - A brief or label changed by hand is found by its fingerprint [6].
 
@@ -58,7 +58,7 @@ Each agent starts from one brief that holds nothing it must never receive, hands
   - Given a brief edited after it was written, when it is read again, then that is named [6] (proven by [22])
   - Must never: a reviewer is given another reviewer's findings [8] (proven by [23])
   - Must never: words naming a forbidden path reach a brief [19] (proven by [24])
-  - R93, approved and not built yet: Given the one who writes the model, when it reads the commits and issues for the analysis of a change, then no leak is named [32] (not proven by a test)
+  - Given the agent that writes the model, when it reads commits and issues, then no leak is named [33] (not proven by a test)
 
   **One thin form that fits**
   - Given a form of 504 words that only agents read, when it is handed in, then it is refused with "has 504 words, and at most 500" [10] (proven by [25])
@@ -109,3 +109,4 @@ Each agent starts from one brief that holds nothing it must never receive, hands
 - [30] test: garura:core/components/commands/_shared/test_run_check.py:327-377
 - [31] test: garura:core/components/commands/_shared/test_run_check.py:449-605
 - [32] person: statement-2026-12-29-where-it-came-from.md:10
+- [33] person: statement-2026-12-30.md:9

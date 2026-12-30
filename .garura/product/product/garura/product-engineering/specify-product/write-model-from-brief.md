@@ -33,7 +33,7 @@ A product owner's brief, or their change of mind, becomes a product model they r
 - Rules:
 
   **What is there already**
-  - R93, approved and not built yet: What the product does already is looked at first, in the model, in the code and in the tests, before a page is written; then what has to be added or changed is known [31] [32].
+  - Before a page is written, the model, the code and the tests are searched for what is there already [31] [32].
 
   **Which product the run writes**
   - The product is the one named, else the one kept for the issue, else the only one there [13].
@@ -75,8 +75,8 @@ A product owner's brief, or their change of mind, becomes a product model they r
   - Must never: a new review runs after a correction [8] (not proven by a test)
 
   **What is there already**
-  - R93, approved and not built yet: Given a requirement that a feature of the model meets in part, when the model is written, then that feature is changed, and only what is missing is added [32] (not proven by a test)
-  - Must never: R93, approved and not built yet: a page is written before what is there already was looked at [31] (not proven by a test)
+  - Given a requirement that a feature of the model meets in part, when the model is written, then that feature is changed, and only what is missing is added [32] (not proven by a test)
+  - Must never: a page is written before what is there already was looked at [31] (not proven by a test)
 - Example: a clinic owner types two paragraphs on booking; the cancellation limit cites the brief's line that states it. Later they type "we've decided: no late-cancellation fee"; the fee's feature becomes a stub, and no page still charges it.
 
 ## Sources

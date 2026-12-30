@@ -254,10 +254,14 @@ class AnalysisTest(Repo):
     def test_s8_a_project_with_no_model_says_so(self):
         """S8: with no product model, a fix names no feature and says the model is absent."""
         shutil.rmtree(os.path.join(self.repo, ".garura/product/product"))
-        self.analysis(feature=None)
-        self.assertIn("model", " ".join(self.check_analysis()[1]["errors"]))
-        self.analysis(feature=None, model="absent")
+        self.analysis(feature=None, intent=None)
         self.assertEqual(self.check_analysis()[0], 0)
+
+    def test_s8_a_fix_names_a_feature_only_when_the_analyst_had_to_look(self):
+        """S8: the report said what the right result is, so nobody opened the product model."""
+        self.analysis(feature=None, intent=None, blast_radius=None, context=None)
+        code, out = self.check_analysis()
+        self.assertEqual(code, 0, out)
 
     def test_s3_cannot_reproduce_says_what_was_tried_and_asks(self):
         """S3: a defect that cannot be reproduced stops with what was tried and a question."""
@@ -319,12 +323,10 @@ class RiskyFixTest(Repo):
         clear = " ".join(self.scope("--not-risky", "it only counts the code once")["problems"])
         self.assertNotIn("approach", clear)
         self.assertIn("No one said yes to the analysis of this fix", clear)  # every fix waits for that yes (S16)
-        config = os.path.join(self.repo, ".garura/core/config.yaml")
-        with open(config, encoding="utf-8") as fh:
-            before = fh.read()
-        write(self.repo, ".garura/core/config.yaml", before + "human:\n  fix-work: off\n")
-        self.assertEqual([p for p in self.scope("--not-risky", "it only counts the code once")["problems"] if "config.yaml" not in p], [])
-        write(self.repo, ".garura/core/config.yaml", before)
+        with open(os.path.join(self.repo, ".garura/core/config.yaml"), "a", encoding="utf-8") as fh:
+            fh.write("human:\n  fix-work: off\n")  # an older config; no setting skips this yes
+        self.assertIn("No one said yes to the analysis of this fix", " ".join(self.scope("--not-risky", "it only counts the code once")["problems"]))
+        os.remove(os.path.join(self.work, "risk.json"))
         self.assertIn("no one said yes", " ".join(self.scope()["problems"]))
         write(self.work, "answer.json", '{"words": "yes, go"}')
         self.assertFalse(self.scope()["ok"], "a yes that does not say what it was given for let the fix pass")
@@ -696,11 +698,11 @@ class RunTest(Repo):
         self.assertEqual(out["branch"], "fix/12-discount-code-taken-off-twice")
 
     def test_s11_tries_and_the_stop_come_from_the_config(self):
-        """S11: fix-work.tries bounds the builder's rounds; 3 and on when the config says nothing."""
+        """S11: fix-work.tries bounds the builder's rounds; 3 when the config says nothing. The stop is always on."""
         cfg = os.path.join(self.repo, "config.yaml")
         write(self.repo, "config.yaml", "human:\n  build-work: on\n  fix-work: off\n\nfix-work:\n  tries: 2\n")
         out = quiet(fix_run.main, ["settings", "--config", cfg])[1]
-        self.assertEqual((out["tries"], out["human"]), (2, "off"))
+        self.assertEqual((out["tries"], out["human"]), (2, "on"))  # no setting turns the yes to a fix off
         out = quiet(fix_run.main, ["settings", "--config", os.path.join(self.repo, "none.yaml")])[1]
         self.assertEqual((out["tries"], out["human"]), (3, "on"))
 

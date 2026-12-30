@@ -112,10 +112,9 @@ def live_features(product):
 
 
 def check_feature(a, product, errors):
+    """A fix names a feature only when the analyst had to look in the product model; one it names is there, and quoted."""
     feature = a.get("feature") or {}
-    if not os.path.isdir(product):
-        if a.get("model") != "absent":
-            errors.append("The project has no product model; say so with \"model\": \"absent\".")
+    if not os.path.isdir(product) or not feature:
         return
     features = live_features(product)
     fid = feature.get("id") if isinstance(feature, dict) else None
