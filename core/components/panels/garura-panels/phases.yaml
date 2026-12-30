@@ -24,7 +24,6 @@ commands:
       review: Fresh eyes compare it with what you gave
       second-review: Fresh eyes read it again
       stop: Your yes to the model
-      features: Your yes to the features
     quiet: [check, record]
   design-ux:
     phase: design

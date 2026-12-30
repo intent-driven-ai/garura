@@ -77,6 +77,7 @@ from, what will change, the tests, and what the agent assumed by itself. For a n
 what is asked, why it is needed and where that reason stands, and then shows every line that changes, in the tree of the product model: the
 business intent, under it the capability, under that the feature. What a line said before, and what is gone, is red. When no source gives a
 reason, the page says so.
+One yes confirms all of it, the features too. You can refuse a feature in the same reply, with your reason: "yes, but no to fn-x: nobody asked for it".
 Say what is wrong in your own words, and the page comes back with a mark on what changed.
 
 At any point, `/view-work` tells you where the work stands and which command comes next. To keep that in sight while you work,

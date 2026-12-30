@@ -421,7 +421,7 @@ class Part:
             at = next((i for i, t in enumerate(out) if t["phase"] == made["phase"] and t["state"] != "done"), len(out))
             out.insert(at, made)
         # a page for each capability takes the place of the step that asks for all of them
-        for step, folders in (("capabilities", "cap-*"), ("features", "features-*")):
+        for step, folders in (("capabilities", "cap-*"),):
             pages = [p for p in glob.glob(os.path.join(self.w, folders)) if os.path.exists(os.path.join(p, "stop.md"))]
             out[:] = [t for t in out if not pages or t["id"] != "%s/%s" % (self.command, step)]
         for place in sorted(glob.glob(os.path.join(self.w, "cap-*")) + glob.glob(os.path.join(self.w, "features-*"))):

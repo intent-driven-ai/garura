@@ -557,7 +557,7 @@ The phases [293]:
 | Phase | Commands | Usual tasks | Found while working |
 |---|---|---|---|
 | 1. Product: what is wanted | /specify-product, its start | Open the issue. Keep what the person gave, word for word. | Each interview question. The choice between options, when it is still an idea. The yes to the restated need. |
-| 2. Spec: what the product must do | /specify-product | Research the subject. Write the needs. Write the capabilities and features. Write the data. Fresh eyes compare it with what was given. Yes to the model. Yes to the features. | One task per capability. One yes per capability's features. Each open question. Fixing what fresh eyes found. |
+| 2. Spec: what the product must do | /specify-product | Research the subject. Write the needs. Write the capabilities and features. Write the data. Fresh eyes compare it with what was given. Yes to the model, with its features. | One task per capability. From code, one yes per capability's features. Each open question. Fixing what fresh eyes found. |
 | 3. Design: how it looks, and how it is built | /design-ux, /design-tech | Screens: design them, fresh eyes check them, draw the pages to click through, yes. Technical: settle what is still open, write the design, set the quality bar, record the decisions that are hard to undo, fresh eyes check it, yes. | One task per flow. One per open area, such as data or sign-in. One per decision record. |
 | 4. Code: built, reviewed and merged | /shape-work, /build-work, /fix-work, /review-work, /merge-work | Plan: cut the branch, commit the model and the design, split the work into tasks, fresh eyes check the plan, write the hidden tests, yes. Build: the tasks of the plan, then all tests and the quality bar. Review: open the pull request, the reviews, the verdict. Merge: commit what is left, write the rollback plan, yes, merge, clean up. | Each build task and checkpoint, with its size. Each finding that must be fixed. Each review the session started itself [308]. |
 | | /fix-work, in place of plan and build | Find the cause. Yes to the analysis. Write the failing test. Fix the cause. Run the checks. Commit. | A question when the cause needs a decision. |
@@ -572,7 +572,7 @@ The steps of each command as they stand today, by their short names; housekeepin
 
 | Command | Step: what the panel calls it | Housekeeping |
 |---|---|---|
-| /specify-product | input: Keep what you gave. model: Write the needs, features and data. map: Map what the product does today. map-stop: Your yes to the map. capabilities: Write each capability. review, second-review: Fresh eyes. stop: Your yes to the model. features: Your yes to the features. | check, record |
+| /specify-product | input: Keep what you gave. model: Write the needs, features and data. map: Map what the product does today. map-stop: Your yes to the map. capabilities: Write each capability. review, second-review: Fresh eyes. stop: Your yes to the model. | check, record |
 | /design-ux | design: Design the screens. no-surface: Say why there is no screen. flows: Write each flow. wires: Draw the screens in text. review, second-review: Fresh eyes. pages-to-open: Draw the pages to click through. stop: Your yes to the screens. | fingerprint, check, record |
 | /design-tech | design: Write the technical design. bar: Set the quality bar. review, second-review: Fresh eyes. stop: Your yes to the design. | fingerprint, check, record |
 | /shape-work | docs: Commit the model and the design. plan: Split the work into tasks. review, second-review: Fresh eyes. eval: Write the hidden tests. stop: Your yes to the plan. | snapshot, guard, check, mark, record |
@@ -583,7 +583,7 @@ The steps of each command as they stand today, by their short names; housekeepin
 | /validate-work | plan: Choose the checks. functional: Hidden tests. own-tests: The project's own tests. performance, accessibility, security: one task each. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | names, record |
 | /learn-work | collect: Collect what happened. lessons: Draft the lessons. judge: Judge what is worth learning. judge-model: Ask what the product model needs. stop: Your yes to what is learned. write: Save the lessons. decisions: Draft the decision records. model: Put the product model right. uat: Your sign-off [305]. | check, record |
 
-The step "Your yes to the features" of /specify-product, and the task "Yes to the features" in phase 2, go once one yes to a change of the model confirms its features too [355]; README lists that under "Asked for, not built". For a model written from code, one yes per capability's features stays [356].
+One yes to a change of the model confirms its features too [355]. For a model written from code, one yes per capability's features stays [356].
 
 Six tasks have no step in a command; each is done when what it leaves is there [296]:
 - Open the issue: the issue exists.

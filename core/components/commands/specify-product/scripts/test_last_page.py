@@ -181,7 +181,7 @@ class TheLastPage(unittest.TestCase):
         for words in ("  bi-1  Patients book (no change)", "\u2514\u2500 cap-removing  Removing people (new)", "\u2514\u2500 fn-remove-person  Remove a person (new)", "new:  " + RULE,
                       "new:  Must never: " + NEVER, "new:  Out of scope: people who come back", "new:  Example: Mia leaves"):
             self.assertIn(words, tree)
-        self.assertNotIn("removal.md", tree)  # the marks of the sources stay in the model
+        self.assertNotIn("removal.md", tree.split("assumed before:")[0])  # the marks of the sources stay in the model
         self.assertNotRegex(tree, r"\d+ (?:more )?lines?|\d+ things?")  # nothing is only counted
 
     def test_S18_the_page_has_its_parts_and_none_on_what_changed_since_last_time(self):
@@ -256,10 +256,7 @@ class TheLastPage(unittest.TestCase):
         self.assertTrue(p.last_page()["ok"])
         self.assertEqual((p.stages()["cap-removing"], p.stages()["cap-paying"]), ("confirmed", "proposed"))
         self.assertIn("Pay by card (fn-pay)", page.split("No part of this change")[1])
-        shown = p.features()
-        self.assertNotIn("Pay by card", shown["show"])
-        p.show(shown["page"])
-        p.features(words="yes")  # a plain yes covers the features of this change
+        self.assertEqual(p.features()["next"], "go-on")
         self.assertEqual((p.stages()["fn-remove-person"], p.stages()["fn-pay"]), ("confirmed", "proposed"))
 
     def test_S33_the_page_asks_and_the_yes_settles_only_the_questions_of_this_change(self):
@@ -284,10 +281,7 @@ class TheLastPage(unittest.TestCase):
         self.assertTrue(p.last_page()["ok"])
         self.assertNotIn("again", p.features())
         write(p.work + "/analysis.json", change(asked="An administrator wants to remove a person at once."))
-        page = p.features()
-        self.assertNotIn("again", page)  # the features the person has before them are answered first
-        p.show(page["page"])
-        out = p.features(words="yes")
+        out = p.features()
         self.assertEqual((out["next"], out["again"]), ("ask", True), out)
         self.assertRegex(self.tree(out["show"]), r"You said yes on \d{4}-\d\d-\d\d\. What changed since then has a mark")
         self.assertIn("remove a person at once. (after your correction)", out["show"])
@@ -370,25 +364,76 @@ class TheLastPage(unittest.TestCase):
             self.assertIn("Q2 \u2014 who is told", fh.read())  # the yes settled it
         self.assertFalse(features.analysis_changed(p.run))
 
-    def test_S33_a_feature_the_person_drops_does_not_bring_the_page_back(self):
-        p, _ = self.page()
-        self.assertTrue(p.last_page()["ok"])
-        p.show(p.features()["page"])
-        out = p.features("--feature", "F1=no, nobody leaves us", words="no")
-        self.assertEqual(p.stages()["fn-remove-person"], "dropped", out)
-        self.assertFalse(features.analysis_changed(p.run))
+    def refusing(self, feature, words="yes, but not that one: nobody asked for it", why="nobody asked for it", kind=AProductThatIsThere):
+        p, out = self.written(kind=kind)
+        self.assertEqual(out["next"], "go-on", features.analysis_problems(p.run))
+        p.show(p.cli("page")[1]["page"])
+        return p, p.features("--feature", "%s=%s" % (feature, why), words=words)
+
+    def test_S32_a_new_feature_refused_with_the_yes_is_dropped_the_rest_is_confirmed_and_nobody_is_asked_again(self):
+        p, out = self.refusing("fn-remove-person")
+        self.assertEqual((out["next"], out["agent"]), ("start", "product-manager"), out)
+        self.assertEqual((p.stages()["fn-remove-person"], p.stages()["cap-removing"]), ("dropped", "confirmed"))
+        with open(PRODUCT + "/care/removing/remove-person.md", encoding="utf-8") as fh:
+            self.assertRegex(fh.read(), r"> Dropped on \d{4}-\d\d-\d\d: nobody asked for it")
+        p.change(PRODUCT + "/care/removing/capability.md", RULE, "Nobody removes a person")
+        out = p.fixed(out["prompt"])
+        self.assertEqual(out["next"], "go-on", out)
+        out = p.features()
+        self.assertEqual((out["next"], out.get("again")), ("go-on", None), out)
+        self.assertIn("You refused fn-remove-person. Because of that these lines changed too: Removing people: Nobody removes a person", out["plain"])
+        self.assertEqual(p.features()["next"], "go-on")
+        p.change(PRODUCT + "/care/removing/capability.md", "Nobody removes a person", "Everybody removes a person")
+        self.assertTrue(p.features()["again"])  # a later change is another matter
+
+    def test_S32_a_refused_change_of_a_feature_that_was_there_puts_back_what_it_said_and_keeps_why(self):
+        class P(AProductThatIsThere):
+            def write_files(q):
+                super().write_files()
+                q.change(PRODUCT + "/care/booking/book-visit.md", "two patients hold the same slot", "three patients hold the same slot")
+                q.change(PRODUCT + "/care/booking/book-visit.md", "confirmed - 2026-12-01", "proposed")
+                with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
+                    index = yaml.safe_load(fh)
+                next(f for f in index["features"] if f["id"] == "fn-book-visit")["stage"] = "proposed"
+                write(PRODUCT + "/_index.yaml", yaml.safe_dump(index, sort_keys=False))
+        p, out = self.refusing("fn-book-visit", why="two is right", kind=P)
+        self.assertEqual(out["next"], "start", out)
+        self.assertEqual((p.stages()["fn-book-visit"], p.stages()["fn-remove-person"]), ("confirmed", "confirmed"))
+        self.assertNotIn("care/booking/book-visit.md", features.pages_changed(p.run))
+        with open(PRODUCT + "/README.md", encoding="utf-8") as fh:
+            self.assertRegex(fh.read(), r"the change of \".+\" \(fn-book-visit\) was refused, and it says what it said before: two is right")
+        p.fixed(out["prompt"])
+        self.assertNotIn("again", p.features())
+
+    def test_S32_a_no_with_no_reason_or_to_no_feature_of_the_page_records_nothing(self):
+        for feature, why, words in (("fn-remove-person", " ", "only with a reason"), ("fn-pay", "no", "confirms no feature fn-pay")):
+            p, out = self.refusing(feature, why=why)
+            self.assertFalse(out["ok"])
+            self.assertIn(words, out["plain"])
+            self.assertEqual((p.stages()["cap-removing"], p.run.data.get("stops") or []), ("proposed", []))
+
+    def test_S32_a_question_that_a_refusal_raises_brings_the_page_back(self):
+        p, out = self.refusing("fn-remove-person")
+        with open(PRODUCT + "/QUESTIONS.md", encoding="utf-8") as fh:
+            text = fh.read()
+        write(PRODUCT + "/QUESTIONS.md", text.replace("## Settled", Q2.replace("Q2 \u2014 who is told", "Q10 \u2014 who leaves").replace("Is the person told that they were removed?", "Who removes a person now?") + "\n## Settled", 1))
+        write(p.work + "/analysis.json", change(questions=["Q10"]))
+        self.assertEqual(p.fixed(out["prompt"])["next"], "go-on")
+        out = p.features()
+        self.assertEqual((out["next"], out.get("again")), ("ask", True), out)
+        self.assertIn("Who removes a person now?", out["show"])
 
     def test_S33_a_rule_that_begins_with_a_word_on_stages_is_a_change_like_any_other(self):
         strip = lambda t: features.STAGE_LINE.sub("", t).split()  # noqa: E731
         self.assertNotEqual(strip("- At this stage: refunds need no approval"), strip("- At this stage: refunds need a yes"))
         self.assertEqual(strip("Serves: bi-1 \u00b7 Stage: proposed"), strip("Serves: bi-1 \u00b7 Stage: confirmed - 2026-12-01"))
 
-    def test_defect_1262_a_features_page_shows_each_assumption_in_full(self):
-        p, _ = self.page()
-        self.assertTrue(p.last_page()["ok"])
-        page = p.features()["show"]
-        self.assertIn("a removed person is told by nobody", page)
-        self.assertIn("a plan has one owner at a time", page)
+    def test_S33_an_older_assumption_a_changed_feature_rests_on_stands_with_it_in_full(self):
+        _, page = self.page()
+        tree = " ".join(self.tree(page).split())
+        for said in ("assumed before: A3 \u2014 a removed person is told by nobody.", "assumed before: A4 \u2014 a plan has one owner at a time."):
+            self.assertIn(said, tree)
+        self.assertNotIn("the front desk measures its phone time", page)  # A1: no changed feature rests on it
 
     def test_defect_1262_a_sentence_that_cites_a_file_in_brackets_stays_without_the_brackets(self):
         said = from_code.summary_of("# P\n\nPatients book visits. An administrator also removes people (removal.md:1-3, 7). Its rules are in rules.py.\n")

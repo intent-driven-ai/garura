@@ -120,15 +120,15 @@ the loop: with findings, a new product manager puts them right.
 - **`off`:** nobody is asked, and nothing is confirmed: show the page when there is a `show`, and go on. The reply says the stop was skipped, and that questions are open (S10).
 
 On an explicit yes: `python3 <S>/run_check.py stop --command specify-product --issue-dir <I> --answer "<their words, as typed>"`. It
-keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named and each business intent whose capabilities
-are all confirmed, settles each question the page asked as proposed and runs the check only, with no agent (S5). Not `ok`: do what `plain` says.
-When they correct or drop something instead: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words,
-as typed>"`, the loop, and this step again, without a new review. Never confirm without the person's explicit yes.
+keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named, its features too, and each business intent whose capabilities
+are all confirmed, settles each question the page asked as proposed and runs the check only, with no agent (S5, S32). Not `ok`: do what `plain` says. When they say yes and refuse a feature in the same reply: in place of that line, `python3 <C>/scripts/features.py refuse --issue-dir <I> --answer
+"<their words, as typed>" --feature fn-x="<their why>" [--feature ...]`, by the feature's id on the page, and the loop (S32). A no with no reason is refused: ask why.
+When they correct something, or answer a question otherwise: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words,
+as typed>"`, the loop, and this step again, without a new review. Nothing is confirmed before their yes to that page. Never confirm without the person's explicit yes.
 
-Not from code, after the yes: `python3 <C>/scripts/features.py next --issue-dir <I>`, and follow the loop, running it again at each `go-on`
-of `handoff.py next`, until it says `go-on` itself. At each `ask` show the page of a capability's features exactly as it is, and record the
-answer with `python3 <C>/scripts/features.py answer --issue-dir <I> --answer "<their words, as typed>" [--feature F3="no, <their why>" ...]
-[--rest yes]`, by label as in step 2 from code (S32). With `again`, their answers changed the analysis: it is the last page once more, answered as above. Its `plain` at `go-on` names each part still not confirmed: say it.
+Not from code, after the yes: `python3 <C>/scripts/features.py next --issue-dir <I>`, and the loop, again at each `go-on` of `handoff.py next`, until it says `go-on` itself.
+No page asks about the features again (S32). With `ask` and `again`, a line changed after the yes: it is the last page once more, answered as above. Its `plain` at `go-on`
+names what changed because of a refusal, and each part still not confirmed: say it.
 
 ## Step 6: Close the run (S11, S14)
 

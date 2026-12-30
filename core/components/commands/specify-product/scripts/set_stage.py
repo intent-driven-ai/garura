@@ -10,8 +10,8 @@ Usage:
 Nothing is confirmed that the person did not name (S5, S32): there is no way to confirm every proposed part at once.
 
 --approve is the person's yes to the last page (handoff.py runs it). It confirms exactly the parts that page named, as
-features.py kept them in <W>/last-named.json when it made the page: from a brief, the business intents and capabilities
-(their features come next, each by name, on a page of their own); from code, nothing new, since each capability and each
+features.py kept them in <W>/last-named.json when it made the page: from a brief, the business intents, the capabilities and
+the features of the change, less those the person refused in the same reply; from code, nothing new, since each capability and each
 feature was confirmed by name on its own page. Then each business intent whose live capabilities in _index.yaml (its
 `intents:`) are all confirmed is confirmed with them, and recorded in <evidence>/approvals.md with the approvals of those
 capabilities (S5): from code, the person's yes on each capability's page; from a brief, the yes to the last page. An intent
@@ -226,12 +226,28 @@ def main(argv):
     return 0 if out["ok"] else 1
 
 
+def decide(product, said):
+    """One line for each decision under README's Decisions, when it has that part."""
+    readme = os.path.join(product, "README.md")
+    if not said or not os.path.isfile(readme):
+        return
+    with open(readme, encoding="utf-8") as fh:
+        words = fh.read()
+    found = re.search(r"(?m)^##\s+Decisions\s*$", words)
+    if found:
+        nxt = re.search(r"(?m)^##\s", words[found.end():])
+        at = found.end() + nxt.start() if nxt else len(words)
+        words = words[:at].rstrip("\n") + "\n" + "".join("- %s\n" % line for line in said) + ("\n" if nxt else "") + words[at:]
+        with open(readme, "w", encoding="utf-8") as fh:
+            fh.write(words)
+
+
 def settle(product, date, only=None, answers=None):
     """Each open question with a proposed answer, settled as proposed: one line at the top of Settled, and one under README's
     Decisions. A question's block goes from wherever it stands, above or below Settled. `only` limits it to those questions;
     `answers` ({Q4: the person's words}) settles a question as the person answered it."""
     answers = answers or {}
-    path, readme = os.path.join(product, "QUESTIONS.md"), os.path.join(product, "README.md")
+    path = os.path.join(product, "QUESTIONS.md")
     if not os.path.isfile(path):
         return []
     with open(path, encoding="utf-8") as fh:
@@ -258,16 +274,7 @@ def settle(product, date, only=None, answers=None):
     text = body.rstrip("\n") + "\n\n## Settled\n" + "".join(line + "\n" for line in lines) + rest
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text.rstrip("\n") + "\n")
-    if os.path.isfile(readme):
-        with open(readme, encoding="utf-8") as fh:
-            words = fh.read()
-        found = re.search(r"(?m)^##\s+Decisions\s*$", words)
-        if found:
-            nxt = re.search(r"(?m)^##\s", words[found.end():])
-            at = found.end() + nxt.start() if nxt else len(words)
-            words = words[:at].rstrip("\n") + "\n" + "".join(line[2:].join(("- ", "\n")) for line in lines) + ("\n" if nxt else "") + words[at:]
-            with open(readme, "w", encoding="utf-8") as fh:
-                fh.write(words)
+    decide(product, [line[2:] for line in lines])
     return done
 
 

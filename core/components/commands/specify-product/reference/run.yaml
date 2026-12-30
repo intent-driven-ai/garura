@@ -91,12 +91,6 @@ steps:
     stop: human.specify-product
     default: "on"
     page: "<W>/stop.md"
-  - id: features
-    says: from a brief, after the last page, each capability's features were answered by name on a page of their own (S32)
-    unless: [{status: mode, is: from-code}, {path: "<W>/analysis.json", key: kind, is: bug}]
-    when: {setting: human.specify-product, is: "on"}
-    outputs: ["<W>/features-*/answer.json"]
-    order: free
   - id: record
     says: the run record is written
     outputs: ["<evidence>/specify-product-*.md"]

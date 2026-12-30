@@ -226,7 +226,6 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Asked for, not built
 
-- One yes to the page that shows a change of a product model confirms its features too, and in the same reply a feature can be refused by name or a question about it answered (C1, C28) [292] [293]. Today that yes confirms only the business intents and the capabilities, and the features are then put to the person again, on one page for each capability [296]. Open work.
 - A command that starts work on an issue will use the same analysis later [267]. Open work.
 - Giving the test writer and the builder of /build-work their part of the analysis of a new requirement is an issue of its own [272]. Open work.
 - Understand a product from a video or a prototype, not only from words, documents or code [6]. Open work.

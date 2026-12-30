@@ -483,6 +483,8 @@ class WhatAnIssueServes(Project):
         self.assertEqual(self.serves(line), (["fn-remind"], []))
         self.write(folder + "evidence/approvals.md", '- 2026-12-01, /specify-product, dev, for the features of features-cap-booking-1: "yes"\n')
         self.assertEqual(self.serves(line), (["cap-booking"], ["fn-remind"]))
+        self.write(folder + "evidence/approvals.md", '- 2026-12-30, /specify-product, dev, for bi-1, cap-booking, fn-remind: "yes"\n')
+        self.assertEqual(self.serves(line)[0], ["fn-remind"])
         self.write(folder + "context/fix-work/analysis.json", json.dumps({"feature": {"id": "fn-cancel", "page": "x"}}, indent=1))
         self.assertEqual(self.serves(line)[0], ["fn-cancel"])
         self.write(folder + "specs/plan.md", "# Plan\n\n## Task 1: A\n**Covers:** fn-remind/criterion-1, fn-cancel/never-1\n")

@@ -74,16 +74,17 @@ model a product owner trusts and a builder can start from.
   (`context/model-parts.md`), and the command points to `/fix-work`, whose analyst starts from them.
 - **Skills:** `author-product-spec`, `propose-intent-options` (refine mode).
 - **Agents:** `product-manager`, which does the work and hands it over once; `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given only `<product>` and fixed questions.
-- **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`, `features.py` (the pages of
-  each capability's features).
+- **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`, `features.py` (what the yes confirms,
+  a feature refused with it, and, from code, the pages of each capability's features).
 - **The page:** the last page says what is asked and what was done before, why it is needed, with the source of the reason and its words (or that nothing
   says why), and then every line of the model that changed, as it was and as it is, in one tree: business intent, capability, feature (ADR 087). Lines
   that belong to none of them stand below it. A script finds the lines (`_shared/model_tree.py`); what was and what is gone is red.
 - **No guesses:** the product manager works from what the person gave, the code, the model and the context. What none of them says is a question. The
   check refuses a new assumption; one from before stays until a change reaches it.
-- **Stop:** `human.specify-product`, on by default. Nothing is confirmed that the person did not name
-  with a yes: the last page confirms the capabilities of this change (from code, nothing new), and each
-  capability's features are then answered one by one, by label; with the stop off, every stage stays `proposed`.
+- **Stop:** `human.specify-product`, on by default. Nothing is confirmed that the person did not see and say yes to. One yes to the last
+  page confirms the intents, capabilities and features of this change, and in the same reply a feature can be refused by name, with the
+  reason (ADR 088). From code, where no tree is shown, each capability's features are answered one by one, by label. With the stop off,
+  every stage stays `proposed`.
 
 ## design-ux — UX designed
 

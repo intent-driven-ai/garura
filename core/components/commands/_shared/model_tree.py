@@ -231,6 +231,8 @@ def drawn(page, pages, since, indent):
             out += line(True, indent, "was:  ", a) + line(False, indent, "now%s:  " % mark, b)
     for was, now, _ in (since.get("back") or {}).get(page) or []:
         out += line(False, indent, BACK + ": ", now if now is not None else "it stays: " + was)
+    for text in (pages.get(page) or {}).get("rests") or []:  # what this feature rests on, assumed before and not changed
+        out += line(False, indent, "assumed before: ", text)
     return out
 
 

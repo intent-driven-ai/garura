@@ -82,21 +82,12 @@ class ProductProject(RoleProject):
         if words is not None:
             self.say(words)
             argv = ("--answer", words) + argv
-        return call(features.main, ["answer" if words is not None else "next", "--issue-dir", self.issue, "--manifest", self.run.manifest_file, *argv])[1]
+        return call(features.main, ["refuse" if words is not None else "next", "--issue-dir", self.issue, "--manifest", self.run.manifest_file, *argv])[1]
 
     def stages(self):
         with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
             idx = yaml.safe_load(fh)
         return {e["id"]: (str(e.get("stage") or "").split() or [None])[0] for k in ("intents", "capabilities", "features") for e in idx[k]}
-
-    def features_page(self, words="yes"):
-        """After the last page, the features of each capability, answered by name (S32)."""
-        page = self.features()
-        assert page["next"] == "ask", page
-        self.show(page["page"])
-        out = self.features(words=words)
-        assert out["next"] == "go-on", out
-        return page, out
 
     def review(self, *findings, n=1):
         text = os.path.join(COMMANDS, self.command, "reference", "review-questions.md")
@@ -119,8 +110,6 @@ class ProductProject(RoleProject):
                 self.review(n=n)
         if leave_out != "stop":
             self.last_page()
-            if leave_out != "features":
-                self.features_page()
         if leave_out == "check":  # the page of an analysis runs the check itself, so it is gone only after that
             os.remove(self.run.work + "/check.json")
         if leave_out != "record":
@@ -200,31 +189,23 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
         self.assertIn("- Answer: none proposed, because no source backs a number", out["show"])
         self.assertNotIn("how it is built", out["show"])
         approve = out["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("It confirms no feature", approve)
+        self.assertIn("To refuse a feature, say in the same reply which one and why", approve)
         self.assertIn("- the business intent Patients book (bi-1)", approve)
         self.assertIn("- the capability Booking (cap-booking)", approve)
-        self.assertNotIn("fn-book-visit", approve)
+        self.assertIn("- the feature Book a visit (fn-book-visit)", approve)
         self.assertTrue(p.last_page()["ok"])
-        self.assertEqual(p.stages(), {"bi-1": "confirmed", "cap-booking": "confirmed", "fn-book-visit": "proposed"})  # S5: only what it named
+        self.assertEqual(p.stages(), {"bi-1": "confirmed", "cap-booking": "confirmed", "fn-book-visit": "confirmed"})  # S5, S32: what it named, its features too
+        self.assertIn("for bi-1, cap-booking, fn-book-visit", open(p.issue + "/evidence/approvals.md", encoding="utf-8").read())
 
-    def test_S32_from_a_brief_each_capabilitys_features_come_after_the_last_page_and_only_a_named_yes_confirms_one(self):
+    def test_S32_from_a_brief_one_yes_confirms_the_features_too_and_no_page_asks_about_them_again(self):
         p = self.project("standard")
         p.collect(p.started)
         p.write_it(p.choices()[1]["prompt"])
-        p.last_page()
-        page = p.features()
-        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "features-cap-booking-1"))
-        self.assertIn("- **F1 Book a visit**: A patient books a free slot with a physiotherapist, and never a slot that is taken.", page["show"])
-        self.assertNotIn("test proves", page["show"])  # from a brief there is no test to speak of
-        p.show(page["page"])
-        out = p.features("--feature", "F1=no", words="F1: no")
-        self.assertFalse(out["ok"])
-        self.assertIn("only with a reason", out["plain"])
-        self.assertEqual(p.stages()["fn-book-visit"], "proposed")
-        out = p.features("--feature", "F1=yes", words="F1: yes")
-        self.assertEqual(out["next"], "go-on")
-        self.assertEqual(p.stages()["fn-book-visit"], "confirmed")
+        self.assertTrue(p.last_page()["ok"])
+        out = p.features()
+        self.assertEqual((out["next"], p.stages()["fn-book-visit"]), ("go-on", "confirmed"))
         self.assertIn("Every part of the model was confirmed or dropped by name", out["plain"])
+        self.assertFalse([f for f in os.listdir(p.work) if f.startswith("features-")])
 
     def test_S10_with_the_stop_off_the_interview_still_asks_and_nothing_is_confirmed(self):
         p = self.project("standard", settings={"specify-product": "off"})

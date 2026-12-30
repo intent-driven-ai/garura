@@ -668,6 +668,8 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
     entry.update({"skipped": True} if skipped else {"answer": answer})
     if not skipped:
         entry.update(by=approvals.who(run.root, run.dir, run.command), on=stamp(entry["at"])[:19] + "Z", **({"declined": True} if declined else {}))
+        parts = (read_json(os.path.join(run.root, run.work, "last-named.json")) or {}).get("confirm")
+        entry.update({"parts": parts} if parts and not declined else {})
         if run.command != "merge-work" and not declined:  # the yes to a merge goes to the branch it lands on (merge_run.py)
             approvals.add(os.path.join(run.root, run.dir), approval_of(run.command, entry))
         if about and not declined:
@@ -782,7 +784,8 @@ def record_choices(run, answer, changes=None, refused=(), remark=None):
 
 
 def approval_of(command, entry):
-    return {"at": entry["on"], "command": command, "by": entry["by"], "words": entry["answer"]}
+    """What approvals.md keeps of a yes; with the parts of the product model it confirms, when the command's page named them."""
+    return {"at": entry["on"], "command": command, "by": entry["by"] + (", for %s" % ", ".join(entry["parts"]) if entry.get("parts") else ""), "words": entry["answer"]}
 
 
 def record_skip(run, step_id, why):
