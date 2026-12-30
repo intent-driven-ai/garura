@@ -23,7 +23,7 @@ Serves: bi-38
 | Change the model | product owner | the change | the pages it touches | the check still fails after its one round of fixes: as in Specify a product |
 | Name the product | product owner | a name, or none | its own folder | the name is not a product name: "<name> is not a product name: use lower-case letters, digits and hyphens, such as <a name>."; several products and none named: "This repository holds the products <names>: name the one the work is on, as the first word of the command, such as /design-tech <a product>."; the model sits directly in the product place: "This repository's product model sits directly in <the place>, not in a folder of its own: run the Garura install, which moves it into one." |
 | Answer a page | product owner | their words | questions settled | the reply decides nothing: no message, because Garura asks again, saying what each choice changes; a question that is not on the page: "the page of <capability> has no <question>"; a capability the map does not hold: "the map has no <capability>" |
-| Confirm the model | product owner | an explicit yes | parts confirmed | the reply decides nothing: no message, because Garura asks again, saying what each choice changes |
+| Confirm the model | product owner | an explicit yes, with it a no to a feature and the reason [13] | parts confirmed | the reply decides nothing: no message, because Garura asks again, saying what each choice changes; a feature is refused with no reason: no message, because Garura asks for the reason and records nothing before it has one |
 | Correct the model | product owner | what is wrong | pages corrected | a part is dropped with no reason: no message, because the author passes on the owner's reason |
 | Map a product that exists | product owner | repositories, documents | the map | the check still fails after its one round of fixes: as in Specify a product |
 | Write a capability from code | the product | one mapped capability | its pages | the check still fails after its one round of fixes: as in Specify a product |
@@ -46,3 +46,4 @@ Messages as the code words them [4] [5] [6] [7] [8] [9].
 - [10] person: statement-2026-12-30-design.md:14
 - [11] person: statement-2026-12-30-design.md:18
 - [12] person: issue-1282.md:35
+- [13] person: issue-1283.md:15

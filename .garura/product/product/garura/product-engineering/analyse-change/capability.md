@@ -6,7 +6,7 @@ Before anything is built, one analysis says what changes and why, and a person a
 
 **For:** a product owner who asks for a change of the model; a developer or a tester with a defect [1].
 **In:** the analysis in /specify-product and in /fix-work, and the page that shows it [1] [5] [6].
-**Out:** the yes to each feature by name, which comes after this page [6]; the pages of the map and of each capability of a model written from code [7]; a command that starts work on an issue, which will use the analysis later [8]; giving the agents of /build-work their part [14].
+**Out:** the pages of a model written from code, which are the map, the page of each capability and the pages where its features are confirmed by name [7] [24]; a command that starts work on an issue, which will use the analysis later [8]; giving the agents of /build-work their part [14].
 **Never:** fills the page from the README's summary or the list of assumptions, save for their lines that changed [2] [9] [23]; shows the builder the tests that will be written [10].
 
 ## Rules
@@ -36,7 +36,7 @@ Before anything is built, one analysis says what changes and why, and a person a
 | Analyse a change | the product | the requirement or the defect, the code, the tests, the commits and issues; the model, for a fix only when it is needed | an analysis of a change | a part is missing: "The analysis has no part <name>"; no opening: "The analysis does not open by saying what the person approves"; an approach with no source: "The approach rests on <what>, which has no source, and Assumptions does not say so"; a commit not in the history: "The analysis names commit <c>, which is not in the history of the code"; a reason that its source does not hold: no message, because it is put right before a person reads the page |
 | Read the commits and the issues | the product | the place in the code | the commits that made it as it is, and the issues they were for | an issue cannot be read: no message, because the analysis names it as not read and goes on (A99) |
 | Show the analysis | the product | an analysis of a change | the page | none |
-| Approve the analysis | product owner, developer, tester | an explicit yes, or what is wrong | the go-ahead, or the analysis put right and shown again | the reply decides nothing: no message, because Garura asks again, saying what each choice changes; changed since the yes: "You said yes on <date>. Then: <old>. Now: <new>." |
+| Approve the analysis | product owner, developer, tester | an explicit yes, with it a no to a feature and the reason [25], or what is wrong | the go-ahead, or the analysis put right and shown again | the reply decides nothing: no message, because Garura asks again, saying what each choice changes; a feature is refused with no reason: no message, because Garura asks for the reason and records nothing before it has one; changed since the yes: "You said yes on <date>. Then: <old>. Now: <new>." |
 
 These messages are Garura's own words (A86), except the one for a change after the yes, which the product owner approved [13].
 
@@ -63,3 +63,5 @@ These messages are Garura's own words (A86), except the one for a change after t
 - [21] person: statement-2026-12-30.md:12
 - [22] person: statement-2026-12-30-design.md:25
 - [23] person: statement-2026-12-30-design.md:19
+- [24] person: issue-1283.md:17
+- [25] person: issue-1283.md:15

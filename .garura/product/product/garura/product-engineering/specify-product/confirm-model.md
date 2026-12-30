@@ -1,6 +1,6 @@
 # Feature: Confirm the model on one page
 
-Serves: bi-38   ·   Stage: confirmed - 2026-12-29
+Serves: bi-38   ·   Stage: confirmed - 2026-12-30
 
 ## Intent
 A script has checked the model, and so has a reviewer with fresh eyes where the project's review setting asks for one, which light does not, before the owner reads the analysis of the change on one page, with its open questions, and only their explicit yes confirms the model [1] [29] [34].
@@ -14,11 +14,12 @@ A script has checked the model, and so has a reviewer with fresh eyes where the 
 ## Expectation
 - What the person sees and enters:
   - Nothing while the check passes; when it still fails after its round, what fails [5]. Nothing of the review; its findings go to a new author [4].
-  - One page, whole [6], as Approve the analysis on one page says [29]. They type yes, or answer a question otherwise.
+  - One page, whole [6], as Approve the analysis on one page says [29]. They type yes, or answer a question otherwise. For a change of the model, that one yes confirms its business intents, its capabilities and its features [38], and in the same reply they can refuse a feature by name, with the reason [39].
   - For a model written from code: what the yes confirms, what changed, the open questions and the links [35].
 - When it is refused:
   - Specify a product > the check still fails after its one round of fixes
   - Confirm the model > the reply decides nothing
+  - Confirm the model > a feature is refused with no reason
 - What the product keeps: the check's answer and the reviewer's findings, in the run's folder [9] [10]; the owner's words, who and when; each part they confirmed, with the date; each question with a proposed answer settled as one line [2] [11].
 - What it sends: every problem the check finds, at once, to one new author [3] [5]; the model, its sources and the review questions to the reviewer [4] [12].
 - Rules:
@@ -39,7 +40,7 @@ A script has checked the model, and so has a reviewer with fresh eyes where the 
 
   **The page that shows the analysis**
   - The last page of a model written from code takes nothing from the README's summary or the list of assumptions [31].
-  - The features are confirmed by name after this page. Their pages show each assumption a feature rests on, in full [33].
+  - The features of a model written from code are put to the owner by name, on pages of their own, because no tree is shown there [36]. Those pages show each assumption a feature rests on, in full [33].
 - Acceptance criteria:
 
   **The check**
@@ -67,10 +68,11 @@ A script has checked the model, and so has a reviewer with fresh eyes where the 
   **The page that shows the analysis**
   - Given a change of the model, when the last page is made, then it shows the analysis of that change [29] (not proven by a test)
   - Given an open question of an earlier change, when the page is made and the owner says yes, then the page did not ask it and it stays open [34] (not proven by a test)
-  - Given a feature that rests on two assumptions, when its page is shown, then both stand there in full [33] (not proven by a test)
+  - Given a model written from code, when the page of each capability is answered, then its features are put to the owner by name, on pages of their own [36] (proven by [37])
+  - Given a feature of a model written from code that rests on two assumptions, when it is put to the owner, then both stand on that page in full [33] (not proven by a test)
   - Given a model written from code, when its last page is made, then it holds what the yes confirms, what changed, the open questions and the links, and nothing else [31] [35] (not proven by a test)
   - Given the last page turned off, when the pages of the model are written, then the analysis is still shown, and nothing is confirmed [32] (A90) (not proven by a test)
-- Example: a refusal worded on a feature page is named by the check, and a new author names the row instead; the reviewer finds a fee the brief never mentions, which moves to "Not asked for, may be needed"; the owner then types yes and answers one question otherwise, and that question is settled as they said.
+- Example: a refusal worded on a feature page is named by the check, and a new author names the row instead; the reviewer finds a fee the brief never mentions, which moves to "Not asked for, may be needed"; the owner then answers one question otherwise, and that question is settled as they said; the page comes again, and one yes to it confirms the change with its features.
 
 ## Sources
 - Checked against: garura 4333345d52f81a1acae4d8f2169e8ad6a2eb1239
@@ -106,3 +108,7 @@ A script has checked the model, and so has a reviewer with fresh eyes where the 
 - [33] person: statement-2026-12-29.md:20
 - [34] person: statement-2026-12-29-corrections.md:10
 - [35] person: statement-2026-12-30.md:19
+- [36] person: issue-1283.md:17
+- [37] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:1082-1100
+- [38] person: statement-2026-12-30-one-yes.md:7-9
+- [39] person: issue-1283.md:15

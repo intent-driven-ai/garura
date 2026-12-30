@@ -583,6 +583,8 @@ The steps of each command as they stand today, by their short names; housekeepin
 | /validate-work | plan: Choose the checks. functional: Hidden tests. own-tests: The project's own tests. performance, accessibility, security: one task each. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | names, record |
 | /learn-work | collect: Collect what happened. lessons: Draft the lessons. judge: Judge what is worth learning. judge-model: Ask what the product model needs. stop: Your yes to what is learned. write: Save the lessons. decisions: Draft the decision records. model: Put the product model right. uat: Your sign-off [305]. | check, record |
 
+The step "Your yes to the features" of /specify-product, and the task "Yes to the features" in phase 2, go once one yes to a change of the model confirms its features too [355]; README lists that under "Asked for, not built". For a model written from code, one yes per capability's features stays [356].
+
 Six tasks have no step in a command; each is done when what it leaves is there [296]:
 - Open the issue: the issue exists.
 - Cut the branch: the branch exists.
@@ -933,3 +935,5 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [352] person: statement-2026-12-30-design.md:10-12
 - [353] person: statement-2026-12-30-design.md:13, 19
 - [354] person: statement-2026-12-30-design.md:20
+- [355] person: statement-2026-12-30-one-yes.md:7-9
+- [356] person: issue-1283.md:17

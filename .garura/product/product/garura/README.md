@@ -212,9 +212,13 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-30: when a person overrides Garura, the record says who approved and why [279].
 - 2026-12-30: Q52, Q58 to Q63 and Q65 are settled, as QUESTIONS.md says [280].
 - 2026-12-30: the analysis of a change and its approval (R93, R94) are built [281]. The feature "Let each agent see only what it may" is confirmed, with the rule that the agent writing the model may read git and the issues [282].
-- 2026-12-30: the page on which a person approves a change of a product model says why the change is needed and which source says so, or that nothing says why. Then it shows every line that changed. A line of a business intent, a capability or a feature stands in one tree, and any other line stands below that tree [284] [289]. This holds for a new requirement, an enhancement and a change of mind alike [286]. The analysis of such a change no longer has the seven parts decided on 2026-12-29, and it opens with what is asked [290] [291]. Its page no longer has a part "What changed since last time". It no longer sorts the changes into three lists, and it no longer gives only a number for some of the changed lines [285]. The page of a fix, the page where features are confirmed by name and the layout of the pages of a model written from code stay as they are [286].
+- 2026-12-30: the page on which a person approves a change of a product model says why the change is needed and which source says so, or that nothing says why. Then it shows every line that changed. A line of a business intent, a capability or a feature stands in one tree, and any other line stands below that tree [284] [289]. This holds for a new requirement, an enhancement and a change of mind alike [286]. The analysis of such a change no longer has the seven parts decided on 2026-12-29, and it opens with what is asked [290] [291]. Its page no longer has a part "What changed since last time". It no longer sorts the changes into three lists, and it no longer gives only a number for some of the changed lines [285]. The page of a fix and the layout of the pages of a model written from code stay as they are [286]. The page where features are confirmed by name stayed too, until the decision below on one yes [286] [292].
 - 2026-12-30: nothing new is assumed in a product model, from a brief or from code. What no source says is a question to the owner, and an assumption that is there stays until a change reaches it [287]. This change reached A88, A89 and A98, so they are replaced.
 - Q68 — A capability that serves two business intents: Once, under its first intent, with "also serves" and the other intent beside it, as you decided for a feature. When one of its features stands under the other intent, the capability is named there as well, only to show the place. Decided 2026-12-30
+- 2026-12-30: one yes to the page that shows a change of a product model confirms everything the change touched: the business intents, the capabilities and the features [292]. The person is not asked about the features a second time. In the same reply they can refuse a feature by name with a reason, or answer a question about it [293]. This replaces the decision of 2026-12-29 that the features are confirmed by name after that page [294]. The features of a model written from code are still confirmed by name, because no tree is shown there [295].
+- Q69 — Refusing a feature that was there before the change: Only this change. The feature says again what it said before, and your reason is kept. A feature that is new goes as a whole. Decided 2026-12-30
+- Q70 — The assumptions a changed feature rests on: Yes. Each assumption that a changed feature rests on stands on the page in full, with the feature that rests on it. Decided 2026-12-30
+- Q71 — A yes and an answer in one reply: With your yes to the page that comes again. It marks each line that your answer changed, and one yes confirms everything on it. Decided 2026-12-30
 
 ## Not asked for, may be needed
 
@@ -222,6 +226,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Asked for, not built
 
+- One yes to the page that shows a change of a product model confirms its features too, and in the same reply a feature can be refused by name or a question about it answered (C1, C28) [292] [293]. Today that yes confirms only the business intents and the capabilities, and the features are then put to the person again, on one page for each capability [296]. Open work.
 - The page that says why a change is needed and shows every changed line in one tree, and the check that refuses a new assumption (C1, C28) [284] [287]. Today the page lists the changes under three headings and only counts most of the lines, and a new assumption passes [288]. Open work.
 - A command that starts work on an issue will use the same analysis later [267]. Open work.
 - Giving the test writer and the builder of /build-work their part of the analysis of a new requirement is an issue of its own [272]. Open work.
@@ -295,7 +300,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42, Q47 to Q51, Q53, Q56, Q57 and Q68 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42, Q47 to Q51, Q53, Q56, Q57 and Q69 to Q71 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -555,3 +560,8 @@ Q28, Q38, Q42, Q47 to Q51, Q53, Q56, Q57 and Q68 are open in QUESTIONS.md; the o
 - [289] person: statement-2026-12-30-design.md:19, 21
 - [290] document: garura:df89daaa:docs/adr/086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md:7
 - [291] document: garura:df89daaa:docs/adr/086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md:27
+- [292] person: statement-2026-12-30-one-yes.md:7-9
+- [293] person: issue-1283.md:15
+- [294] person: statement-2026-12-29.md:20
+- [295] person: issue-1283.md:17
+- [296] person: issue-1283.md:9
