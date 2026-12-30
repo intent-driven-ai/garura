@@ -135,11 +135,16 @@ def check_feature(a, product, errors, needed=False):
         errors.append("The criterion is not a line of the page of %s: quote it as the page says it." % fid)
 
 
+def names_whole(text, name):
+    """Does the text name this file? test_lessons.py does not name lessons.py (#1286)."""
+    return bool(re.search(r"(?<![\w-])(?<![\w-]\.)%s(?![\w-])" % re.escape(name), text))
+
+
 def check_parts(a, tests, builder, errors):
     scope = [norm(s.get("file")) for s in a.get("scope") or [] if isinstance(s, dict)]
     location = norm((a.get("location") or {}).get("file") or "")
     for path in sorted(set(scope + ([location] if location else []))):
-        if path and (path in tests or (os.path.basename(path) in tests and "/" in path)):
+        if path and (names_whole(tests, path) or "/" in path and names_whole(tests, os.path.basename(path))):
             errors.append("The test writer's part names %s, a file of the cause or the scope: say the steps, the results, the expectations and why a "
                           "test is rewritten without it." % path)
     cause = a.get("cause") or {}
