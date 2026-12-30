@@ -440,7 +440,7 @@ test('S7 the drift, the latest seven reports and what is left for later', async 
     list: { later: ['Some day (#30)', 'An idea'] }, sessions: [session('Ended #14', 'done', { pid: undefined }), session('Ended alone', 'done', { pid: undefined }), session('Waits for a word', 'done')],
     minute: minute({ open: [30, 29, 28, 27, 26, 25, 24, 23, 22].map(n => issue(n, 'Issue ' + n)), done: [{ number: 14, title: 'Cancel' }], drift: ['Cancel: no feature (#14)'], notes: ['#9 was not found in GitHub.'] }),
   })
-  for (const [words, isThere] of [[/^Drift: the model is behind, needs \/learn-work \(1\)$/, true], [/^≠ Cancel: no feature \(#14\)$/, true], [/^Reported lately \(7\)$/, true], [/Issue 23/, true], [/Issue 22/, false], [/^• Issue 30/, false],
+  for (const [words, isThere] of [[/^Drift: the model is behind, needs \/specify-product \(1\)$/, true], [/^≠ Cancel: no feature \(#14\)$/, true], [/^Reported lately \(7\)$/, true], [/Issue 23/, true], [/Issue 22/, false], [/^• Issue 30/, false],
     [/^Later \(2\)$/, true], [/^Done lately \(2\)$/, true], [/^✓ Ended alone$/, true], [/^✓ Ended #14$/, false], [/^• Waits for a word$/, true], [/^#9 was not found/, true]] as [RegExp, boolean][])
     expect([String(words), await it.has(words)]).toEqual([String(words), isThere])
   await it.ui.unmount()

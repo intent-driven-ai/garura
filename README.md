@@ -27,7 +27,7 @@ and what the brief does not say is a question to you, never a guess.
 
 - **Learnable.** After work merges, `/learn-work` collects what happened by itself: the
   commits, the review and test verdicts, the fixes and what was left open. It drafts the lessons from
-  that, each with the evidence behind it, and you approve the ones to keep.
+  that, each with the evidence behind it and the code to follow, and you approve the ones to keep.
 
 *In a blind comparison two judges ranked the `standard` model first as a record of what was asked, and first to
 build from.*
@@ -146,7 +146,7 @@ The commands fit the tools your team already has, and the pace it works at.
 | 6 Reviewed | `/review-work` | Reviews without merging: opens the one pull request and has one to four reviewers who did not write the code (three at `standard`: code, security, test coverage) give a verdict by rule | the pull request and one verdict comment |
 | 6 Merged | `/merge-work` | Takes finished work to the base with one command and one yes: commits what is left of it, reviews it when it has no verdict, stops when changes are asked for, shows one page with the rollback plan, merges, and leaves a clean tree | the merge; the rollback plan; the branch deleted |
 | 9 Validated | `/validate-work` | Runs the hidden eval by script (off at `light`), says what was checked and what was not, and has auditors check performance, accessibility and security against `CONSTRAINTS.md` | one verdict comment |
-| 7 and 10 Knowledge updated, UAT recorded | `/learn-work` | Learns from what was built: standards, design, work intelligence and templates for the project's context, and what the product model has to say now. Drafts ADRs, and records the product owner's sign-off | project context, the product model, ADRs, a sign-off comment |
+| 7 and 10 Knowledge updated, UAT recorded | `/learn-work` | Learns from what was built: standards, design, work intelligence and templates for the project's context, each with the code to follow. Drafts ADRs, and records the product owner's sign-off | project context, ADRs, a sign-off comment |
 | Any time | `/view-work` | Shows where the work stands and which command comes next, without changing anything | nothing |
 
 Two side panels stand beside them, in Claude Code:

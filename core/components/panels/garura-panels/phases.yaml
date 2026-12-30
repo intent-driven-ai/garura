@@ -138,11 +138,9 @@ commands:
       collect: Collect what happened
       lessons: {name: Draft the lessons, who: the lessons analyst}
       judge: Judge what is worth learning
-      judge-model: Ask what the product model needs
       stop: Your yes to what is learned
       write: Save the lessons
       decisions: Draft the decision records
-      model: Put the product model right
       uat: Your sign-off
     quiet: [check, record]
 

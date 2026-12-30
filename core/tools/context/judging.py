@@ -3,22 +3,25 @@
 judging.py — is a lesson of merged work worth learning? The context tool decides that, and says why (#1198).
 
 /learn-work hands in what its lessons analyst drafted, each lesson with a shelf, a title, its rule and the text that would be written. For each one this file looks what the
-project's context and Phoenix context hold near it, has a model compare them once, for all lessons together, and answers with one of
+project's context, its accepted decision records, its written standards and Phoenix context hold near it, has a model compare them once, for all lessons together, and answers with one of
 
   new            nothing held says it. It may go on its shelf of the project's context: standards, design, domain-knowledge,
                  work-intelligence or templates
   out-of-date    a section of this project's context says what is no longer so; `says` names it, so that only that section is replaced
-  already-said   this project or Phoenix context says it; `says` names where
+  already-said   this project (its context, a decision record or a written standard) or Phoenix context says it; `says` names where
   seen-once      a lesson of work intelligence that was seen on one issue only. It is kept with that issue (SEEN_ONCE), and when another issue shows
                  the same, the two together are `new` and `seen_on` names both
-  not-a-lesson   the next builder here would do the same without it: how one defect was fixed, or advice that holds in any project
+  not-a-lesson   the next builder here would do the same without it: how one defect was fixed, or advice that holds in any project. Or it says what the
+                 product does, which is for the product model to say
 
 A lesson with the shelf `decision` is a choice that is hard to undo; an accepted decision record that holds it makes it already-said.
 
-The product model is part of the project's context for a lookup, and it is not compared here: what it should say is the product manager's to decide.
+The request names the folders of the project's decision records and written standards (`records`, `standards`); the records the settings name are read too. The project's
+context has places of its own beside them, and so has Phoenix context. The product model is part of the project's context for a lookup, and it is not read here.
 
-A script holds the model to this: what is already said or out of date names a section it was shown, only this project's own context can be out of date,
-and work intelligence needs two issues. Without a model nobody judged, so the request is refused with finder_unavailable and nothing is taken as new.
+A script holds the model to this: what is already said or out of date names a section it was shown, only this project's own context can be out of date
+(a lesson against a record or a standard is new, and says so), and work intelligence needs two issues. Without a model nobody judged, so the request is refused
+with finder_unavailable and nothing is taken as new.
 Judging writes no page of any context: a person says yes first (updates.py). Only the notes of what was seen once are kept, each with its issue. No lookup and
 no role reads them; this file is the one place that reads them across issues.
 
@@ -29,9 +32,9 @@ import json
 import os
 import time
 
+import library
 import local_finder
 from gathered import folder_of, issue_of, order, write_whole
-from library import KINDS
 from model import unavailable
 from updates import fingerprint, now
 
@@ -39,20 +42,22 @@ SHELVES = ("standards", "design", "domain-knowledge", "work-intelligence", "temp
 VERDICTS = ("new", "out-of-date", "already-said", "seen-once", "not-a-lesson")
 SEEN_ONCE = "context/seen-once.json"  # inside an issue's short-term folder
 ROLE = "lessons-analyst"
-MOST_NEAR = 5  # sections shown for one lesson from each of the two contexts
+MOST_NEAR = 5  # sections shown for one lesson from each of three: the project's context, its records and standards, and Phoenix context
 MOST_WORDS = 220  # of one section
 MOST_WRITTEN = 500  # of what one lesson would write
 SECONDS = 180
 
 JUDGE = """You decide which lessons of finished work a project keeps. You are given what the project is, sections that are already held (each with a name, and whether
-it is from this-project or from phoenix, the practice every project shares), notes of what earlier issues showed once, and the drafted lessons.
+it is from this-project or from phoenix, the practice every project shares; a decision record or a written standard of this project says that it is one), notes of what earlier issues showed once, and the drafted lessons.
 
 For each lesson give one verdict:
-- "already-said": a section held tells a future worker the same thing to do, in whatever words, also when it says it more widely. Name the section. When only part
+- "already-said": a section held, also one of a decision record or a written standard, tells a future worker the same thing to do, in whatever words, also when it says it more widely. Name the section. When only part
   of the lesson is said and the rest would change what a worker does, it is not already said.
 - "out-of-date": a section from this-project tells a worker something that the lesson shows is no longer so. Name the section. Never for a section from phoenix: where
-  this project does it in its own way, the lesson is new.
-- "not-a-lesson": the next builder in this project would do the same without it. Think of someone able who builds the next part here and was never told this: what would
+  this project does it in its own way, the lesson is new. Never for a decision record or a written standard either: a lesson that goes against one is new. Name
+  that section all the same, and say in why what the lesson goes against.
+- "not-a-lesson": it says what the product does or must do for the people who use it, such as what it means that a setting is off. That is no lesson, however new it is.
+  Or the next builder in this project would do the same without it. Think of someone able who builds the next part here and was never told this: what would
   they get wrong? When the answer is nothing, it is no lesson, however true it is: advice that any good builder follows in any project, what a script already does or
   refuses by itself, how one defect was fixed, a line for release notes, or a fact about one part that nobody else needs. A choice (shelf "decision") that is easy to undo
   is none.
@@ -76,13 +81,30 @@ def short(text, most=MOST_WORDS):
     return text if len(said) <= most else " ".join(said[:most]) + " …"
 
 
-def near(engine, finder, request, lesson):
-    """The sections held that are nearest to one lesson, of this project and of Phoenix context, the best first, by the search that needs no model."""
-    found = finder.find({"issue": None, "role": ROLE, "work": f"{lesson['title']}. {lesson['rule']}", "project": request["project"], "want": list(KINDS),
-                         "questions": [], "search": "quick", "topics": [lesson["title"]], "facts": {}}, may_renew=False)["sections"]
-    own = engine.s["project_folders"][0] + "/"  # its shelves and its decision records; the product model is the product manager's to judge, never this tool's
-    mine = [s for s in found if s["source"]["tier"] == "project" and (s["source"]["path"].startswith(own) or s["source"].get("home") == "decisions")]
-    return mine[:MOST_NEAR] + [s for s in found if s["source"]["tier"] == "phoenix"][:MOST_NEAR]
+def held_by(engine, finder, request):
+    """What a lesson is compared with, in three parts that each have places of their own: the project's context without its product model, its accepted decision records
+    and written standards, and Phoenix context."""
+    shelves, root = engine.s["project_folders"][0] + "/", library.project_root(engine)
+    folders, kept = list(request.get("records") or []), engine.s.get("decisions")
+    if kept and os.path.isdir(kept) and (rel := library.inside(root, os.path.relpath(os.path.realpath(kept), root))):
+        folders, kept = [*folders, rel], None
+    beside = {e["path"]: e for folder in dict.fromkeys(folders) for e in library.records(engine, folder)}
+    beside.update({e["path"]: e for e in library.decisions(kept)})  # a folder of the settings that is outside the project
+    beside.update({e["path"]: e for folder in request.get("standards") or [] for e in library.standards(engine, folder)})
+    phoenix = finder.catalogue.get(True)  # the newest list of it, once
+    return [("context", [e for e in library.project_pages(engine, None) if e["path"].startswith(shelves)], ()), ("beside", list(beside.values()), ()), ("phoenix", phoenix["pages"], phoenix["rules"])]
+
+
+def near(finder, parts, request, lesson):
+    """The sections held that are nearest to one lesson, the best of each part first, by the search that needs no model."""
+    asked = {"role": ROLE, "work": f"{lesson['title']}. {lesson['rule']}", "project": request["project"], "topics": [lesson["title"], lesson["rule"]]}
+    return [s for name, entries, rules in parts if entries for s in finder.nearest(asked, entries, f"judging {name}", rules)[:MOST_NEAR]]
+
+
+def comes_from(source):
+    """How the model is told where a section stands."""
+    more = ", a decision record" if source.get("home") in library.OF_RECORDS else ", a written standard" if source.get("home") == library.STANDARDS else ""
+    return ("this-project" if source["tier"] == "project" else "phoenix") + more
 
 
 def notes(engine):
@@ -118,15 +140,15 @@ def named(section, engine, finder):
     text = finder.source_text(source) or section["text"]
     return {"from": "this-project" if source["tier"] == "project" else "phoenix", "subject": section["subject"], "heading": section["heading"] or "", "tier": source["tier"],
             "path": source["path"], "version": source["version"], "start": source["start"], "end": source["end"], "text": text, "fingerprint": fingerprint(text.encode("utf-8")),
-            "decision": source.get("home") == "decisions"}
+            "decision": source.get("home") in library.OF_RECORDS}
 
 
 def judge(engine, request):
     began, finder, lessons, earlier = time.time(), local_finder.LocalFinder(engine), request["lessons"], notes(engine)
     held, called = {}, {}
-    finder.catalogue.get(True)  # the newest list of Phoenix context, once
+    parts = held_by(engine, finder, request)
     for lesson in lessons:
-        for s in near(engine, finder, request, lesson):
+        for s in near(finder, parts, request, lesson):
             key = (s["source"]["tier"], s["source"]["path"], s["source"]["start"])
             if key not in held:
                 held[key] = f"S{len(held) + 1}"
@@ -134,7 +156,7 @@ def judge(engine, request):
     data = lambda text: str(text).replace("<", "‹")  # noqa: E731
     prompt = "\n".join(
         [f"<project>{data(request['project'])}</project>", f"<work>{data(request['work'])}</work>", "<held>"]
-        + [f"[{name}] {'this-project' if s['source']['tier'] == 'project' else 'phoenix'} | {data(s['subject'])} | {data(s['heading'] or 'its first lines')}\n{data(short(s['text']))}\n" for name, s in called.items()]
+        + [f"[{name}] {comes_from(s['source'])} | {data(s['subject'])} | {data(s['heading'] or 'its first lines')}\n{data(short(s['text']))}\n" for name, s in called.items()]
         + ["</held>", "<notes>"] + [f"{n}. {data(e['rule'])} (seen on issue {', '.join(map(str, e['issues']))})" for n, e in enumerate(earlier, 1)]
         + ["</notes>", "<lessons>"] + [f"[{x['id']}] shelf {x['shelf']} | {data(x['title'])} | {data(x['rule'])}" + (f"\nwhat would be written: {data(short(x['text'], MOST_WRITTEN))}" if x.get("text") else "") for x in lessons] + ["</lessons>"])
     said, cost = local_finder.ask_model(JUDGE, prompt, engine.s["finder_model"], max(SECONDS, engine.s["finder_seconds"]), engine.s["finder_budget"],
@@ -155,8 +177,10 @@ def answer_for(engine, finder, lesson, said, called, earlier):
         raise unavailable(f"the model said {verdict} of {lesson['id']} and named no section it was shown.")
     if verdict == "out-of-date" and section["source"]["tier"] != "project":
         verdict, why = "new", f"Phoenix context says it another way, and this project does it like this. {why}"
-    if verdict == "out-of-date" and section["source"].get("home") == "decisions":
+    if verdict == "out-of-date" and section["source"].get("home") in library.OF_RECORDS:
         verdict, why = "new", f"It goes against an accepted decision record, so a new record has to replace that one. {why}"
+    if verdict == "out-of-date" and section["source"].get("home") == library.STANDARDS:
+        verdict, why = "new", f"It goes against a written standard of this project, \"{section['subject']}\", so that standard has to change too. {why}"
     shelf = said["shelf"] if said.get("shelf") in SHELVES and lesson["shelf"] != "decision" else lesson["shelf"]
     same = [earlier[int(n) - 1] for n in said.get("same_as") or [] if str(n).isdigit() and 1 <= int(n) <= len(earlier)] if isinstance(said.get("same_as"), list) else []
     seen_on = sorted(set(lesson["seen_on"]) | ({i for n in same for i in n["issues"]} if shelf == "work-intelligence" else set()), key=order)

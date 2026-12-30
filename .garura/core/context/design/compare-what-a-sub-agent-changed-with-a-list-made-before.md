@@ -20,16 +20,16 @@ How a command knows that a sub-agent changed what the person approved, and nothi
 
 ## Recommendation
 
-`lessons.py` of `/learn-work` does this when the product manager changes the product model. Copy the order from its function `model`:
+Use `changed_files.py` in the shared scripts of the commands (`core/components/commands/_shared/`). `handoff.home_pages` and `handoff.pages_changed` show how. Do it in this order:
 
-1. **Before the sub-agent starts, once in a run,** keep a list of every file it could touch, each with a fingerprint. `model_files(run, folder)` makes it from `git ls-files --cached --others --exclude-standard` and the disk, so a new file that git does not track yet counts, and a link counts as a link. It is kept in `model-before.json`, and a second start of the sub-agent does not make it again.
+1. **Before the sub-agent starts, once in a run,** keep a list of every file it could touch: `changed_files.listed(root, folder)`. It gives each file a fingerprint, as git and the disk have them, so a new file that git does not track yet counts, and a link counts as a link. Keep it in a file of the run, and do not make it again when the sub-agent starts a second time.
 2. **Start the sub-agent** with a file that holds the approved changes, a line for each.
-3. **When it hands in, make the list again and compare,** as `what_changed` does. Do not use the files the sub-agent names in its answer. Work out from the approved page which files may differ. A file that must follow, such as the index, is named in that list by the script.
+3. **When it hands in, make the list again and compare:** `changed_files.differ(before, after)`. Do not use the files the sub-agent names in its answer. Work out from the approved page which files may differ. A file that must follow, such as the index, is named in that list by the script.
 4. **Anything else that changed stops the run.** Name it to the person, confirm nothing and commit nothing. Do not put it back by script.
-5. **Look for what is missing too:** an approved feature that is not there, under the name the person read, is an error.
-6. Only then mark a new part as confirmed (`set_stage.py`), and only the parts that the page named.
+5. **Look for what is missing too:** an approved part that is not there, under the name the person read, is an error.
+6. Only then mark a new part as confirmed, and only the parts that the page named.
 
-A file that many parts share, such as the list of assumptions, needs a finer rule: an entry in it may change only when no page outside the approved ones names it (`not_of_the_parts`).
+A file that many parts share, such as the list of assumptions, needs a finer rule: an entry in it may change only when no page outside the approved ones names it.
 
 In general: what a sub-agent says it did is a claim. A script reads what it did from git and the disk.
 

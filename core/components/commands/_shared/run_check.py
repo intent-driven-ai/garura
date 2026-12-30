@@ -447,7 +447,7 @@ def judged(run):
     answered or turned down yet? Then its next step is their page, and no agent makes them again."""
     if run.command != "learn-work" or run.data.get("stops") or run.data.get("about") not in (None, asked_about(run)):
         return False
-    if not (made_in_run(run, "lessons.json") and made_in_run(run, "judged.json")) or any(made_in_run(run, n) for n in ("proposed.json", "adrs.json", "model-before.json")):
+    if not (made_in_run(run, "lessons.json") and made_in_run(run, "judged.json")) or any(made_in_run(run, n) for n in ("proposed.json", "adrs.json")):
         return False
     outcome = (read_json(os.path.join(run.root, run.work, "outcome.json")) if made_in_run(run, "outcome.json") else None) or {}
     return not outcome.get("nothing") and not outcome.get("turned_down")

@@ -278,26 +278,28 @@ meets the project's numbers for speed, accessibility and security. It changes no
 
 ## learn-work — knowledge updated, UAT recorded
 
-Brings the project's context and its product model up to date with what was built, and records the product owner's sign-off.
+Teaches the project's context what merged work showed, and records the product owner's sign-off.
 
-- **Reads:** through its lessons analyst, the merged commits, found with git alone and read with their whole messages, and the
-  files they changed (at most 200,000 characters of changes in a run, the files most issues changed first); the tasks; the
-  questions, answers and corrections in the issue's short-term context, and the notes of work done by hand, never the hidden eval nor
-  what an earlier run of it left; with `--unfiled` also what was kept before the work had an issue number; the review and QA verdicts
-  when the tracker can be read; the run records, `<arch>/CONSTRAINTS.md` and the docs. Works on one issue, a range of
-  commits (`--commits <first>..<last>`, both included) or a range of merged pull requests (`--prs`).
+- **Reads:** through its lessons analyst, the merged commits, found with git alone, and the code, tests, design and decision
+  records they changed (at most 200,000 characters of changes in a run, the files others use most first); the tasks; what the
+  person gave, the questions, answers and corrections in the issue's short-term context, and the notes of work done by hand, never
+  the hidden eval nor what an earlier run of it left; with `--unfiled` also what was kept before the work had an issue number; the
+  review and QA verdicts and what reviewers wrote on the pull request, in a comment, in a review and at a line, when the tracker
+  can be read; the run records and `<arch>/CONSTRAINTS.md`. A commit's message, a README, a page of the docs and the product model
+  are no source. Works on one issue, a range of commits (`--commits <first>..<last>`, both included) or a range of merged pull
+  requests (`--prs`).
 - **Decides:** nothing itself. The context tool says of each lesson whether it is new, out of date, already said, seen on one issue
-  only or no lesson, and the product manager which pages of the product model are wrong or missing, each with the reason.
-- **Writes:** on the person's yes, lessons to project context (`.garura/core/context/<shelf>/<slug>.md`, on the shelf `standards`,
-  `design`, `domain-knowledge`, `work-intelligence` or `templates`; at most 7 in a run) through the context tool; pages of the product model, by the product manager; proposed
-  ADRs; one UAT comment on the issue when `--uat` carries an explicit yes; and the run record. What only one issue showed waits in that
-  issue's `context/seen-once.json`. It writes nothing to the changelog.
-- **Skills:** `author-lessons`, `author-decision`, `author-product-spec`, `commit-files`.
-- **Agents:** `lessons-analyst` (collects and drafts, and drafts the records after the yes) and `product-manager` (judges, and
-  changes the model after the yes).
+  only or no lesson, with the reason. It compares each with the project's context, its accepted decision records, its written standards and Phoenix context.
+- **Writes:** on the person's yes, lessons, each with the code to follow, to project context
+  (`.garura/core/context/<shelf>/<slug>.md`, on the shelf `standards`, `design`, `domain-knowledge`, `work-intelligence` or
+  `templates`; at most 7 in a run) through the context tool; proposed ADRs; one UAT comment on the issue when `--uat` carries an
+  explicit yes; and the run record. What only one issue showed waits in that issue's `context/seen-once.json`. It writes nothing
+  to the changelog and nothing to the product model.
+- **Skills:** `author-lessons`, `author-decision`, `commit-files`.
+- **Agents:** `lessons-analyst` (collects and drafts, and drafts the records after the yes).
 - **Phoenix context:** `--promote-to-phx` submits lessons of project context to Phoenix context's reviewer as
   drafts (`lessons.py to-phoenix`), after one plain yes; a lesson that names the project, a client or a person is refused.
-- **Scripts:** `collect_lessons_input.py`, `lessons.py` (`check`, `judge`, `page`, `turned-down`, `write`, `decisions`, `model`,
+- **Scripts:** `collect_lessons_input.py`, `lessons.py` (`check`, `judge`, `page`, `turned-down`, `write`, `decisions`,
   `to-phoenix`, `record`), `record_uat.py`.
 - **Stop:** `human.learn-work`, on by default. Off, it learns without asking. A sign-off always needs the person's own words.
 

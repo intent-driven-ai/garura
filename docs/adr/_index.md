@@ -65,6 +65,7 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [086](086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md) | The Product Manager Hands Over a Short Page of What Changes in the Product Model | Accepted; amended in part by 087 |
 | [087](087-the-page-to-approve-says-why-and-shows-every-changed-line-in-the-tree-of-the-product-model.md) | The Page to Approve Says Why, and Shows Every Changed Line in the Tree of the Product Model | Accepted |
 | [088](088-one-yes-to-the-page-with-the-tree-also-confirms-its-features.md) | One Yes to the Page With the Tree Also Confirms Its Features | Accepted |
+| [089](089-learn-work-leaves-the-product-model-alone.md) | /learn-work Teaches the Project's Context Only, and Leaves the Product Model Alone | Accepted |
 
 ## Retired
 

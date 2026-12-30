@@ -1,0 +1,334 @@
+{
+ "issue": 1271,
+ "role": "code-builder",
+ "asked": [
+  {
+   "work": "Change the command learn-work so that it teaches the project's context only: it drafts lessons that show the code to follow, compares them with decision records and written standards, reads what reviewers said on the pull request, and no longer touches the product model.",
+   "project": "Garura, a set of commands, skills, agents and Python scripts for an AI coding tool, used from the command line by people who build software; it has no screens, no sign-in and no cloud, and uses Python, git, and GitHub or GitLab.",
+   "want": [
+    "engineering-practices",
+    "technical-standards",
+    "project-decisions"
+   ],
+   "questions": [
+    "How is code changed in small increments and tidied, and what may never be weakened?",
+    "How does a script of a command find its files, folders and settings?",
+    "How is what a sub-agent changed checked?",
+    "How is a decision record written and accepted?",
+    "What must a script that calls an outside service such as GitHub say when the call fails?"
+   ],
+   "search": "full",
+   "topics": [
+    "shared script",
+    "tracker",
+    "increments",
+    "quality floor",
+    "sub-agent",
+    "decision record"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-30T17:59:27Z",
+   "near": "e85c0355f7fb3fb4",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1271-803b0f0f4f7b",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"May /learn-work still draft decision records, although it will only do project-context?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes learn-work can record ADRs\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q2\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"Until Argus does it, nobody compares finished work with the product model by itself. Is that accepted?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"agreed that argus is the way for produt model, accepted that.\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q3\"\n  asked_at: \"2026-12-30T14:50:30\"\n  question: \"Q67: may a lesson of /learn-work still rest on what reviewers wrote on the pull request, and on docs that no longer fit the code?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"include reviewers work - yes / dont include docs\"\n  resolved_at: \"2026-12-30T14:50:30\"\n- id: \"Q68\"\n  asked_at: \"2026-12-30T23:00:12\"\n  question: \"Do you say yes to this analysis, with ADR 089 accepted, and to landing the one-line repair of the check first?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes, land the check repair first then go to step 3\"\n  resolved_at: \"2026-12-30T23:00:12\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-ab1ee5efa2a5",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1271/context/grounding-questions.md",
+      "version": "text-ab1ee5efa2a5",
+      "start": 3,
+      "end": 30,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"May /learn-work still draft decision records, although it will only do project-context?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes learn-work can record ADRs\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q2\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"Until Argus does it, nobody compares finished work with the product model by itself. Is that accepted?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"agreed that argus is the way for produt model, accepted that.\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q3\"\n  asked_at: \"2026-12-30T14:50:30\"\n  question: \"Q67: may a lesson of /learn-work still rest on what reviewers wrote on the pull request, and on docs that no longer fit the code?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"include reviewers work - yes / dont include docs\"\n  resolved_at: \"2026-12-30T14:50:30\"\n- id: \"Q68\"\n  asked_at: \"2026-12-30T23:00:12\"\n  question: \"Do you say yes to this analysis, with ADR 089 accepted, and to landing the one-line repair of the check first?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes, land the check repair first then go to step 3\"\n  resolved_at: \"2026-12-30T23:00:12\"",
+      "rank": 17
+     }
+    },
+    {
+     "id": "c1271-21f1e9df3878",
+     "subject": "A script gets its folders from where.py",
+     "heading": "Recommendation",
+     "text": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+     "kind": "technical-standards",
+     "from": "this-project",
+     "version": "text-5d733f52a1ae",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/design/a-script-gets-its-folders-from-where-py.md",
+      "version": "text-5d733f52a1ae",
+      "start": 23,
+      "end": 34,
+      "quote": "In Garura, the folder that holds Garura (the home) and the folder that holds the team's code may be two folders. `_shared/where.py` is the one place that says where each is. In a new script:\n\n```python\nwhere.arguments(parser)      # adds --home, --code and --issue-dir; pass issue=False when the script has its own --issue-dir\nargs = parser.parse_args()\nplace = where.of(args)       # place.home and place.code\n```\n\n- Read and write the model, the issues, the plans and the records under `place.home`. Run git, the tests and the build of the product in `place.code`.\n- Never use `.` as the code's folder, and never add `--repo`, `--root`, `--project`, `--home` or `--code` yourself. The lint rule `folders/own-folder` refuses it.\n- Catch `where.Stop` and give its text to the person as it is: it is one plain line. Use no other folder in its place.\n- A script that works on Garura's own files alone, or is handed its folder by another script, is named in the `HOME` list of `core/tools/lint-components/lib/rules/folders.js`.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1271-e0f1826938b5",
+     "subject": "A script names a command's own file with where.mine",
+     "heading": "Recommendation",
+     "text": "In Garura, two sessions may work on one issue at the same time, each in another repository. So a command's own file carries the name of the repository, and `where.mine(path, home)` puts it in:\n\n```python\nwork   = where.mine(os.path.join(places.path(\"context\", issue_dir=issue_dir), \"build-work\"))\nstatus = where.mine(os.path.join(places.path(\"checkpoint\", issue_dir=issue_dir), \"build-work.json\"))\n# context/build-work@api/   checkpoint/build-work@api.json   evidence/rollback@api.md\n```\n\n- Call it when you read the file as well as when you write it. A path that has the name already comes back as it is, and so does every path while home and code are one folder.\n- Never write `@<repository>` into a path yourself.\n- It knows the files of the commands in `where.IN_ONE`, the executor panel's status and the rollback plan. For a new command that works in one repository, add its name to `IN_ONE`; without that, `mine` gives the path back unchanged.\n- The files of the whole issue (`approvals.md`, `grounding-questions.md`, the plan) keep one name. What is kept for each repository, such as its branch, commits and landing, goes through `where.keep` and is read with `where.record`.",
+     "kind": "technical-standards",
+     "from": "this-project",
+     "version": "text-5292a7b1dede",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/design/a-commands-own-file-goes-through-where-mine.md",
+      "version": "text-5292a7b1dede",
+      "start": 23,
+      "end": 34,
+      "quote": "In Garura, two sessions may work on one issue at the same time, each in another repository. So a command's own file carries the name of the repository, and `where.mine(path, home)` puts it in:\n\n```python\nwork   = where.mine(os.path.join(places.path(\"context\", issue_dir=issue_dir), \"build-work\"))\nstatus = where.mine(os.path.join(places.path(\"checkpoint\", issue_dir=issue_dir), \"build-work.json\"))\n# context/build-work@api/   checkpoint/build-work@api.json   evidence/rollback@api.md\n```\n\n- Call it when you read the file as well as when you write it. A path that has the name already comes back as it is, and so does every path while home and code are one folder.\n- Never write `@<repository>` into a path yourself.\n- It knows the files of the commands in `where.IN_ONE`, the executor panel's status and the rollback plan. For a new command that works in one repository, add its name to `IN_ONE`; without that, `mine` gives the path back unchanged.\n- The files of the whole issue (`approvals.md`, `grounding-questions.md`, the plan) keep one name. What is kept for each repository, such as its branch, commits and landing, goes through `where.keep` and is read with `where.record`.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1271-65ebdb2e70d3",
+     "subject": "Outside a command's run, a shared script reads the project's own setting",
+     "heading": "Recommendation",
+     "text": "Take the value in this order: what the run decided; else what the project's config sets; else the default, also when the config says `auto`. Say in the answer who decided it (the run, the config or the default). When the config holds a value the script does not know, stop with that error and never go on with the default. Test each of these cases in one table: nothing set, `auto`, each value, and a wrong value.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-9b86c49e0a03",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/shared-script-outside-a-run-reads-the-project-setting.md",
+      "version": "text-9b86c49e0a03",
+      "start": 23,
+      "end": 23,
+      "quote": "Take the value in this order: what the run decided; else what the project's config sets; else the default, also when the config says `auto`. Say in the answer who decided it (the run, the config or the default). When the config holds a value the script does not know, stop with that error and never go on with the default. Test each of these cases in one table: nothing set, `auto`, each value, and a wrong value.",
+      "rank": 13
+     }
+    },
+    {
+     "id": "c1271-fa9569b72464",
+     "subject": "Check what a sub-agent changed. Do not take its word for it.",
+     "heading": "Recommendation",
+     "text": "`lessons.py` of `/learn-work` does this when the product manager changes the product model. Copy the order from its function `model`:\n\n1. **Before the sub-agent starts, once in a run,** keep a list of every file it could touch, each with a fingerprint. `model_files(run, folder)` makes it from `git ls-files --cached --others --exclude-standard` and the disk, so a new file that git does not track yet counts, and a link counts as a link. It is kept in `model-before.json`, and a second start of the sub-agent does not make it again.\n2. **Start the sub-agent** with a file that holds the approved changes, a line for each.\n3. **When it hands in, make the list again and compare,** as `what_changed` does. Do not use the files the sub-agent names in its answer. Work out from the approved page which files may differ. A file that must follow, such as the index, is named in that list by the script.\n4. **Anything else that changed stops the run.** Name it to the person, confirm nothing and commit nothing. Do not put it back by script.\n5. **Look for what is missing too:** an approved feature that is not there, under the name the person read, is an error.\n6. Only then mark a new part as confirmed (`set_stage.py`), and only the parts that the page named.\n\nA file that many parts share, such as the list of assumptions, needs a finer rule: an entry in it may change only when no page outside the approved ones names it (`not_of_the_parts`).\n\nIn general: what a sub-agent says it did is a claim. A script reads what it did from git and the disk.",
+     "kind": "technical-standards",
+     "from": "this-project",
+     "version": "text-04140eacdb8d",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/design/compare-what-a-sub-agent-changed-with-a-list-made-before.md",
+      "version": "text-04140eacdb8d",
+      "start": 23,
+      "end": 34,
+      "quote": "`lessons.py` of `/learn-work` does this when the product manager changes the product model. Copy the order from its function `model`:\n\n1. **Before the sub-agent starts, once in a run,** keep a list of every file it could touch, each with a fingerprint. `model_files(run, folder)` makes it from `git ls-files --cached --others --exclude-standard` and the disk, so a new file that git does not track yet counts, and a link counts as a link. It is kept in `model-before.json`, and a second start of the sub-agent does not make it again.\n2. **Start the sub-agent** with a file that holds the approved changes, a line for each.\n3. **When it hands in, make the list again and compare,** as `what_changed` does. Do not use the files the sub-agent names in its answer. Work out from the approved page which files may differ. A file that must follow, such as the index, is named in that list by the script.\n4. **Anything else that changed stops the run.** Name it to the person, confirm nothing and commit nothing. Do not put it back by script.\n5. **Look for what is missing too:** an approved feature that is not there, under the name the person read, is an error.\n6. Only then mark a new part as confirmed (`set_stage.py`), and only the parts that the page named.\n\nA file that many parts share, such as the list of assumptions, needs a finer rule: an entry in it may change only when no page outside the approved ones names it (`not_of_the_parts`).\n\nIn general: what a sub-agent says it did is a claim. A script reads what it did from git and the disk.",
+      "rank": 14
+     }
+    },
+    {
+     "id": "c1271-f0735f93244f",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 18
+     }
+    },
+    {
+     "id": "c1271-0a99831dd397",
+     "subject": "Take passwords out before you give files to a sub-agent.",
+     "heading": "Recommendation",
+     "text": "Use the shared functions in `core/components/commands/_shared/`. `collect_lessons_input.py` shows all of them together in its method `files`:\n\n- **Leave out a file whose name is that of a secret:** `secret_check.why(path)` gives a reason, or None.\n- **Blank each value that looks like a secret:** `secret_check.blank(path, text)`. It reads a plain text and the change of a file, where each line starts with a sign. For a note, a commit message or a person's words, give `\"a note\"` as the path.\n- **Read nothing through a link.** Compare the real path with the expected one, as `Collector.linked` does, and leave out a change of a link (mode 120000).\n- **Leave out what the Garura install laid:** `garura_install.read(root, base)` once, then `garura_install.ours(path, laid)` for each file.\n- **Leave out what an earlier run of the same command wrote,** or its own words come back as facts.\n- **Say what was left out,** by name, in the output the sub-agent or the person reads.\n\n`secret_check.refusal` is for something else: it stops a commit. It does not clean a text that is handed on. For words that a sub-agent wrote and that end in the project's files, `unfit` in `lessons.py` also finds names of people, email addresses and paths of a machine.\n\nTest it with a made-up key in a changed file and with a link that leads out of the repository.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-e7c1c3fbfe50",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/blank-secrets-before-a-text-reaches-a-sub-agent.md",
+      "version": "text-e7c1c3fbfe50",
+      "start": 23,
+      "end": 34,
+      "quote": "Use the shared functions in `core/components/commands/_shared/`. `collect_lessons_input.py` shows all of them together in its method `files`:\n\n- **Leave out a file whose name is that of a secret:** `secret_check.why(path)` gives a reason, or None.\n- **Blank each value that looks like a secret:** `secret_check.blank(path, text)`. It reads a plain text and the change of a file, where each line starts with a sign. For a note, a commit message or a person's words, give `\"a note\"` as the path.\n- **Read nothing through a link.** Compare the real path with the expected one, as `Collector.linked` does, and leave out a change of a link (mode 120000).\n- **Leave out what the Garura install laid:** `garura_install.read(root, base)` once, then `garura_install.ours(path, laid)` for each file.\n- **Leave out what an earlier run of the same command wrote,** or its own words come back as facts.\n- **Say what was left out,** by name, in the output the sub-agent or the person reads.\n\n`secret_check.refusal` is for something else: it stops a commit. It does not clean a text that is handed on. For words that a sub-agent wrote and that end in the project's files, `unfit` in `lessons.py` also finds names of people, email addresses and paths of a machine.\n\nTest it with a made-up key in a changed file and with a link that leads out of the repository.",
+      "rank": 19
+     }
+    },
+    {
+     "id": "c1271-25c677e5598c",
+     "subject": "Increments",
+     "heading": "The cycle, for each increment",
+     "text": "1. **Make** the smallest complete piece of the task.\n2. **Test** it, test first (\"Test First\").\n3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.\n4. **Commit** it, one commit for the increment, with a message that names the issue\n   (\"Commit Rules\").\n5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),\n   and go on to the next piece. Carry forward; never restart.\n\nRun each check after a change that could affect it. A second run of the same command on unchanged\ncode adds nothing.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/increments.md",
+      "version": "2e23448706b1",
+      "start": 17,
+      "end": 26,
+      "quote": "1. **Make** the smallest complete piece of the task.\n2. **Test** it, test first (`test-first.md`).\n3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.\n4. **Commit** it, one commit for the increment, with a message that names the issue\n   (`commits.md`).\n5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),\n   and go on to the next piece. Carry forward; never restart.\n\nRun each check after a change that could affect it. A second run of the same command on unchanged\ncode adds nothing.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1271-f45056b25e9f",
+     "subject": "Increments",
+     "heading": "How to slice",
+     "text": "- **Vertical first.** One complete path through the stack per increment: \"create a booking\" (store,\n  interface, screen) before \"list bookings\". Each increment does something a person or a test can\n  see end to end.\n- **Contract first, when two sides are built apart.** Increment 0 commits the interface\n  (\"Interface Contracts\"); then each side is built against it; then they\n  are joined and tested together.\n- **Riskiest first.** When one piece is uncertain (a live connection, an outside provider, a hard\n  limit), prove it first. If it fails, you learn before building on it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/increments.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 37,
+      "quote": "- **Vertical first.** One complete path through the stack per increment: \"create a booking\" (store,\n  interface, screen) before \"list bookings\". Each increment does something a person or a test can\n  see end to end.\n- **Contract first, when two sides are built apart.** Increment 0 commits the interface\n  (`knowledge/architecture/interface-contracts.md`); then each side is built against it; then they\n  are joined and tested together.\n- **Riskiest first.** When one piece is uncertain (a live connection, an outside provider, a hard\n  limit), prove it first. If it fails, you learn before building on it.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1271-9c89234a7774",
+     "subject": "Simplification: same behaviour, easier to read",
+     "heading": "Rules",
+     "text": "1. **Keep behaviour exactly.** Every input gives the same output, the same errors and the same\n   side effects in the same order. If you are not sure a change keeps behaviour, do not make it.\n2. **Follow the project's conventions.** Read the project's instructions and the code next to\n   yours, and match its imports, naming, error handling and type depth. A change that breaks\n   the local style is churn, not simplification.\n3. **Prefer clear over clever.** A five-line `if` chain beats a one-line nested ternary.\n4. **Do not over-simplify.** Keep a helper that gives a concept its name. Do not merge two\n   simple functions into one complex one. Keep an abstraction that exists for testing.\n5. **Stay inside what changed.** Simplify the code the current task touched. Note other code\n   that needs it; do not change it unasked.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/simplification.md",
+      "version": "2e23448706b1",
+      "start": 14,
+      "end": 23,
+      "quote": "1. **Keep behaviour exactly.** Every input gives the same output, the same errors and the same\n   side effects in the same order. If you are not sure a change keeps behaviour, do not make it.\n2. **Follow the project's conventions.** Read the project's instructions and the code next to\n   yours, and match its imports, naming, error handling and type depth. A change that breaks\n   the local style is churn, not simplification.\n3. **Prefer clear over clever.** A five-line `if` chain beats a one-line nested ternary.\n4. **Do not over-simplify.** Keep a helper that gives a concept its name. Do not merge two\n   simple functions into one complex one. Keep an abstraction that exists for testing.\n5. **Stay inside what changed.** Simplify the code the current task touched. Note other code\n   that needs it; do not change it unasked.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1271-4407ea852fd2",
+     "subject": "Simplification: same behaviour, easier to read",
+     "heading": "One change at a time",
+     "text": "For each simplification:\n\n1. Make one change.\n2. Run the tests.\n3. Green: commit it, or go on to the next change.\n4. Red: revert it and think again.\n\nNever batch several simplifications into one untested change: when it breaks, you cannot tell\nwhich one did it. Commit simplification apart from new behaviour or a fix. When a refactor would\ntouch more than about 500 lines, script it (a codemod, `sed`, an AST rewrite) rather than editing\nby hand.\n\nWhen you are done, compare the whole before and after. If the new version is harder to read or to\nreview, revert it. Not every attempt succeeds.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/simplification.md",
+      "version": "2e23448706b1",
+      "start": 60,
+      "end": 73,
+      "quote": "For each simplification:\n\n1. Make one change.\n2. Run the tests.\n3. Green: commit it, or go on to the next change.\n4. Red: revert it and think again.\n\nNever batch several simplifications into one untested change: when it breaks, you cannot tell\nwhich one did it. Commit simplification apart from new behaviour or a fix. When a refactor would\ntouch more than about 500 lines, script it (a codemod, `sed`, an AST rewrite) rather than editing\nby hand.\n\nWhen you are done, compare the whole before and after. If the new version is harder to read or to\nreview, revert it. Not every attempt succeeds.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1271-aae8e4e8af1c",
+     "subject": "Quality Floor",
+     "heading": "The five weakening moves",
+     "text": "An agent that hits a red check takes the cheapest road to green. At review, compare the diff with\nthe branch point and look for:\n\n1. **The threshold moved** — a budget cut, a severity lowered, a check removed from a stage.\n2. **A test got easier** — a skip added, a test file deleted, assertions removed from a test that\n   stayed.\n3. **A checker was silenced** — a new suppression comment, including ones that hide code from\n   coverage, hide a surviving mutant, or hide a security finding.\n4. **Work is left unfinished** — a stub that throws, a `catch` with an empty body that hides a failure, a TODO standing where code belongs.\n5. **An exception was added** — an Exceptions row nobody talked about.\n\nTightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the\nmerge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run\n(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/quality-floor.md",
+      "version": "2e23448706b1",
+      "start": 129,
+      "end": 142,
+      "quote": "An agent that hits a red check takes the cheapest road to green. At review, compare the diff with\nthe branch point and look for:\n\n1. **The threshold moved** — a budget cut, a severity lowered, a check removed from a stage.\n2. **A test got easier** — a skip added, a test file deleted, assertions removed from a test that\n   stayed.\n3. **A checker was silenced** — a new suppression comment, including ones that hide code from\n   coverage, hide a surviving mutant, or hide a security finding.\n4. **Work is left unfinished** — a stub that throws, a `catch` with an empty body that hides a failure, a TODO standing where code belongs.\n5. **An exception was added** — an Exceptions row nobody talked about.\n\nTightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the\nmerge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run\n(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.",
+      "rank": 10
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "How is a decision record written and accepted?",
+    "What must a script that calls an outside service such as GitHub say when the call fails?",
+    "How is a decision record written and accepted?",
+    "What must a script say when a GitHub or GitLab call fails?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.098314,
+    "seconds": 10.1,
+    "tokens_in": 21262,
+    "tokens_out": 1327
+   }
+  }
+ ]
+}

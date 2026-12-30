@@ -1,0 +1,550 @@
+{
+ "issue": 1271,
+ "role": "test-engineer",
+ "asked": [
+  {
+   "work": "Write tests, before the code, that show a defect: /learn-work changes the product model and offers lessons that teach nothing; lessons must show code and be written to the project's context only.",
+   "project": "Garura, a public set of Claude Code commands written in Python, for people who build software; no industry; it has a command line and side panels, no web screens.",
+   "want": [
+    "engineering-practices"
+   ],
+   "questions": [
+    "How is a test written before the code and seen to fail, and what do the test writer and the builder never tell each other?"
+   ],
+   "search": "quick",
+   "topics": [
+    "test first",
+    "tests"
+   ],
+   "facts": {},
+   "judged": false,
+   "at": "2026-12-30T17:40:09Z",
+   "near": "e85c0355f7fb3fb4",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1271-803b0f0f4f7b",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"May /learn-work still draft decision records, although it will only do project-context?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes learn-work can record ADRs\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q2\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"Until Argus does it, nobody compares finished work with the product model by itself. Is that accepted?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"agreed that argus is the way for produt model, accepted that.\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q3\"\n  asked_at: \"2026-12-30T14:50:30\"\n  question: \"Q67: may a lesson of /learn-work still rest on what reviewers wrote on the pull request, and on docs that no longer fit the code?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"include reviewers work - yes / dont include docs\"\n  resolved_at: \"2026-12-30T14:50:30\"\n- id: \"Q68\"\n  asked_at: \"2026-12-30T23:00:12\"\n  question: \"Do you say yes to this analysis, with ADR 089 accepted, and to landing the one-line repair of the check first?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes, land the check repair first then go to step 3\"\n  resolved_at: \"2026-12-30T23:00:12\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-ab1ee5efa2a5",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1271/context/grounding-questions.md",
+      "version": "text-ab1ee5efa2a5",
+      "start": 3,
+      "end": 30,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"May /learn-work still draft decision records, although it will only do project-context?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes learn-work can record ADRs\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q2\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"Until Argus does it, nobody compares finished work with the product model by itself. Is that accepted?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"agreed that argus is the way for produt model, accepted that.\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q3\"\n  asked_at: \"2026-12-30T14:50:30\"\n  question: \"Q67: may a lesson of /learn-work still rest on what reviewers wrote on the pull request, and on docs that no longer fit the code?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"include reviewers work - yes / dont include docs\"\n  resolved_at: \"2026-12-30T14:50:30\"\n- id: \"Q68\"\n  asked_at: \"2026-12-30T23:00:12\"\n  question: \"Do you say yes to this analysis, with ADR 089 accepted, and to landing the one-line repair of the check first?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes, land the check repair first then go to step 3\"\n  resolved_at: \"2026-12-30T23:00:12\"",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1271-f8f88887a1d8",
+     "subject": "Test First",
+     "heading": "Show the test can fail, for a test that was missing",
+     "text": "Code that is right today can have no test that guards it, and a review then asks for one. No test can fail\non that code, so its first green proves nothing by itself. Show it can fail the other way round:\n\n1. Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a\n   bug, and the part above applies.\n2. Break the one line that gives the behaviour, in a throwaway copy and never in the working files.\n3. Run the test there and see it fail. A test that stays green guards nothing: write it again.\n\n`fix-work` does steps 2 and 3 by script (`guard_check.py`). Change no product code for such a test.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [
+      "Code that is right today can have no test that guards it, and a review then asks for one. No test can fail on that code, so its first green proves nothing by itself. Show it can fail the other way round: Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a bug, and the part above applies. Break the one line that gives the behaviour, in a throwaway copy and never in the working files. Run the test there and see it fail. A test that stays green guards nothing: write it again."
+     ],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 58,
+      "end": 66,
+      "quote": "Code that is right today can have no test that guards it, and a review then asks for one. No test can fail\non that code, so its first green proves nothing by itself. Show it can fail the other way round:\n\n1. Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a\n   bug, and the part above applies.\n2. Break the one line that gives the behaviour, in a throwaway copy and never in the working files.\n3. Run the test there and see it fail. A test that stays green guards nothing: write it again.\n\n`fix-work` does steps 2 and 3 by script (`guard_check.py`). Change no product code for such a test.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1271-0ebf095c7ad4",
+     "subject": "Test First",
+     "heading": "Find the project's own test command first",
+     "text": "Never assume a default such as `npm test`. Before the first test, find:\n\n- the language and build system (`go.mod`, `Cargo.toml`, `pyproject.toml`, `package.json`, `pom.xml` or `build.gradle`, `Gemfile`, a `Makefile`);\n- a checked-in wrapper, which wins over a global tool (`./gradlew`, `./mvnw`, `make test`, a\n  script in the repo);\n- how the framework runs one focused test and how it runs the whole suite;\n- where tests live, how they are named and what the neighbouring tests look like;\n- the commands that gate a merge, from the README, the contributing guide and the CI files.\n\nUse the focused command inside the cycle and after each task; run the full-suite command at each\ncheckpoint and before the run ends (\"Quality Floor\"). Record\nboth commands in the run record and in `<specs>/plan.md`, so every later command uses the same ones.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 27,
+      "quote": "Never assume a default such as `npm test`. Before the first test, find:\n\n- the language and build system (`go.mod`, `Cargo.toml`, `pyproject.toml`, `package.json`, `pom.xml` or `build.gradle`, `Gemfile`, a `Makefile`);\n- a checked-in wrapper, which wins over a global tool (`./gradlew`, `./mvnw`, `make test`, a\n  script in the repo);\n- how the framework runs one focused test and how it runs the whole suite;\n- where tests live, how they are named and what the neighbouring tests look like;\n- the commands that gate a merge, from the README, the contributing guide and the CI files.\n\nUse the focused command inside the cycle and after each task; run the full-suite command at each\ncheckpoint and before the run ends (`quality-floor.md`). Record\nboth commands in the run record and in `<specs>/plan.md`, so every later command uses the same ones.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1271-17b51a123dfb",
+     "subject": "Checks that an agent cannot game",
+     "heading": "Separate who makes it from who checks it",
+     "text": "- Let one agent write the tests and another the code, on two different models. Neither sees the other's work.\n- See each test fail before the code is written, and fail because the behaviour is missing. A test that\n  passes at once checks nothing.\n- Have a reviewer who never saw the reasoning read each specification, design and plan before the person does.\n  Give them the work and the source, and never the claim that it is right.\n- Before risky work (sign-in, permissions, payments, deletions, data migrations), write the approach in a few\n  sentences and have fresh eyes look for its faults. A fault costs least before the code exists.\n- Let a verdict come from a rule and not from a feeling: any critical or required finding, any lowered\n  quality bar and any criterion without a test means \"changes requested\".",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/checks-an-agent-cannot-game.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 38,
+      "quote": "- Let one agent write the tests and another the code, on two different models. Neither sees the other's work.\n- See each test fail before the code is written, and fail because the behaviour is missing. A test that\n  passes at once checks nothing.\n- Have a reviewer who never saw the reasoning read each specification, design and plan before the person does.\n  Give them the work and the source, and never the claim that it is right.\n- Before risky work (sign-in, permissions, payments, deletions, data migrations), write the approach in a few\n  sentences and have fresh eyes look for its faults. A fault costs least before the code exists.\n- Let a verdict come from a rule and not from a feeling: any critical or required finding, any lowered\n  quality bar and any criterion without a test means \"changes requested\".",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1271-91278dde5e52",
+     "subject": "Checks that an agent cannot game",
+     "heading": "What it buys",
+     "text": "In Garura's tests, 45 hidden scenarios named all four planted defects that changed behaviour, by rule. The\ncode also passed the same 38 outside acceptance tests with and without a separate test writer. So the\nseparate writer was not what made that code right, and Garura keeps it as a setting: on for normal and\ncareful work, off for light work.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/checks-an-agent-cannot-game.md",
+      "version": "2e23448706b1",
+      "start": 62,
+      "end": 65,
+      "quote": "In Garura's tests, 45 hidden scenarios named all four planted defects that changed behaviour, by rule. The\ncode also passed the same 38 outside acceptance tests with and without a separate test writer. So the\nseparate writer was not what made that code right, and Garura keeps it as a setting: on for normal and\ncareful work, off for light work.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1271-12e82998384c",
+     "subject": "Builder Isolation",
+     "heading": "Limit or fails-if: the deciding test",
+     "text": "Ask of any item: *\"Would knowing this change how the builder writes the code?\"*\n\n- **Yes** → it is a **limit**. The builder receives it.\n- **No** → it is a **fails-if**. The checker looks for it after the work exists; the builder does\n  not need it.\n\n**Example — \"Unit test coverage stays above 90%.\"** Would the builder write better code knowing\nthe number? Only by gaming it: tests that assert nothing, branches avoided. Coverage checks the\nfinished work, so it is a fails-if.\n\n**Example — \"Never call a deprecated endpoint of the payment provider.\"** Knowing this, the builder\npicks a current endpoint. It shapes choices while building, so it is a limit.\n\n**Example — \"A patient's diagnosis never appears in a reminder text.\"** The builder must know it\nto choose what the text holds: a limit. A checker also looks for it afterwards: a fails-if. An\nitem can be both; give the builder the limit and keep the exact check hidden.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 54,
+      "end": 69,
+      "quote": "Ask of any item: *\"Would knowing this change how the builder writes the code?\"*\n\n- **Yes** → it is a **limit**. The builder receives it.\n- **No** → it is a **fails-if**. The checker looks for it after the work exists; the builder does\n  not need it.\n\n**Example — \"Unit test coverage stays above 90%.\"** Would the builder write better code knowing\nthe number? Only by gaming it: tests that assert nothing, branches avoided. Coverage checks the\nfinished work, so it is a fails-if.\n\n**Example — \"Never call a deprecated endpoint of the payment provider.\"** Knowing this, the builder\npicks a current endpoint. It shapes choices while building, so it is a limit.\n\n**Example — \"A patient's diagnosis never appears in a reminder text.\"** The builder must know it\nto choose what the text holds: a limit. A checker also looks for it afterwards: a fails-if. An\nitem can be both; give the builder the limit and keep the exact check hidden.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1271-25c677e5598c",
+     "subject": "Increments",
+     "heading": "The cycle, for each increment",
+     "text": "1. **Make** the smallest complete piece of the task.\n2. **Test** it, test first (\"Test First\").\n3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.\n4. **Commit** it, one commit for the increment, with a message that names the issue\n   (\"Commit Rules\").\n5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),\n   and go on to the next piece. Carry forward; never restart.\n\nRun each check after a change that could affect it. A second run of the same command on unchanged\ncode adds nothing.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/increments.md",
+      "version": "2e23448706b1",
+      "start": 17,
+      "end": 26,
+      "quote": "1. **Make** the smallest complete piece of the task.\n2. **Test** it, test first (`test-first.md`).\n3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.\n4. **Commit** it, one commit for the increment, with a message that names the issue\n   (`commits.md`).\n5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),\n   and go on to the next piece. Carry forward; never restart.\n\nRun each check after a change that could affect it. A second run of the same command on unchanged\ncode adds nothing.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1271-7c0947fad01d",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "Show the bug first",
+     "text": "For a reported bug, do not start with the fix. Start with a test that shows the bug:\n\n1. Write a test that reproduces the report.\n2. Run it and watch it **fail**. This confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and watch it pass, then run the whole suite.\n\nA test that passes before the fix does not reproduce the bug: rewrite it. In `fix-work` the\nfailing test is written by an agent that has not seen the fix, so it tests the report and not\nthe patch. Find the project's own test command first; never assume one (\"Test First\").",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 26,
+      "end": 35,
+      "quote": "For a reported bug, do not start with the fix. Start with a test that shows the bug:\n\n1. Write a test that reproduces the report.\n2. Run it and watch it **fail**. This confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and watch it pass, then run the whole suite.\n\nA test that passes before the fix does not reproduce the bug: rewrite it. In `fix-work` the\nfailing test is written by an agent that has not seen the fix, so it tests the report and not\nthe patch. Find the project's own test command first; never assume one (`standards/rules/test-first.md`).",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1271-726f08f5ae42",
+     "subject": "Code review: five questions, labelled findings, a check of how the work was checked",
+     "heading": "Review order",
+     "text": "1. **Read the intent first.** What is the change for, which task or feature page does it serve,\n   and what behaviour should change? Review nothing until you can say this in two lines.\n2. **Review the tests before the code.** Tests show what the author thought the change must do.\n   Ask four things: is there a test for the change, does it check behaviour instead of inner calls, does it cover the edges, and would it fail if the code broke? Answer the last question by\n   experiment: invert one condition the change adds, run the suite, and restore the file. If the suite stays green after that mutation, report it as a finding and name the missing test. \"Reviewing tests\" says when it must be\n   fixed before the merge.\n3. **Walk each changed file along the five questions** (below).\n4. **Check each finding before you report it.** Read the callers, the guards and the tests that lead to the changed line. If they rule the finding out, drop it. Mark a defect that was already in\n   the base apart from one this change brings in. Zero findings is a valid result; never invent\n   one.\n5. **Check how it was checked** (below).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [
+      "Review the tests before the code. Tests show what the author thought the change must do. Ask four things: is there a test for the change, does it check behaviour instead of inner calls, does it cover the edges, and would it fail if the code broke? Answer the last question by experiment: invert one condition the change adds, run the suite, and restore the file. If the suite stays green after that mutation, report it as a finding and name the missing test. \"Reviewing tests\" says when it must be fixed before the merge."
+     ],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/code-review.md",
+      "version": "2e23448706b1",
+      "start": 19,
+      "end": 29,
+      "quote": "1. **Read the intent first.** What is the change for, which task or feature page does it serve,\n   and what behaviour should change? Review nothing until you can say this in two lines.\n2. **Review the tests before the code.** Tests show what the author thought the change must do.\n   Ask four things: is there a test for the change, does it check behaviour instead of inner calls, does it cover the edges, and would it fail if the code broke? Answer the last question by\n   experiment: invert one condition the change adds, run the suite, and restore the file. If the suite stays green after that mutation, report it as a finding and name the missing test. `tests.md` says when it must be\n   fixed before the merge.\n3. **Walk each changed file along the five questions** (below).\n4. **Check each finding before you report it.** Read the callers, the guards and the tests that lead to the changed line. If they rule the finding out, drop it. Mark a defect that was already in\n   the base apart from one this change brings in. Zero findings is a valid result; never invent\n   one.\n5. **Check how it was checked** (below).",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1271-262c174310b8",
+     "subject": "Managing Work on Garura",
+     "heading": "The way through",
+     "text": "1. **Shape it.** `/shape-work` finds the issue or opens it, cuts the branch, and writes the task\n   plan and list: small tasks, the riskiest first, a checkpoint every two or three tasks. When a\n   change alters what a command guarantees, its `reference/ice.md` changes first (the command\n   standard, rule 1). A person approves the list\n   before building starts.\n2. **Build it.** `/build-work` does one task at a time, tests first, one commit per task; `/build-work\n   auto` does them all after one approval. A defect goes through `/fix-work` instead: it proves the\n   defect with a test that fails today, then fixes the cause.\n3. **Merge it.** `/merge-work` commits what is left over, opens the pull request with `Closes #<n>`,\n   and has it reviewed by reviewers who did not write the change. When they ask for changes it stops:\n   `/fix-work`, then `/merge-work` again. When they approve, it lands the change on `main` only after\n   a person's explicit yes, deletes the branch and closes the issue. Nothing reaches `main` any other\n   way. `/review-work` does the review alone, without the merge. `/merge-work` also writes the change's line in\n   `CHANGELOG.md`, the way `work-intelligence/release-notes.md` in this folder says.\n4. **Validate it.** `/validate-work` runs the hidden eval and the quality lenses; each failure\n   becomes a `/fix-work`.\n5. **Learn from it.** `/learn-work` reads what was built and proposes what this project should know from now on: its\n   standards, design, work intelligence and templates, the pages of the product model the work went ahead of, and ADRs.\n   A person approves them on one page.\n\n`/view-work` shows where any issue stands and which command comes next.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 21,
+      "end": 41,
+      "quote": "1. **Shape it.** `/shape-work` finds the issue or opens it, cuts the branch, and writes the task\n   plan and list: small tasks, the riskiest first, a checkpoint every two or three tasks. When a\n   change alters what a command guarantees, its `reference/ice.md` changes first (the command\n   standard, rule 1). A person approves the list\n   before building starts.\n2. **Build it.** `/build-work` does one task at a time, tests first, one commit per task; `/build-work\n   auto` does them all after one approval. A defect goes through `/fix-work` instead: it proves the\n   defect with a test that fails today, then fixes the cause.\n3. **Merge it.** `/merge-work` commits what is left over, opens the pull request with `Closes #<n>`,\n   and has it reviewed by reviewers who did not write the change. When they ask for changes it stops:\n   `/fix-work`, then `/merge-work` again. When they approve, it lands the change on `main` only after\n   a person's explicit yes, deletes the branch and closes the issue. Nothing reaches `main` any other\n   way. `/review-work` does the review alone, without the merge. `/merge-work` also writes the change's line in\n   `CHANGELOG.md`, the way `work-intelligence/release-notes.md` in this folder says.\n4. **Validate it.** `/validate-work` runs the hidden eval and the quality lenses; each failure\n   becomes a `/fix-work`.\n5. **Learn from it.** `/learn-work` reads what was built and proposes what this project should know from now on: its\n   standards, design, work intelligence and templates, the pages of the product model the work went ahead of, and ADRs.\n   A person approves them on one page.\n\n`/view-work` shows where any issue stands and which command comes next.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1271-e1e09b33b354",
+     "subject": "Context engineering: an agent asks for what its role needs, and gets instructions",
+     "heading": "The 16 principles",
+     "text": "1. **Ask, and get instructions back.** The context tool is a command line that will call an API. The API\n   returns instructions that fit what was asked. How the context is stored and managed is hidden behind it.\n2. **A local folder is the other choice,** for a person who wants to keep the context on their own machine.\n3. **Sub-agents collect the context, by the role they perform.** A tech lead asks for the engineering practices\n   that apply to this project, for example for Java or .NET, and gets all of them.\n4. **The tool looks near first:** the issue's short-term context, then the project's long-term context, then\n   Phoenix context, which all projects share.\n5. **When that is not sufficient, the sub-agent researches,** with the model or on the web, so that the work\n   can be finished.\n6. **Who approves what.** Using short-term and long-term context needs no approval. Phoenix context needs a quick\n   check, which a setting can skip. What came from the model or the web always needs a person's yes, and no\n   setting can skip it. Principle 16 makes this exact.\n7. **Commands, skills and the tool itself do not know about pages.** They ask, and get what they asked for.\n8. **It grows with use.** Short-term context fills with the details of the work, and `/learn-work` makes the\n   project's long-term context more solid over time.\n9. **A request says what the work is and what the project is.** The sub-agent gives the tool the work in front\n   of it and the project's profile: its languages, frameworks and cloud. Without that, the tool cannot know\n   whether to return Java, .NET or Python.\n10. **The tool says what it holds.** A sub-agent can ask which kinds of context there are, for example\n    engineering practices, domain knowledge, technical standards and templates, and then asks for what it needs.\n11. **No second request for what is already known.** A sub-agent that has the information does not go back to\n    the tool. When the context has something newer, that is drift, which is handled separately and is not part\n    of this.\n12. **The list of what the tool holds is cached on the machine.** It is not a call made every time.\n13. **The logic that finds the right information sits on the server, behind the API.** While the context is a\n    local folder, the same logic runs on the machine, behind the same command line.\n14. **What is missing is worked out by script as far as it can be, and judged by the sub-agent.** Whether the\n    information is enough to do the work is always the sub-agent's decision.\n15. **The local finder is a brain in the harness.** A model reads the request and finds what fits. It does not\n    match on labels.\n16. **A person approves decisions, not every fact that follows from one.** A choice the project has not made\n    yet, such as Java or .NET, needs a person's approval when it comes from outside the project's context. Once\n    it is approved, what follows from it, such as Spring for Java, may come from Phoenix context with no\n    approval. What came from the model or the web still always needs a person's yes.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/context-engineering.md",
+      "version": "2e23448706b1",
+      "start": 18,
+      "end": 51,
+      "quote": "1. **Ask, and get instructions back.** The context tool is a command line that will call an API. The API\n   returns instructions that fit what was asked. How the context is stored and managed is hidden behind it.\n2. **A local folder is the other choice,** for a person who wants to keep the context on their own machine.\n3. **Sub-agents collect the context, by the role they perform.** A tech lead asks for the engineering practices\n   that apply to this project, for example for Java or .NET, and gets all of them.\n4. **The tool looks near first:** the issue's short-term context, then the project's long-term context, then\n   Phoenix context, which all projects share.\n5. **When that is not sufficient, the sub-agent researches,** with the model or on the web, so that the work\n   can be finished.\n6. **Who approves what.** Using short-term and long-term context needs no approval. Phoenix context needs a quick\n   check, which a setting can skip. What came from the model or the web always needs a person's yes, and no\n   setting can skip it. Principle 16 makes this exact.\n7. **Commands, skills and the tool itself do not know about pages.** They ask, and get what they asked for.\n8. **It grows with use.** Short-term context fills with the details of the work, and `/learn-work` makes the\n   project's long-term context more solid over time.\n9. **A request says what the work is and what the project is.** The sub-agent gives the tool the work in front\n   of it and the project's profile: its languages, frameworks and cloud. Without that, the tool cannot know\n   whether to return Java, .NET or Python.\n10. **The tool says what it holds.** A sub-agent can ask which kinds of context there are, for example\n    engineering practices, domain knowledge, technical standards and templates, and then asks for what it needs.\n11. **No second request for what is already known.** A sub-agent that has the information does not go back to\n    the tool. When the context has something newer, that is drift, which is handled separately and is not part\n    of this.\n12. **The list of what the tool holds is cached on the machine.** It is not a call made every time.\n13. **The logic that finds the right information sits on the server, behind the API.** While the context is a\n    local folder, the same logic runs on the machine, behind the same command line.\n14. **What is missing is worked out by script as far as it can be, and judged by the sub-agent.** Whether the\n    information is enough to do the work is always the sub-agent's decision.\n15. **The local finder is a brain in the harness.** A model reads the request and finds what fits. It does not\n    match on labels.\n16. **A person approves decisions, not every fact that follows from one.** A choice the project has not made\n    yet, such as Java or .NET, needs a person's approval when it comes from outside the project's context. Once\n    it is approved, what follows from it, such as Spring for Java, may come from Phoenix context with no\n    approval. What came from the model or the web still always needs a person's yes.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1271-bf0a9f1b17e5",
+     "subject": "IDSD: intent-driven software development",
+     "heading": "What it costs",
+     "text": "In Garura's tests, with two judges who did not know which set was whose, the model written this way came\nfirst as a record of what was asked and first to build from. It also cost more than two times as much to\nwrite as a plain specification. Pay that where a wrong product would cost more.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/idsd.md",
+      "version": "2e23448706b1",
+      "start": 75,
+      "end": 77,
+      "quote": "In Garura's tests, with two judges who did not know which set was whose, the model written this way came\nfirst as a record of what was asked and first to build from. It also cost more than two times as much to\nwrite as a plain specification. Pay that where a wrong product would cost more.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1271-fe828988ec4a",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Show one page",
+     "text": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 39,
+      "quote": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+      "rank": 13
+     }
+    },
+    {
+     "id": "c1271-f0735f93244f",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 14
+     }
+    },
+    {
+     "id": "c1271-b75700892faf",
+     "subject": "Quality Floor",
+     "heading": "Where each check runs",
+     "text": "| Stage | Command | What runs | Budget |\n|-------|---------|-----------|--------|\n| Each edit | `build-work`, `fix-work` | types, lint, secrets, the floor, on the changed files | a few seconds |\n| Task end | `build-work`, `fix-work` | the task's own tests and the tests of the files it touched, the floor guard | about 90 s |\n| Checkpoint and run end | `build-work` | the full suite, the build, every outside check on the change since the base branch | minutes |\n| Review | `review-work` | everything, plus the guard below | minutes |\n| Validation and CI | `validate-work` | the slow, external checks against a running build | as long as needed |\n\nCheck the diff and leave the rest of the repo alone: the change can move the coverage of its own lines. A\nslow check in the edit loop gets switched off, and a switched-off gate is worse than none.\n\n**Every outside check runs on the change since the base branch, never on the whole history.** Each\ncommand in the Enforced table is written so it reads only what the branch changed. For a secret\nscanner that is the branch's commits: `gitleaks git --log-opts=\"<base>..HEAD\" --redact`, or\n`gitleaks dir` on the changed files. A scan of the whole history (`gitleaks git .`) re-reads\ncommits no one on this branch wrote, takes minutes as the history grows, and finds the same old\nresults every time. Run a whole-history scan once, on purpose, when the bar is first set up.\n`design-tech`'s check flags an Enforced row whose command scans the whole history.\n\n**Cheap checks run on every task; slow ones run at a checkpoint.** `build-work` runs, for each\ntask, the task's own new tests, the tests of the files the task touched, and the floor guard (a\nscript that reads the diff). It runs the full test suite, the build and every outside check in\n`<arch>/CONSTRAINTS.md` at each checkpoint and once more before the run ends. Place each check by what it\ncosts, as the table says; a check that costs minutes does not run after every small task.\n\nBefore a row counts as enforced, run its command twice: once on a change known to break the rule, once on a clean change as a control. The first run must fail and the second must pass. A scanner that errors out must fail too.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/quality-floor.md",
+      "version": "2e23448706b1",
+      "start": 100,
+      "end": 125,
+      "quote": "| Stage | Command | What runs | Budget |\n|-------|---------|-----------|--------|\n| Each edit | `build-work`, `fix-work` | types, lint, secrets, the floor, on the changed files | a few seconds |\n| Task end | `build-work`, `fix-work` | the task's own tests and the tests of the files it touched, the floor guard | about 90 s |\n| Checkpoint and run end | `build-work` | the full suite, the build, every outside check on the change since the base branch | minutes |\n| Review | `review-work` | everything, plus the guard below | minutes |\n| Validation and CI | `validate-work` | the slow, external checks against a running build | as long as needed |\n\nCheck the diff and leave the rest of the repo alone: the change can move the coverage of its own lines. A\nslow check in the edit loop gets switched off, and a switched-off gate is worse than none.\n\n**Every outside check runs on the change since the base branch, never on the whole history.** Each\ncommand in the Enforced table is written so it reads only what the branch changed. For a secret\nscanner that is the branch's commits: `gitleaks git --log-opts=\"<base>..HEAD\" --redact`, or\n`gitleaks dir` on the changed files. A scan of the whole history (`gitleaks git .`) re-reads\ncommits no one on this branch wrote, takes minutes as the history grows, and finds the same old\nresults every time. Run a whole-history scan once, on purpose, when the bar is first set up.\n`design-tech`'s check flags an Enforced row whose command scans the whole history.\n\n**Cheap checks run on every task; slow ones run at a checkpoint.** `build-work` runs, for each\ntask, the task's own new tests, the tests of the files the task touched, and the floor guard (a\nscript that reads the diff). It runs the full test suite, the build and every outside check in\n`<arch>/CONSTRAINTS.md` at each checkpoint and once more before the run ends. Place each check by what it\ncosts, as the table says; a check that costs minutes does not run after every small task.\n\nBefore a row counts as enforced, run its command twice: once on a change known to break the rule, once on a clean change as a control. The first run must fail and the second must pass. A scanner that errors out must fail too.",
+      "rank": 15
+     }
+    },
+    {
+     "id": "c1271-691ba98f7c65",
+     "subject": "Reviewing tests",
+     "heading": "Recognise",
+     "text": "The diff changes test files or test runners: the `test_*.py` scripts beside commands, skills and\ntools in garura, and any `tests/` tree in a target repo. How a good test is written is in\n\"Test First\".",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/tests.md",
+      "version": "2e23448706b1",
+      "start": 17,
+      "end": 19,
+      "quote": "The diff changes test files or test runners: the `test_*.py` scripts beside commands, skills and\ntools in garura, and any `tests/` tree in a target repo. How a good test is written is in\n`standards/rules/test-first.md`.",
+      "rank": 16
+     }
+    },
+    {
+     "id": "c1271-564f029ed93a",
+     "subject": "Token economics: spend a model only where judgment is needed",
+     "heading": "Give each job the model it needs",
+     "text": "- Use the strongest model where a mistake is expensive: the specification, the design, the code.\n- Use a middle model for work with a clear yardstick: writing tests from criteria, reviewing against a list.\n- Use the smallest model for picking pages and for routine git work.\n- Never put the test writer and the builder on the same model, so that one misreading of the\n  need does not end up in both the test and the code.\n- Keep the choice in config, by job and not by command, so that a team can change it in one place.\n- Set how hard a model thinks as well. In one measured run the reviewer's thinking was a third of all the\n  tokens written.\n\nHow to choose between models for an agent inside a product is in\nmodel selection.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/token-economics.md",
+      "version": "2e23448706b1",
+      "start": 22,
+      "end": 32,
+      "quote": "- Use the strongest model where a mistake is expensive: the specification, the design, the code.\n- Use a middle model for work with a clear yardstick: writing tests from criteria, reviewing against a list.\n- Use the smallest model for picking pages and for routine git work.\n- Never put the test writer and the builder on the same model, so that one misreading of the\n  need does not end up in both the test and the code.\n- Keep the choice in config, by job and not by command, so that a team can change it in one place.\n- Set how hard a model thinks as well. In one measured run the reviewer's thinking was a third of all the\n  tokens written.\n\nHow to choose between models for an agent inside a product is in\n[model selection](../technology/agent-model-selection.md).",
+      "rank": 17
+     }
+    },
+    {
+     "id": "c1271-34138bb5fd71",
+     "subject": "Task Sizing",
+     "heading": "Order",
+     "text": "1. **Slice vertically.** Each task delivers one complete path a person or a test can see (\"a\n   patient can book a visit\": store, interface and screen), not one layer of the whole system (\"all\n   the tables\", then \"all the endpoints\").\n2. **Follow the dependencies.** Build what others depend on first: the data shape, then the\n   interface (\"Interface Contracts\"), then what calls it.\n3. **Riskiest first.** Put the most uncertain task early, so a failure is found before other work\n   rests on it.\n4. **Each task leaves the system working.** No task ends with a broken build (\"Increments\").\n5. **A checkpoint after every three tasks.** The tests pass, the build is clean, the main flow works end to\n   end. A checkpoint can also be a stop for a person, by its setting (command standard, rule 7).\n\nIndependent paths, tests for finished work and documentation can run in parallel. Schema changes,\nshared state and chains of dependent tasks run in order. Work that shares an interface waits for the\ninterface to be committed first.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/task-sizing.md",
+      "version": "2e23448706b1",
+      "start": 47,
+      "end": 60,
+      "quote": "1. **Slice vertically.** Each task delivers one complete path a person or a test can see (\"a\n   patient can book a visit\": store, interface and screen), not one layer of the whole system (\"all\n   the tables\", then \"all the endpoints\").\n2. **Follow the dependencies.** Build what others depend on first: the data shape, then the\n   interface (`knowledge/architecture/interface-contracts.md`), then what calls it.\n3. **Riskiest first.** Put the most uncertain task early, so a failure is found before other work\n   rests on it.\n4. **Each task leaves the system working.** No task ends with a broken build (`increments.md`).\n5. **A checkpoint after every three tasks.** The tests pass, the build is clean, the main flow works end to\n   end. A checkpoint can also be a stop for a person, by its setting (command standard, rule 7).\n\nIndependent paths, tests for finished work and documentation can run in parallel. Schema changes,\nshared state and chains of dependent tasks run in order. Work that shares an interface waits for the\ninterface to be committed first.",
+      "rank": 18
+     }
+    },
+    {
+     "id": "c1271-ad633aa92da4",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "The cycle",
+     "text": "1. **Claim.** Write the decision in two or three lines, and why it matters if it is wrong.\n   If you cannot write it that short, you have a feeling, not a decision.\n\n   ```\n   CLAIM: The retry on payment capture never charges a card twice.\n   WHY IT MATTERS: a double charge reaches a customer and is hard to undo.\n   ```\n\n2. **Extract the artifact and its contract, with your reasoning stripped.** The reviewer gets\n   the smallest unit it can hold in one read:\n   - code: the diff, or the one function, and never the whole file;\n   - a decision: the proposal in three to five sentences, and the limits it must meet;\n   - an assertion: the statement and the evidence offered for it.\n\n   The **contract** is what the artifact must meet: the feature page's Expectation and \"Must\n   never\" lines, the interface contract, the quality floor. Strip your reasoning, not the\n   evidence: if a caller, guard or test bears on the claim, include it. If the unit is too large\n   for one read, split it first.\n\n3. **Doubt it in a fresh context.** Start the reviewer agent with the artifact and the contract\n   only. Its **Never receives** list names the claim, the author's reasoning, the conversation\n   and earlier findings. Handing over the claim buys agreement. The prompt is adversarial:\n\n   ```\n   Find the faults in this artifact. Treat the author as overconfident. Hunt for assumptions nobody wrote down, unhandled edges, hidden shared state, ways the\n   contract can be broken, conventions it breaks, and failure under odd input.\n   Do not validate and do not summarise. List the issues, or say plainly that\n   you found none after a full read.\n   ARTIFACT: ...\n   CONTRACT: ...\n   ```\n\n   This prompt overrides a reviewer persona's habit of balanced praise. An agent cannot start\n   another agent: only the command starts the doubt reviewer.\n\n4. **Reconcile.** The findings are data, not a verdict; the command still decides. Re-read the\n   artifact against each finding and put it in the first class that fits:\n\n   | Class | What you do |\n   |-------|-------------|\n   | Contract misread: the reviewer was misled by an unclear contract | Fix the contract, and classify again next cycle |\n   | Valid and actionable | Change the artifact, and run another cycle |\n   | Valid trade-off | Keep the artifact; write the trade-off down where the person sees it |\n   | Noise: right only with context the reviewer lacked | Note it, and ask whether the contract should have carried that context |\n\n5. **Stop.** Stop when a cycle brings only trivial or already-weighed findings, after **three\n   cycles**, or when a person says to go on. Never run a fourth cycle alone: three cycles with\n   real findings left is news about the artifact, and the person hears it. If three is plainly\n   too few, the artifact is too big; split it and start again. Do not raise the limit.\n\nA failing test written before the code (\"Test First\") is a doubt review made concrete for a\nclaim about behaviour: it tries to disprove the code before the code exists.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 83,
+      "quote": "1. **Claim.** Write the decision in two or three lines, and why it matters if it is wrong.\n   If you cannot write it that short, you have a feeling, not a decision.\n\n   ```\n   CLAIM: The retry on payment capture never charges a card twice.\n   WHY IT MATTERS: a double charge reaches a customer and is hard to undo.\n   ```\n\n2. **Extract the artifact and its contract, with your reasoning stripped.** The reviewer gets\n   the smallest unit it can hold in one read:\n   - code: the diff, or the one function, and never the whole file;\n   - a decision: the proposal in three to five sentences, and the limits it must meet;\n   - an assertion: the statement and the evidence offered for it.\n\n   The **contract** is what the artifact must meet: the feature page's Expectation and \"Must\n   never\" lines, the interface contract, the quality floor. Strip your reasoning, not the\n   evidence: if a caller, guard or test bears on the claim, include it. If the unit is too large\n   for one read, split it first.\n\n3. **Doubt it in a fresh context.** Start the reviewer agent with the artifact and the contract\n   only. Its **Never receives** list names the claim, the author's reasoning, the conversation\n   and earlier findings. Handing over the claim buys agreement. The prompt is adversarial:\n\n   ```\n   Find the faults in this artifact. Treat the author as overconfident. Hunt for assumptions nobody wrote down, unhandled edges, hidden shared state, ways the\n   contract can be broken, conventions it breaks, and failure under odd input.\n   Do not validate and do not summarise. List the issues, or say plainly that\n   you found none after a full read.\n   ARTIFACT: ...\n   CONTRACT: ...\n   ```\n\n   This prompt overrides a reviewer persona's habit of balanced praise. An agent cannot start\n   another agent: only the command starts the doubt reviewer.\n\n4. **Reconcile.** The findings are data, not a verdict; the command still decides. Re-read the\n   artifact against each finding and put it in the first class that fits:\n\n   | Class | What you do |\n   |-------|-------------|\n   | Contract misread: the reviewer was misled by an unclear contract | Fix the contract, and classify again next cycle |\n   | Valid and actionable | Change the artifact, and run another cycle |\n   | Valid trade-off | Keep the artifact; write the trade-off down where the person sees it |\n   | Noise: right only with context the reviewer lacked | Note it, and ask whether the contract should have carried that context |\n\n5. **Stop.** Stop when a cycle brings only trivial or already-weighed findings, after **three\n   cycles**, or when a person says to go on. Never run a fourth cycle alone: three cycles with\n   real findings left is news about the artifact, and the person hears it. If three is plainly\n   too few, the artifact is too big; split it and start again. Do not raise the limit.\n\nA failing test written before the code (`standards/rules/test-first.md`) is a doubt review made concrete for a\nclaim about behaviour: it tries to disprove the code before the code exists.",
+      "rank": 19
+     }
+    },
+    {
+     "id": "c1271-8c6e6dead93f",
+     "subject": "Simplification: same behaviour, easier to read",
+     "heading": "Before you touch anything: Chesterton's fence",
+     "text": "If you do not know why a piece of code is there, do not remove it until you do. Answer these\nfirst:\n\n- What is this code responsible for? What calls it, and what does it call?\n- What are its edge cases and error paths, and which tests pin its behaviour?\n- What could explain the way it was written: speed, a platform limit, an old bug?\n- What does `git blame` and `git log -p` on those lines say about when and why it was added?\n\nIf you cannot answer, read more before you change it. Often the answer is that nothing needs the\ncode any more; then remove it with confidence.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/simplification.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "If you do not know why a piece of code is there, do not remove it until you do. Answer these\nfirst:\n\n- What is this code responsible for? What calls it, and what does it call?\n- What are its edge cases and error paths, and which tests pin its behaviour?\n- What could explain the way it was written: speed, a platform limit, an old bug?\n- What does `git blame` and `git log -p` on those lines say about when and why it was added?\n\nIf you cannot answer, read more before you change it. Often the answer is that nothing needs the\ncode any more; then remove it with confidence.",
+      "rank": 20
+     }
+    }
+   ],
+   "conflicts": [
+    {
+     "about": "Mutate working file or never touch it",
+     "separates": "Code review: five questions, labelled findings, a check of how the work was checked: Read this when a person or an agent reviews a change before it merges: review-work , the code reviewer agent it starts, and any command that reviews a fix or a refactor. It says what to look at, in what order, and how to write each finding. \"Reviewing executable code\" on this shelf says which linters and severity checks run on executable code, and \"Reviewing tests\" says the suite must run, not just be read; this page covers the judgment a … Test First: Whoever writes new logic, fixes a bug or changes what code does, and whoever checks that the test came first.",
+     "sides": [
+      {
+       "id": "c1271-9ba83085dfef",
+       "says": "Review the tests before the code. Tests show what the author thought the change must do. Ask four things: is there a test for the change, does it check behaviour instead of inner calls, does it cover the edges, and would it fail if the code broke? Answer the last question by experiment: invert one condition the change adds, run the suite, and restore the file. If the suite stays green after that mutation, report it as a finding and name the missing test. \"Reviewing tests\" says when it must be fixed before the merge.",
+       "subject": "Code review: five questions, labelled findings, a check of how the work was checked",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "knowledge/review/code-review.md",
+        "version": "2e23448706b1",
+        "start": 21,
+        "end": 24,
+        "quote": "2. **Review the tests before the code.** Tests show what the author thought the change must do.\n   Ask four things: is there a test for the change, does it check behaviour instead of inner calls, does it cover the edges, and would it fail if the code broke? Answer the last question by\n   experiment: invert one condition the change adds, run the suite, and restore the file. If the suite stays green after that mutation, report it as a finding and name the missing test. `tests.md` says when it must be\n   fixed before the merge."
+       }
+      },
+      {
+       "id": "c1271-6777ad82d19c",
+       "says": "Code that is right today can have no test that guards it, and a review then asks for one. No test can fail on that code, so its first green proves nothing by itself. Show it can fail the other way round: Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a bug, and the part above applies. Break the one line that gives the behaviour, in a throwaway copy and never in the working files. Run the test there and see it fail. A test that stays green guards nothing: write it again.",
+       "subject": "Test First",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "standards/rules/test-first.md",
+        "version": "2e23448706b1",
+        "start": 58,
+        "end": 64,
+        "quote": "Code that is right today can have no test that guards it, and a review then asks for one. No test can fail\non that code, so its first green proves nothing by itself. Show it can fail the other way round:\n\n1. Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a\n   bug, and the part above applies.\n2. Break the one line that gives the behaviour, in a throwaway copy and never in the working files.\n3. Run the test there and see it fail. A test that stays green guards nothing: write it again."
+       }
+      }
+     ]
+    }
+   ],
+   "choices": [],
+   "unanswered": [
+    "How is a test written before the code and seen to fail, and what do the test writer and the builder never tell each other?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "No model looked at this. These are the sections whose words fit the request best, the best first. Whether each one holds for this work, and whether it answers a question, is for you to judge.",
+    "Rules that may hold here, if the project meets their conditions: Front-end architecture: what to decide, and in which order; Back-end architecture: what to decide, and in which order; Deployment and runtime: what to decide, and in which order."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 0,
+    "usd": 0,
+    "seconds": 0.478,
+    "tokens_in": 0,
+    "tokens_out": 0
+   }
+  }
+ ]
+}

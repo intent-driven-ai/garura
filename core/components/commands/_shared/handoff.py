@@ -83,7 +83,6 @@ import contextlib
 import datetime
 import fnmatch
 import glob
-import hashlib
 import json
 import os
 import re
@@ -98,6 +97,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import analysis  # noqa: E402
 import approvals  # noqa: E402
+import changed_files  # noqa: E402
 import gather  # noqa: E402
 import issue_id  # noqa: E402
 import keep_note  # noqa: E402
@@ -864,11 +864,7 @@ def home_pages(root):
     """{path: its fingerprint} of every page of the product model, the screens and the design in the home."""
     out = {}
     for word in ("product", "ux", "arch"):
-        for folder, _, names in os.walk(os.path.join(root, places.top(word, root))):
-            for name in names:
-                full = os.path.join(folder, name)
-                with contextlib.suppress(OSError), open(full, "rb") as fh:
-                    out[os.path.relpath(full, root)] = hashlib.sha256(fh.read()).hexdigest()
+        out.update(changed_files.listed(root, places.top(word, root)))
     return out
 
 
@@ -877,7 +873,7 @@ def pages_changed(run):
     before, after = run.data.get("home_pages"), home_pages(run.root)
     if before is None:
         return [], []
-    changed = {p for p in set(before) | set(after) if before.get(p) != after.get(p)}
+    changed = set(changed_files.differ(before, after))
     ours = {p for p in changed if p in written_in_home(run, gone=True)}
     return sorted(ours), sorted(changed - ours)
 

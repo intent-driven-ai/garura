@@ -1,6 +1,6 @@
 ---
 name: learn-work
-description: After work merges, for one issue, a range of commits or merged pull requests, bring what the project knows up to date with what was built, and record the person's acceptance. A sub-agent collects what happened (the merged commits and the files they changed, found with git, the tasks, the issue's questions, answers, corrections and notes, the verdicts, the fix-work runs, docs that drifted) and drafts the lessons, each a rule ("when X, do Y, because Z") that cites that evidence. The context then says which are worth learning and why - new, out of date, already said, seen on one issue only, or no lesson - and the product manager sub-agent says which pages of the product model are wrong or missing. On one yes, lessons go to the project's context (standards, design, domain knowledge, work intelligence, templates), the product manager changes the model, and hard-to-undo choices become proposed decision records. When nothing is worth learning it says why and closes. With --promote-to-phx it submits lessons already in the project's context to Phoenix context as drafts its reviewer accepts or refuses, only when they name no project, client or person. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "is the product model still right", "send this lesson to Phoenix" or "UAT is signed off".
+description: After work merges, for one issue, a range of commits or merged pull requests, teach the project's context what the work showed, and record the person's acceptance. A sub-agent collects what happened (the code, the tests, the design and the decision records that changed, found with git, the tasks, what was given, asked, answered and corrected in the issue, what reviewers wrote, the verdicts, the fix-work runs) and drafts the lessons, each a rule ("when X, do Y, because Z") that cites that evidence and shows the code to follow. The context then says which are worth learning and why - new, out of date, already said, seen on one issue only, or no lesson - compared with the project's decision records and written standards too. On one yes, lessons go to the project's context (standards, design, domain knowledge, work intelligence, templates), and hard-to-undo choices become proposed decision records. It leaves the product model alone. When nothing is worth learning it says why and closes. With --promote-to-phx it submits lessons already in the project's context to Phoenix context as drafts its reviewer accepts or refuses, only when they name no project, client or person. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "send this lesson to Phoenix" or "UAT is signed off".
 user-invocable: true
 model: sonnet
 argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [--unfiled] [--commits <first>..<last> | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"] | --promote-to-phx [<page> ...]"
@@ -8,8 +8,8 @@ argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [--unfiled] [
 # /learn-work
 
 This command holds the workflow: who does each step, where it stops for the person, and which script checks the result. Sub-agents do the
-work, and it never runs another command. The lessons analyst collects and drafts; the context and the product manager decide what is worth
-learning; the person says yes. Read no lesson, record or page yourself, write none, and judge none: what you need to know stands in what
+work, and it never runs another command. The lessons analyst collects and drafts; the context decides what is worth learning; the person says
+yes. Read no lesson, record or page yourself, write none, and judge none: what you need to know stands in what
 the scripts print. Only you speak to the person, and the sign-off is theirs.
 
 `<S>` below is `.claude/skills/_shared/`, `<C>` is `.claude/skills/learn-work/`, `<I>` the issue's folder (for a range, the
@@ -39,19 +39,19 @@ settings come to (say that line), and the line that starts the lessons analyst. 
 lessons analyst (S13). When it prints `repositories`, read
 `<S>/code-apart.md` first: the code is in repositories of its own, and what landed in each comes from the issue's record (S22).
 
-## Step 3: The lessons analyst collects and drafts (S1, S2, S5, S10, S11, S14, S15, S16)
+## Step 3: The lessons analyst collects and drafts (S1, S2, S5, S11, S14, S15, S16)
 
 Follow the loop from the line start printed. The lessons analyst runs the collecting script, which numbers every fact: the commits, the files
-they changed, the issue's notes and verdicts, the docs that drifted (S10) and what is still owed (S14). It drafts each lesson as a rule with
-its evidence and what the next builder here gets wrong without it, and accounts for each of the five kinds (S2). A run brings at
+they changed, the issue's notes, what reviewers wrote, the verdicts and what is still owed (S14). It drafts each lesson as a rule with
+its evidence, the code of this project to follow and what the next builder here gets wrong without it, and accounts for each of the five kinds (S2). A run brings at
 most 7 lessons, and names what it found beyond them. It drafts a choice that is
-hard to undo as a decision record's brief, and says what the product now does differently. `handoff.py next` runs the lessons' check each time, which refuses a line for the release notes (S5); every problem goes to one new lessons analyst, once in a
+hard to undo as a decision record's brief. `handoff.py next` runs the lessons' check each time, which refuses a line for the release notes (S5); every problem goes to one new lessons analyst, once in a
 run, and when it still fails the loop says `stop` with what fails (S16).
 
-## Step 4: What is worth learning (S11, S19, S20, S21)
+## Step 4: What is worth learning (S11, S19, S21)
 
-`python3 <C>/scripts/lessons.py judge --issue-dir <I>`, and the loop. It asks the context about each lesson (S19), and starts a product
-manager when the product now does something its model may not say (S20). Say its `plain` line. With `nothing: true` nobody is asked anything:
+`python3 <C>/scripts/lessons.py judge --issue-dir <I>`, and the loop. It asks the context about each lesson, which compares it with
+what the project holds, its decision records and written standards too (S19). Say its `plain` line. With `nothing: true` nobody is asked anything:
 `plain` holds every reason, also that there was nothing to learn from (S11). With no `--uat`, go to Step 8 (S21).
 
 ## Step 5: The sign-off words (S7)
@@ -74,8 +74,8 @@ python3 <C>/scripts/record_uat.py --issue <n> --issue-dir <I> --words "<their wo
 With `nothing: true`, skip this step. `python3 <S>/handoff.py page --command learn-work --issue-dir <I>`, by the setting `human.learn-work`:
 
 - **`on`:** a script makes the one page, `<W>/stop.md`, checked as `python3 <S>/stop_page.py --command
-  learn-work` checks it, and says `ask` (S13): what the yes writes where, of each lesson its kind, what to do and what
-  goes wrong without it, what is not learned and why, how many changed files were read whole, in part and only named, the sign-off as it would be posted, what is still owed and what QA did not check (S7, S14), every open question with its proposed answer, and links. Your reply is `show`,
+  learn-work` checks it, and says `ask` (S13): what the yes writes where, of each lesson its kind, what to do, what
+  goes wrong without it and the code to follow, what is not learned and why, how many changed files were read whole, in part and only named, the sign-off as it would be posted, what is still owed and what QA did not check (S7, S14), every open question with its proposed answer, and links. Your reply is `show`,
   exactly as it is. Then wait. Not `ok`: say its `plain` line and stop.
 - **`off`:** nobody is asked, because the project learns without asking; the reply says so. The sign-off still needs the person's own words (S7).
 
@@ -86,7 +86,7 @@ lesson changed: `python3 <S>/handoff.py fix --command learn-work --issue-dir <I>
 and this step again. When they want none of it: do what `reference/turned-down.md`
 says, in place of all that (S21).
 
-## Step 7: Write, each in its own way (S3, S4, S6, S7, S20)
+## Step 7: Write, each in its own way (S3, S4, S6, S7)
 
 1. **Context (S3, S4).** `python3 <C>/scripts/lessons.py write --issue-dir <I>`. It writes nothing while the stop is on and the recorded
    answer is no plain yes (S8). The context puts each lesson on its shelf, or in the place of the section that was outdated, where every later issue
@@ -94,10 +94,8 @@ says, in place of all that (S21).
    `failed` line: tell the person what it says, and go on.
 2. **Decision records (S6).** `python3 <C>/scripts/lessons.py decisions --issue-dir <I>`, and the loop: a new lessons analyst drafts each
    as proposed. Never accept a record; accepting is the person's act.
-   Each of these three writes only what the page showed: when something changed after the yes it says so, and Step 6 comes again.
-3. **The product model (S20).** `python3 <C>/scripts/lessons.py model --issue-dir <I>`, and the loop: a new product manager changes the pages the
-   person approved, and the model's own check runs. Never change a page of the model yourself.
-4. **UAT (S7).** When Step 5 gave an explicit yes, run the same `record_uat.py` line without `--dry-run` and the redirect
+   Each of these two writes only what the page showed: when something changed after the yes it says so, and Step 6 comes again.
+3. **UAT (S7).** When Step 5 gave an explicit yes, run the same `record_uat.py` line without `--dry-run` and the redirect
    (with `--despite <verdict>` only when the person said so), `> <W>/uat.json`. It posts one comment on the issue;
    when it answers with `waits`, follow `_shared/sending-to-the-tracker.md`.
 
@@ -113,11 +111,10 @@ What `evidence` says decides what is written:
   `_shared/keeping-records.md`, the record that this writes:
   `python3 <C>/scripts/lessons.py record --issue-dir <I> --time <YYYYMMDD-HHMM> [--adr <each ADR file>] [--uat <W>/uat.json] --stop <on|off> [--reply "<their words>"]`
 
-On the issue's branch, `git add` `<evidence>`, `<I>/context/seen-once.json` when it is there, the pages that were `written`, the pages of the
-model that were `changed`, the context updates and the ADR files by name, and `git commit -m "docs(learn): lessons of <named>"` (`of this work` when `start` printed no `named`). On the default
+On the issue's branch, `git add` `<evidence>`, `<I>/context/seen-once.json` when it is there, the pages that were `written`, the context updates and the ADR files by name, and `git commit -m "docs(learn): lessons of <named>"` (`of this work` when `start` printed no `named`). On the default
 branch, leave them uncommitted and say so. Never commit the status file or `<W>`.
 
-Reply in plain words: what the project knows now that it did not (the strongest lesson first), which pages of the product model changed, what
+Reply in plain words: what the project knows now that it did not (the strongest lesson first), what
 was not learned and why, what waits for the person (each ADR), whether the sign-off was recorded, and what is still owed. Paths and ids go after.
 
 ## With --promote-to-phx: submit lessons to Phoenix context (S17, S18)
@@ -132,7 +129,7 @@ was not learned and why, what waits for the person (each ADR), whether the sign-
 
 ## Boundaries (S4)
 
-- Never write context or the product model yourself, and never decide what is worth learning: the context and the product manager do.
+- Never write context yourself, and never decide what is worth learning: the context does. Never write the product model, and start nobody who does.
 - Never run another command, and never write to the changelog.
 - Never write to Phoenix context; `--promote-to-phx` only submits, for its reviewer to decide.
 - Never accept an ADR.

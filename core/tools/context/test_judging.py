@@ -89,6 +89,34 @@ class Judging(Asking):
         self.assertIn("as a decimal number", fake.prompt)
         self.assertNotIn("PRODUCTMODEL", fake.prompt)
 
+    def test_fn_find_lessons_E9_beside_a_large_product_model_the_judge_is_shown_the_context_page_and_nothing_of_the_model(self):
+        for n in range(40):
+            write(self.garura, f"product/product/price-{n}.md", f"# Every price of the shop in cents, {n}\n\n## Every price of the shop in cents\n"
+                  "When a price is stored, store it in cents, because rounding lost money. PRODUCTMODEL\n")
+        self.held(PRICES.replace("as a decimal number", "as a whole number of cents. CONTEXTPAGE"))
+        fake = Judge(L1=verdict("new"))
+        self.judge(fake, [PRICE])
+        self.assertIn("CONTEXTPAGE", fake.prompt)
+        self.assertNotIn("PRODUCTMODEL", fake.prompt)
+
+    def test_fn_find_lessons_E11_among_many_accepted_records_each_lesson_is_shown_the_one_that_fits_its_words(self):
+        def record(n, title, decision):
+            write(self.records, f"{n:03}-record.md", f"# ADR {n:03} — {title}\n\n**Status:** Accepted\n\n## Decision\n{decision}\n")
+        others = ["basket", "invoice", "coupon", "refund", "account", "catalogue", "review", "wishlist", "newsletter", "gift", "tax", "stock", "picture", "banner",
+                  "search", "rating", "return", "voucher", "label", "receipt", "address", "loyalty", "survey"]
+        for n, thing in enumerate(others, 1):
+            record(n, f"How an order of the shop keeps its {thing}",
+                   f"When a {thing} of an order is shown or stored, the shop keeps it whole and shows it to the courier with the order, because a {thing} of the money was lost.")
+        record(24, "Money", "Amounts are whole numbers of cents. Rounding a fraction once lost money on an order. THEPRICERECORD")
+        record(25, "Couriers", "Times follow the time zone of the courier who carries the parcel. THEZONERECORD")
+        price = {**PRICE, "title": "Keep the money of an order whole"}
+        zone = {"id": "L2", "shelf": "standards", "title": "Show a delivery slot on the courier's clock", "seen_on": [7],
+                "rule": "When a delivery slot is shown to a courier, use the courier's time zone, because a courier missed a slot."}
+        fake = Judge(L1=verdict("new"), L2=verdict("new"))
+        self.judge(fake, [price, zone])
+        self.assertIn("THEPRICERECORD", fake.prompt)
+        self.assertIn("THEZONERECORD", fake.prompt)
+
     def test_what_phoenix_says_already_is_said_and_phoenix_is_never_out_of_date(self):
         tokens = {**PRICE, "title": "Tokens of people who sign in", "rule": "When a person signs in, sign the token, because a claim was forged."}
         for kind, want in (("already-said", "already-said"), ("out-of-date", "new")):
