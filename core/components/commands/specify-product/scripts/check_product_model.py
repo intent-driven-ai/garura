@@ -17,7 +17,8 @@ and a test can tell the checks apart. Errors stop the run; warnings are shown to
 The checks:
   [index]            _index.yaml is there and readable; every entry's page exists; every stage
                      is proposed, confirmed, superseded or dropped
-  [sources]          sources/ is there and holds at least one file
+  [sources]          what the person gave is kept: with the issue (<issues>/<n>/context/sources/), or in the model's own sources/,
+                     where older models hold it; no two issues keep different words under one name
   [files]            README.md and DATA.md are there
   [readme]           README.md opens with a summary under its title (what the product does and for whom) and holds
                      its sections (who uses it, rules for the whole product, decisions, not asked for, open questions)
@@ -200,12 +201,17 @@ def pages(base):
     return out
 
 
-def source_files(base):
-    folder = os.path.join(base, "sources")
-    if not os.path.isdir(folder):
-        return {}
-    return {name: read(os.path.join(folder, name)) for name in sorted(os.listdir(folder))
-            if os.path.isfile(os.path.join(folder, name))}
+def source_files(base, errors=None):
+    """{name: its text} of what people gave: the files each issue keeps, and those of the model's own sources/, which goes first."""
+    out = {}
+    for folder in [os.path.join(base, "sources")] + from_code.given_folders():
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            if not os.path.isfile(os.path.join(folder, name)):
+                continue
+            text = read(os.path.join(folder, name))
+            if out.setdefault(name, text) != text and errors is not None:
+                errors.append("[sources] %s and an earlier source have the same name and other words: give the new one a name of its own" % os.path.join(folder, name))
+    return out
 
 
 def readme_without_decisions(text):
@@ -277,7 +283,7 @@ def check(base):
         return {"ok": False, "errors": ["[index] _index.yaml cannot be read: %s" % exc], "warnings": []}
 
     texts = pages(base)
-    sources = source_files(base)
+    sources = source_files(base, errors)
     coded = bool(idx.get("repositories"))
     plain = {rel: from_code.without_sources(text) for rel, text in texts.items()} if coded else texts
     entries = {kind: [e for e in (idx.get(kind) or []) if isinstance(e, dict)] for kind in KINDS}
@@ -293,7 +299,7 @@ def check(base):
 
     # [sources] and [files] and [readme]
     if not sources:
-        errors.append("[sources] sources/ is missing or empty: keep what the person gave, byte for byte")
+        errors.append("[sources] nothing that the person gave is kept: keep it with the issue, in context/sources/, byte for byte")
     for name in ("README.md", "DATA.md"):
         if not os.path.isfile(os.path.join(base, name)):
             errors.append("[files] %s is missing" % name)
@@ -419,7 +425,7 @@ def check(base):
         for ln, line in enumerate(text.splitlines(), 1):
             for name, start, end in CITE.findall(line):
                 if name not in sources:
-                    errors.append("[citation] %s:%d cites %s, which is not in sources/" % (rel, ln, name))
+                    errors.append("[citation] %s:%d cites %s, which no issue and no sources/ keeps" % (rel, ln, name))
                     continue
                 count = len(sources[name].splitlines())
                 last = int(end or start)
@@ -505,6 +511,12 @@ def with_analysis(result, issue_dir):
     if not run.data.get("started") or from_code.stage(issue_dir) is not None:
         return result
     found = ["[analysis] " + p for p in features.analysis_problems(run)]
+    try:
+        bug = features.analysis.is_bug(features.analysis.read(features.analysis_file(run)))
+    except features.analysis.Bad:
+        bug = False
+    if bug:  # nothing of the model may change, so what is wrong with it already is no work of this run (S8)
+        return dict(result, ok=not found, errors=found, warnings=(result["errors"] + result["warnings"])[:40])
     return dict(result, ok=result["ok"] and not found, errors=result["errors"] + found)
 
 

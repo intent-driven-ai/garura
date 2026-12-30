@@ -151,9 +151,9 @@ def lead_problems(manifest):
         return []
     if "context" in manifest:
         return ["it has a context list and a lead: a command works one way or the other"]
-    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "tries", "asks", "questions", "page", "approves", "names"}
+    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "tries", "asks", "questions", "page", "approves", "names", "ways"}
     if not isinstance(said, dict) or set(said) - need - known or not all(said.get(k) for k in need):
-        return ["its lead needs %s, with approved, check, tries, asks, questions, page, approves and names beside them, and nothing else" % ", ".join(sorted(need))]
+        return ["its lead needs %s, with approved, check, tries, asks, questions, page, approves, names and ways beside them, and nothing else" % ", ".join(sorted(need))]
     return []
 
 
@@ -390,6 +390,9 @@ def start_line(run, job, say, more=(), step=None):
     work = [run.fill(w) for w in lead["work"] if os.path.exists(os.path.join(run.root, run.fill(w)))]
     if not work:
         return {}
+    ways = lead.get("ways") or {}  # what holds in every job of a way of working, and what holds in every fix
+    say = "\n\n".join([read_text(os.path.join(os.path.dirname(os.path.abspath(run.manifest_file)), "..", ways[w])).strip()
+                       for w in (mode_of(run), job) if w in ways] + [say])
     args = argparse.Namespace(agent=lead["role"], job=job, run=run.work, input=["what the work is=" + w for w in work] + ["%s=%s" % m for m in more], text=None, say=[say],
                               plain=None, task=None, plan=None, base=None, limits=agent_brief.LIMITS, manifest=run.manifest_file)
     out = agent_brief.write_brief(args, run.root)
@@ -413,13 +416,17 @@ def last_words(run):
             "leave `ask` out." % kept)
 
 
-def way_asked(run):
-    """The way of working the person asked for when they started the command (run_check.py start --mode), in a line; '' when none."""
+def mode_of(run):
     try:
         with open(os.path.join(run.root, run.status_file), encoding="utf-8") as fh:
-            mode = json.load(fh).get("mode")
+            return json.load(fh).get("mode")
     except (OSError, ValueError, AttributeError):
-        mode = None
+        return None
+
+
+def way_asked(run):
+    """The way of working the person asked for when they started the command (run_check.py start --mode), in a line; '' when none."""
+    mode = mode_of(run)
     return "The person asked for this way of working: %s." % mode if mode else ""
 
 
@@ -967,8 +974,7 @@ def handed_in(run, role, text, brief=None):
         page, waiting = page_of(run, number(run, kept), state)
         wrong = stop_page.check(page, waiting, run.root)["errors"]
     if not wrong and is_lead and form["status"] == "done" and label["job"] != FIX and not lead_of(run.manifest()).get("page"):
-        wrong = ["`%s` is missing, for the last page" % k for k in ("product", "approve") if not form.get(k)] or ["the last page: " + e for e in stop_page.check(
-            *last_page(run, dict(state, forms=state["forms"] + [number(run, kept)])), run.root, parts=stop_page.parts_of(run.command, run.dir, run.root))["errors"]]
+        wrong = ["`%s` is missing, for the last page" % k for k in ("product", "approve") if not form.get(k)] or last_page_problems(run, dict(state, forms=state["forms"] + [number(run, kept)]))
     if wrong:
         kept_at = os.path.join(run.work, "to-%s-form.json" % role)  # so a correction is one small edit, and not the whole form once more
         write_json(os.path.join(run.root, kept_at), form)
@@ -1155,11 +1161,27 @@ def adr_name(path):
     return "ADR %s" % found[1] if found else "its decision record"
 
 
+def last_page_problems(run, state):
+    """What is wrong with the last page as the lead's hand-in would make it. For a bug there is none (specify-product S8)."""
+    parts, said = stop_page.parts_of(run.command, run.dir, run.root), None
+    if parts is stop_page.ANALYSED:
+        try:
+            said = analysis.read(os.path.join(run.root, run.work, analysis.FILE))
+        except analysis.Bad as exc:
+            return [str(exc)]
+        if analysis.is_bug(said):
+            return []
+    page, waiting = last_page(run, state)
+    if said:
+        parts = stop_page.parts_said(analysis.read(os.path.join(run.root, run.work, analysis.FILE)), page)  # a script wrote into it while the page was made
+    return ["the last page: " + e for e in stop_page.check(page, waiting, run.root, parts=parts)["errors"]]
+
+
 def approve_first(run, form, named):
-    """What stands first under "What you approve": the opening of the analysis and the rules of the change, as the model holds them; from
+    """What stands first under "What you approve": the opening of the analysis, which says what is asked and why; from
     code nothing beside what the yes confirms; else the lead's own words."""
     if named["analysis"]:
-        return [literal(analysis.dot(named["analysis"].get("approve")))]
+        return [analysis.opening(named["analysis"])]
     return [] if stop_page.parts_of(run.command, run.dir, run.root) is stop_page.FROM_CODE else [literal(form.get("approve", ""))]
 
 
@@ -1169,8 +1191,7 @@ def last_page(run, state):
     settled = {s["q"]: s for s in state["settled"]}
     named = names_of(run)
     head = ["# Approve: %s%s" % (literal(form.get("product", "the product").rstrip(".")), lead.get("approves", ", and how it is built" if lead["role"] == "tech-lead" else "")), "",
-            "## What you approve", *approve_first(run, form, named)] + ([""] + [literal(a) for a in named["approve"]] if named["approve"] else []) + (
-        ["", "What the model now holds, in its own words:"] + analysis.rules_shown(named["analysis"]) if named["analysis"] else []) + [""]
+            "## What you approve", *approve_first(run, form, named)] + ([""] + [literal(a) for a in named["approve"]] if named["approve"] else []) + [""]
     for d in [] if named["analysis"] else form.get("decisions") or []:
         yes = d.get("settles") in settled and settled[d["settles"]]["by"] == "person"
         if yes:
@@ -1182,7 +1203,7 @@ def last_page(run, state):
     if not head[-1]:
         head.pop()
     said = changed_lines(state)
-    head += ["", "## What changed since last time"] + (["You settled what it rests on: %s." % ", ".join(settled)] if any(s["by"] == "person" for s in state["settled"]) else []) + (
+    head += ["", "## What changed since last time"] + (["You settled what it rests on: %s." % ", ".join(settled)] if not named["analysis"] and any(s["by"] == "person" for s in state["settled"]) else []) + (
         ["You corrected the model %d time%s, in your words:" % (len(said), "" if len(said) == 1 else "s")] + said + ["Each stands in full under Full files."] if said else [])
     if named["analysis"]:  # shown before in this run: what it said then, and what it says now
         said_yes = next((s["on"][:10] for s in reversed(run.data.get("stops") or []) if s.get("analysis")), None)
@@ -1190,7 +1211,10 @@ def last_page(run, state):
         head += (["You said yes on %s. The analysis changed since:" % said_yes] if said_yes and again[0].startswith("- It said") else []) + (
             again if again[0].startswith("- It said") else [])
     if head[-1] == "## What changed since last time":
-        head.append("First time.")
+        if named["analysis"]:
+            del head[-2:]  # nobody saw the page before, so nothing is said of it
+        else:
+            head.append("First time.")
     if named["analysis"]:
         for name, text in analysis.page_parts(named["analysis"]):
             head += ["", "## " + name, text]

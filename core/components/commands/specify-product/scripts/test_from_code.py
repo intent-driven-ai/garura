@@ -473,6 +473,17 @@ class FromCodeRun(unittest.TestCase):
     def brief_of(self, out):
         return read(out["prompt"].split()[1])
 
+    def test_a_plain_run_after_one_from_code_is_no_run_from_code(self):
+        if type(self) is not FromCodeRun:
+            self.skipTest("once is enough")
+        self.assertIn("This is a job from code", self.brief_of(self.next()))
+        later = from_code.run_check.start(from_code.run_check.Run("specify-product", self.p.issue), self.p.projects, new=True)
+        self.assertNotIn("This is a job from code", self.brief_of(later))
+        self.assertIsNone(from_code.stage(self.p.issue))
+        write(os.path.join(self.p.work, "analysis.json"), json.dumps({"kind": "bug", "asked": "It broke.", "earlier": "Nothing.", "not_in_model": "No page."}))
+        out = call(features.main, ["kind", "--issue-dir", self.p.issue, "--manifest", self.p.run.manifest_file])[1]
+        self.assertEqual((out["next"], out["kind"]), ("stop", "bug"))
+
     def map_it(self):
         self.assertEqual(self.p.started["next"], "go-on")  # nothing is written before the map
         out = self.next()
@@ -719,6 +730,7 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertIn("the most items in an order", why["page_check"][0])  # names the earlier question
         text = read(PRODUCT + "/QUESTIONS.md")
         write(PRODUCT + "/QUESTIONS.md", re.sub(r"## Q2 .*?\n\n(?=## Settled)", "", text, flags=re.S))
+        self.assertIn("**This is a job from code, and this brief says all of it.**", self.brief_of(again))  # a fix is told the rules from code too
         self.p.work_of(again["prompt"], "product-manager", [self.p.ask("product-manager", work="apply Q1 to C2")],
                        {"status": "done", "says": "Q1 applied to C2.", "product": "the shop's payments", "approve": "What the shop does each night."})
         page = self.next()

@@ -6,6 +6,7 @@
 - /learn-work finds what the next builder must know, kind by kind, and not general rules (#1240)
 - No limit of words on what a person approves or reads: a page holds everything in full, and a judged `/learn-work` run goes on to its page (#1247)
 - Before anything is built you read one analysis of the change, and say yes to it. For a fix it is short: what is wrong and why, which commit and issue it came from, what will change, and the tests. No setting skips it, and `human.fix-work` is no longer read. At the last page of `/specify-product` it has seven parts (#1249)
+- `/specify-product` changes only what you asked for and shows one short page: what is asked and why, and what each business intent, capability and feature said and says now. A bug changes nothing in the product model, and `/fix-work` starts from the lines it breaks (#1277)
 
 **Fixed**
 - The last page of `/specify-product` shows the change you approve, and no other part of the product (#1262)

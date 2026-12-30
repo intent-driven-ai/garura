@@ -57,7 +57,7 @@ runs it while the map waits). The map is:
      "left_out": [{"what": "the message bus", "why": "how the services talk, not something anyone reaches"}]}
 
 A source is `<kind>: <where>`: `code: <repository>:<path>:<line>[-<line>]`, the same for `test:`, `document:` with or without
-the repository (else a path from the project's root, or a file of <product>/sources/), or as `<repository>:<commit>:<path>:<line>`
+the repository (else a path from the project's root, or a file that <product>/sources/ or an issue's context/sources/ keeps), or as `<repository>:<commit>:<path>:<line>`
 for a document since taken out, `history: <repository>:<commit>:<path>:<line>` for lines as they read at an earlier commit (a
 feature that was built and dropped), and `person: Q<n>`.
 
@@ -74,6 +74,7 @@ Python 3 with PyYAML.
 """
 import argparse
 import datetime
+import glob
 import json
 import os
 import re
@@ -138,6 +139,11 @@ def lines_of(path):
         return None
 
 
+def given_folders(root="."):
+    """The folders in which the issues of this project keep what people gave, word for word."""
+    return sorted(glob.glob(os.path.join(root, places.path("issues", root), "*", places.in_issue("given", root))))
+
+
 def locate(kind, where, repos, product, root="."):
     """{"repo", "path", "file", "start", "end"} of one source, or {"problem"}. `repos` is {name: path}."""
     if kind == "person":
@@ -159,7 +165,7 @@ def locate(kind, where, repos, product, root="."):
         repo = None
         full = os.path.join(root, path)
         if not os.path.isfile(full):
-            full = os.path.join(product, "sources", path)
+            full = next((f for f in [os.path.join(d, path) for d in [os.path.join(product, "sources")] + given_folders(root)] if os.path.isfile(f)), full)
     lines = lines_of(full)
     if lines is None:
         return {"problem": "%s: %s is not there" % (kind, where)}
@@ -690,9 +696,10 @@ def load(run):
 
 
 def stage(issue_dir, root="."):
-    """The stage of a from-code run of this issue, or None when the run is not from code."""
+    """The stage of a from-code run of this issue, or None when the run is not from code: what an earlier run left behind says nothing."""
     state = read_json(os.path.join(root, work_of(issue_dir, root), "map", "state.json"))
-    return state.get("stage") if isinstance(state, dict) and state.get("mode") == MODE else None
+    mine = isinstance(state, dict) and state.get("mode") == MODE and (state.get("started") or 0) == stop_page.started_at(COMMAND, issue_dir, root)
+    return state.get("stage") if mine else None
 
 
 def lead_form(run):
@@ -711,10 +718,10 @@ def begin_pass(run, job, say, more=()):
 def map_job(run, said=None, check=None):
     w = run.work
     say = ["Map what the product does today, before any page of the model is written. Read the code, the tests and the documents that "
-           "what the person gave (in `%s/input`) names, as the from-code mode of your skill says, and write the map to `%s/map/map.json`. "
+           "what the person gave (in `%s`) names, as the from-code mode of your skill says, and write the map to `%s/map/map.json`. "
            "Find what a user or another system can reach, by the kind of project this is, and follow each through the calls and events "
            "behind it, across every service and every repository named. One capability that spans several services is one entry that "
-           "cites each; a call between services is evidence, never a capability. Count the tests that reach each one." % (w, w), "",
+           "cites each; a call between services is evidence, never a capability. Count the tests that reach each one." % (places.path("given", run.root, issue_dir=run.dir), w), "",
            "What you need to know covers at least:", ""] + ["- " + c for c in MAP_COVER] + ["",
            "Write what you leave out (`left_out`) in the person's words, what it is for and why it is left out: no file name there, "
            "since the person's page shows it; the files go in the entries' sources.", "",

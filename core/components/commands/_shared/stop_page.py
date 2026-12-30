@@ -5,7 +5,8 @@ Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<c
     python3 stop_page.py --command <name> --issue-dir <I> --draft <W>/stop-draft.md
                          [--questions <file> ...] [--doubt [--task <id>]]
 
-The page of /fix-work and the last one of /specify-product show the analysis of the change (analysis.py), and a script makes them from it:
+The page of /fix-work shows the analysis of the fix, and the last one of /specify-product what was asked and what changes in the product model
+(analysis.py). A script makes them from it:
 in place of "Assumptions that matter most" they hold the parts of it (ANALYSED; of a fix only those it has), and a page that says anything else than the analysis is
 refused. The last page of a model written from code has neither (FROM_CODE). Every other page is drafted by its command:
 
@@ -316,7 +317,7 @@ def check(text, waiting, root=".", elsewhere=(), parts=PARTS):
         errors.append("the parts come in this order: %s" % ", ".join(parts))
 
     named = FILE_NAME.search(A_TECHNOLOGY.sub("", body.get("what you approve", "")))
-    if named and "The approach" not in parts:  # there it quotes the model word for word, and analysis.py holds the opening to this rule
+    if named and parts in (PARTS, FROM_CODE):  # else a line of the model may stand there word for word, and analysis.py holds the opening to this rule
         errors.append("'What you approve' names the file %s: say it in the person's words and link to it under "
                       "Full files" % named.group(0))
 
@@ -505,6 +506,14 @@ def parts_of(command, issue_dir, root=".", beside=False):
     return FROM_CODE if (coded.get("started") or 0) == started_at(command, issue_dir, root) else ANALYSED
 
 
+def parts_said(said, text):
+    """The parts the page of an analysis has: only those with something in them. What was asked of the product says what changed since last
+    time only when the page was shown before."""
+    import analysis
+    first = PARTS[:1] if analysis.is_ask(said) and not re.search(r"(?m)^## %s" % PARTS[1], text) else PARTS[:2]
+    return first + tuple(n for n, _ in analysis.page_parts(said)) + PARTS[3:]
+
+
 def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False, beside=None, elsewhere=()):
     """Check the draft and keep it as <W>/stop.md; with a problem, keep no page and take an older one away. `elsewhere`: the
     questions that a page still to come asks."""
@@ -518,7 +527,7 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
         import analysis
         try:
             said = analysis.read(os.path.join(root, folder_of(command, issue_dir), analysis.FILE))
-            parts = PARTS[:2] + tuple(n for n, _ in analysis.page_parts(said)) + PARTS[3:]  # a fix has only the parts it needs
+            parts = parts_said(said, text)
         except analysis.Bad as exc:
             wrong = str(exc)
     if files:
@@ -551,7 +560,7 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
         return result
     os.makedirs(work, exist_ok=True)
     text = with_notes(text, ([""] + ["### What the context did not answer"] if notes and analysed else []) + [literal(n) for n in notes],
-                      PARTS[2] if parts is PARTS else "Context" if "Context" in parts and analysed else PARTS[1])
+                      PARTS[2] if parts is PARTS else "Context" if "Context" in parts and analysed else PARTS[1] if PARTS[1] in parts else PARTS[0])
     about = doubt or analysed and command == "fix-work"  # a yes is given to what the page is about, word for word
     differs = doubts.changed(own, task, root) if about else None
     text = with_notes(text, ["- " + literal(differs)], PARTS[1]) if differs else text

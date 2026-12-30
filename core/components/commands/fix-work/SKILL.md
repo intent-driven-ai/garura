@@ -40,18 +40,18 @@ back from git (S19). With `findings` empty, it is a defect of its own:
 1. `python3 <C>/scripts/fix_run.py issue --typed "<what the person typed>"` gives the number.
 2. With a number, read it: `python3 <C>/scripts/fix_run.py read-issue --issue <n>`. With none, file one: `python3
    <C>/scripts/fix_run.py file-issue --title "<a few words>" --body "<body>"` (type Bug, label `bug`), the body saying
-   what the person did, saw and expected, in their words. It answers with `waits`: follow `_shared/sending-to-the-tracker.md`.
+   what the person did, saw and expected, in their words. It answers with `waits`: follow `_shared/sending-to-the-tracker.md`. `found` says which bug `/specify-product` found before: when it is this one, `python3 <C>/scripts/fix_run.py take --issue <n>`.
 3. Copy the issue's title and text, or the typed words, into `<W>/report.md` word for word. Then start the run, in one
    call: `python3 <S>/run_check.py start --command fix-work --issue-dir <I> --first-word <the first word typed> [--depth
    <the level typed>] [--rc] [--code <the repository typed>]` (S14): `product` (that word when it names one, else the issue's, else the only one), `stop`,
    `tries`, `models`, the settings, and in `depth` what they come to. Not `ok`: tell the person its `plain` line and stop. `repository`, or `needs: code`: the code is not here, so first read `<S>/code-apart.md`.
-4. Code apart: skip this, step 5 does it and prints `start_head`. Else stop and name the files when the tree has uncommitted changes outside `<I>`, and keep `git rev-parse HEAD` as `<start_head>`.
+4. Code apart: skip this, step 5 does it and prints `start_head`. Else stop and name the files when the tree has uncommitted changes outside `<I>` and the folder `_unfiled`, and keep `git rev-parse HEAD` as `<start_head>`.
 5. Unless the branch is already `fix/<n>-...`: `python3 <C>/scripts/fix_run.py branch --issue <n> --title "<title>" --cut`.
 
 ## Step 2: Understand, and show the analysis (S8, S16, S23)
 
 `start` printed `approved`: say that line ("You approved this on <date>"), start no analyst and go to step 3 (S21), unless the tries
-ran out or they want another approach. Else start the `defect-analyst`, job `analysis`, with `<W>/report.md` (and `<W>/finding.json`), `<product>`, `<arch>/DESIGN.md`
+ran out or they want another approach. Else start the `defect-analyst`, job `analysis`, with `<W>/report.md` (and `<W>/finding.json`), `<I>/context/model-parts.md` when it is there (what `/specify-product` found that the bug breaks), `<product>`, `<arch>/DESIGN.md`
 and `<arch>/CONSTRAINTS.md` when they exist, `--text <C>/reference/analysis-request.md`, and in `--say` the round (the next one when an earlier
 run ran out of tries) and the check: `python3 <C>/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --issue-dir <I>
 --out <W>/checks/analysis.json`, which also cuts the test writer's and the builder's part out of it. When it ended, run that check yourself. Not `ok`: one new analyst, with `--plain

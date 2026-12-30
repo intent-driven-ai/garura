@@ -95,6 +95,7 @@ INSIDE = {
     "eval": ("evidence", "eval"),
     "briefs": ("context", "briefs"),
     "asked": ("context", "asked"),
+    "given": ("context", "sources"),
 }
 NOTES = ".garura/CLAUDE.md"
 WORDS = PROJECT + ("notes",) + ISSUE + tuple(INSIDE)
