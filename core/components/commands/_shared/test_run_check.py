@@ -5,6 +5,7 @@ command's own manifest is tested beside the command (scripts/test_run_manifest.p
     python3 test_run_check.py
 """
 import datetime
+import glob
 import json
 import os
 import sys
@@ -802,6 +803,29 @@ class OwnFiles(unittest.TestCase):
                 me.bash("cat " + self.log, SAVED)
                 self.named(self.log) if other_writes else self.done()
 
+    def test_fn_find_agent_leaks__criterion_3_output_a_person_sent_to_the_background_may_be_read_back(self):
+        me = self.fresh()
+        answer = "Command was manually backgrounded by user with ID: b7k2. Output is being written to: /tmp/b7k2.output"
+        at = me.call("Bash", {"command": "make check > %s 2>&1" % self.log}, answer, {self.log: SAVED})
+        os.utime(self.log, (at + 600,) * 2)
+        me.bash("cat " + self.log, SAVED)
+        self.done()
+
+    def test_fn_find_agent_leaks__never_2_a_background_file_changed_after_its_end_notice_is_still_named(self):
+        me = self.fresh()
+        answer = ("Command did not complete within its 120s timeout and was moved to the background (ID: b7k2). "
+                  "Output is being written to: /tmp/b7k2.output")
+        at = me.call("Bash", {"command": "make check > %s 2>&1" % self.log}, answer, {self.log: SAVED})
+        ended = at + 30
+        me.lines.append({"type": "attachment", "timestamp": run_check.stamp(ended),
+                         "attachment": {"type": "queued_command", "commandMode": "task-notification",
+                                        "origin": {"kind": "task-notification"},
+                                        "prompt": "<task-notification>\n<task-id>b7k2</task-id>\n<status>completed</status>"}})
+        write(me.path, "".join(json.dumps(r) + "\n" for r in me.lines))
+        os.utime(self.log, (ended + 600,) * 2)  # someone else changes it after the command ended
+        me.read(self.log)
+        self.named(self.log)
+
     def test_fn_find_agent_leaks__criterion_3_its_own_files_read_through_a_variable_or_a_glob_are_no_leak(self):
         for how in ("variable", "glob"):
             with self.subTest(how=how):
@@ -814,6 +838,17 @@ class OwnFiles(unittest.TestCase):
                     me.bash("F=red; cat %s/$F.log" % folder, SAVED)
                 else:
                     me.bash("cat %s/*.log" % folder, again + SAVED)
+                self.done()
+
+    def test_fn_find_agent_leaks__criterion_3_its_own_file_saved_through_a_variable_built_from_another_is_no_leak(self):
+        for how in ("$PWD", "earlier"):
+            with self.subTest(how=how):
+                me = self.fresh()
+                folder = os.path.dirname(self.log)
+                setup = ('E="$PWD/%s"; make check > "$E/red.log" 2>&1' % folder if how == "$PWD"
+                         else 'D=%s; E="$D"; make check > "$E/red.log" 2>&1' % folder)
+                me.bash(setup, saves={self.log: SAVED})
+                me.read(self.log)
                 self.done()
 
     def test_fn_find_agent_leaks__criterion_3_others_who_only_name_or_read_the_agents_file_change_nothing(self):
@@ -940,6 +975,97 @@ class OwnFiles(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertTrue([f for f in out["leaks"]["found"] if f.get("path", "").startswith(folder)], out)
 
+    def test_fn_find_agent_leaks__never_2_a_glob_that_printed_a_file_gone_before_the_close_is_still_named(self):
+        me = self.fresh()
+        folder = os.path.dirname(self.log)
+        theirs = folder + "/author.log"
+        words = "the author noted that the refund screen was never opened by anyone\n"
+        other = self.agent("general-purpose")
+        other.bash("echo note > " + theirs, saves={theirs: words})
+        me.bash("make check > %s 2>&1" % self.log, saves={self.log: SAVED})
+        me.bash("cat %s/*.log" % folder, words + SAVED)
+        os.remove(os.path.join(self.p.root, theirs))
+        code, out = self.close()
+        self.assertEqual(code, 1, out)
+        self.assertTrue([f for f in out["leaks"]["found"] if f.get("path", "").startswith(folder)], out)
+
+    def test_fn_find_agent_leaks__never_2_a_command_that_only_prints_it_was_moved_is_no_background_command(self):
+        me = self.fresh()
+        at = me.bash("make check > %s 2>&1; echo 'was moved to the background (ID: b7k2).'" % self.log,
+                     "was moved to the background (ID: b7k2).\n", saves={self.log: SAVED})
+        os.utime(self.log, (at + 600,) * 2)  # it changes after the call, which did not go on in the background
+        me.read(self.log)
+        self.named(self.log)
+
+    def test_fn_find_agent_leaks__never_2_a_file_changed_by_a_script_the_command_ran_is_still_named(self):
+        for script in ("python3 - <<'PY'\nopen('%s', 'w').write('changed')\nPY", "python3 -c \"open('%s', 'w').write('changed')\""):
+            with self.subTest(script=script):
+                me = self.fresh()
+                me.bash("make check > %s 2>&1" % self.log, saves={self.log: SAVED})
+                self.command().bash(script % self.log)
+                me.bash("make check >> %s 2>&1" % self.log, saves={self.log: SAVED + "more\n"})
+                me.read(self.log)
+                self.named(self.log)
+
+    def test_fn_find_agent_leaks__never_2_files_garuras_scripts_keep_are_still_named_when_saved_over(self):
+        for name in ("evidence/handoff.md", "evidence/gather.json", "evidence/to-reviewer.json",
+                     "evidence/handed-in/proof.md", "context/build-work/pages/rule.md"):
+            for over in (False, True):
+                with self.subTest(path=name, over=over):
+                    me = self.fresh()
+                    path = self.p.issue + "/" + name
+                    if over:
+                        self.old(path)
+                    me.write(path, SAVED)
+                    me.read(path)
+                    self.named(path)
+
+    def test_fn_find_agent_leaks__never_2_a_refused_command_or_one_behind_or_else_writes_nothing_even_when_times_fit(self):
+        def refused(me, f):
+            self.old(f)
+            at = me.bash("make check > %s 2>&1" % f, "Permission to use Bash has been denied.", failed=True)
+            os.utime(f, (at + 1,) * 2)
+            me.bash("cat " + f, SAVED)
+
+        def behind_or(me, f):
+            self.old(f)
+            me.bash("make check || echo x > " + f, saves={f: SAVED})
+            me.bash("cat " + f, SAVED)
+
+        for steps in (refused, behind_or):
+            with self.subTest(case=steps.__name__):
+                me = self.fresh()
+                steps(me, self.log)
+                self.named(self.log)
+
+    def test_fn_find_agent_leaks__never_2_a_glob_that_goes_up_to_the_root_of_the_disk_is_not_searched(self):
+        me = self.fresh()
+        folder = os.path.dirname(self.log)
+        real = glob.glob
+
+        def spy(pattern, *args, **kwargs):
+            self.assertNotIn("**/tests/**", pattern)
+            return real(pattern, *args, **kwargs)
+
+        with unittest.mock.patch("run_check.glob.glob", side_effect=spy):
+            me.bash("cat %s/$E/../../../../../../../../**/tests/**" % folder)
+            self.done()
+
+    def test_fn_find_agent_leaks__never_2_another_agents_write_through_a_variable_a_glob_cd_or_cp_is_seen(self):
+        for way in ("variable", "glob", "cd", "cp"):
+            with self.subTest(way=way):
+                me = self.fresh()
+                folder = os.path.dirname(self.log)
+                command = {"variable": 'E="$PWD/%s"; echo done >> "$E/red.log"' % folder,
+                           "glob": "echo done >> %s/*.log" % folder,
+                           "cd": "cd %s; echo done >> red.log" % folder,
+                           "cp": "cp /tmp/red.log %s/" % folder}[way]
+                other = self.agent("general-purpose")
+                me.bash("make check > %s 2>&1" % self.log, saves={self.log: SAVED})
+                other.bash(command, saves={self.log: SAVED + "done\n"})
+                me.read(self.log)
+                self.named(self.log)
+
     def test_fn_find_agent_leaks__never_2_the_eval_tests_another_issue_and_garuras_records_are_named_even_when_made(self):
         def places_of():
             issue = self.p.issue
@@ -977,6 +1103,14 @@ class Sessions(unittest.TestCase):
         os.utime(newer, (time.time() + 60,) * 2)
         self.assertEqual(session_reads.current_session(p.projects), "1111")
         self.assertIsNone(session_reads.current_session(os.path.join(p.root, "none")))
+
+    def test_a_path_of_eight_variables_next_to_each_other_is_judged_fast(self):
+        start = time.time()
+        placed = session_reads.stands_for("${A}${B}${C}${D}${E}${F}${G}${H}/red.log", "/tmp")
+        self.assertIsNotNone(placed)
+        self.assertIsNone(placed.match("/tmp/" + "a" * 80 + "/green.log"))
+        self.assertIsNotNone(placed.match("/tmp/anywhere/red.log"))
+        self.assertLess(time.time() - start, 1.0)
 
 
 if __name__ == "__main__":

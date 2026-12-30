@@ -55,7 +55,10 @@ TAKES_NEXT = {"--exclude", "--exclude-dir", "--ignore", "--ignore-glob", "--dese
 MAKES = ("new file", "script", "shell")
 Act = collections.namedtuple("Act", "how began ended")  # the times of the call and of its answer; None when not known
 # `ended` is math.inf for a command that went on in the background: its answer came before its end, which nothing shows
-MOVED = re.compile(r"was moved to the background \(ID: ")  # Claude Code's answer when it moves a long command there itself
+MOVED = re.compile(r"\ACommand (?:did not complete within its \S+ timeout and was moved to the background"
+                   r"|was moved to the background|was manually backgrounded by user|running in background) (?:\(ID: |with ID: )")
+NOTICE = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>", re.S)
+TASK = re.compile(r"ID: ([\w-]+)")
 GARURA_SCRIPT = re.compile(r"(?:^|/)(?:\.claude/skills|\.garura/core/tools)/.+\.py$")
 SAVES_TO = ("--out", "--log")
 RAN = re.compile(r"\s*(?:Exit code \d+|Command timed out)")  # how the answer of a failed command that did run begins
@@ -283,9 +286,10 @@ def marked(m):
         NO_FILE if "<<" in text else READS if "<" in text else ADDS if ">>" in text else WHOLE)
 
 
-def made_known(parts):
-    """Put its value for each variable the command itself set before, and mark at its end each command behind a `||`."""
-    values, maybe, around = {}, False, []  # `maybe` as it was before each "("
+def made_known(parts, cwd=None):
+    """Put its value for each variable the command itself set before (and for PWD, the folder the command ran in),
+    and mark at its end each command behind a `||`."""
+    values, maybe, around = ({"PWD": cwd} if cwd else {}), False, []  # `maybe` as it was before each "("
     for part in parts:
         if part == "(":
             around.append(maybe)
@@ -299,6 +303,7 @@ def made_known(parts):
             given = words[1:] if words[:1] == ["export"] else words
             if all(re.match(r"^\w+=", w) for w in given):
                 for name, _, value in (w.partition("=") for w in given):
+                    value = NAME.sub(lambda m: values.get(m[1] or m[2]) or m[0], value)
                     values[name] = None if maybe or "$" in value or "`" in value else value
             elif "for" in words[:2]:
                 values = {k: v for k, v in values.items() if k not in words[:3]}
@@ -306,13 +311,14 @@ def made_known(parts):
     return parts
 
 
-def shell_acts(command):
+def shell_acts(command, cwd=None):
     """(path, how) of each file a shell command opens or writes, in the order of its parts; how is "open" or a write, as in Act."""
-    text = without_scripts(command, lambda paths: "".join(" %s %s" % (READS, shlex.quote(p)) for p in paths))
+    text = without_scripts(command, lambda paths: "".join(" %s %s %s %s" % (READS, shlex.quote(p), ADDS, shlex.quote(p))
+                                                         for p in paths))
     parts, found = segments(SHELL_MARK.sub(marked, text)), []
     if parts is None:
         return [(p, "open") for p, listed in shell_paths(command) if not listed]
-    for words, base, listed in simple_commands(made_known(parts)):
+    for words, base, listed in simple_commands(made_known(parts, cwd)):
         kinds = {WHOLE: "shell", ADDS: "other", READS: "open", NO_FILE: None}
         if words[0] not in SEARCHES | SAYS_ONLY:
             garura = any(GARURA_SCRIPT.search(inside(base, w)) for w in words)
@@ -329,7 +335,10 @@ def shell_acts(command):
                 rest.append(word)
         rest, writes = written_by(rest)
         reads = named_paths(rest) if rest and rest[0] not in SAYS_ONLY and not listed else []
-        acts += writes + [(p, "open") for p in reads]
+        scripted = []  # a path a script typed on the command line names may be one it writes, not only one it opens
+        if rest and os.path.basename(rest[0]) in ("python", "python3", "node", "bash", "sh"):
+            scripted = [p for i, word in enumerate(rest) if word == "-c" and i + 1 < len(rest) for p in in_script(rest[i + 1])]
+        acts += writes + [(p, "open") for p in reads] + [(p, "other") for p in scripted]
         acts.sort(key=lambda act: act[1] != "open")  # one command opens before it writes: `sort x > x`
         found += [(inside(base, p), how) for p, how in acts if how == "open" or how and words[-1] != OR_ELSE]
     return found
@@ -405,7 +414,8 @@ def acts_of(call):
     if tool in LIST_TOOLS or call["failed"] and not (tool == "Bash" and RAN.match(answer)):
         return []
     if tool == "Bash":
-        acts = [(p, how if answer is not None or how == "open" else "other") for p, how in shell_acts(str(given.get("command") or ""))]
+        acts = [(p, how if answer is not None or how == "open" else "other")
+                for p, how in shell_acts(str(given.get("command") or ""), call.get("cwd"))]
     else:
         created = tool == "Write" and (answer or "").startswith("File created successfully at:")
         how = "new file" if created else "other" if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit") else "open"
@@ -422,8 +432,28 @@ def stands_for(path, folder):
     if not re.search(r"\w", WILD.sub("", path)):
         return None
     start = "" if path.startswith(("/", "$")) else os.path.realpath(folder) + "/"
-    pieces = [re.escape(piece) if not i % 2 else ".*" if piece[0] == "$" else "[^/]*" for i, piece in enumerate(WILD.split(os.path.normpath(path)))]
+    pieces = []
+    for i, piece in enumerate(WILD.split(os.path.normpath(path))):
+        piece = re.escape(piece) if not i % 2 else ".*" if piece[0] == "$" else "[^/]*"
+        if not piece:
+            continue
+        if pieces and piece in (".*", "[^/]*") and pieces[-1] in (".*", "[^/]*"):
+            pieces[-1] = ".*" if ".*" in (piece, pieces[-1]) else "[^/]*"
+            continue
+        pieces.append(piece)
     return re.compile(re.escape(start) + "".join(pieces) + r"\Z")
+
+
+def notice(rec):
+    """(task id, time) a background command's completion notice names, or None."""
+    att = rec.get("attachment") or {}
+    text = att.get("prompt") if isinstance(att.get("prompt"), str) else ""
+    if not text:
+        content = (rec.get("message") or {}).get("content")
+        text = content if isinstance(content, str) else ""
+    found = NOTICE.search(text)
+    at = seconds(rec.get("timestamp") or att.get("timestamp"))
+    return (found.group(1), at) if found and at is not None else None
 
 
 class Agent:
@@ -443,11 +473,14 @@ class Agent:
         self.told, self.opened, self.commands, self.shown, self.started = [], [], [], [], None
         self.wrote = []  # (path, folder) of each file it wrote or edited with a tool; a write inside a script is not seen
         self.read_back, self.placed = [], None
-        by_id = {}
+        by_id, notices = {}, {}
         for rec in records(path):
             if since and rec.get("timestamp") and rec["timestamp"] < since or copied(rec):
                 continue
             self.started = self.started or rec.get("timestamp")
+            seen = notice(rec)
+            if seen:
+                notices[seen[0]] = seen[1]
             words = said(rec)
             if words:
                 self.told.append(words)
@@ -474,13 +507,19 @@ class Agent:
                 tool, cwd2 = call.get("tool"), call.get("cwd")
                 call.update(answer=text, ended=seconds(rec.get("timestamp")), shows=paths_shown(text) if tool in ("Bash", "Grep") else [],
                             failed=any(p.get("is_error") and p.get("tool_use_id") == call_id for p in rec["message"]["content"] if isinstance(p, dict)))
-                if tool == "Bash" and (call["given"].get("run_in_background") or MOVED.search(text)):
+                if tool == "Bash" and (call["given"].get("run_in_background") or MOVED.match(text)):
                     call["ended"] = math.inf
+                    found = TASK.search(text)
+                    if found:
+                        call["task"] = found.group(1)
                 if tool in ("Bash", "Read"):
                     self.shown.append(text)
                 self.opened += [(p, cwd2, tool, False) for p in call["shows"]]
                 if tool == "Read":
                     self.read_back.append((str(call["given"].get("file_path") or ""), cwd2, paths_shown(READ_NUMBER.sub("", text))))
+        for call in by_id.values():
+            if call.get("ended") == math.inf and notices.get(call.get("task")) is not None:
+                call["ended"] = notices[call["task"]]
         self.acts = [(path, call["cwd"], Act(how, call["began"], call["ended"])) for call in by_id.values() for path, how in acts_of(call)]
 
     def acts_on(self, full):
