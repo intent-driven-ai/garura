@@ -153,4 +153,4 @@ need fills `new_need` and `features_read`.
 **Several findings fixed together** stand under `items`, one entry each with `"finding": "F3"` and, from the example above, what belongs to that
 finding alone: its `outcome`, `summary`, `reproduction`, `location`, `cause`, `feature`, `scope` or `guarded`, `stop`. The file's own `outcome` is `fix` as soon
 as one finding is built, and its own `scope` holds every file of all of them. A lowered quality bar is an item with the outcome `bar` and
-nothing else: a script puts it back. A finding that stops keeps its question in its item, and the others go on.
+a `summary` that says what was lowered and what comes back, which the person reads: a script puts it back. A finding that stops keeps its question in its item, and the others go on.

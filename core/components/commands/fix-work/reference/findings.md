@@ -66,7 +66,7 @@ the code as it is, and fails when the line it guards is broken.
 
 1. No agent starts here: nothing is analysed or written. Alone, write the page by
    `_shared/asking-a-person.md` from what `finding.json` says was lowered and what comes back, check it with `stop_page.py`,
-   and take the stop first.
+   and take the stop first. On a no, record it with `--declined` and stop: nothing is put back.
 2. `python3 <C>/scripts/restore_bar.py --finding <W>/finding.json --out <W>/checks/restore.json` puts the
    threshold, the test or the rule back from git, as it was before the change, and runs the floor guard again,
    also when `checks.quality-guard` is off: this one finding of it is what the person asked to have fixed.

@@ -6,8 +6,8 @@ Usage:
                                     [--analysis <W>/analysis.json --shows E1=<test name> ...]
     python3 check_scope.py check --analysis <W>/analysis.json --start-head <sha> --issue <n>
                                  [--tests-snapshot <W>/tests-snapshot.json] [--repo .] [--out <file>]
-                                 [--work <W> [--not-risky "<why>"]]
-    python3 check_scope.py check --restored <W>/checks/restore.json --start-head <sha> --issue <n> [--repo .] [--out <file>]
+                                 --work <W> [--not-risky "<why>"]
+    python3 check_scope.py check --restored <W>/checks/restore.json --start-head <sha> --issue <n> --work <W> [--repo .] [--out <file>]
     python3 check_scope.py check --none --start-head <sha> --issue <n> [--repo .]
 
 `snapshot` records the sha256 of each test file the test writer wrote or corrected, right after

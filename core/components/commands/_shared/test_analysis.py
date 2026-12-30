@@ -76,6 +76,8 @@ class SevenParts(unittest.TestCase):
         for tests in (["tests/x.py is rewritten"], {"test": "tests/x.py", "do": "rewrite", "why": "w"}):
             self.says(but(blast_radius={"tests": tests}), "the tests of the blast radius in a form the page cannot show")
         self.says(but(history={"not_found": "x", "looked": ["#3"]}), "what was looked at in a form the page cannot show")
+        self.says(but(history={"not_found": "x", "must_hold": "one sentence"}), "what must keep holding in a form the page cannot show")
+        self.says(but(context={"sources": ["the page"]}), "the sources in a form the page cannot show")
 
     def test_an_assumption_with_no_mark_of_where_it_comes_from_is_refused(self):
         self.says(but(assumptions=[{"says": "One list."}]), "whether a source suggests it")

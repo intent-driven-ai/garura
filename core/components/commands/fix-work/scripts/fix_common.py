@@ -100,12 +100,16 @@ def bar_problem(work, home="."):
     import doubt
     import stop_page
     full = os.path.join(home, work)
-    yes = doubt.yes_of(full, root=home)
-    if yes and yes["counts"]:
-        return None
+    own = (doubt.read_json(os.path.join(full, "finding.json")) or {}).get("id")
     last = next((s for s in reversed((doubt.read_json(os.path.join(full, "run.json")) or {}).get("stops") or []) if s.get("answer")), {})
+    if last.get("declined"):
+        return "The person said no to putting this back, so it stays as it is"
+    yes = doubt.yes_of(full, root=home)
+    named = [i.get("finding") for i in (doubt.read_json(os.path.join(full, "analysis.json")) or {}).get("items") or [] if isinstance(i, dict) and i.get("outcome") == "bar"]
+    if yes and yes["counts"] and own in named:
+        return None
     problem, text = stop_page.standing(full)
-    if last and not last.get("declined") and not problem and stop_page.digest(text) == last.get("page"):
+    if last and last.get("finding") == own and not problem and stop_page.digest(text) == last.get("page"):
         return None
     return "No one said yes to putting this back: show the person what comes back, and wait for the answer"
 

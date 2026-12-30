@@ -127,10 +127,14 @@ def problems(a, kind, product=None, code=".", base="HEAD"):
     named = stop_page.FILE_NAME.search(stop_page.A_TECHNOLOGY.sub("", str(a.get("approve") or "")))
     if named:
         say("The first sentences name the file %s: say it in the person's words" % named[0])
-    for where, key, name in ((a, "assumptions", "assumptions"), (block(a, "blast_radius"), "tests", "the tests of the blast radius"), (block(a, "history"), "looked", "what was looked at")):
+    for where, key, name in ((a, "assumptions", "assumptions"), (block(a, "blast_radius"), "tests", "the tests of the blast radius"), (block(a, "history"), "looked", "what was looked at"),
+                             (block(a, "context"), "sources", "the sources"), (block(a, "approach"), "rests_on", "what the approach rests on")):
         value = where.get(key)
         if value is not None and (not isinstance(value, list) or any(not isinstance(v, dict) for v in value)):  # else it would be left off the page, and nobody would know
             say("The analysis writes %s in a form the page cannot show: a list, with an object for each" % name)
+    hold = block(a, "history").get("must_hold")
+    if hold is not None and (not isinstance(hold, list) or any(not isinstance(m, str) for m in hold)):
+        say("The analysis writes what must keep holding in a form the page cannot show: a list, with a sentence for each")
     if out:
         return out  # what a part must hold is asked once it is there
     ids = [e.get("id") for e in listed(a["expectations"])]
@@ -339,6 +343,8 @@ def page_parts(a):
                         for r in rests] if rests else []
     may = ["- %s%s: %s" % (of(o), stop_page.literal(s.get("file")), shown(s.get("change"))) for o in each for s in listed(o.get("scope"))]
     approach += ["", "What may change, and nothing else:"] + may if may else []
+    back = ["- %s%s" % (of(i), shown(i.get("summary"))) for i in listed(a.get("items")) if i.get("outcome") == "bar"]
+    approach += ["", "What is put back as it was:"] + back if back else []
     reach = [shown(b["reaches"])] if not blank(b.get("reaches")) else []
     for do, head in (("rewrite", "Tests that are there and are rewritten:"), ("run", "Tests that are there and are only run:")):
         mine = [t for t in listed(b.get("tests")) if t.get("do") == do]

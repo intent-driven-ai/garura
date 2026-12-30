@@ -237,6 +237,15 @@ class SeveralTogether(Base):
             self.assertEqual(os.path.exists(self.w("parts/builder.md")), kind == "behaviour")  # what was cut for the first does not stay for the second
             self.assertEqual(self.read(os.path.relpath(self.w("report.md"), self.repo)), report)  # the yes was given to it
 
+    def test_S24_a_lowered_bar_among_them_says_on_the_page_what_comes_back(self):
+        import analysis
+        self.run_it("together", "--findings", "F1,F2")
+        self.assertIn("F2: say in its summary what was lowered and what comes back", " ".join(self.analysed(outcome="bar", summary="", guarded=None)[1]["errors"]))
+        code, out = self.analysed(outcome="bar", summary="Coverage went from 90 to 70; 90 comes back.", guarded=None)
+        self.assertEqual(code, 0, out)
+        said = json.loads(self.read(os.path.relpath(self.w("analysis.json"), self.repo)))
+        self.assertIn("- F2, Coverage went from 90 to 70; 90 comes back.", dict(analysis.page_parts(said))["The approach"])
+
     def test_S24_a_finding_with_nothing_to_fix_keeps_its_question_and_the_others_go_on(self):
         self.run_it("together", "--findings", "F1,F2")
         code, out = self.analysed(outcome="needs_decision", stop={"reason": "two readings", "question": "Is a fee paid back too?"}, guarded=None)
@@ -398,7 +407,7 @@ class LoweredBar(Base):
         rel = os.path.relpath(self.w(""), self.repo)
         self.write(rel + "/stop.md", page)
         self.write(rel + "/stop.json", {"ok": True, "sha256": stop_page.digest(page)})
-        self.write(rel + "/run.json", {"stops": [dict({"stop": "human.fix-work", "answer": "yes", "page": stop.pop("to", None) or stop_page.digest(page)}, **stop)]})
+        self.write(rel + "/run.json", {"stops": [dict({"stop": "human.fix-work", "answer": "yes", "finding": "F1", "page": stop.pop("to", None) or stop_page.digest(page)}, **stop)]})
 
     def test_s19_nothing_is_put_back_before_the_person_said_yes(self):
         self.said_yes = False
@@ -411,6 +420,8 @@ class LoweredBar(Base):
             self.says(**answer)
             self.assertEqual(self.restore(1, "setup.cfg", "a threshold of the quality bar was lowered: `fail_under = 60`")[0], 1, answer)
         self.assertIn("No one said yes", " ".join(self.scope()[1]["problems"]))
+        self.says(finding="F9")  # the yes to another finding
+        self.assertEqual(self.restore(1, "setup.cfg", "a threshold of the quality bar was lowered: `fail_under = 60`")[0], 1)
         self.says()
         self.assertEqual(self.restore(1, "setup.cfg", "a threshold of the quality bar was lowered: `fail_under = 60`")[0], 0)
         self.assertEqual(self.scope()[0], 0)

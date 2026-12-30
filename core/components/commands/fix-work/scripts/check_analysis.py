@@ -254,7 +254,8 @@ def check(args):
     named = [str(i.get("finding")) for i in items]
     errors += ["The analysis has no item for %s." % f for f in wanted if f not in named] + ["The analysis has an item for %s, which is not fixed in this run." % f for f in named if wanted and f not in wanted]
     for i in items:
-        if i.get("outcome") == "bar":  # a script puts a lowered bar back, and nobody analyses it
+        if i.get("outcome") == "bar":  # a script puts a lowered bar back, and nobody analyses it; the person reads what comes back
+            errors += ["%s: say in its summary what was lowered and what comes back." % i.get("finding")] if blank(i.get("summary")) else []
             continue
         one = check_one(analysis.for_finding(dict(a, scope=[], stop=None), i.get("finding")), args, i.get("finding"))
         errors += ["%s: %s" % (i.get("finding"), e) for e in one["errors"]]
