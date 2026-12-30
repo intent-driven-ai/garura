@@ -491,11 +491,30 @@ class LearnWorkRun(unittest.TestCase):
                 p.reload()
                 started = p.start()  # the same command, typed again
                 self.assertTrue(started["ok"], started)
-                out = started if started.get("next") == "start" else p.cli("next")[1]
+                self.assertNotIn(started.get("next"), ("ask", "go-on"), started)  # it does not say the run goes on to its page
+                self.assertFalse(started.get("show"), started)
+                # the steps of the command: next, the judging, then the page. The first answer that is not go-on starts an analyst
+                out = started
+                for step in (lambda: p.cli("next")[1], lambda: p.lessons("judge"), lambda: p.cli("page")[1]):
+                    if out.get("next") == "start":
+                        break
+                    answer = step()
+                    self.assertNotEqual(answer.get("next"), "ask", answer)
+                    self.assertFalse(answer.get("show"), answer)
+                    if answer.get("next") != "go-on":
+                        out = answer
+                        break
                 self.assertEqual((out.get("next"), out.get("agent")), ("start", ROLE), out)
+                # the run can still end: the new analyst quotes what stands in the project now
+                now = {"file": CODE["file"], "text": p.text(CODE["file"]).rstrip("\n")}
+                fresh = dict(LESSONS, lessons=[dict(lesson, code=now) for lesson in LESSONS["lessons"]])
+                said = p.draft(out["prompt"], lessons=fresh)
+                self.assertEqual(said.get("next"), "go-on", said)
+                judged = p.lessons("judge")
+                self.assertEqual(judged.get("next"), "go-on", judged)
                 page = p.cli("page")[1]
-                self.assertNotEqual(page.get("next"), "ask", page)
-                self.assertFalse(page.get("show"), page)
+                self.assertEqual(page.get("next"), "ask", page)
+                self.assertIn(now["text"].splitlines()[0], page["show"])
                 p.close()
 
     def test_S13_S14_S7_the_page_holds_what_is_learned_what_is_not_and_why_and_what_is_owed(self):
