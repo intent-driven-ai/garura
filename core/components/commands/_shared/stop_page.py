@@ -6,7 +6,7 @@ Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<c
                          [--questions <file> ...] [--doubt [--task <id>]]
 
 The page of /fix-work shows the analysis of the fix, and the last one of /specify-product what was asked and what changes in the product model
-(analysis.py). A script makes them from it:
+(analysis.py, model_tree.py). A script makes them from it:
 in place of "Assumptions that matter most" they hold the parts of it (ANALYSED; of a fix only those it has), and a page that says anything else than the analysis is
 refused. The last page of a model written from code has neither (FROM_CODE). Every other page is drafted by its command:
 
@@ -506,11 +506,11 @@ def parts_of(command, issue_dir, root=".", beside=False):
     return FROM_CODE if (coded.get("started") or 0) == started_at(command, issue_dir, root) else ANALYSED
 
 
-def parts_said(said, text):
-    """The parts the page of an analysis has: only those with something in them. What was asked of the product says what changed since last
-    time only when the page was shown before."""
+def parts_said(said):
+    """The parts the page of an analysis has: only those with something in them. What was asked of the product has why it is needed in place of
+    what changed since last time, which stands as a mark in its tree."""
     import analysis
-    first = PARTS[:1] if analysis.is_ask(said) and not re.search(r"(?m)^## %s" % PARTS[1], text) else PARTS[:2]
+    first = PARTS[:1] if analysis.is_ask(said) else PARTS[:2]
     return first + tuple(n for n, _ in analysis.page_parts(said)) + PARTS[3:]
 
 
@@ -527,7 +527,7 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
         import analysis
         try:
             said = analysis.read(os.path.join(root, folder_of(command, issue_dir), analysis.FILE))
-            parts = parts_said(said, text)
+            parts = parts_said(said)
         except analysis.Bad as exc:
             wrong = str(exc)
     if files:

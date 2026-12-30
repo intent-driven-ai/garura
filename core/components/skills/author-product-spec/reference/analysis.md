@@ -5,26 +5,25 @@ Write `analysis.json` where your brief says, once the pages stand. A script make
 ```json
 {"kind": "enhancement", "title": "a patient moves a visit",
  "asked": "Patients want to move a visit themselves, without phoning.",
- "why": "The front desk spends its mornings on calls that only change a time.",
+ "why": {"says": "The front desk spends its mornings on calls that only change a time.",
+         "from": "issue #41", "words": "half of the calls before noon are about moving a visit"},
  "earlier": "Booking online came in March (#12); moving a visit was left to the phone on purpose.",
- "changes": [{"page": "intents/bi-1.md", "title": "A patient books and moves a visit without phoning",
-              "said": ["a patient books a visit without phoning"], "now": ["a patient books or moves a visit without phoning"]},
-             {"page": "care/booking/move-visit.md", "title": "A patient moves their visit to another free time",
-              "said": [], "now": ["Given a visit tomorrow, when the patient picks another free time, then the old time is free again"]}],
  "questions": ["Q3"]}
 ```
 
-- `kind` is `new requirement`, `bug`, `enhancement`, or what else it is in a few words. `asked`, `why` and `earlier` are one or two sentences each, short and
+- `kind` is `new requirement`, `bug`, `enhancement`, or what else it is in a few words. `asked`, `why.says` and `earlier` are one or two sentences each, short and
   crisp, and name no file. When nothing was done before, `earlier` says so.
-- `changes` names every business intent, capability and feature you changed or added. A domain or `DATA.md` is not named: the script counts its lines.
-- `said` and `now` are lines of the page, whole and word for word, as they were and as they are ("Must never" stays with its line). Quote the ones that carry the
-  decision, not every one: the script says how many more changed or went away, and shows each "Must never" that went away. A page that was replaced shows what it said, and its stub.
-- `questions` holds the ids of the open questions of this change. `changed` is the script's: never write it.
-- When a page changes afterwards, the analysis changes with it.
+- `why` is the reason as a source gives it. `from` names that source: a file of what the person gave (`brief.md`), an issue (`issue #41`), a page of the model
+  (`intents/bi-1.md`), a file of the project (`app/visits.py:12`) or the id of a section the context gave you. `words` are at least three words of it, word for
+  word: a script refuses words the source does not hold. When no source says why, write `"why": null`: the page then says "Nothing says why this is needed."
+  Never make a reason up, and never give what the change does as the reason for it.
+- You list no change. A script compares the model as it was with the model as it is, and shows the person every line you changed, as it was and as it is, in the tree of
+  business intent, capability and feature, and the lines of any other page below it. A line you reword for its looks is a line they have to read: leave it alone.
+- `questions` holds the ids of the open questions of this change. `changed`, `since` and `why.name` are the script's: never write them.
 
 ## For a bug
 
-No page of the model changes, and no question goes into it. The file has `kind` "bug", `title`, `asked`, `why`, `earlier`, and in place of `changes`:
+No page of the model changes, and no question goes into it. The file has `kind` "bug", `title`, `asked`, `why`, `earlier`, and:
 
 ```json
 "model": [{"page": "care/booking/book-visit.md", "title": "A patient books a visit online", "line": 31,

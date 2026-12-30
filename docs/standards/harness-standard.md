@@ -91,7 +91,7 @@ someone's head.
 
 The product model holds business intents and one page per feature with its Intent, Context and
 Expectation, the data the product keeps and an Actions table per capability. Every rule and number
-cites its source line or carries an assumption tag, and a stated decision supersedes every page
+cites its source line, what no source says is a question, and a stated decision supersedes every page
 that said the old rule (ADR 075).
 
 *Why:* in the bake-off this light model was what a product owner trusted and what a builder could

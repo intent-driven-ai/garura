@@ -18,7 +18,7 @@ that the work still meets the business need, and can tell stakeholders where the
 product stand. `/specify-product` turns a brief into business goals with a measurable proof, one page
 for each feature, the data the product keeps, and every action with each way it can be refused
 ([IDSD](docs/philosophy/idsd.md)). Every rule and number names the line of the brief it came from,
-or is marked as an assumption, and an assumption never changes a rule you stated.
+and what the brief does not say is a question to you, never a guess.
 
 - **Screen Prototypes.** You look at the screens before you approve a design: drawn in text at
   `light`, as wireframes you click through in a browser at `standard`, and as pages in your own

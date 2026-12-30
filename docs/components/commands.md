@@ -76,8 +76,11 @@ model a product owner trusts and a builder can start from.
 - **Agents:** `product-manager`, which does the work and hands it over once; `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given only `<product>` and fixed questions.
 - **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`, `features.py` (the pages of
   each capability's features).
-- **The page:** the last page is short: what is asked, why and what was done before, then what each business intent, capability and feature said
-  and says now, and the open questions. A script counts the changed lines it does not quote, and refuses a page that leaves out a part the run changed.
+- **The page:** the last page says what is asked and what was done before, why it is needed, with the source of the reason and its words (or that nothing
+  says why), and then every line of the model that changed, as it was and as it is, in one tree: business intent, capability, feature (ADR 087). Lines
+  that belong to none of them stand below it. A script finds the lines (`_shared/model_tree.py`); what was and what is gone is red.
+- **No guesses:** the product manager works from what the person gave, the code, the model and the context. What none of them says is a question. The
+  check refuses a new assumption; one from before stays until a change reaches it.
 - **Stop:** `human.specify-product`, on by default. Nothing is confirmed that the person did not name
   with a yes: the last page confirms the capabilities of this change (from code, nothing new), and each
   capability's features are then answered one by one, by label; with the stop off, every stage stays `proposed`.

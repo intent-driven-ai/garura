@@ -28,11 +28,7 @@ PICKS = {"product-manager": [{"sections": ["interfaces.1"]}], "fresh-eyes-review
 
 ANALYSIS = {  # what the product manager says of the clinic's first model
     "kind": "new requirement", "title": "patients book their own visits", "asked": "Patients want to book their own visits online, without phoning.",
-    "why": "The front desk is swamped with calls.", "earlier": "Nothing was built before.",
-    "changes": [{"page": "intents/bi-1.md", "title": "A patient books a visit without phoning", "said": [], "now": ["a patient books a visit without phoning"]},
-                {"page": "care/booking/capability.md", "title": "Patients book visits", "said": [], "now": ["For patients to book visits."]},
-                {"page": "care/booking/book-visit.md", "title": "A patient books a visit online", "said": [], "now": [
-                    "Given a free slot, when the patient books it, then the slot is theirs", "Must never: two patients hold the same slot"]}],
+    "why": {"says": "The front desk is swamped with calls.", "from": INPUT, "words": "the front desk is swamped"}, "earlier": "Nothing was built before.",
     "questions": ["Q1"]}
 
 
@@ -48,8 +44,14 @@ class ProductProject(RoleProject):
     """A run of /specify-product: what the person gave is kept, the product manager asks one question, then writes the model."""
 
     def start(self, **more):
+        import features
         write(os.path.join(self.run.work, "input", INPUT), model.BRIEF)
-        return super().start(**more)
+        if not os.path.exists(PRODUCT + "/ASSUMPTIONS.md"):  # from before: a run writes no new one (S12)
+            write(PRODUCT + "/ASSUMPTIONS.md", model.ASSUMPTIONS)
+            os.utime(PRODUCT + "/ASSUMPTIONS.md", (1700000000, 1700000000))
+        said = super().start(**more)
+        features.keep_given(self.run)  # as the command does, right after the start
+        return said
 
     def collect(self, said, ask=None):
         call_ = self.ask(self.lead, "How is a feature page written?", work="write down what the clinic wants", project="a clinic's booking service")
@@ -59,7 +61,7 @@ class ProductProject(RoleProject):
     def write_files(self):
         base = model.valid_model()
         for folder, _, names in os.walk(base):
-            for name in names:
+            for name in [n for n in names if n != "ASSUMPTIONS.md"]:
                 with open(os.path.join(folder, name), encoding="utf-8") as fh:
                     text = fh.read()
                 write(os.path.join(PRODUCT, os.path.relpath(os.path.join(folder, name), base)), text if self.passes or name != "README.md" else "# Clinic\n")
@@ -193,7 +195,7 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
         p.write_it(p.choices()[1]["prompt"])
         out = p.cli("page")[1]
         self.assertEqual(out["next"], "ask")
-        self.assertLessEqual(len(out["show"].split()), 600)
+        self.assertNotRegex(out["show"], r"\d+ more lines?")  # every changed line is shown, whatever the length
         self.assertIn("### Q1: How large is the late cancellation fee?", out["show"])
         self.assertIn("- Answer: none proposed, because no source backs a number", out["show"])
         self.assertNotIn("how it is built", out["show"])

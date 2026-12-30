@@ -1,6 +1,6 @@
 # ADR 086 — The Product Manager Hands Over a Short Page of What Changes in the Product Model
 
-**Status:** Accepted
+**Status:** Accepted — amended in part by [ADR 087](087-the-page-to-approve-says-why-and-shows-every-changed-line-in-the-tree-of-the-product-model.md): §2, what the page holds
 **Date:** 2026-12-30
 **Level:** framework
 **Decided by:** the product owner, who wrote the changes to the product manager's prompt and approved the new text · **Decided in:** #1277

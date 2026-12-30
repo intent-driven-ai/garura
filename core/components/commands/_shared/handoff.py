@@ -19,6 +19,7 @@ by the role its `lead` block names, which collects its own context and uses its 
                                        tech lead's way of asking an architect; `never`: it asks nobody before the last page
       questions: <product>/QUESTIONS.md  (may be left out) the file the work keeps its open questions in. The lead puts every
                                        point a person must settle there, not in `ask`, and the last page shows them in full
+      assumes: never                   (may be left out) the lead assumes nothing: what it hands in with `assumptions` is refused
       writes entries may add `how`, words after the link on the last page, and `always: true`, listed when it is there,
       also when this run did not change it
       page: scripts/x.py page ...      (may be left out) the command's own script that writes the last page, <W>/stop-draft.md, in
@@ -151,9 +152,9 @@ def lead_problems(manifest):
         return []
     if "context" in manifest:
         return ["it has a context list and a lead: a command works one way or the other"]
-    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "tries", "asks", "questions", "page", "approves", "names", "ways"}
+    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "tries", "asks", "questions", "page", "approves", "names", "ways", "assumes"}
     if not isinstance(said, dict) or set(said) - need - known or not all(said.get(k) for k in need):
-        return ["its lead needs %s, with approved, check, tries, asks, questions, page, approves, names and ways beside them, and nothing else" % ", ".join(sorted(need))]
+        return ["its lead needs %s, with approved, check, tries, asks, questions, page, approves, names, ways and assumes beside them, and nothing else" % ", ".join(sorted(need))]
     return []
 
 
@@ -408,7 +409,12 @@ LAST_PAGE = ("Hand in `done` with `decisions`, every point a person must still s
 
 def last_words(run):
     """What the lead hands in at the end. A lead whose work keeps its own questions puts them there, and leaves `ask` out."""
-    kept = (lead_of(run.manifest()) or {}).get("questions")
+    lead = lead_of(run.manifest()) or {}
+    kept = lead.get("questions")
+    if lead.get("assumes") == "never":
+        return ("Hand in `done` with `decisions`, `notes` for whoever works on it next, and `product` and `approve` for the last page. You assume nothing, so "
+                "leave `assumptions` out: what no source says, and changes what gets built, stands as a question in `%s`, with an answer only when something backs it. "
+                "The last page shows the questions from there: leave `ask` out." % kept)
     if not kept:
         return LAST_PAGE
     return ("Hand in `done` with `decisions`, `notes` for whoever works on it next, and `product`, `approve` and `assumptions` for the last page. "
@@ -812,6 +818,9 @@ def check_form(run, role, form, state):
     for e in form.get("ask") or []:
         if is_area(e) and place_from_a_hint(e["because"], ""):
             wrong.append("`ask` about %s gives a place as a reason, and %s: ask the place as a question of `product`, with your proposed answer" % (e["decides"], NO_COUNTRY))
+    lead = lead_of(run.manifest()) or {}
+    if form.get("assumptions") and lead.get("assumes") == "never" and form["role"] == lead["role"]:
+        return wrong + ["leave `assumptions` out: this work assumes nothing. Cite the source that says it, or ask it as a question in %s" % run.fill(lead.get("questions") or "`ask`")]
     for a in form.get("assumptions") or []:
         path = a["rests_on"].split(":")[0].strip()
         if os.path.isfile(os.path.join(run.root, path)) and place_from_a_hint(a["says"], cited_lines(run, a["rests_on"])):
@@ -1173,7 +1182,7 @@ def last_page_problems(run, state):
             return []
     page, waiting = last_page(run, state)
     if said:
-        parts = stop_page.parts_said(analysis.read(os.path.join(run.root, run.work, analysis.FILE)), page)  # a script wrote into it while the page was made
+        parts = stop_page.parts_said(analysis.read(os.path.join(run.root, run.work, analysis.FILE)))  # a script wrote into it while the page was made
     return ["the last page: " + e for e in stop_page.check(page, waiting, run.root, parts=parts)["errors"]]
 
 
@@ -1203,23 +1212,16 @@ def last_page(run, state):
     if not head[-1]:
         head.pop()
     said = changed_lines(state)
-    head += ["", "## What changed since last time"] + (["You settled what it rests on: %s." % ", ".join(settled)] if not named["analysis"] and any(s["by"] == "person" for s in state["settled"]) else []) + (
-        ["You corrected the model %d time%s, in your words:" % (len(said), "" if len(said) == 1 else "s")] + said + ["Each stands in full under Full files."] if said else [])
-    if named["analysis"]:  # shown before in this run: what it said then, and what it says now
-        said_yes = next((s["on"][:10] for s in reversed(run.data.get("stops") or []) if s.get("analysis")), None)
-        again = analysis.changed_since_shown(run, named["analysis"], than=analysis.APPROVED if said_yes else analysis.SHOWN)
-        head += (["You said yes on %s. The analysis changed since:" % said_yes] if said_yes and again[0].startswith("- ") else []) + (
-            again if again[0].startswith("- ") else [])
-    if head[-1] == "## What changed since last time":
-        if named["analysis"]:
-            del head[-2:]  # nobody saw the page before, so nothing is said of it
-        else:
-            head.append("First time.")
-    if named["analysis"]:
+    if named["analysis"]:  # why it is needed, and every line that changes; what the person saw before has its mark there
         for name, text in analysis.page_parts(named["analysis"]):
             head += ["", "## " + name, text]
-    elif stop_page.parts_of(run.command, run.dir, run.root) is not stop_page.FROM_CODE:
-        head += ["", "## Assumptions that matter most"] + listed(form)
+    else:
+        head += ["", "## What changed since last time"] + (["You settled what it rests on: %s." % ", ".join(settled)] if any(s["by"] == "person" for s in state["settled"]) else []) + (
+            ["You corrected the model %d time%s, in your words:" % (len(said), "" if len(said) == 1 else "s")] + said + ["Each stands in full under Full files."] if said else [])
+        if head[-1] == "## What changed since last time":
+            head.append("First time.")
+        if stop_page.parts_of(run.command, run.dir, run.root) is not stop_page.FROM_CODE:
+            head += ["", "## Assumptions that matter most"] + listed(form)
     files = [(w, f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"])))
              if w.get("always") or os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
     tail = ["", "## Full files"] + ["- [%s](%s)%s" % (w["what"], os.path.relpath(f, run.root), ": " + w["how"] if w.get("how") else "") for w, f in files] + [

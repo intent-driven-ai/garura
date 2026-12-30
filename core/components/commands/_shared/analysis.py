@@ -46,22 +46,21 @@ For several findings of a review fixed together, also "items": one entry for eac
 The file of what was asked of the product:
     {"kind": "new requirement", "enhancement", "bug", or what else it is, in a few words,
      "title": "...",                         the ask, in a few words
-     "asked": "...", "why": "...",           what is asked, and why it is needed; neither names a file
+     "asked": "...",                         what is asked; it names no file
+     "why": {"says": "...", "from": "issue #12", "words": "..."},   why it is needed, where that is said, and the words there; null when nothing says why
      "earlier": "...",                       what was done or decided about it before, or that nothing was
-     "changes": [{"page": "<page under the product>", "title": "...", "said": ["a line as it was"], "now": ["a line as it is"]}],
-                                             each business intent, capability and feature that changed, quoted; `said` is empty for a new one
      "questions": ["Q3"],                    the open questions that belong to this change
-     "model": [{"page": "...", "title": "...", "line": 12, "words": "..."}]}      a bug only, in place of `changes`: the lines it breaks
+     "model": [{"page": "...", "title": "...", "line": 12, "words": "..."}]}      a bug only: the lines it breaks
 A bug that no line of the model speaks of has "not_in_model" in place of "model": why there is none.
-A script adds "changed" (features.py): every line of the model that the run changed or took out. The page says how many it does not quote, shows each
-"Must never" that went away, and the yes ends when any of them changes.
+A script adds "changed" (features.py): every line of the model that the run changed, as it was and as it is, and the tree it stands in (model_tree.py).
+All of it is on the page, and the yes ends when any of it changes. It also adds "since", what is different from the page the person saw before: a mark
+on a line, which is no change of the analysis.
 
 It prints one line of JSON. Exit 0 when ok, 1 when not, 2 when something cannot be read.
 
 Python 3 with PyYAML.
 """
 import argparse
-import difflib
 import json
 import os
 import re
@@ -71,6 +70,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import issue_id  # noqa: E402
+import model_tree  # noqa: E402
 import places  # noqa: E402
 import stop_page  # noqa: E402
 
@@ -84,8 +84,8 @@ BRACKET = re.compile(r"\s*\(([^()]*\.\w{1,5}:\d[^()]*)\)")
 SOURCE = re.compile(r"[\w./-]+\.\w{1,5}(?::[\d-]+)?|\d[\d-]*|[AQ]\d+")  # what a bracket of sources holds, beside the name of a part of DATA.md
 ITEM = ("finding", "outcome", "summary", "reproduction", "location", "reduced", "cause", "feature", "model", "scope", "guarded", "stop", "new_need", "features_read",
         "tried", "sources", "instructions_seen", "found_on_the_way", "changed_since_earlier")  # what one finding has of its own; the rest is said once, where a person reads it
-LEVELS = (("intents", "Changes to business intents"), ("capabilities", "Changes to capabilities"), ("features", "Changes to features"))
-ALSO = "What else changed"
+WHY, CHANGES, BELOW = "Why is this needed", "What changes in the product model", "Below the tree"
+NO_REASON = "Nothing says why this is needed."
 SHOWN = "shown.json"  # what the page this run made last says
 APPROVED = "approved.json"  # what the page the person said yes to says
 
@@ -249,15 +249,6 @@ def text_of(product, page):
         return ""
 
 
-def turned_around(quote, page):
-    """Does the page hold these words only as what must never happen, and does the quote leave that out?"""
-    words = flat(quote)
-    if not words or "must never" in words or "never" in words.split()[:2]:
-        return False
-    held = [flat(line) for line in unwrapped(page) if words in flat(line)]
-    return bool(held) and all("must never" in line[:line.index(words)] for line in held)
-
-
 def unwrapped(page):
     """The lines of a page, each with the lines it runs on over."""
     out = []
@@ -269,7 +260,6 @@ def unwrapped(page):
     return out
 
 
-LABEL = re.compile(r"^\s*(?:[-*]\s+)?\*\*[^*]+:\*\*\s*")  # **Outcome:** and the like, before the words of the line
 PLAIN = re.compile(r"\s*(?:[-*]\s|\d+[.)]\s|[#|>`]|\*\*)")  # what begins a line of its own; any other line runs on
 
 
@@ -282,16 +272,6 @@ def paragraphs(page):
         else:
             out.append(line)
     return out
-
-
-def whole_lines(page):
-    """Each rule, criterion and sentence of a page, as its words: what a quote must be the whole of. Half a rule can say the opposite."""
-    out = set()
-    for line in unwrapped(page) + paragraphs(page):
-        line = re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", line)
-        for text in (line, re.sub(r"\bR\d+, [^:]{0,60}: ", "", line), LABEL.sub("", line)):  # a mark of what is not built yet, or a label, is no word of the rule
-            out |= {flat(text)} | {flat(s) for s in re.split(r"(?<=[.!?])\s+", text)}
-    return out - {""}
 
 
 # --- what was asked of the product (#1277) ------------------------------------------------------------------------------
@@ -337,39 +317,25 @@ def under_a_limit(page):
     return out
 
 
-def level_of(page):
-    """Which part of the model a page is: a business intent, a capability, a feature, or none of these (a domain, what the product keeps)."""
-    page = str(page or "")
-    if page.startswith("intents/"):
-        return "intents"
-    name = os.path.basename(page)
-    return "capabilities" if name == "capability.md" else "features" if "/" in page and name != "domain.md" else None
-
-
-def quotes_of(c, key):
-    return [q for q in c.get(key) or [] if not blank(q)] if isinstance(c.get(key), list) else []
-
-
 def ask_problems(a):
     """What is wrong with the short analysis itself, before anything is compared with the model."""
     out = ["The analysis does not say %s (%s)" % (what, key) for key, what in (
-        ("kind", "what kind of ask it is"), ("title", "the ask in a few words"), ("asked", "what is asked"), ("why", "why it is needed"),
+        ("kind", "what kind of ask it is"), ("title", "the ask in a few words"), ("asked", "what is asked"),
         ("earlier", "what was done about it before, or that nothing was")) if blank(a.get(key))]
-    say_file(" ".join(str(a.get(k) or "") for k in ("asked", "why", "earlier")), out)
-    for key in ("changes", "model"):
-        if a.get(key) is not None and (not isinstance(a[key], list) or any(not isinstance(c, dict) for c in a[key])):
-            out.append("The analysis writes %s in a form the page cannot show: a list, with an object for each" % key)
-    for c in listed(a.get("changes")):
-        if any(c.get(k) is not None and (not isinstance(c[k], list) or any(not isinstance(q, str) for q in c[k])) for k in ("said", "now")):
-            out.append("The analysis writes said or now of %s in a form the page cannot show: a list, with a line of the page for each" % c.get("page"))
+    why = a.get("why")
+    if "why" not in a or why is not None and (not isinstance(why, dict) or any(blank(why.get(k)) for k in ("says", "from", "words"))):
+        out.append("The analysis does not say why it is needed, where that is said and in which words (why: says, from, words), or that nothing says so (why: null)")
+    say_file(" ".join(str(x or "") for x in (a.get("asked"), block(a, "why").get("says"), a.get("earlier"))), out)
+    if a.get("model") is not None and (not isinstance(a["model"], list) or any(not isinstance(c, dict) for c in a["model"])):
+        out.append("The analysis writes model in a form the page cannot show: a list, with an object for each")
+    if a.get("changes") is not None:
+        out.append("The analysis lists changes: a script finds every line that changed, so leave `changes` out")
     return out
 
 
 def bug_problems(a, product, touched):
     """A bug changes nothing in the product model, and names the lines of it that say what is right."""
     out = ["This is a bug, so the product model stays as it is, and this run changed %s: put it back" % p for p in touched]
-    if listed(a.get("changes")):
-        out.append("This is a bug, so nothing of the product model changes: leave `changes` out")
     if not listed(a.get("model")) and blank(a.get("not_in_model")):
         out.append("The analysis does not name the lines of the product model that the bug breaks (model), and does not say why there are none (not_in_model)")
     for m in listed(a.get("model")):
@@ -382,35 +348,11 @@ def bug_problems(a, product, touched):
     return out
 
 
-def change_problems(a, product, changed, base, new_questions=(), dropped=()):
-    """The pages the analysis names are those this run changed (`changed`, under the product), each quoted as the model held it when the run
-    began (`base`: a page to its text then) and as it holds it now. `dropped`: the pages of parts a person dropped since."""
-    out, named = [], [c for c in listed(a.get("changes")) if c.get("page") not in dropped]
-    changed, pages = [p for p in changed if p not in dropped], [c.get("page") for c in named]
-    out += ["This run changed %s, and the page to approve does not name it" % p for p in changed if level_of(p) and p not in pages]
-    out += ["The page to approve names %s as changed, and this run did not change it" % p for p in pages if p not in changed]
-    for c in named:
-        page, was = c.get("page"), base(c.get("page"))
-        taken_out = not blank(was) and not os.path.lexists(os.path.join(product, str(page)))
-        if page in changed and not page_file(product, page) and not taken_out:
-            out.append("%s is no page of the product model" % page)
-            continue
-        if blank(c.get("title")):
-            out.append("The analysis names %s without its title, which a person reads in place of the file (title)" % page)
-        if page in changed and not quotes_of(c, "now") and not quotes_of(c, "said"):
-            out.append("The analysis names %s and quotes nothing of it (said, now)" % page)
-        if page in changed and level_of(page) == "intents" and not blank(was) and not quotes_of(c, "said"):
-            out.append("The analysis does not say what the business intent %s said before (said)" % page)
-        for key, text, held in (("said", was, "did not hold"), ("now", text_of(product, page), "does not hold")):
-            lines = whole_lines(text)
-            for q in quotes_of(c, key):
-                if turned_around(q, text):
-                    out.append("The page to approve quotes \"%s\" without its \"Must never\", and says the opposite of what %s holds" % (q, page))
-                elif flat(q) not in lines:
-                    out.append("The page to approve quotes a line that %s %s: \"%s\"" % (page, held, q))
+def question_problems(a, product, new_questions=()):
+    """The open questions of this change, which the person answers on the page, are those the analysis names."""
     asked = a.get("questions") or []
     known = set(re.findall(r"\bQ\d+\b", text_of(product, "QUESTIONS.md")))
-    out += ["%s is an open question of this change, and the analysis does not name it under questions" % q for q in new_questions if q not in asked]
+    out = ["%s is an open question of this change, and the analysis does not name it under questions" % q for q in new_questions if q not in asked]
     return out + ["The analysis asks %s, which is no question of the model" % q for q in asked if q not in known]
 
 
@@ -427,52 +369,27 @@ def opening(a):
         return stop_page.literal(dot(a.get("approve")))
     said = lambda k: stop_page.literal(dot(one_line(a.get(k))))  # noqa: E731
     kind = " ".join(str(a.get("kind") or "").split()).rstrip(".")
-    return "\n".join(["**%s.** %s" % (stop_page.literal(kind[:1].upper() + kind[1:]), said("asked")), "", "- Why: " + said("why"), "- Done before: " + said("earlier")])
+    return "\n".join(["**%s.** %s%s" % (stop_page.literal(kind[:1].upper() + kind[1:]), said("asked"), after(a, "asked")), "",
+                      "- Done before: " + said("earlier") + after(a, "earlier")])
 
 
-def quoted(line):
-    """A line of the model as a person reads it, without the marks of its sources."""
-    return stop_page.literal(dot(re.sub(r"\s+([.,;:])", r"\1", uncited(MARKS.sub("", str(line)))).strip()))
-
-
-def limits_of(gone, stands):
-    """The limits among the lines that went away, which are always read in full."""
-    return [re.sub(r"^[-*]\s+", "", ln) for ln in gone or [] if "must never" in flat(ln) and flat(ln) not in stands]
-
-
-def counts(more, gone, where=""):
-    """How many lines the page does not quote: those that are new or say something else, and those that are not there any more."""
-    said = lambda n, what: "%d more line%s%s %s" % (n, "" if n == 1 else "s", " " + where if where else "", what)  # noqa: E731
-    return " and ".join(([said(more, "changed")] if more else []) + ([("%d went away" % gone) if more else said(gone, "went away")] if gone else []))
+def after(a, what):
+    """The mark behind what is said otherwise than on the page the person saw before."""
+    return " (%s)" % model_tree.AFTER if what in (block(a, "since").get("text") or []) else ""
 
 
 def ask_parts(a):
-    """What changes in the product model: business intents, then capabilities, then features, each with what it said and what it says now."""
-    parts, by_page = [], block(a, "changed").get("pages") or {}
-    stands = {flat(ln) for p in by_page.values() for ln in p["lines"]}  # a limit that another page of this change now holds did not go away
-    for level, name in LEVELS:
-        text = []
-        for c in [c for c in listed(a.get("changes")) if level_of(c.get("page")) == level]:
-            said, now, known = quotes_of(c, "said"), quotes_of(c, "now"), by_page.get(c.get("page")) or {}
-            text += ["", "**%s**%s" % (stop_page.literal(one_line(c.get("title"))), " (new)" if known.get("new") else " (replaced)" if known.get("replaced") else " (taken out)" if known.get("taken_out") else "")]
-            headed = lambda q, heads: ("%s: " % heads[flat(q)] if flat(q) in heads else "") + quoted(q)  # noqa: E731
-            was, is_ = known.get("under_then") or {}, known.get("under") or {}  # a line may have moved out of such a list, or into it
-            text += ["- It said: " + headed(q, was) for q in said] + ["- %s" % ("Now it says: " if said else "It says: ") + headed(q, is_) for q in now]
-            left = lambda lines, quotes: [ln for ln in lines or [] if not {flat(ln), flat(LABEL.sub("", ln))} & {flat(q) for q in quotes}]  # noqa: E731
-            gone = left(known.get("gone"), said)
-            limits = limits_of(gone, stands)
-            text += ["- It no longer says: " + quoted(ln) for ln in limits]
-            more = left(known.get("lines"), now)
-            text += ["- %s." % counts(len(more), len(gone) - len(limits), "of its page")] if more or len(gone) > len(limits) else []
-        parts += [(name, "\n".join(text).strip())] if text else []
-    also = []
-    for p in [p for page, p in by_page.items() if not level_of(page)]:
-        limits = limits_of(p.get("gone"), stands)
-        also += ["- %s: %s." % (stop_page.literal(p["title"]), counts(len(p["lines"]), len(p.get("gone") or []))) if p["lines"] or p.get("gone") else "- %s changed." % stop_page.literal(p["title"])]
-        also += ["- %s no longer says: %s" % (stop_page.literal(p["title"]), quoted(ln)) for ln in limits]
-    new = block(a, "changed").get("assumptions") or []
-    also += ["- %s, each marked as an assumption in the product model." % ("1 thing was assumed" if len(new) == 1 else "%d things were assumed" % len(new))] if new else []
-    return parts + ([(ALSO, "\n".join(also))] if also else [])
+    """Why it is needed, and every line that changes in the product model, in the tree it stands in or below it."""
+    why, since, changed = block(a, "why"), block(a, "since"), block(a, "changed")
+    reason = "%s\n\n- %s: \"%s\"" % (stop_page.literal(dot(one_line(why["says"]))), stop_page.literal(one_line(why.get("name") or why["from"])),
+                                    stop_page.literal(one_line(why["words"]))) if why else NO_REASON
+    parts, pages = [(WHY, reason + after(a, "why"))], block(changed, "pages")
+    tree, below = model_tree.draw(changed.get("tree") or [], pages, since), model_tree.draw_below(changed.get("tree") or [], pages, since)
+    said = [ln for ln in since.get("said") or []]
+    text = (["You corrected it, in your words:"] + said + [""] if said else []) + ([since["note"], ""] if since.get("note") else [])
+    text += ["```diff", tree, "```"] if tree else []
+    text += ([""] if tree else []) + ["### " + BELOW, "```diff", below, "```"] if below else []
+    return parts + ([(CHANGES, "\n".join(text).strip())] if tree or below else [])
 
 
 def page_parts(a):
@@ -528,11 +445,20 @@ def page_parts(a):
     return [p for p in parts if p[1]]
 
 
+def seen(a):
+    """What the person reads of what was asked of the product, as data: another layout of the page is no change of it."""
+    why = block(a, "why")
+    return {"text": {"asked": "%s: %s" % (one_line(a.get("kind")), one_line(a.get("asked"))), "earlier": one_line(a.get("earlier")),
+                     "why": [one_line(why.get(k)) for k in ("says", "from", "words")] if why else None},
+            "rows": {page: p.get("rows") or [] for page, p in block(block(a, "changed"), "pages").items()}}
+
+
 def as_text(a):
     """All a person approves, as one text: any other word in it is another analysis. Another layout is none. Of what was asked of the product
-    it is every changed line of the model too, also those the page only counts."""
-    lines = [ln for p in (block(a, "changed").get("pages") or {}).values() for ln in p["lines"] + ["gone: " + ln for ln in p.get("gone") or []]] if is_ask(a) else []
-    return "\n\n".join([opening(a) if is_ask(a) else str(a.get("approve") or "").strip()] + ["## %s\n%s" % part for part in page_parts(a)] + ["\n".join(lines)]).strip()
+    it is what is asked, why, and every changed line of the model."""
+    if is_ask(a):
+        return json.dumps(seen(a), sort_keys=True, ensure_ascii=False, indent=1)
+    return "\n\n".join([str(a.get("approve") or "").strip()] + ["## %s\n%s" % part for part in page_parts(a)]).strip()
 
 
 def digest(a):
@@ -542,7 +468,7 @@ def digest(a):
 def said_otherwise(a, text):
     """The parts of a page that do not say what the analysis says; what a doubt check found is written beside it (A85)."""
     body = {t.lower(): b for t, b in stop_page.sections(stop_page.without_doubt(text), "##")}
-    known = {p.lower() for p in stop_page.PARTS[:2] + stop_page.PARTS[3:]} | {n.lower() for n, _ in page_parts(a)}
+    known = {p.lower() for p in stop_page.PARTS[:1 if is_ask(a) else 2] + stop_page.PARTS[3:]} | {n.lower() for n, _ in page_parts(a)}
     other = [t for t, _ in stop_page.sections(stop_page.without_doubt(text), "##") if t.lower() not in known]
     if not " ".join(body.get("what you approve", "").split()).startswith(" ".join(opening(a).split())):
         other.append("What you approve")
@@ -731,65 +657,57 @@ def page(command, issue_dir, doubt=False, said=None, root=".", not_risky=None):
         return {"ok": True, "next": "ask", "page": kept["page"], "show": fh.read()}  # no switch turns this yes off
 
 
+def shown_before(run, name=SHOWN):
+    """What the person saw on an earlier page of this run, or None."""
+    try:
+        kept = read(os.path.join(run.root, run.work, name))
+    except Bad:
+        return None
+    return kept if kept.get("started") == run.data.get("started") else None
+
+
 def keep_shown(run, a, name=SHOWN):
+    """What this page says, and what the page before it said, so that a page that is only shown again still marks what changed."""
+    kept = {"started": run.data.get("started"), "analysis": as_text(a)}
+    if is_ask(a):
+        last = shown_before(run, name)
+        kept["seen"] = seen(a)
+        kept["before"] = (last.get("before") if last.get("seen") == kept["seen"] else last.get("seen")) if last else None
     with open(os.path.join(run.root, run.work, name), "w", encoding="utf-8") as fh:
-        json.dump({"started": run.data.get("started"), "analysis": as_text(a), **({"lines": lines_seen(a)} if is_ask(a) else {})}, fh, indent=1, ensure_ascii=False)
+        json.dump(kept, fh, indent=1, ensure_ascii=False)
 
 
-COUNTED = re.compile(r"^(?:[^:]*: )?\d+ (?:more lines?|things? w)")  # a line that only says how many
+OTHER_FORM = "The page before this one had another form, so the lines that changed since then have no mark."
 
 
-def lines_seen(a):
-    """[[what it stands under, the line]] of all that a person read on the page of what was asked, without the lines that only count."""
-    out = [["What is asked", re.sub(r"^- ", "", ln)] for ln in opening(a).splitlines() if ln.strip()]
-    for name, text in ask_parts(a):
-        under = name
-        for ln in text.splitlines():
-            title = re.match(r"\*\*(.+?)\*\*(?: \(([a-z ]+)\))?$", ln)
-            if title:
-                under = title[1]
-                out += [[under, "This part is %s." % title[2]]] if title[2] else []
-            elif ln.strip() and not COUNTED.match(re.sub(r"^- ", "", ln)):
-                out.append([under, re.sub(r"^- (?:(?:Now it|It) says: )?", "", ln)])
-    return out
+def since_shown(run, a, said=(), yes=None):
+    """What the page marks when the person saw one before: their words, and each line that is not as they saw it. After a yes (`yes`: its day)
+    it is compared with the page the yes was given to."""
+    last = shown_before(run, APPROVED if yes else SHOWN)
+    if not last:
+        return {"said": list(said)} if said else {}
+    now, base = seen(a), last.get("seen")
+    if base is None:
+        return {"said": list(said), "note": OTHER_FORM}
+    if base == now and not yes:
+        base = last.get("before") or now
+    marked, back = model_tree.marks(base["rows"], block(block(a, "changed"), "pages"))
+    text = [k for k, v in now["text"].items() if v != base["text"].get(k)]
+    note = "You said yes on %s. What changed since then has a mark." % yes if yes and (marked or back or text) else None
+    return {k: v for k, v in (("said", list(said)), ("note", note), ("marks", marked), ("back", back), ("text", text)) if v}
 
 
-def seen_again(then, now):
-    """What is different on the page, line by line, as a person reads it: what a line said and what it says now, what is new and what is gone."""
-    old, new = [x for x in then if x not in now], [x for x in now if x not in then]
-    out = []
-    for under, line in new:
-        before = line.startswith("It said: ")  # what the model said before this work is compared only with its like
-        like = max([x for x in old if x[0] == under and x[1].startswith("It said: ") == before], key=lambda x: difflib.SequenceMatcher(None, x[1], line).ratio(), default=None)
-        if like and difflib.SequenceMatcher(None, like[1], line).ratio() > 0.5:
-            old.remove(like)
-            out.append("- %s. It said: %s Now: %s" % (under, like[1], line))
-        else:
-            out.append("- %s. New: %s" % (under, line))
-    return out + ["- %s. No longer: %s" % (under, line) for under, line in old]
-
-
-OTHER_ORDER = "- The same lines stand in another order, or a line that stood twice stands once."
-COUNTS_ONLY = "- Only lines that this page counts and does not quote changed. The pages under Full files hold them."
-
-
-def changed_since_shown(run, a, said=None, than=SHOWN):
+def changed_since_shown(run, a, said=None):
     """What is different from the page this run showed before, with the words of the person that asked for it."""
     import doubt as doubts
     try:
-        with open(os.path.join(run.root, run.work, than), encoding="utf-8") as fh:
+        with open(os.path.join(run.root, run.work, SHOWN), encoding="utf-8") as fh:
             before = json.load(fh)
     except (OSError, ValueError):
         before = {}
     lines = ["You said: \"%s\"" % stop_page.literal(" ".join(said.split()))] if not blank(said) else []
     if before.get("started") != run.data.get("started"):
         return lines or ["First time."]
-    if is_ask(a) and "lines" not in before:  # a page that was shown before Garura kept its lines
-        return lines or ([] if before.get("analysis") == as_text(a) else ["- The page is not the one you saw before, and what differs cannot be listed line by line."]) or ["Nothing changed since you saw this page."]
-    if is_ask(a):
-        differs = seen_again(before["lines"], lines_seen(a)) or ([OTHER_ORDER] if before["lines"] != lines_seen(a) else [])
-        same = before.get("analysis") == as_text(a)
-        return lines + (differs or (["Nothing changed since you saw this page."] if same else [COUNTS_ONLY]))
     differs = doubts.difference({"analysis": before.get("analysis")}, {"analysis": as_text(a)})
     return (lines + (["- It said: %s. Now it says: %s." % tuple(stop_page.literal(d) for d in differs)] if differs else [])) or ["Nothing changed since you saw this page."]
 

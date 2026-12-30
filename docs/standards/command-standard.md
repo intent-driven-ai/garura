@@ -70,7 +70,7 @@ command does. An agent never calls another agent; only the command composes them
    (`_shared/doubt-check.md`), one yes however often it was doubted, which no setting skips, and the one for uncommitted files nobody can place, which `merge-work`
    asks for only when there are any, in one question, a paragraph for each file, and no page. Merging to `main` is `on` unless the project turns it off.
 8. **Every decision names what it rests on.** A rule cites the line of the source it came from;
-   a guess carries an assumption tag; a decision that rests on a practice page names the page and the lines in
+   a guess of a design or a plan carries an assumption tag, and the product model holds no new one (ADR 087); a decision that rests on a practice page names the page and the lines in
    `<W>/rests-on/<who>.json`, and the run check records it through the context tool's `cite`. The trace of a decision to a
    practice page is asked for at `evidence: full` only; a rule on a page names its source at every value.
    No script commits a file that looks like a secret (`_shared/secret_check.py`), and a verdict or an acceptance on a
@@ -124,7 +124,7 @@ command does. An agent never calls another agent; only the command composes them
     plain words, with what they approve, what changed since last time, the assumptions that
     matter most, every open question with its proposed answer and what it rests on, and links to the
     full files. The page of `/fix-work` shows the analysis of the fix in place of the
-    assumptions (ADR 085), and the last page of `/specify-product` what is asked and what changes in the product model (ADR 086): a script makes each from the one file its agent wrote. The page of `/design-ux` links the screens and says how to open them. The shape is in
+    assumptions (ADR 085), and the last page of `/specify-product` why the change is needed and every line that changes in the product model, in one tree (ADR 087): a script makes each. The page of `/design-ux` links the screens and says how to open them. The shape is in
     `_shared/asking-a-person.md`. `_shared/stop_page.py` checks the page and
     keeps it as `<W>/stop.md`: at `evidence: full` before it is shown, else when the answer is recorded, which is refused
     when the page breaks a rule. The command shows exactly that page, and the run check accepts an answer

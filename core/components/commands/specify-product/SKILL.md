@@ -1,6 +1,6 @@
 ---
 name: specify-product
-description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, keep it current when the person changes something, and show the person one short page - what is asked and why, and what each business intent, capability and feature said and says now - before they say yes. A bug changes nothing in the model, and the lines it breaks are kept with the issue for /fix-work. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. With --from-code it builds the model of a product that exists from its code, tests and documents - a map first, then one capability at a time, each line citing the test, code or document behind it. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
+description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md and open questions - with every rule and number traced to a source line and nothing guessed, keep it current when the person changes something, and show the person one page - what is asked, why it is needed, and every line that changes, in the tree of intent, capability and feature - before they say yes. A bug changes nothing in the model, and the lines it breaks are kept with the issue for /fix-work. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. With --from-code it builds the model of a product that exists from its code, tests and documents - a map first, then one capability at a time, each line citing the test, code or document behind it. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
 user-invocable: true
 model: sonnet
 argument-hint: "[<product> | --product <new product>] [--interview | --from-code] [--depth light|standard|deep] [#issue] <brief, file or plain words>"
@@ -55,7 +55,7 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
    It goes on with the loop: the product manager is woken with the answer while its job is not finished, asks the next
    point, or writes.
 
-What the model must hold is the product manager's job and its skills': a source line or a tag for every rule (S1, S12), a
+What the model must hold is the product manager's job and its skills': a source line for every rule and a question where there is none (S1, S12), a
 superseded stub for what a decision replaced (S4) and no technology (S6). It reads the issue, the code and the model before it writes, and leaves the short analysis in `<W>/analysis.json` (S33).
 Not from code, at `go-on` run `python3 <C>/scripts/features.py kind --issue-dir <I>` once. At `stop` it is a bug (S8): nothing of the model changed. Go to step 6, and reply with its `plain`.
 
@@ -114,8 +114,8 @@ the loop: with findings, a new product manager puts them right.
 `python3 <S>/handoff.py page --command specify-product --issue-dir <I>`, then by the setting `human.specify-product` (S5, S32):
 
 - **`on`:** it makes the one page, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command specify-product` does, and says `ask`. The
-  page says what is asked and why, each part its yes confirms and each it leaves proposed, what each business intent, capability and feature said and says
-  now, how many lines changed beside those, and every open question of this change (S7, S18, S33); with each correction in their words when it was shown before.
+  page says what is asked, each part its yes confirms and each it leaves proposed, why it is needed, every line that changes in one tree, and every open
+  question of this change (S7, S18, S33); when it was shown before, their corrections and a mark on what changed since. Its `diff` blocks colour what was and what is gone red.
   From code it names what the yes confirms, and every open question. Show it exactly as it is, and wait.
 - **`off`:** nobody is asked, and nothing is confirmed: show the page when there is a `show`, and go on. The reply says the stop was skipped, and that questions are open (S10).
 
