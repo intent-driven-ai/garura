@@ -317,7 +317,7 @@ def check(text, waiting, root=".", elsewhere=(), parts=PARTS):
         errors.append("the parts come in this order: %s" % ", ".join(parts))
 
     named = FILE_NAME.search(A_TECHNOLOGY.sub("", body.get("what you approve", "")))
-    if named:
+    if named and parts in (PARTS, FROM_CODE):  # else a line of the model may stand there word for word, and analysis.py holds the opening to this rule
         errors.append("'What you approve' names the file %s: say it in the person's words and link to it under "
                       "Full files" % named.group(0))
 

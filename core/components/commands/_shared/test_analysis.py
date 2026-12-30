@@ -95,7 +95,7 @@ class WhatWasAsked(unittest.TestCase):
         parts = analysis.page_parts(self.ASK)
         self.assertEqual([n for n, _ in parts], ["Changes to business intents", "Changes to features", "What else changed"])
         self.assertEqual(dict(parts)["Changes to features"], "**A patient moves a visit**\n- It said: Given x, then y.\n- Now it says: Given x, then z.\n- 1 more line of its page changed.")
-        self.assertEqual(dict(parts)["What else changed"], "- What the product keeps: 1 line.\n- 1 thing was assumed, each marked as an assumption in the product model.")
+        self.assertEqual(dict(parts)["What else changed"], "- What the product keeps: 1 more line changed.\n- 1 thing was assumed, each marked as an assumption in the product model.")
 
     def test_the_opening_says_what_kind_it_is_what_is_asked_and_why(self):
         self.assertEqual(analysis.opening(self.ASK), "**Enhancement.** Patients want to move a visit.\n\n- Why: They phone for it.\n- Done before: Nothing was done.")
@@ -108,6 +108,11 @@ class WhatWasAsked(unittest.TestCase):
 
     def test_the_words_a_person_reads_first_name_no_file(self):
         self.assertIn("name the file book.py", " ".join(analysis.ask_problems(dict(self.ASK, asked="book.py changes."))))
+        for key in ("why", "earlier"):
+            self.assertIn("name the file book.py", " ".join(analysis.ask_problems(dict(self.ASK, **{key: "book.py is slow."}))))
+
+    def test_words_in_another_form_are_refused_and_never_left_off_the_page(self):
+        self.assertIn("writes said or now of x.md", " ".join(analysis.ask_problems(dict(self.ASK, changes=[{"page": "x.md", "now": "one text"}]))))
 
 
 class WhereItCameFrom(unittest.TestCase):

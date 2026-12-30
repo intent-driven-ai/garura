@@ -18,7 +18,7 @@ Write `analysis.json` where your brief says, once the pages stand. A script make
   crisp, and name no file. When nothing was done before, `earlier` says so.
 - `changes` names every business intent, capability and feature you changed or added. A domain or `DATA.md` is not named: the script counts its lines.
 - `said` and `now` are lines of the page, whole and word for word, as they were and as they are ("Must never" stays with its line). Quote the ones that carry the
-  decision, not every one: the script says how many more changed. A page that was replaced shows what it said, and its stub.
+  decision, not every one: the script says how many more changed or went away, and shows each "Must never" that went away. A page that was replaced shows what it said, and its stub.
 - `questions` holds the ids of the open questions of this change. `changed` is the script's: never write it.
 - When a page changes afterwards, the analysis changes with it.
 
@@ -32,4 +32,5 @@ No page of the model changes, and no question goes into it. The file has `kind` 
 ```
 
 one entry for each line of the business intent, the capability and the feature that the bug breaks, word for word. A script keeps
-them in the short-term context of the issue for whoever looks for the root cause.
+them in the short-term context of the issue for whoever looks for the root cause. When the model has no line that speaks of it, or there is no
+model yet, leave `model` out and say why in `not_in_model`.

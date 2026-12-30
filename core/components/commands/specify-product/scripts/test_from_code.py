@@ -719,6 +719,7 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertIn("the most items in an order", why["page_check"][0])  # names the earlier question
         text = read(PRODUCT + "/QUESTIONS.md")
         write(PRODUCT + "/QUESTIONS.md", re.sub(r"## Q2 .*?\n\n(?=## Settled)", "", text, flags=re.S))
+        self.assertIn("**This is a job from code, and this brief says all of it.**", self.brief_of(again))  # a fix is told the rules from code too
         self.p.work_of(again["prompt"], "product-manager", [self.p.ask("product-manager", work="apply Q1 to C2")],
                        {"status": "done", "says": "Q1 applied to C2.", "product": "the shop's payments", "approve": "What the shop does each night."})
         page = self.next()

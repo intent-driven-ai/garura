@@ -24,7 +24,7 @@ It says what is asked first: a new requirement, a bug, an enhancement or somethi
 
 ### 2. It hands over once, and that is the page
 
-A short analysis of what is asked, then what each business intent, capability and feature said and says now, then the questions only the person can settle. It quotes the lines that carry the decision. A script says how many more lines changed on each page, and links the page. The yes covers all of them, and ends when one of them changes.
+A short analysis of what is asked, then what each business intent, capability and feature said and says now, then the questions only the person can settle. It quotes the lines that carry the decision. A script says how many more lines changed or went away on each page, shows in full each "Must never" that went away, and links the page. The yes covers all of them, and ends when one of them changes.
 
 ### 3. A bug changes nothing in the product model
 
@@ -39,7 +39,7 @@ It is kept word for word in the issue's `context/sources/`, and the model cites 
 - A person reads less, and a page no longer shows every rule in full. The number of lines it does not quote, and the link, take the place of that.
 - What was assumed is counted on the page. Each assumption stands in full on the page of the feature that rests on it.
 - The page no longer names the tests that a new requirement will rewrite. Whoever plans or builds the work finds them.
-- Two issues cannot keep different words under one file name: the check refuses the second.
+- A script keeps what the person gave, under a free name, and keeps no file that looks like it holds a secret.
 
 ## Alternatives Considered
 

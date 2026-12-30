@@ -649,11 +649,16 @@ class CommandText(unittest.TestCase):
 
     def test_S12_a_stated_rule_is_never_changed_by_an_assumption(self):
         self.assertRegex(self.agent, r"(?i)an assumption never changes a\s+rule that a source states")
+        with open(os.path.join(HERE, "..", "..", "..", "skills", "author-product-spec", "SKILL.md"), encoding="utf-8") as fh:
+            self.assertRegex(fh.read(), r"(?s)Such a change is a question to the person.*?the page keeps the rule as written, the default")
 
     def test_S8_the_product_manager_says_what_is_asked_first_and_changes_nothing_for_a_bug(self):
         self.assertLess(self.agent.index("**Understand the ask.**"), self.agent.index("**See what is there in the code.**"))
         self.assertLess(self.agent.index("**Find the why.**"), self.agent.index("**Write.**"))
         self.assertRegex(self.agent, r"(?i)you change nothing in it")
+
+    def test_S2_the_interview_starts_from_the_questions_the_code_raised(self):
+        self.assertLess(self.agent.index("**See what is there in the code.**"), self.agent.index("**Interview.** Start from the questions of step 2."))
 
     def test_every_scenario_is_named_in_the_command(self):
         for n in range(1, 13):

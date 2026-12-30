@@ -828,7 +828,7 @@ class TheModelAndTheEffortOfEachStart(Case):
 
     def test_S21_every_agent_file_names_its_effort_and_the_skill_starts_each_on_what_the_script_prints(self):
         for name in sorted(os.listdir(os.path.join(HERE, "..", "..", "agents"))):
-            self.assertRegex(read(os.path.join(HERE, "..", "..", "agents", name)).split("\n---", 1)[0], r"(?m)^effort: (low|medium|high|xhigh)$", name)
+            self.assertRegex(read(os.path.join(HERE, "..", "..", "agents", name)).split("\n---", 1)[0], r"(?m)^effort: %s$" % ("xhigh" if name == "product-manager.md" else "(low|medium|high)"), name)
         skill = read(os.path.join(HERE, "..", "design-tech", "SKILL.md"))
         self.assertIn("on the `model` and at the `effort` it\n  prints", skill)
         self.assertNotIn("models.writer", skill)
@@ -1104,6 +1104,7 @@ class TheLastPageAsItStands(unittest.TestCase):
     def correct(self, p, words):
         out = p.cli("fix", "--say", words)[1]
         self.assertEqual(out["next"], "start", out)
+        self.assertIn("--stage dropped", read(out["prompt"].split()[1]))  # a part they drop is dropped by script
         return p.fixed(out["prompt"])
 
     def test_S18_two_corrections_show_in_the_persons_words_and_no_replaced_assumption(self):

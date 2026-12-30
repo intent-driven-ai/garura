@@ -511,6 +511,12 @@ def with_analysis(result, issue_dir):
     if not run.data.get("started") or from_code.stage(issue_dir) is not None:
         return result
     found = ["[analysis] " + p for p in features.analysis_problems(run)]
+    try:
+        bug = features.analysis.is_bug(features.analysis.read(features.analysis_file(run)))
+    except features.analysis.Bad:
+        bug = False
+    if bug:  # nothing of the model may change, so what is wrong with it already is no work of this run (S8)
+        return dict(result, ok=not found, errors=found, warnings=(result["errors"] + result["warnings"])[:40])
     return dict(result, ok=result["ok"] and not found, errors=result["errors"] + found)
 
 

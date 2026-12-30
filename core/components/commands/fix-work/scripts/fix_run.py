@@ -97,7 +97,22 @@ def file_issue(args, client):
         made = client.create_issue(args.title.strip(), args.body.strip(), kind="Bug", labels=["bug"])
     except tracker.Waiting as exc:
         return {"ok": False, "issue": None, "plain": str(exc), "waits": exc.waits()}
-    return {"ok": True, "issue": made, "created": True}
+    return {"ok": True, "issue": made, "created": True, **({"moved": moved} if (moved := take_unfiled(made, args.home)) else {})}
+
+
+def take_unfiled(issue, home="."):
+    """What /specify-product found of this bug before it had an issue goes with it to the new one: the lines of the model, and what the person gave."""
+    old, new = (os.path.join(home, places.path("context", home, issue_dir=places.issue_dir(i, home))) for i in ("_unfiled", issue))
+    moved = []
+    if not os.path.isfile(os.path.join(old, "model-parts.md")):
+        return []
+    given = os.path.basename(places.in_issue("given", home))
+    for name in ["model-parts.md"] + [os.path.join(given, n) for n in (sorted(os.listdir(os.path.join(old, given))) if os.path.isdir(os.path.join(old, given)) else [])]:
+        if not os.path.lexists(os.path.join(new, name)):
+            os.makedirs(os.path.dirname(os.path.join(new, name)), exist_ok=True)
+            os.replace(os.path.join(old, name), os.path.join(new, name))
+            moved.append(name)
+    return moved
 
 
 def branch_apart(args, slug):

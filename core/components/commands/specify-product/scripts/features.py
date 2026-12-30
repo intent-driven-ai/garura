@@ -8,6 +8,7 @@ Usage (from the project's root; <I> is the issue's folder, <W> its working folde
     python3 features.py answer --issue-dir <I> --answer "<their words>" [--feature F3="no, <why>" ...] [--rest yes]
     python3 features.py named  --issue-dir <I>
     python3 features.py kind   --issue-dir <I>
+    python3 features.py keep   --issue-dir <I>
 
 next    from a brief, once the person's yes to the last page confirmed the business intents and capabilities it named:
         one page for each capability. A page lists the
@@ -38,6 +39,8 @@ named   what the yes to the last page confirms (handoff.py runs it, the lead's `
 check   what is wrong with the run's analysis: what is asked and why, and whether it names each business intent, capability and
         feature this run changed, quoted as the model held it and holds it (check_product_model.py asks it, until the person said yes).
         It also writes into the analysis every line of the model that changed (`changed`), so that the page counts what it does not quote.
+keep    what the person gave is copied word for word from <W>/input to <I>/context/sources/, under a free name, so that no earlier source is ever
+        written over (S33). A file that looks like it holds a secret is not kept, and `plain` says so.
 kind    what was asked, once the product manager handed in: `go-on`, or for a bug `stop` with what to say. A bug changes nothing in the
         product model; the lines it breaks are written to <I>/context/model-parts.md, where /fix-work starts its search for the cause (S8).
 
@@ -63,6 +66,7 @@ import handoff  # noqa: E402
 import issue_id  # noqa: E402
 import places  # noqa: E402
 import run_check  # noqa: E402
+import secret_check  # noqa: E402
 import set_stage  # noqa: E402
 import stop_page  # noqa: E402
 import from_code  # noqa: E402
@@ -200,7 +204,7 @@ def new_in(run, name, ids_of):
 
 def counted(text):
     """The lines of a page that say something: no heading, no line of its sources, and no stage, which a script sets."""
-    text = re.split(r"(?m)^## Sources\b", text)[0]
+    text = re.sub(r"(?ms)^## Sources\b.*?(?=^## |\Z)", "", text)
     lines = [ln.strip() for ln in analysis.paragraphs(text) if not re.match(r"\s*(?:#|Serves:|\*\*(?:Stage|Source):\*\*|\|[-|: ]+\|?\s*$)", ln)]
     return [ln for ln in lines if analysis.flat(ln)]
 
@@ -210,6 +214,13 @@ def new_lines(run, page):
     path = os.path.join(places.path("product", run.root), page)
     before = {analysis.flat(ln) for ln in counted(at_base(run, path))}
     return [ln for ln in counted(read(os.path.join(run.root, path))) if analysis.flat(ln) not in before]
+
+
+def gone_lines(run, page):
+    """Those that were there when the run started and are not there any more in the same words."""
+    path = os.path.join(places.path("product", run.root), page)
+    now = {analysis.flat(ln) for ln in counted(read(os.path.join(run.root, path)))}
+    return [ln for ln in counted(at_base(run, path)) if analysis.flat(ln) not in now]
 
 
 def questions_of_change(run, changed):
@@ -237,13 +248,15 @@ def fill(run, a):
     A page a person dropped since stays as it was shown."""
     product = os.path.join(run.root, places.path("product", run.root))
     was, gone = analysis.block(analysis.block(a, "changed"), "pages"), dropped_pages(product)
+    replaced = {e.get("page") for kind, _ in KINDS for e in entries(product)[kind] if stage_word(e) == "superseded"}
     pages = {}
     for page in pages_changed(run):
         if page in gone:
             continue
         text = read(os.path.join(product, page))
         title = "What the product keeps" if page == "DATA.md" else title_of(product, {"page": page, "id": page})
-        pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not at_base(run, os.path.join(places.path("product", run.root), page)), "lines": new_lines(run, page) if text else []}
+        pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not at_base(run, os.path.join(places.path("product", run.root), page)), "replaced": page in replaced,
+                       "lines": new_lines(run, page) if text else [], "gone": gone_lines(run, page)}
     pages.update({p: was[p] for p in was if p in gone})
     new = new_in(run, "ASSUMPTIONS.md", lambda t: re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b(?! \S superseded)", t))
     changed = {"pages": dict(sorted(pages.items())), "assumptions": new}
@@ -274,24 +287,70 @@ def analysis_problems(run):
 MODEL_PARTS = "model-parts.md"
 
 
+def parts_file(run):
+    return os.path.join(places.path("context", run.root, issue_dir=run.dir), MODEL_PARTS)
+
+
+def keep_given(run):
+    """What the person gave, copied word for word from <W>/input to <I>/context/sources, where the model cites it. A name that an earlier source
+    has gets a number, so nothing that was kept is written over; the same file is never kept twice. A file that looks like it holds a secret stays out."""
+    given, kept = os.path.join(run.root, run.work, "input"), places.path("given", run.root, issue_dir=run.dir)
+    if os.path.isfile(os.path.join(run.root, parts_file(run))):
+        os.remove(os.path.join(run.root, parts_file(run)))  # what an earlier run found of another bug
+    folders = [os.path.join(run.root, places.path("product", run.root), "sources")] + from_code.given_folders(run.root)
+    out, held = {}, []
+    for name in sorted(os.listdir(given)) if os.path.isdir(given) else []:
+        path = os.path.join(given, name)
+        if os.path.islink(path) or not os.path.isfile(path):
+            continue
+        with open(path, "rb") as fh:
+            words = fh.read()
+        if secret_check.in_words(words.decode("utf-8", errors="replace")):
+            held.append(name)
+            continue
+        stem, ext, n = *os.path.splitext(name), 1
+        while True:
+            free = name if n == 1 else "%s-%d%s" % (stem, n, ext)
+            there = [os.path.join(d, free) for d in folders + [os.path.join(run.root, kept)] if os.path.lexists(os.path.join(d, free))]
+            if not there or all(os.path.isfile(f) and not os.path.islink(f) and open_bytes(f) == words for f in there):
+                break
+            n += 1
+        target = os.path.join(run.root, kept, free)
+        if not os.path.lexists(target):
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "wb") as fh:
+                fh.write(words)
+        out[name] = os.path.join(kept, free)
+    if held:
+        return {"ok": False, "kept": out, "plain": "%s looks like it holds a key or a password, and what you give is kept with the issue and committed. Take it out and start again." % ", ".join(held)}
+    return {"ok": True, "kept": out}
+
+
+def open_bytes(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
 def kind_step(run):
     """What comes after the product manager's work: the page, or, for a bug, /fix-work, with the lines of the model it breaks kept for it."""
     if from_code.stage(run.dir, run.root) is not None:
         return {"ok": True, "next": "go-on"}
     a = analysis.read(analysis_file(run))
-    if not analysis.is_bug(a):
+    if not analysis.is_bug(a):  # `keep` took away what an earlier run found
         return {"ok": True, "next": "go-on", "kind": a.get("kind")}
-    path = os.path.join(places.path("context", run.root, issue_dir=run.dir), MODEL_PARTS)
-    rel, lines = places.path("product", run.root), ["# What the product model says of this bug", "", "What is asked: " + analysis.dot(a["asked"]), "", "Done before: " + analysis.dot(a["earlier"])]
-    for m in analysis.listed(a["model"]):
-        lines += ["", "## %s" % m["title"], "", "%s:%d" % (os.path.join(rel, m["page"]), m["line"]), "", "> " + " ".join(str(m["words"]).split())]
+    path = parts_file(run)
+    rel, lines = places.path("product", run.root), ["# What the product model says of this bug", "", "What is asked: " + analysis.dot(analysis.one_line(a["asked"])), "",
+                                                      "Done before: " + analysis.dot(analysis.one_line(a["earlier"]))]
+    lines += ["", "The product model does not speak of it: " + analysis.dot(analysis.one_line(a["not_in_model"]))] if not analysis.listed(a.get("model")) else []
+    for m in analysis.listed(a.get("model")):
+        lines += ["", "## %s" % analysis.one_line(m["title"]), "", "%s:%d" % (os.path.join(rel, m["page"]), m["line"]), "", "> " + " ".join(str(m["words"]).split())]
     os.makedirs(os.path.join(run.root, os.path.dirname(path)), exist_ok=True)
     with open(os.path.join(run.root, path), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     issue = os.path.basename(run.dir)
-    return {"ok": True, "next": "stop", "kind": analysis.BUG, "parts": path, "plain": "This is a bug: %s The product model already says what is right, so nothing in it changed. "
-            "The lines the bug breaks are kept with the issue. Type /fix-work%s to find the cause and fix it." % (
-                analysis.dot(a["asked"]), "" if issue.startswith("_") else " " + issue_id.shown(issue))}
+    return {"ok": True, "next": "stop", "kind": analysis.BUG, "parts": path, "plain": "This is a bug: %s Nothing in the product model changed. "
+            "What the model says of it is kept with the issue. Type /fix-work%s to find the cause and fix it." % (
+                analysis.dot(analysis.one_line(a["asked"])), "" if issue.startswith("_") else " " + issue_id.shown(issue))}
 
 
 def touched(run):
@@ -686,7 +745,7 @@ def named(issue_dir, root="."):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="/specify-product: each capability's features, put to the person by name.")
-    p.add_argument("do", choices=("next", "answer", "named", "check", "kind"))
+    p.add_argument("do", choices=("next", "answer", "named", "check", "kind", "keep"))
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--answer")
     p.add_argument("--feature", action="append", default=[], help="F3=no, <why>; F2=<their answer>; F1=yes")
@@ -708,6 +767,8 @@ def main(argv=None):
     try:
         if a.do == "kind":
             out = kind_step(run)
+        elif a.do == "keep":
+            out = keep_given(run)
         elif a.do == "next":
             out = next_step(run)
         else:

@@ -714,16 +714,9 @@ def begin_pass(run, job, say, more=()):
     return handoff.start(run, job, say, list(more), st)
 
 
-THE_WAY = ("This is a job from code, and this brief says all of it. Do this one job, and hand in `done`. What the code does is written as it behaves, with its file "
-           "and line. What only a document lists, or what was built and dropped, is a recommendation the person approves or rejects, never a page before their yes. "
-           "Where code and a document disagree, that is a question, with today's code as its proposed answer. A question about a single feature "
-           "names it on a line `- Feature: <its id>`, so that the person is asked it beside that feature. The command asks the person between the jobs, and a new "
-           "product manager does the next one, from files. No `analysis.json` is written.")
-
-
 def map_job(run, said=None, check=None):
     w = run.work
-    say = [THE_WAY, "", "Map what the product does today, before any page of the model is written. Read the code, the tests and the documents that "
+    say = ["Map what the product does today, before any page of the model is written. Read the code, the tests and the documents that "
            "what the person gave (in `%s/input`) names, as the from-code mode of your skill says, and write the map to `%s/map/map.json`. "
            "Find what a user or another system can reach, by the kind of project this is, and follow each through the calls and events "
            "behind it, across every service and every repository named. One capability that spans several services is one entry that "
@@ -748,7 +741,7 @@ def map_job(run, said=None, check=None):
 def capability_job(run, data, cid, state=None):
     entry = next(c for c in data["capabilities"] if c["id"] == cid)
     earlier = decisions_file(run, state)
-    say = [THE_WAY, "", "Write the product model of one capability of the approved map, and only that one: %s %s. Its entry in the map:" % (cid, entry["name"]), "",
+    say = ["Write the product model of one capability of the approved map, and only that one: %s %s. Its entry in the map:" % (cid, entry["name"]), "",
            "```json", json.dumps(entry, ensure_ascii=False), "```", "",
            "Write as the from-code mode of your skill says: its intents, its capability page with its Actions table and `map: %s` in "
            "its entry of the index, its features, what DATA.md needs for it, and its lines of README, ASSUMPTIONS.md and QUESTIONS.md. "
@@ -765,7 +758,7 @@ def capability_job(run, data, cid, state=None):
            "`approve` and `assumptions` for the last page, written for the whole model as it stands."]
     more = [("the approved map", map_file(run.dir, run.root))]
     if earlier:
-        say[3:3] = ["", EARLIER]
+        say[1:1] = ["", EARLIER]
         more.append(("what the person answered on earlier pages", earlier))
     return begin_pass(run, "capability", "\n".join(say), more)
 

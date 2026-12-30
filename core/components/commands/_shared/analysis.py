@@ -52,8 +52,9 @@ The file of what was asked of the product:
                                              each business intent, capability and feature that changed, quoted; `said` is empty for a new one
      "questions": ["Q3"],                    the open questions that belong to this change
      "model": [{"page": "...", "title": "...", "line": 12, "words": "..."}]}      a bug only, in place of `changes`: the lines it breaks
-A script adds "changed" (features.py): every line of the model that the run changed, so that the page can say how many it does not quote, and
-the yes ends when any of them changes.
+A bug that no line of the model speaks of has "not_in_model" in place of "model": why there is none.
+A script adds "changed" (features.py): every line of the model that the run changed or took out. The page says how many it does not quote, shows each
+"Must never" that went away, and the yes ends when any of them changes.
 
 It prints one line of JSON. Exit 0 when ok, 1 when not, 2 when something cannot be read.
 
@@ -78,7 +79,7 @@ QUICK = ("expectations", "history", "approach", "assumptions")  # what a fix alw
 PARTS = (("expectations", "Expectations"), ("context", "Context"), ("history", "Where it came from"), ("intent", "Changes to the intent"), ("approach", "The approach"),
          ("blast_radius", "The blast radius"), ("assumptions", "Assumptions"))
 MARKS = re.compile(r"\s*\((?:not )?proven by[^()]*\)|\s*\[\d+(?:\s*,\s*\d+)*\]|\s*\((?:A\d+[,;\s]*)+\)")  # what a page of the model adds to its own words
-CITED = re.compile(r"\s*\([^()]*\.\w{1,5}:\d[^()]*\)")
+CITED = re.compile(r"\s*\((?:[\w./-]+\.\w{1,5}:\d[\d,\s-]*(?:[;,]\s*|(?=\))))+\)")  # a bracket with sources and no other word
 ITEM = ("finding", "outcome", "summary", "reproduction", "location", "reduced", "cause", "feature", "model", "scope", "guarded", "stop", "new_need", "features_read",
         "tried", "sources", "instructions_seen", "found_on_the_way", "changed_since_earlier")  # what one finding has of its own; the rest is said once, where a person reads it
 LEVELS = (("intents", "Changes to business intents"), ("capabilities", "Changes to capabilities"), ("features", "Changes to features"))
@@ -283,6 +284,17 @@ def whole_lines(page):
 
 # --- what was asked of the product (#1277) ------------------------------------------------------------------------------
 
+def page_file(product, page):
+    """The file of a page of the model, or None: a page is a Markdown file inside the product's folder, also when a link leads out of it."""
+    page, root = str(page or ""), os.path.realpath(product)
+    full = os.path.realpath(os.path.join(root, page))
+    return full if page.endswith(".md") and not os.path.isabs(page) and full.startswith(root + os.sep) and os.path.isfile(full) else None
+
+
+def one_line(text):
+    return " ".join(str(text or "").split())
+
+
 def is_ask(a):
     return "asked" in a
 
@@ -324,10 +336,10 @@ def bug_problems(a, product, touched):
     out = ["This is a bug, so the product model stays as it is, and this run changed %s: put it back" % p for p in touched]
     if listed(a.get("changes")):
         out.append("This is a bug, so nothing of the product model changes: leave `changes` out")
-    if not listed(a.get("model")):
-        out.append("The analysis does not name the lines of the product model that the bug breaks (model)")
+    if not listed(a.get("model")) and blank(a.get("not_in_model")):
+        out.append("The analysis does not name the lines of the product model that the bug breaks (model), and does not say why there are none (not_in_model)")
     for m in listed(a.get("model")):
-        held = text_of(product, m.get("page")).splitlines()
+        held = text_of(product, m["page"]).splitlines() if page_file(product, m.get("page")) else []
         at = m.get("line")
         if blank(m.get("title")) or blank(m.get("words")) or not held:
             out.append("Each line that the bug breaks has its page in the model, the title of that page and its words (page, title, line, words)")
@@ -345,6 +357,9 @@ def change_problems(a, product, changed, base, new_questions=(), dropped=()):
     out += ["The page to approve names %s as changed, and this run did not change it" % p for p in pages if p not in changed]
     for c in named:
         page, was = c.get("page"), base(c.get("page"))
+        if page in changed and not page_file(product, page):
+            out.append("%s is no page of the product model" % page)
+            continue
         if blank(c.get("title")):
             out.append("The analysis names %s without its title, which a person reads in place of the file (title)" % page)
         if page in changed and not quotes_of(c, "now") and not quotes_of(c, "said"):
@@ -375,7 +390,7 @@ def opening(a):
     """What stands first under "What you approve"."""
     if not is_ask(a):
         return stop_page.literal(dot(a.get("approve")))
-    said = lambda k: stop_page.literal(dot(a.get(k)))  # noqa: E731
+    said = lambda k: stop_page.literal(dot(one_line(a.get(k))))  # noqa: E731
     kind = " ".join(str(a.get("kind") or "").split()).rstrip(".")
     return "\n".join(["**%s.** %s" % (stop_page.literal(kind[:1].upper() + kind[1:]), said("asked")), "", "- Why: " + said("why"), "- Done before: " + said("earlier")])
 
@@ -385,6 +400,12 @@ def quoted(line):
     return stop_page.literal(dot(re.sub(r"\s+([.,;:])", r"\1", CITED.sub("", MARKS.sub("", str(line)))).strip()))
 
 
+def counts(more, gone, where=""):
+    """How many lines the page does not quote: those that are new or say something else, and those that are not there any more."""
+    said = lambda n, what: "%d more line%s%s %s" % (n, "" if n == 1 else "s", " " + where if where else "", what)  # noqa: E731
+    return " and ".join(([said(more, "changed")] if more else []) + ([("%d went away" % gone) if more else said(gone, "went away")] if gone else [])) or "it changed"
+
+
 def ask_parts(a):
     """What changes in the product model: business intents, then capabilities, then features, each with what it said and what it says now."""
     parts, by_page = [], block(a, "changed").get("pages") or {}
@@ -392,12 +413,15 @@ def ask_parts(a):
         text = []
         for c in [c for c in listed(a.get("changes")) if level_of(c.get("page")) == level]:
             said, now, known = quotes_of(c, "said"), quotes_of(c, "now"), by_page.get(c.get("page")) or {}
-            text += ["", "**%s**%s" % (stop_page.literal(c.get("title")), " (new)" if known.get("new") else "")]
+            text += ["", "**%s**%s" % (stop_page.literal(one_line(c.get("title"))), " (new)" if known.get("new") else " (replaced)" if known.get("replaced") else "")]
             text += ["- It said: " + quoted(q) for q in said] + ["- %s" % ("Now it says: " if said else "It says: ") + quoted(q) for q in now]
+            gone = [ln for ln in known.get("gone") or [] if flat(ln) not in {flat(q) for q in said}]
+            limits = [ln for ln in gone if "must never" in flat(ln) and not known.get("replaced")]  # a limit that goes away is always read in full
+            text += ["- It no longer says: " + quoted(re.sub(r"^[-*]\s+", "", ln)) for ln in limits]
             more = [ln for ln in known.get("lines") or [] if flat(ln) not in {flat(q) for q in now}]
-            text += ["- %d more line%s of its page changed." % (len(more), "" if len(more) == 1 else "s")] if more else []
+            text += ["- %s." % counts(len(more), len(gone) - len(limits), "of its page")] if more or len(gone) > len(limits) else []
         parts += [(name, "\n".join(text).strip())] if text else []
-    also = ["- %s: %d line%s." % (stop_page.literal(p["title"]), len(p["lines"]), "" if len(p["lines"]) == 1 else "s") for page, p in by_page.items() if not level_of(page)]
+    also = ["- %s: %s." % (stop_page.literal(p["title"]), counts(len(p["lines"]), len(p.get("gone") or []))) for page, p in by_page.items() if not level_of(page)]
     new = block(a, "changed").get("assumptions") or []
     also += ["- %s, each marked as an assumption in the product model." % ("1 thing was assumed" if len(new) == 1 else "%d things were assumed" % len(new))] if new else []
     return parts + ([(ALSO, "\n".join(also))] if also else [])
@@ -459,7 +483,7 @@ def page_parts(a):
 def as_text(a):
     """All a person approves, as one text: any other word in it is another analysis. Another layout is none. Of what was asked of the product
     it is every changed line of the model too, also those the page only counts."""
-    lines = [ln for p in (block(a, "changed").get("pages") or {}).values() for ln in p["lines"]] if is_ask(a) else []
+    lines = [ln for p in (block(a, "changed").get("pages") or {}).values() for ln in p["lines"] + ["gone: " + ln for ln in p.get("gone") or []]] if is_ask(a) else []
     return "\n\n".join([opening(a) if is_ask(a) else str(a.get("approve") or "").strip()] + ["## %s\n%s" % part for part in page_parts(a)] + ["\n".join(lines)]).strip()
 
 

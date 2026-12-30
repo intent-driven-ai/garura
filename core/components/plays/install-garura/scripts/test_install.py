@@ -1484,7 +1484,7 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
             if os.path.isfile(skill):
                 with open(skill, encoding="utf-8") as fh:
                     found |= set(re.findall(r"<I>/context/([a-z][a-z-]*)/", fh.read()))
-        kept = {"lessons"}
+        kept = {"lessons", "sources"}
         self.assertEqual(found - kept - set(install.WORKING_FOLDERS), set())
         for name in install.WORKING_FOLDERS:
             self.assertIn(name, os.listdir(commands))

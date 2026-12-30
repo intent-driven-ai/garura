@@ -58,7 +58,7 @@ You are given:
 ### Step 1: Keep the source
 
 What the person gave stays in the short-term context of the issue, in `context/sources/` of its folder, exactly as given. The command puts it
-there; you add a restatement or a one-pager, under a name no earlier source has. Add nothing to the `sources/` folder an older model has.
+there; you add a restatement or a one-pager under a free name. Add nothing to the `sources/` folder an older model has.
 A citation is the file name and its line numbers.
 
 ### Step 2: Find the needs and the people
@@ -233,8 +233,7 @@ the code behaves, and a note on each acceptance criterion saying whether a test 
 ### Fix mode
 
 Fix each finding at the line it names. When a finding is wrong, leave the line and add to
-`ASSUMPTIONS.md` why it stands. Never fix a check by weakening a page (removing a citation to
-silence a citation error is not a fix: find the true line or add a tag).
+`ASSUMPTIONS.md` why it stands. Drop a part only with the script your brief names. Never silence a check by weakening a page: find the true line or add a tag.
 
 ## Output
 

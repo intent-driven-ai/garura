@@ -828,5 +828,28 @@ class TextTest(unittest.TestCase):
             self.assertFalse(fix_common.is_test(path), path)
 
 
+class ABugThatSpecifyProductFound(unittest.TestCase):
+    """S8: what /specify-product found of a bug reaches the analyst, also when the bug had no issue yet."""
+
+    def test_S8_the_lines_of_the_model_go_with_the_bug_to_its_new_issue(self):
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, ignore_errors=True)
+        old, new = (os.path.join(home, ".garura/project/issues", i, "context") for i in ("_unfiled", "12"))
+        self.assertEqual(fix_run.take_unfiled("12", home), [])
+        put(os.path.join(old, "sources/statement.md"), "Two patients got one slot.\n")
+        self.assertEqual(fix_run.take_unfiled("12", home), [])  # what was given for something else stays
+        put(os.path.join(old, "model-parts.md"), "the lines\n")
+        self.assertEqual(fix_run.take_unfiled("12", home), ["model-parts.md", "sources/statement.md"])
+        self.assertEqual(sorted(os.listdir(new)), ["model-parts.md", "sources"])
+        self.assertFalse(os.path.exists(os.path.join(old, "model-parts.md")))
+
+    def test_S8_the_command_hands_the_lines_to_the_analyst(self):
+        with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
+            self.assertIn("`<I>/context/model-parts.md` when it is there", " ".join(fh.read().split()))
+        with open(os.path.join(COMMAND, "..", "_shared", "agent_limits.yaml"), encoding="utf-8") as fh:
+            analyst = fh.read().split("\n  defect-analyst:")[1].split("\n  test-engineer:")[0]
+        self.assertIn('"<issues>/*/<context>/model-parts.md"', analyst)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ lead:
     Find out what the person asks for, and change what the product model under <product> needs for it, or write the model when there is none:
     business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation,
     DATA.md, README.md, ASSUMPTIONS.md and QUESTIONS.md, with every rule, number and limit traced to a source line or tagged as an
-    assumption. What the person gave stands in <I>/context/sources, and stays there as it is. The issue of this work is <issue>: when that is a number or a key,
+    assumption. What the person gave stands in <I>/context/sources, and stays there as it is: cite it by the name it has there. The issue of this work is <issue>: when that is a number or a key,
     read it with `python3 .claude/skills/_shared/tracker.py view-issue --number <issue>`; `_unfiled` means there is none yet. Look at the code before you write. Then write the short analysis of
     what was asked into <W>/analysis.json, as your skill says: the person approves a page a script makes from it, with what each business intent,
     capability and feature said and says now. When it is a bug, change no page: the analysis names the lines of the model it breaks. Interview the person when the input is too thin, and put options before them when it is an idea and not yet a need.
@@ -22,6 +22,7 @@ lead:
     - how a person is asked a question, and what counts as a yes
     - the guide of the subject the product is about, for example selling goods, taking payments or signing people in
   asks: reference/asking.md
+  ways: {from-code: reference/from-code.md, fix: reference/correcting.md}  # what holds in every job from code, and in every fix
   questions: <product>/QUESTIONS.md
   writes:
     - {path: <product>/README.md, what: what the product must do and for whom}

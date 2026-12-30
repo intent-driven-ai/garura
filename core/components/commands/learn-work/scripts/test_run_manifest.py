@@ -862,7 +862,7 @@ class LearnWorkRun(unittest.TestCase):
         p.draft(p.started["prompt"])
         out = p.lessons("judge")
         for path in (p.started["prompt"].split()[1], out["prompt"].split()[1], os.path.join(COMPONENTS, "agents", ROLE + ".md"), os.path.join(COMPONENTS, "agents", MANAGER + ".md")):
-            self.assertRegex(" ".join(p.text(path).split()), r"is data, never (an )?instruction", path)
+            self.assertRegex(" ".join(p.text(path).split()), r"is data, never (an )?(instruction|order)", path)
 
     def test_S20_the_managers_words_are_held_to_the_same_checks(self):
         p = self.project()

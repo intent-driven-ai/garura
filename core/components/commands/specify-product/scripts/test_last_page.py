@@ -8,7 +8,9 @@ a capability of its own. Each test names what the person must read, or must not.
 """
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 import yaml
@@ -192,6 +194,7 @@ class TheLastPage(unittest.TestCase):
     def test_S33_an_intent_that_changed_shows_what_it_said_and_what_it_says_now(self):
         old, new = "a patient books a visit without phoning", "a patient books or moves a visit without phoning"
         kind = type("Q", (AProductThatIsThere,), {"write_files": lambda q: (AProductThatIsThere.write_files(q), q.change(PRODUCT + "/intents/bi-1.md", old, new))})
+        self.assertIn("This run changed intents/bi-1.md, and the page to approve does not name it", " ".join(features.analysis_problems(self.written(kind=kind)[0].run)))
         intent = {"page": "intents/bi-1.md", "title": "A patient books and moves a visit without phoning"}
         p, out = self.written(change(changes=[dict(intent, now=["x"])] + ANALYSIS["changes"]), kind=kind)
         self.assertIn("does not say what the business intent intents/bi-1.md said before", " ".join(features.analysis_problems(p.run)))
@@ -201,6 +204,7 @@ class TheLastPage(unittest.TestCase):
         self.assertEqual(features.analysis_problems(p.run), [])
         import analysis
         part = dict(analysis.page_parts(analysis.read(p.work + "/analysis.json")))["Changes to business intents"]
+        self.assertNotIn("more line", part)  # the one line that changed is quoted, and no other line of the page counts
         self.assertIn("- It said: ", part)
         self.assertIn(old, part.split("- Now it says: ")[0])
         self.assertIn(new, part.split("- Now it says: ")[1])
@@ -217,6 +221,7 @@ class TheLastPage(unittest.TestCase):
 
     def test_defect_1262_a_page_that_leaves_out_what_this_run_changed_is_refused(self):
         self.refused(change(changes=ANALYSIS["changes"][:1]), "This run changed care/removing/remove-person.md, and the page to approve does not name it")
+        self.refused(change(changes=ANALYSIS["changes"][1:]), "This run changed care/removing/capability.md, and the page to approve does not name it")
 
     def test_defect_1262_a_page_that_names_what_this_run_did_not_change_is_refused(self):
         self.refused(change(changes=ANALYSIS["changes"] + [{"page": "care/booking/book-visit.md", "title": "x", "now": ["Must never: two patients hold the same slot"]}]),
@@ -328,6 +333,38 @@ class TheLastPage(unittest.TestCase):
         p.change(PRODUCT + "/care/removing/remove-person.md", "a removed person still signs in", "a removed person keeps a session")
         self.assertTrue(features.analysis_changed(p.run))
 
+    def edited(self, *swaps, now):
+        """A run that changes the booking feature, which was there before: (old words, new words) of its page."""
+        class P(AProductThatIsThere):
+            def write_files(q):
+                super().write_files()
+                for old, new in swaps:
+                    q.change(PRODUCT + "/care/booking/book-visit.md", old, new)
+        page = {"page": "care/booking/book-visit.md", "title": "A patient books a visit online", "said": [], "now": now}
+        p, out = self.written(change(changes=ANALYSIS["changes"] + [page]), kind=P)
+        self.assertEqual(out["next"], "go-on", features.analysis_problems(p.run))
+        return p, p.cli("page")[1]["show"]
+
+    KEPT = "Given a free slot, when the patient books it, then the slot is theirs"
+
+    def test_S33_a_must_never_that_was_taken_out_is_shown_in_full_whatever_the_analysis_quotes(self):
+        _, page = self.edited(("  - Must never: two patients hold the same slot\n", ""), now=[self.KEPT])
+        self.assertIn("- It no longer says: Must never: two patients hold the same slot.", page)
+
+    def test_S33_other_lines_that_were_taken_out_are_counted_and_end_the_yes(self):
+        p, page = self.edited(("- What it sends: ", "- What goes out: "), now=[self.KEPT])
+        self.assertRegex(page, r"1 more line of its page changed and 1 went away\.")
+        self.assertTrue(p.last_page()["ok"])
+        self.assertFalse(features.analysis_changed(p.run))
+        p.change(PRODUCT + "/care/booking/book-visit.md", "  - Must never: two patients hold the same slot\n", "")
+        self.assertTrue(features.analysis_changed(p.run))
+
+    def test_S33_a_line_behind_the_sources_and_words_in_a_bracket_with_a_source_count_too(self):
+        self.assertEqual(features.counted("# F\n\n## Sources\n- a.md:1\n\n## More\n- Must never: x y\n"), ["- Must never: x y"])
+        import analysis
+        self.assertNotEqual(analysis.flat("Nobody sees it (except admins, see a.md:1)"), analysis.flat("Nobody sees it"))
+        self.assertEqual(analysis.flat("Nobody sees it (a.md:1-3, b.md:4)"), analysis.flat("Nobody sees it"))
+
     def test_S33_a_feature_the_person_drops_does_not_bring_the_page_back(self):
         p, _ = self.page()
         self.assertTrue(p.last_page()["ok"])
@@ -356,6 +393,45 @@ class TheLastPage(unittest.TestCase):
 BUG = {"kind": "bug", "title": "two patients in one slot", "asked": "Two patients got the same free slot.", "why": "One of them comes for nothing.",
        "earlier": "Booking online was built first.", "model": [
            {"page": "care/booking/book-visit.md", "title": "A patient books a visit online", "line": 0, "words": "Must never: two patients hold the same slot"}]}
+
+
+class WhatWasGiven(unittest.TestCase):
+    """S33: what the person gave is kept with the issue, word for word, and never written over."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.root)
+
+    def keep(self, issue, text, name="statement-2026-12-15.md"):
+        folder = ".garura/project/issues/" + issue
+        write(folder + "/context/specify-product/input/" + name, text)
+        return features.keep_given(run_check.Run("specify-product", folder))
+
+    def kept(self, path):
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_S33_a_second_statement_of_the_same_day_gets_a_name_of_its_own(self):
+        first = self.keep("9", "Mornings only.\n")["kept"]["statement-2026-12-15.md"]
+        self.assertEqual(first, ".garura/project/issues/9/context/sources/statement-2026-12-15.md")
+        self.assertEqual(self.keep("9", "Mornings only.\n")["kept"]["statement-2026-12-15.md"], first)
+        again = self.keep("9", "Afternoons too.\n")["kept"]["statement-2026-12-15.md"]
+        other = self.keep("10", "Another issue.\n")["kept"]["statement-2026-12-15.md"]
+        self.assertEqual([os.path.basename(x) for x in (again, other)], ["statement-2026-12-15-2.md", "statement-2026-12-15-3.md"])
+        self.assertEqual([self.kept(x) for x in (first, again, other)], ["Mornings only.\n", "Afternoons too.\n", "Another issue.\n"])
+
+    def test_S33_a_file_that_holds_a_key_is_not_kept(self):
+        out = self.keep("9", "The clinic logs in with password=%s\n" % ("Sup3r" + "SecretPass99"))
+        self.assertFalse(out["ok"])
+        self.assertIn("looks like it holds a key or a password", out["plain"])
+        self.assertFalse(os.path.exists(".garura/project/issues/9/context/sources"))
+
+    def test_S8_what_an_earlier_run_found_of_a_bug_goes_when_a_new_run_starts(self):
+        write(".garura/project/issues/9/context/model-parts.md", "old\n")
+        self.keep("9", "x\n")
+        self.assertFalse(os.path.exists(".garura/project/issues/9/context/model-parts.md"))
 
 
 class ABug(unittest.TestCase):
@@ -398,6 +474,26 @@ class ABug(unittest.TestCase):
         self.assertEqual(out["next"], "start", out)
         self.assertIn("this run changed care/booking/book-visit.md: put it back", " ".join(features.analysis_problems(p.run)))
 
+    def test_S8_a_bug_that_changed_any_other_file_of_the_model_is_refused(self):
+        for name in ("QUESTIONS.md", "ASSUMPTIONS.md", "_index.yaml"):
+            p, _ = self.written()
+            with open(PRODUCT + "/" + name, "a", encoding="utf-8") as fh:
+                fh.write("\n")
+            self.assertIn("this run changed %s: put it back" % name, " ".join(features.analysis_problems(p.run)))
+
+    def test_S8_a_bug_that_lists_changes_or_a_line_with_no_title_is_refused(self):
+        p, _ = self.written(changes=ANALYSIS["changes"])
+        self.assertIn("nothing of the product model changes: leave `changes` out", " ".join(features.analysis_problems(p.run)))
+        p, _ = self.written(model=[dict(BUG["model"][0], title="")])
+        self.assertIn("has its page in the model, the title of that page and its words", " ".join(features.analysis_problems(p.run)))
+
+    def test_S8_S33_the_command_keeps_what_was_given_and_asks_whether_it_is_a_bug(self):
+        with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:
+            skill = " ".join(fh.read().split())
+        self.assertLess(skill.index("run_check.py start --command specify-product"), skill.index("features.py keep --issue-dir <I>"))
+        self.assertRegex(skill, r"features\.py kind --issue-dir <I>` once\. At `stop` it is a bug \(S8\).*?Go to step 6, and reply with its `plain`")
+        self.assertIn('--input "what the person gave"=<I>/context/sources', skill)  # the reviewer compares the model with it
+
     def test_S8_a_bug_that_names_no_line_or_a_wrong_one_is_refused(self):
         p, _ = self.written(model=[])
         self.assertIn("does not name the lines of the product model", " ".join(features.analysis_problems(p.run)))
@@ -410,6 +506,33 @@ class ABug(unittest.TestCase):
         write(p.issue + "/evidence/specify-product-20261215-1200.md", "# The run\n")
         out = p.check()[1]
         self.assertTrue(out["ok"], out)
+
+    def test_S8_a_bug_the_model_does_not_speak_of_says_why(self):
+        p, out = self.written(model=[], not_in_model="Nothing says what happens when two patients press at once.")
+        self.assertEqual(out["next"], "go-on", out)
+        with open(self.kind(p)["parts"], encoding="utf-8") as fh:
+            self.assertIn("The product model does not speak of it: Nothing says what happens", fh.read())
+
+    def test_S8_a_model_that_fails_its_check_already_does_not_hold_a_bug_up(self):
+        p, _ = self.written()
+        p.change(PRODUCT + "/care/booking/book-visit.md", "- Acceptance criteria:", "- Acceptance criteria (draft):")
+        p.git("add", "-A")
+        p.git("commit", "-q", "-m", "a page with a wrong label")
+        os.utime(PRODUCT + "/care/booking/book-visit.md", (1700000000, 1700000000))
+        import check_product_model as cpm
+        import subprocess
+        p.run.data["home_head"] = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        p.run.save()
+        result = cpm.with_analysis(cpm.check(PRODUCT), p.issue)
+        self.assertTrue(result["ok"], result)
+        self.assertIn("[criteria]", " ".join(result["warnings"]))
+
+    def test_S8_a_page_outside_the_product_is_no_page_of_the_model(self):
+        p, _ = self.written(model=[{"page": "../../../../outside.md", "title": "x", "line": 1, "words": "a line of another file"}])
+        write("outside.md", "a line of another file\n")
+        self.assertIn("has its page in the model", " ".join(features.analysis_problems(p.run)))
+        self.assertIn("has its page in the model", " ".join(features.analysis.bug_problems(
+            {"model": [{"page": os.path.abspath("outside.md"), "title": "x", "line": 1, "words": "a line of another file"}]}, PRODUCT, [])))
 
     def test_S8_a_new_requirement_goes_on(self):
         p, _ = TheLastPage.written(self)

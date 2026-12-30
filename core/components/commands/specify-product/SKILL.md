@@ -30,7 +30,7 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
 1. `<I>` is the folder of the issue: the issue in the arguments (#12 or PAY-123), else the one in the branch's name (`<prefix>/<n>-...`), else
    `.garura/project/issues/_unfiled` (S11).
 2. Copy what the person gave at the start into `<W>/input/` as it is (words typed in chat in `statement-<date>.md`, word for
-   word; with only an issue typed, its title and text in `issue-<n>.md`), and the same files into `<I>/context/sources/`, which the model cites, each with a name no other issue uses. A later correction goes through `handoff.py fix --say` or `from_code.py answer --say`, never into `input/`.
+   word; with only an issue typed, its title and text in `issue-<n>.md`). A later correction goes through `handoff.py fix --say` or `from_code.py answer --say`, never into `input/`.
 3. `python3 <S>/run_check.py start --command specify-product --issue-dir <I> --first-word <the first word typed> [--product
    <the name after --product>] [--depth <the level typed>] [--mode interview]`, with `--mode interview` only when the person
    typed `--interview`, `--mode from-code` only when they typed `--from-code` (then the input names the repositories and
@@ -39,7 +39,7 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
    else the only one. With `needs: product` there is no product yet: ask the person `show`, then run start again with
    `--product <their name, or `default` on a plain yes>`. It prints `product`, the settings, and in `depth` what they come
    to: say that line, work by the settings and never decide one yourself (S17). With `repositories`, read `<S>/code-apart.md`:
-   the code is in the team's own folders, and is only read. Not `ok` otherwise: tell the person its `plain` line and stop.
+   the code is in the team's own folders, and is only read. Not `ok` otherwise: tell the person its `plain` line and stop. Then `python3 <C>/scripts/features.py keep --issue-dir <I>` keeps what the person gave with the issue, where the model cites it (S33); not `ok`: say its `plain` and stop.
 
 ## Step 2: The product manager interviews, refines and writes (S1, S2, S3, S4, S6, S8, S12)
 
