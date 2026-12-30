@@ -294,13 +294,15 @@ def parts_file(run):
 
 def keep_given(run):
     """What the person gave, copied word for word from <W>/input to <I>/context/sources, where the model cites it. A name that an earlier source
-    has gets a number, so nothing that was kept is written over; the same file is never kept twice. A file that looks like it holds a secret stays out."""
+    has gets a number, so nothing that was kept is written over; the same file is never kept twice. A file that looks like it holds a secret stays out.
+    What an earlier run was given lies there too, and is no part of this one: only what came after that run ended counts."""
     given, kept = os.path.join(run.root, run.work, "input"), places.path("given", run.root, issue_dir=run.dir)
     if os.path.isfile(os.path.join(run.root, parts_file(run))):
         os.remove(os.path.join(run.root, parts_file(run)))  # what an earlier run found of another bug
     folders = [os.path.join(run.root, places.path("product", run.root), "sources")] + from_code.given_folders(run.root)
-    out, held = {}, []
-    for name in sorted(os.listdir(given)) if os.path.isdir(given) else []:
+    out, held, names = {}, [], sorted(os.listdir(given)) if os.path.isdir(given) else []
+    newest = [n for n in names if os.path.getmtime(os.path.join(given, n)) + 1 >= (run.data.get("since") or 0)] if run.data.get("since") else names
+    for name in newest or names:
         path = os.path.join(given, name)
         if os.path.islink(path) or not os.path.isfile(path):
             continue

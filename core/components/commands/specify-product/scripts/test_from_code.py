@@ -479,6 +479,10 @@ class FromCodeRun(unittest.TestCase):
         self.assertIn("This is a job from code", self.brief_of(self.next()))
         later = from_code.run_check.start(from_code.run_check.Run("specify-product", self.p.issue), self.p.projects, new=True)
         self.assertNotIn("This is a job from code", self.brief_of(later))
+        self.assertIsNone(from_code.stage(self.p.issue))
+        write(os.path.join(self.p.work, "analysis.json"), json.dumps({"kind": "bug", "asked": "It broke.", "earlier": "Nothing.", "not_in_model": "No page."}))
+        out = call(features.main, ["kind", "--issue-dir", self.p.issue, "--manifest", self.p.run.manifest_file])[1]
+        self.assertEqual((out["next"], out["kind"]), ("stop", "bug"))
 
     def map_it(self):
         self.assertEqual(self.p.started["next"], "go-on")  # nothing is written before the map

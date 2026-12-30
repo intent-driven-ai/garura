@@ -696,9 +696,10 @@ def load(run):
 
 
 def stage(issue_dir, root="."):
-    """The stage of a from-code run of this issue, or None when the run is not from code."""
+    """The stage of a from-code run of this issue, or None when the run is not from code: what an earlier run left behind says nothing."""
     state = read_json(os.path.join(root, work_of(issue_dir, root), "map", "state.json"))
-    return state.get("stage") if isinstance(state, dict) and state.get("mode") == MODE else None
+    mine = isinstance(state, dict) and state.get("mode") == MODE and (state.get("started") or 0) == stop_page.started_at(COMMAND, issue_dir, root)
+    return state.get("stage") if mine else None
 
 
 def lead_form(run):

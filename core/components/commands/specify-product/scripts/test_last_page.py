@@ -484,6 +484,15 @@ class WhatWasGiven(unittest.TestCase):
         self.assertEqual([os.path.basename(x) for x in (again, other)], ["statement-2026-12-15-2.md", "statement-2026-12-15-3.md"])
         self.assertEqual([self.kept(x) for x in (first, again, other)], ["Mornings only.\n", "Afternoons too.\n", "Another issue.\n"])
 
+    def test_S8_what_an_earlier_run_was_given_is_no_part_of_this_one(self):
+        folder = ".garura/project/issues/_unfiled"
+        self.keep("_unfiled", "Another idea.\n", "idea.md")
+        os.utime(folder + "/context/specify-product/input/idea.md", (1700000000, 1700000000))
+        write(folder + "/context/specify-product/input/bug.md", "Two patients got one slot.\n")
+        run = run_check.Run("specify-product", folder)
+        run.data["since"] = 1700000100
+        self.assertEqual(list(features.keep_given(run)["kept"]), ["bug.md"])
+
     def test_S33_a_file_that_holds_a_key_is_not_kept(self):
         out = self.keep("9", "The clinic logs in with password=%s\n" % ("Sup3r" + "SecretPass99"))
         self.assertFalse(out["ok"])
