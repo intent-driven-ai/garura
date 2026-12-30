@@ -89,7 +89,7 @@ others have to follow it.
 - `file` is its path from the project's root. When the code is in a repository of its own, from that repository's root. It is never a file of
   Garura's own or a page of the product model.
 - `text` is the lines, copied word for word, whole lines with the space before them. The check looks for them in that file, and refuses a lesson
-  whose lines are not there.
+  whose lines are not there. It also refuses a file that may hold a secret, and a character a person cannot see: take other code then.
 - Take the few lines that show it: the call, the shape, the check that must be there. A whole file shows nothing.
 - A person reads it on the page beside the rule, and it is written with the lesson. Do not repeat it in the draft.
 

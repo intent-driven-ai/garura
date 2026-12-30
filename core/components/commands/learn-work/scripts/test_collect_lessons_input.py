@@ -275,6 +275,51 @@ class TestCollect(unittest.TestCase):
             self.assertIn(words, reviewer)
         self.assertNotIn("OFANOUTSIDER", json.dumps(data))
 
+    @staticmethod
+    def remark(body, login="lee", association="MEMBER"):
+        out = {"user": {"login": login}, "body": body, "path": "app/book.py", "line": 1, "created_at": "t"}
+        return dict(out, author_association=association) if association else out
+
+    def reviewed(self, *remarks, pr=None):
+        return self.collect(fake_with_remarks({"17": pr or self.pr()}, {"17": list(remarks)}), "--issue", "42")
+
+    def test_fn_find_lessons_B3_a_members_remark_that_names_the_hidden_eval_is_no_fact(self):
+        _, data, _ = self.reviewed(self.remark("KEPTREMARK name this function."),
+                                   self.remark("HIDDENREMARK .garura/project/issues/42/evidence/eval/fn-book.feature expects a refusal."))
+        said = json.dumps(data)
+        self.assertIn("KEPTREMARK", said)
+        self.assertNotIn("HIDDENREMARK", said)
+
+    def test_fn_find_lessons_B4_each_paragraph_the_person_gave_with_the_issue_is_a_fact_and_a_heading_is_none(self):
+        brief = ".garura/project/issues/42/context/sources/brief.md"
+        self.write(brief, "# HEADINGOFTHEBRIEF\n\nGIVENONE patients move a visit themselves.\n\nGIVENTWO read the one clock.\n")
+        _, data, _ = self.collect(Fake({"17": self.pr()}), "--issue", "42")
+        given = self.kinds(data).get("given", [])
+        self.assertEqual([(e.get("path"), e.get("line")) for e in given], [(brief, 3), (brief, 5)])
+        self.assertIn("GIVENONE", given[0]["text"])
+        self.assertIn("GIVENTWO", given[1]["text"])
+        self.assertFalse([e for e in given if "HEADINGOFTHEBRIEF" in e["text"]])
+
+    def test_fn_find_lessons_B5_no_login_of_a_reviewer_stands_anywhere_in_what_is_collected(self):
+        pr = self.pr()
+        pr["comments"] += [{"author": {"login": "zed-commenter"}, "authorAssociation": "MEMBER", "body": "COMMENTWORDS parse first.", "createdAt": "t"}]
+        pr["reviews"] = [{"author": {"login": "zed-approver"}, "authorAssociation": "MEMBER", "state": "COMMENTED", "submittedAt": "t", "body": "REVIEWWORDS one clock."}]
+        _, data, _ = self.reviewed(self.remark("REMARKWORDS name it.", "zed-remarker"), pr=pr)
+        said = json.dumps(data)
+        for words in ("COMMENTWORDS", "REVIEWWORDS", "REMARKWORDS"):
+            self.assertIn(words, said)
+        for login in ("zed-commenter", "zed-approver", "zed-remarker"):
+            self.assertNotIn(login, said)
+
+    def test_fn_find_lessons_B11_remarks_that_cannot_be_read_and_a_remark_of_unknown_standing_are_each_a_problem(self):
+        usual = self.reviewed()[1]["problems"]
+        fake = Fake({"17": self.pr()})  # this one answers nothing about the remarks at a line
+        _, data, _ = self.collect(fake, "--issue", "42")
+        self.assertEqual(len([p for p in data["problems"] if p not in usual]), 1, data["problems"])
+        _, data, _ = self.reviewed(self.remark("UNKNOWNSTANDING drop the check.", association=None))
+        self.assertEqual(len([p for p in data["problems"] if p not in usual]), 1, data["problems"])
+        self.assertNotIn("UNKNOWNSTANDING", json.dumps(data["evidence"]))
+
     def test_parse_prs(self):
         self.assertEqual(cli.parse_prs("#17, 19-21"), [17, 19, 20, 21])
 
@@ -364,6 +409,12 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual([e["path"] for e in data["evidence"] if e.get("path") in docs], [])
         self.assertEqual(self.kinds(data).get("drift", []), [])
         self.assertEqual(sorted(e["path"] for e in self.kinds(data)["file"]), sorted(list(kept) + ["app/clock.py"]))
+
+    def test_fn_find_lessons_B9_a_changed_decision_record_is_collected_from_each_folder_that_holds_them(self):
+        paths = ["docs/%s/00%d-a-record.md" % (folder, n) for n, folder in enumerate(("adr", "adrs", "decisions", "decision-records"), 2)]
+        self.save("kept", "docs: how we keep visits (#70)", *[(path, "# A record\nOne clock.\n") for path in paths])
+        _, data, _ = self.collect(Fake({}), "--issue", "70")
+        self.assertEqual(sorted(e["path"] for e in self.kinds(data).get("file", [])), sorted(paths))
 
     def test_S1_a_range_takes_both_ends_each_commit_with_its_issue_and_is_kept_under_the_newest_issue(self):
         _, data, line = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["first"], self.sha["last"]))

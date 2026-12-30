@@ -26,7 +26,8 @@ Usage (<I> is the issue's folder, <W> is <I>/context/learn-work):
  "questions": [...]}
 
 check    every lesson cites evidence the collector found, and not commits alone; a lesson is a rule, and shows the piece of code of this
-         project to follow: its file, and its lines as they stand there; a context lesson has one of the five shelves, a slug and a draft
+         project to follow: its file, and its lines as they stand there, with no character a person cannot see, from a file that holds no
+         secret; a context lesson has one of the five shelves, a slug and a draft
          in the shape of an entry, says what goes wrong without it, names a file or function of the project in its Recommendation, domain
          knowledge apart, and rests on a file that was built, work intelligence and domain knowledge apart, which may rest on a finding,
          an answer or a correction; each of the five kinds is accounted for; a run has at most 7 lessons; nothing names a person, a
@@ -54,7 +55,8 @@ page     what the yes writes where: the lessons by shelf, each with its kind, wh
          did not check (<W>/uat-try.json), the points for the person with their proposed answers, and links. Every line stands on it
          whole, however long the page gets (S7, S13, S14).
 status   writes <checkpoint>/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
-record   writes <evidence>/learn-work-<time>.md and sets the status to recorded (S9).
+record   writes <evidence>/learn-work-<time>.md, with the words of each fact on one line and of a reviewer's remark and what the person gave
+         only the place, and sets the status to recorded (S9).
 
 Prints one line of JSON. Exit 0 ok, 1 refused or problems found, 2 bad input.
 Python 3 with PyYAML.
@@ -204,13 +206,23 @@ def names_a_part(text, folders):
     return False
 
 
+# what a person does not see, or sees in another order than it stands: a control character, a line break of another kind, a turn of the direction of writing
+UNSEEN = r"\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069"
+NOT_IN_CODE, NOT_IN_A_NAME = re.compile("[%s]" % UNSEEN), re.compile("[\t\n`%s]" % UNSEEN)  # a name stands on one line, between backquotes
+
+
+def one_break(text):
+    """A text with a line break written as CR LF taken for one."""
+    return text.replace("\r\n", "\n")
+
+
 def lines_of(text):
-    return [line.rstrip() for line in text.strip("\n").splitlines()]
+    return [line.rstrip() for line in one_break(text).strip("\n").split("\n")]
 
 
 def stands_in(piece, text):
     """True when the lines of a piece follow one another in a text, word for word; the first may have lost the space before it."""
-    wanted, held = lines_of(piece), [line.rstrip() for line in text.splitlines()]
+    wanted, held = lines_of(piece), [line.rstrip() for line in one_break(text).split("\n")]
     return any(held[at].lstrip() == wanted[0].lstrip() and held[at + 1:at + len(wanted)] == wanted[1:] for at in range(len(held) - len(wanted) + 1))
 
 
@@ -239,12 +251,22 @@ def code_errors(code, folders):
     path, text = code.get("file"), code.get("text")
     if not all(isinstance(x, str) and x.strip() for x in (path, text)):
         return ["shows no piece of code: give in `code` the `file`, from the project's root, and in `text` the lines of it to follow, word for word"]
+    if NOT_IN_A_NAME.search(path):
+        return ["the name in code.file holds a character that would break the page, such as a line break or a backquote: show code of another file"]
+    if NOT_IN_CODE.search(one_break(text)):
+        return ["code.text holds a character that a person does not see, or that changes the order of what they read: show lines without one"]
     if os.path.isabs(path) or os.path.normpath(path) != path or path.startswith("..") or not is_of_the_project(path):
         return ["code.file is %s, which is no file of this project written from its root" % path]
     held = list(texts_of(path, folders()))
     if not held:
         return ["code.file is %s, and the project has no such file" % path]
-    return [] if any(stands_in(text, t) for t in held) else ["code.text does not stand in %s: copy whole lines of it, word for word" % path]
+    may_be_secret = ["code.file is %s, which may hold a secret, so none of it is shown: show code of another file" % path]
+    if any(secret_check.why(path, t) for t in held):
+        return may_be_secret
+    held = [t for t in held if stands_in(text, t)]
+    if not held:
+        return ["code.text does not stand in %s: copy whole lines of it, word for word" % path]
+    return [] if any(stands_in(text, secret_check.blank(path, t)) for t in held) else may_be_secret
 
 
 def more_errors(more, names):
@@ -463,7 +485,9 @@ def code_block(code):
 def code_of(lesson):
     """The piece of code a lesson shows, or None: a draft may hold none, and refusing it is the work of the check alone."""
     code = lesson.get("code")
-    return code if isinstance(code, dict) and all(isinstance(code.get(k), str) and code[k].strip() for k in ("file", "text")) else None
+    if not isinstance(code, dict) or not all(isinstance(code.get(k), str) and code[k].strip() for k in ("file", "text")):
+        return None
+    return dict(code, text=one_break(code["text"]))
 
 
 def follows(lesson):
@@ -748,6 +772,12 @@ def status(issue_dir, step, extra=None):
     return {"ok": True, "status": path, "step": step}
 
 
+def fact_line(eid, fact):
+    """A fact as the run record names it. The record is committed, so what a reviewer wrote and what the person gave stay where they stand."""
+    where = "%s, %s" % (eid, fact.get("source", "?"))
+    return where if fact.get("kind") in ("reviewer", "given") else "%s: %s" % (where, one_line(fact.get("text")))
+
+
 def record(a):
     work = work_of(a.issue_dir)
     inp, data, judged, outcome = (read_json(os.path.join(work, n), {}) or {} for n in ("lessons-input.json", "lessons.json", "judged.json", "outcome.json"))
@@ -767,7 +797,7 @@ def record(a):
         where = "written to the project's context: %s" % p["target_path"] if p and p.get("status") == "applied" else "a decision record, proposed" if l["goes_to"] == "adr" and a_["verdict"] in TAKEN \
             and not outcome.get("turned_down") else "%s: %s" % (a_["verdict"], a_["why"])
         lines.append("- %s (%s): %s" % (l["id"], where, l.get("rule")))
-        lines += ["  - %s, %s: %s" % (e, known.get(e, {}).get("source", "?"), known.get(e, {}).get("text", "")) for e in l.get("evidence") or []]
+        lines += ["  - %s" % fact_line(e, known.get(e, {})) for e in l.get("evidence") or []]
     lines += ["None drafted."] if not data.get("lessons") else []
     lines += ["", "## ADRs drafted (proposed, for a person to accept)", ""] + (["- %s" % p for p in a.adr or []] or ["None."])
     lines += ["", "## UAT", ""]

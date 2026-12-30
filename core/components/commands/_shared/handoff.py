@@ -1489,6 +1489,21 @@ def checked(run, state):
     return start_to_fix(run, state, problems, "a script")
 
 
+def checked_again(run, state):
+    """The command's own check once more before its last page: the work may have passed under an earlier version, or before the project changed.
+    None when it still holds; else what comes next, kept as the answer to the lead's last form, so that a run picked up later goes on from it."""
+    form = last_form(state, lead_of(run.manifest())["role"])
+    if (form.get("next") or {}).get("next") == "go-on":
+        state["tries"] = 0  # it had passed: what fails now is new, and gets its own round
+    out = checked(run, state)
+    if out and out["next"] == "start":
+        out["plain"] = "The work was checked again before its page and does not pass any more, so nobody is asked yet: a new %s puts it right first." % form["role"].replace("-", " ")
+    if out:
+        form["next"] = out
+        save(run, state)
+    return out
+
+
 def form_to_settle(run, state, form):
     if form.get("page"):
         return asked_for(run, form)
@@ -1676,6 +1691,9 @@ def page(run):
     if not whole(run, state):
         raise Wrong("the work was not handed in yet")
     accepted = accept(run, records_settled(run, state))
+    again = checked_again(run, state) if lead_of(run.manifest()).get("page") else None
+    if again:
+        return dict(again, accepted=accepted)
     asks = stops_for_a_person(run)
     off = {"ok": True, "next": "go-on", "accepted": accepted, "plain": "human.%s is off, so nobody is asked. What no person approved stays proposed." % run.command}
     if not asks and stop_page.parts_of(run.command, run.dir, run.root) is not stop_page.ANALYSED:

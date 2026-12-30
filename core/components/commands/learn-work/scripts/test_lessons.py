@@ -344,6 +344,53 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
             with self.subTest(lesson=lid, case="the code as it stands"):
                 self.assertEqual(self.check(coded(lesson, {"file": "app/slot.py", "text": "SLOT_MINUTES = 15"})), (True, ""))
 
+    def of_file(self, path, held, code, lesson=0):
+        """The check of LESSONS with one lesson whose code is `code` from a tracked file that holds `held`, byte for byte."""
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(held)
+        subprocess.run(["git", "-c", "core.autocrlf=false", "add", "-f", path], check=True)
+        return self.check(lambda d: d["lessons"][lesson].update(code={"file": path, "text": code}))
+
+    def test_fn_find_lessons_A1_code_with_a_hidden_break_or_a_sign_that_turns_the_writing_is_refused_by_id(self):
+        first, second = "SLOT_MINUTES = 15", "SLOT_GAP = 5"
+        for n, (name, between) in enumerate((("a lone carriage return", "\r"), ("the line separator U+2028", "\u2028"),
+                                             ("an escape character", "\x1b"), ("a sign that turns the writing", "\u202e"))):
+            with self.subTest(name):
+                code = first + between + second
+                ok, said = self.of_file("app/slot_%d.py" % n, code + "\n", code)
+                self.assertFalse(ok)
+                self.assertIn("[L1]", said)
+        with self.subTest("lines that end in CR LF"):
+            code = first + "\r\n" + second
+            self.assertEqual(self.of_file("app/slot_dos.py", code + "\r\n", code), (True, ""))
+
+    def test_fn_find_lessons_A2_code_from_a_file_that_may_hold_a_secret_is_refused_by_id_and_is_not_printed(self):
+        one, two = "MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf", "9Cnzj4p4WGeKLs1Pt8QuKUpRKfFLfRYC9AIKjbJTWit"
+        key = "-----BEGIN RSA " + "PRIVATE KEY-----\n%s\n%s\n-----END RSA " % (one, two) + "PRIVATE KEY-----\n"
+        for lesson, lid in ((0, "[L1]"), (1, "[L3]")):
+            with self.subTest(lid):
+                ok, said = self.of_file("certs/server.key", key, one + "\n" + two, lesson)
+                self.assertFalse(ok)
+                self.assertIn(lid, said)
+                self.assertNotIn(one, said)
+                self.assertNotIn(two, said)
+
+    def test_fn_find_lessons_B1_a_password_an_address_or_a_path_of_a_machine_in_the_code_is_refused_by_id(self):
+        for n, (name, line) in enumerate((("a password", 'db_password = "' + 'hunter2hunter2"'), ("an email address", 'ADMIN = "ana.p@mail.example.com"'),
+                                          ("a path of a machine", 'NOTES = "/Users/rana/notes.txt"'))):
+            with self.subTest(name):
+                ok, said = self.of_file("app/conf_%d.py" % n, line + "\n", line)
+                self.assertFalse(ok)
+                self.assertIn("[L1]", said)
+
+    def test_fn_find_lessons_B7_code_from_a_page_of_the_product_model_is_refused_and_from_the_design_is_taken(self):
+        line = "A visit is moved by the patient who booked it."
+        ok, said = self.of_file(".garura/product/product/book.md", line + "\n", line)
+        self.assertFalse(ok)
+        self.assertIn("[L1]", said)
+        self.assertEqual(self.of_file(".garura/product/arch/DESIGN.md", line + "\n", line), (True, ""))
+
     # --- few lessons, each short enough to be read whole ---------------------------------------------------
 
     @staticmethod
@@ -651,6 +698,41 @@ class TestToPhoenix(Scratch):
         self.assertNotIn("rule-submit", calls)
 
 
+class TestWhatIsLearnedAndSubmitted(Scratch):
+    """What goes on from a lesson to Phoenix context, which other projects read."""
+
+    def setUp(self):
+        super().setUp()
+        subprocess.run(["git", "-C", self.phoenix, "checkout", "-q", "-b", "main"], check=True)
+        with open(os.path.join(self.phoenix, "README.md"), "w") as fh:
+            fh.write("# Phoenix context\n")
+        for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "seed"]):
+            subprocess.run(["git", "-C", self.phoenix, *args], check=True)
+
+    def test_fn_find_lessons_B2_a_learned_page_is_submitted_without_its_code_or_the_path_of_the_code(self):
+        lessons = copy.deepcopy(LESSONS)
+        lessons["lessons"][0]["context"]["draft"] = LEARNED.replace(DO, "Parse the date before comparing it.")
+        r = ls.write_context(INPUT, lessons, JUDGED, 42, TOOL, self.out, YES, run=self.run_tool)
+        self.assertEqual(r["written"], [self.PAGE], r)
+        with open(os.path.join(self.garura, self.PAGE)) as fh:
+            written = fh.read()
+        self.assertIn("return text.split", written)
+        self.assertIn(CODE["file"], written)
+        shown = ls.to_phoenix(TOOL, [], None, None, run=self.run_tool, names=[])
+        self.assertEqual(len(shown["lessons"]), 1, shown)
+        sent = ls.to_phoenix(TOOL, [], "the tech lead", "yes", run=self.run_tool, names=[])
+        self.assertEqual([s["state"] for s in sent["submitted"]], ["submitted"], sent)
+
+        def git(*args):
+            return subprocess.run(["git", "-C", self.phoenix, *args], capture_output=True, text=True, check=True).stdout
+        (branch,) = git("branch", "--list", "rule/*", "--format=%(refname:short)").split()
+        draft = "".join(git("show", "%s:%s" % (branch, path)) for path in git("diff", "--name-only", "main", branch).split())
+        self.assertIn("Parse the date before comparing it", draft)
+        for name, text in (("the rule shown", json.dumps(shown["lessons"])), ("the draft", draft)):
+            for words in ("def parse_date", "return text.split", CODE["file"]):
+                self.assertNotIn(words, text, name)
+
+
 class TestRecord(unittest.TestCase):
     def test_every_run_writes_its_status_and_one_run_record(self):
         """S9 — every run writes its status and one run record under the issue's folder."""
@@ -677,6 +759,36 @@ class TestRecord(unittest.TestCase):
                 self.assertEqual(json.load(fh)["step"], "recorded")
         finally:
             shutil.rmtree(root)
+
+
+class TestRecordNamesWhatPeopleWrote(unittest.TestCase):
+    def test_fn_find_lessons_A3_the_record_names_what_a_reviewer_wrote_and_what_the_person_gave_by_id_and_place_alone(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        issue_dir = os.path.join(root, "42")
+        work = os.path.join(issue_dir, "context", "learn-work")
+        os.makedirs(work)
+        brief = ".garura/project/issues/42/context/sources/brief.md"
+        evidence = INPUT["evidence"] + [
+            {"id": "E4", "kind": "reviewer", "issue": 42, "text": "REVIEWERSOWNWORDS read the clock once.\nREVIEWERSSECONDLINE", "source": "pull request #17, a remark at app/book.py:1"},
+            {"id": "E5", "kind": "given", "issue": 42, "text": "GIVENOWNWORDS keep the old export.\nGIVENSECONDLINE", "source": brief + ":3", "path": brief, "line": 3},
+            {"id": "E6", "kind": "correction", "issue": 42, "text": "FIRSTOFAFACT use one\nSECONDOFAFACT store.", "source": "the last page of /design-tech"}]
+        lessons = copy.deepcopy(LESSONS)
+        lessons["lessons"][0]["evidence"] = ["E1", "E3", "E4", "E5", "E6"]
+        for name, data in (("lessons-input", dict(INPUT, evidence=evidence)), ("lessons", lessons), ("judged", JUDGED), ("outcome", {"nothing": False}),
+                           ("proposed", {"proposed": []}), ("uat", {"posted": False})):
+            with open(os.path.join(work, name + ".json"), "w") as fh:
+                json.dump(data, fh)
+        a = argparse.Namespace(issue_dir=issue_dir, time="20261212-1030", adr=[], uat=os.path.join(work, "uat.json"), stop="on", reply="yes")
+        with open(ls.record(a)["run_record"]) as fh:
+            text = fh.read()
+        for words in ("REVIEWERSOWNWORDS", "REVIEWERSSECONDLINE", "GIVENOWNWORDS", "GIVENSECONDLINE"):
+            self.assertNotIn(words, text)
+        lines = text.splitlines()
+        for fact, place in (("E4", "pull request #17, a remark at app/book.py:1"), ("E5", brief)):
+            self.assertTrue(any(re.search(r"\b%s\b" % fact, line) and place in line for line in lines), "no line names %s with its place:\n%s" % (fact, text))
+        self.assertFalse([line for line in lines if line.lstrip().startswith("SECONDOFAFACT")], text)
+        self.assertTrue(any("FIRSTOFAFACT" in line and "SECONDOFAFACT" in line for line in lines), "the other fact does not stand on one line:\n" + text)
 
 
 if __name__ == "__main__":

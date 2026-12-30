@@ -443,14 +443,14 @@ def made_in_run(run, name):
 
 
 def judged(run):
-    """Are the lessons of this /learn-work run drafted and judged, about the work it was started for, and is nothing of them written,
-    answered or turned down yet? Then its next step is their page, and no agent makes them again."""
+    """Are the lessons of this /learn-work run drafted and judged, about the work it was started for, do they still pass their check, and is
+    nothing of them written, answered or turned down yet? Then its next step is their page, and no agent makes them again."""
     if run.command != "learn-work" or run.data.get("stops") or run.data.get("about") not in (None, asked_about(run)):
         return False
     if not (made_in_run(run, "lessons.json") and made_in_run(run, "judged.json")) or any(made_in_run(run, n) for n in ("proposed.json", "adrs.json")):
         return False
     outcome = (read_json(os.path.join(run.root, run.work, "outcome.json")) if made_in_run(run, "outcome.json") else None) or {}
-    return not outcome.get("nothing") and not outcome.get("turned_down")
+    return not outcome.get("nothing") and not outcome.get("turned_down") and handoff.script_of(run, "check").returncode == 0
 
 
 def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_yes=""):

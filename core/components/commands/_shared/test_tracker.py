@@ -442,6 +442,16 @@ class WhoSaidIt(unittest.TestCase):
             pr = self.gitlab([note], {"/members/all/5": reply})
             self.assertIs(pr["comments"][0]["member"], want)
 
+    def test_fn_find_lessons_B6_on_gitlab_a_members_comment_and_remark_at_a_line_both_come_back_as_a_members(self):
+        def note(body, **more):
+            return dict({"author": {"username": "dev", "id": 5}, "body": body, "created_at": "t", "system": False}, **more)
+        remark = note("REMARKATALINE name this function.", type="DiffNote", position={"position_type": "text", "new_path": "app/book.py", "old_path": "app/book.py", "new_line": 3})
+        pr = self.gitlab([note("PLAINCOMMENT parse the date first."), remark], {"/members/all/5": ok({"id": 5, "access_level": 30, "state": "active"})})
+        (plain,) = [c for c in pr["comments"] if "PLAINCOMMENT" in c["body"]]
+        self.assertIs(plain["member"], True)
+        (at_line,) = [c for c in pr["line_comments"] if "REMARKATALINE" in c["body"]]
+        self.assertEqual((at_line["member"], at_line["path"], at_line["line"]), (True, "app/book.py", 3))
+
     def test_a_gitlab_notes_call_that_fails_is_an_error_and_every_page_is_read(self):
         with self.assertRaises(tracker.HostError):
             self.gitlab(answers={"/notes": (1, "", "HTTP 502")})

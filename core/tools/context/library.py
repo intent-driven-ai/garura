@@ -156,6 +156,23 @@ def words(text):
     return re.sub(r"\s+", " ", re.sub(r"\*\*|__", "", text)).strip()
 
 
+FENCE = re.compile(r"\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$")
+
+
+def in_code(lines):
+    """For each line, whether it belongs to a block of code, its fences too. A fence is closed only by one of the same sign that is at least as
+    long and has nothing behind it."""
+    fence, out = None, []
+    for line in lines:
+        run = FENCE.match(line)
+        out.append(bool(fence or run))
+        if fence is None:
+            fence = run and run[1]
+        elif run and run[1].startswith(fence) and not run[2].strip():
+            fence = None
+    return out
+
+
 def cut(text, only=None):
     """The sections of a page: [{heading, text, start, end, rules: [{text, start, end}]}]. `text` is the section as it stands in the page, from line
     `start` to line `end`. Its rules are what two pages can clash on. A rule is a list item with what stands under it, a row of a table
@@ -163,7 +180,7 @@ def cut(text, only=None):
     sections whose heading matches."""
     front = FRONT.match(text)
     first, lines = (front[0].count("\n") if front else 0), text.split("\n")
-    sections, heading, rules, block, header, code, opened = [], "", [], None, None, False, first
+    sections, heading, rules, block, header, opened = [], "", [], None, None, first
 
     def close():
         nonlocal block
@@ -186,12 +203,9 @@ def cut(text, only=None):
             sections.append({"heading": heading, "text": "\n".join(lines[start - 1:last]), "start": start, "end": last, "rules": rules})
         rules = []
 
-    for n, line in enumerate(lines[first:], first + 1):
-        if line.lstrip().startswith("```"):
-            code = not code
-            close()
-            continue
+    for n, (line, code) in enumerate(zip(lines[first:], in_code(lines[first:])), first + 1):
         if code:
+            close()
             continue
         line = re.sub(r"^\s*> ?", "", line)
         title = re.match(r"^(#{1,6}) +(.+?)\s*$", line)
@@ -339,9 +353,8 @@ def standards(engine, folder):
 
 def decided(text):
     """The sections of a record that stand under its decision or its consequences, also below a heading of their own."""
-    lines, binds, holds, code = text.split("\n"), set(), False, False
-    for n, line in enumerate(lines, 1):
-        code = code != line.lstrip().startswith("```")
+    lines, binds, holds = text.split("\n"), set(), False
+    for n, (line, code) in enumerate(zip(lines, in_code(lines)), 1):
         if re.match(r"##? +\S", line) and not code:
             holds = bool(DECIDED.search(line.lstrip("# ")))
         if holds:

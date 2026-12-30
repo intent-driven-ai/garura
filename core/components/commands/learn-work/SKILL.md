@@ -71,7 +71,8 @@ python3 <C>/scripts/record_uat.py --issue <n> --issue-dir <I> --words "<their wo
 
 ## Step 6: One page, then ask once (S8, S13, S14)
 
-With `nothing: true`, skip this step. `python3 <S>/handoff.py page --command learn-work --issue-dir <I>`, by the setting `human.learn-work`:
+With `nothing: true`, skip this step. `python3 <S>/handoff.py page --command learn-work --issue-dir <I>`. It checks the lessons again first
+(S13): when it says `start`, tell the person its `plain` line, follow the loop, and then do Step 4 and this step again; at `stop`, the loop. Else, by the setting `human.learn-work`:
 
 - **`on`:** a script makes the one page, `<W>/stop.md`, checked as `python3 <S>/stop_page.py --command
   learn-work` checks it, and says `ask` (S13): what the yes writes where, of each lesson its kind, what to do, what

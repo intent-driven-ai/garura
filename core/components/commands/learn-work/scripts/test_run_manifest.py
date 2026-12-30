@@ -396,6 +396,108 @@ class LearnWorkRun(unittest.TestCase):
         run_check.record_skip(p.run, "uat", "no sign-off was given")
         self.assertDone(p)
 
+    def test_fn_find_lessons_B9_the_judge_is_shown_the_record_or_standard_of_each_folder(self):
+        held = [("docs/adr/002-clock.md", "clock", "ADRSAYSIT"), ("docs/adrs/003-slot.md", "slot", "ADRSSAYSIT"),
+                ("docs/decisions/004-invoice.md", "invoice", "DECISIONSSAYSIT"), ("docs/decision-records/005-reminder.md", "reminder", "DECISIONRECORDSSAYSIT"),
+                ("standards/parking.md", "parking", "STANDARDSSAYSIT"), ("docs/x/standards/pharmacy.md", "pharmacy", "NESTEDSAYSIT")]
+        first = LESSONS["lessons"][0]
+        ids = ["L%d" % n for n in range(1, len(held) + 1)]
+        p = self.project(verdicts={i: NOT for i in ids})
+        lessons = []
+        for i, (path, thing, mark) in zip(ids, held):
+            rule = "When a %s is kept, keep the %s whole, because half a %s was lost." % (thing, thing, thing)
+            status = "**Status:** Accepted\n\n## Decision\n" if "standards" not in path else "## Keep a %s whole\n" % thing
+            write(path, "# How a %s is kept\n\n%sKeep the %s whole. %s\n" % (thing, status, thing, mark))
+            lessons.append(dict(first, id=i, rule=rule, context=dict(first["context"], slug=thing, title="How a %s is kept" % thing, draft=DRAFT.replace(DO, rule + " `parse_date` does it."))))
+        p.git("add", "docs", "standards")
+        p.git("commit", "-q", "-m", "docs: how things are kept")
+        said = p.draft(p.started["prompt"], lessons=dict(LESSONS, lessons=lessons))
+        self.assertEqual(said["next"], "go-on", said)
+        p.judge()
+        asked = p.text(p.bin + "/asked.txt")
+        self.assertEqual([mark for _, _, mark in held if mark not in asked], [])
+
+    def test_fn_find_lessons_B10_the_judge_is_given_the_code_of_each_lesson_with_its_text(self):
+        dates, clock = "def read_date_JUDGEDCODE(text):\n    return text.split('-')", "def now_RECORDEDCODE():\n    return CLOCK.read()"
+        p = self.project()
+        write("app/dates.py", dates + "\n")
+        write("app/clock.py", clock + "\n")
+        p.git("add", "app")
+        p.git("commit", "-q", "-m", "feat: dates and one clock (#9)")
+        first, record = LESSONS["lessons"]
+        self.ready(p, dict(LESSONS, lessons=[dict(first, code={"file": "app/dates.py", "text": dates}), dict(record, code={"file": "app/clock.py", "text": clock})]))
+        asked = p.text(p.bin + "/asked.txt")
+        for code in (dates, clock):
+            for line in code.split("\n"):
+                self.assertIn(line.strip(), asked)
+        for words in ("parse it before comparing it", "read the one clock"):
+            self.assertIn(words, asked)
+
+    def test_fn_find_lessons_B12_a_test_file_the_merged_work_changed_is_never_run(self):
+        p = self.project()
+        marker = os.path.join(p.outer, "the-test-was-run")
+        write("tests/test_marker.py", "with open(%r, 'w') as fh:\n    fh.write('ran')\n\n\ndef test_marker():\n    with open(%r, 'w') as fh:\n        fh.write('ran')\n" % (marker, marker))
+        p.git("add", "tests")
+        p.git("commit", "-q", "-m", "test: a marker (#9)")
+        code, out = call(collect_lessons_input.main, ["--from-scope", p.work + "/scope.json"])
+        self.assertEqual(code, 0, out)
+        facts = {e.get("path"): e["id"] for e in json.loads(p.text(p.work + "/lessons-input.json"))["evidence"]}
+        lesson = dict(LESSONS["lessons"][0], evidence=[facts["tests/test_marker.py"]])
+        said = p.draft(p.started["prompt"], lessons=dict(LESSONS, lessons=[lesson]), collected=None)
+        self.assertEqual(said["next"], "go-on", said)
+        self.assertEqual(p.judge()["next"], "go-on")
+        p.last_page()
+        self.assertTrue(p.lessons("write")["ok"])
+        self.assertFalse(os.path.exists(marker), "the test file of the merged work was run")
+
+    def test_fn_find_lessons_B13_records_are_proposed_working_files_are_not_committed_and_the_analyst_writes_no_page(self):
+        p = self.ready(self.project())
+        p.last_page()
+        out = p.lessons("decisions")
+        self.assertEqual(out.get("next"), "start", out)
+
+        def says(path, *thoughts):
+            """Does one sentence or line of the file hold each of these thoughts? The file itself is never printed."""
+            text = re.sub(r"\n(?![ \t]*(?:\n|[-*#|]|\d+\. ))[ \t]*", " ", p.text(path))
+            parts = re.split(r"(?<=[.?!;])\s+|\n", text)
+            return any(all(re.search(t, part, re.I) for t in thoughts) for part in parts)
+        not_ = r"\b(no|not|never|neither|nor|nothing)\b"
+        brief = out["prompt"].split()[1]
+        self.assertTrue(says(brief, r"\bproposed\b"), "the brief for the records does not say that each is written as proposed")
+        skill = os.path.join(HERE, "..", "SKILL.md")
+        self.assertTrue(says(skill, not_, r"\bcommit", r"working files?|<W>", r"\bstatus"),
+                        "the command does not say that neither its working files nor its status are committed")
+        page = os.path.join(COMPONENTS, "agents", ROLE + ".md")
+        self.assertTrue(says(page, not_, r"\bwrit(e|es|ing)\b", r"\b(context|page)"), "the analyst's page does not forbid writing a page of the context")
+        self.assertTrue(says(page, not_, r"\baccept", r"\b(record|decision|ADR)"), "the analyst's page does not forbid accepting a record")
+
+    # --- lessons judged before that no longer show their code -----------------------------------------
+
+    def test_fn_find_lessons_A4_lessons_judged_before_that_show_no_code_get_no_page_and_a_new_analyst(self):
+        def no_code(p):
+            data = json.loads(p.text(p.work + "/lessons.json"))
+            for lesson in data["lessons"]:
+                del lesson["code"]
+            write(p.work + "/lessons.json", data)
+            p.lessons("judge")  # as the older run had them judged
+
+        def code_gone(p):
+            write("app/book.py", "def read_date(text):\n    return text.split('/')\n")
+            p.git("commit", "-q", "-a", "-m", "refactor: dates are read another way")
+        for name, age in (("they hold no code", no_code), ("their code no longer stands in the file", code_gone)):
+            with self.subTest(name):
+                p = self.ready(self.project())
+                age(p)
+                p.reload()
+                started = p.start()  # the same command, typed again
+                self.assertTrue(started["ok"], started)
+                out = started if started.get("next") == "start" else p.cli("next")[1]
+                self.assertEqual((out.get("next"), out.get("agent")), ("start", ROLE), out)
+                page = p.cli("page")[1]
+                self.assertNotEqual(page.get("next"), "ask", page)
+                self.assertFalse(page.get("show"), page)
+                p.close()
+
     def test_S13_S14_S7_the_page_holds_what_is_learned_what_is_not_and_why_and_what_is_owed(self):
         p = self.project(verdicts=dict(SAID, L2=NOT))
         p.draft(p.started["prompt"], ask=True)
@@ -522,6 +624,24 @@ class LearnWorkRun(unittest.TestCase):
         self.assertEqual(p.lessons("write")["written"], [old.replace(".garura/", "")])
         import test_lessons
         test_lessons.assert_with_code(self, p.text(old), page, "Compare dates as text, always.")
+
+    def test_fn_find_lessons_A5_a_later_lesson_takes_the_place_of_a_recommendation_with_fenced_code_and_the_rest_stays(self):
+        old = ".garura/core/context/standards/date-checks.md"
+        for name, inside in (("two lines of three backticks around a heading", "```\n## Not a heading of the page\n```"),
+                             ("one unpaired line of three backticks, then a heading", "```\n## Not a heading of the page"),
+                             ("a heading, then one unpaired line of three backticks", "## Not a heading of the page\n```")):
+            with self.subTest(name):
+                recommendation = "Compare dates as text, always.\n\n````markdown\nstart = 1\n%s\nend = 2\n````" % inside
+                before, after = "# Compare dates as dates\n\n## Recommendation\n", "\n\n## The clinic's clock\nThere is one clock.\n\n## Provenance\nA person wrote it.\n"
+                p = self.project(verdicts={"L1": dict(SAID["L1"], verdict="out-of-date", section="find:Compare dates as text"), "L2": NOT})
+                write(old, before + recommendation + after)
+                self.ready(p)
+                self.assertEqual(p.cli("page")[1].get("next"), "ask")
+                p.last_page()
+                self.assertEqual(p.lessons("write")["written"], [old.replace(".garura/", "")])
+                import test_lessons
+                test_lessons.assert_with_code(self, p.text(old), before + recommendation + after, recommendation)
+                p.close()
 
     def test_S8_what_changed_after_the_yes_is_not_written(self):
         def lesson(p):
