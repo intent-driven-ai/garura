@@ -56,7 +56,7 @@ after it; the product the work is on is the one named first after a command, els
 |------|---------------|
 | **Product model** | The files under `<product>`: the README, the sources, one page per business intent, domain, capability and feature, `DATA.md`, `ASSUMPTIONS.md`, `QUESTIONS.md` and `_index.yaml`. |
 | **README** | The model's front page: the intents, the tree, the people, the rules for the whole product, the decisions, "Not asked for, may be needed", and the open questions. |
-| **Source** | What the person gave, kept byte for byte under `<product>/sources/`. Every rule cites a line of a source. |
+| **Source** | What the person gave, kept byte for byte with its issue, in `context/sources/` (an older model also has a `sources/` folder of its own). Every rule cites a line of a source. |
 | **Business intent** | What a person wants from the product: its outcome, why, who asks for it (a persona), a measurable proof it is met, what must not happen, its stage, and the source lines it came from. |
 | **Domain** | The field the product works in, one page each. |
 | **Capability** | A group of things a person can do, one page each, with its **Actions table**. |

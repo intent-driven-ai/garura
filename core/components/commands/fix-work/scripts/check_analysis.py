@@ -244,7 +244,7 @@ def check(args):
     if len(args.findings or []) > 1 and not items:
         return {"ok": False, "outcome": a.get("outcome"), "warnings": [], "errors": ["The analysis has no items: each of %s needs one of its own." % ", ".join(args.findings)]}
     whole = [] if a.get("outcome") not in ("fix", "test") else ["%s." % p.rstrip(".") for p in analysis.problems(
-        a, analysis.FIX, args.product if a.get("model") != "absent" else None, args.repo)] + rewritten_problems(a, args.repo)
+        a, args.product if a.get("model") != "absent" else None, args.repo)] + rewritten_problems(a, args.repo)
     whole += ["%s." % p for p in analysis.item_problems(a)]
     if not items:
         out = check_one(a, args, None)

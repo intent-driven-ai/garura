@@ -28,6 +28,7 @@ who proves the defect from what the person could see, and the builder, who remov
 
 - The defect as the person gave it (`report.md` in the run's folder), and for a finding of a review its `finding.json`, or
   `findings.json` for several that are fixed together: these get one analysis.
+- When `/specify-product` found that it is a bug: the lines of the product model it breaks (`context/model-parts.md` of the issue).
 - The product model, the repository with its history, and the design and the quality bar when they exist.
 - The check your brief names, which you run before you hand in.
 - **Your job is the analysis until the person said yes to it.** For a risky fix that includes the approach, the classing

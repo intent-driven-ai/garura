@@ -61,7 +61,8 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [082](082-issues-may-live-on-another-tracker-and-each-write-there-is-seen-first.md) | Issues May Live on Another Tracker Than the Pull Requests, and Each Write There Is Seen First | Proposed |
 | [083](083-garuras-home-and-the-teams-code-may-be-apart-and-an-executor-is-one-issue-in-one-repository.md) | Garura's Home and the Team's Code May Be Apart, and an Executor Is One Issue in One Repository | Accepted |
 | [084](084-an-executor-finishes-its-own-work-and-the-orchestrator-only-orchestrates.md) | An Executor Finishes Its Own Work, and the Orchestrator Only Orchestrates | Accepted |
-| [085](085-a-person-approves-one-analysis-of-a-change-in-seven-parts-before-anything-is-built.md) | A Person Approves One Analysis of a Change, in Seven Parts, Before Anything Is Built | Accepted |
+| [085](085-a-person-approves-one-analysis-of-a-change-in-seven-parts-before-anything-is-built.md) | A Person Approves One Analysis of a Change, in Seven Parts, Before Anything Is Built | Accepted; amended in part by 086 |
+| [086](086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md) | The Product Manager Hands Over a Short Page of What Changes in the Product Model | Accepted |
 
 ## Retired
 

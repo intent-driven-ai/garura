@@ -31,7 +31,7 @@ and every repository named, until the product answers or keeps something. Write 
 ## A source, by its kind
 
 `code: <repository>:<path>:<line>[-<line>]`, `test:` the same, `document: [<repository>:]<path>:<line>` (else a path from
-the project's root, or a file of `sources/`), `history: <repository>:<commit>:<path>:<line>` for lines as they read at an
+the project's root, or a file kept with an issue, in its `context/sources/`), `history: <repository>:<commit>:<path>:<line>` for lines as they read at an
 earlier commit, before they were taken out, and `person: Q<n>` for an answer the person gave. Name the repositories once,
 in `_index.yaml`: `repositories: [{name: shop, path: .}]`. Give each capability's entry in the index `map: C<n>`.
 

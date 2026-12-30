@@ -57,7 +57,7 @@ runs it while the map waits). The map is:
      "left_out": [{"what": "the message bus", "why": "how the services talk, not something anyone reaches"}]}
 
 A source is `<kind>: <where>`: `code: <repository>:<path>:<line>[-<line>]`, the same for `test:`, `document:` with or without
-the repository (else a path from the project's root, or a file of <product>/sources/), or as `<repository>:<commit>:<path>:<line>`
+the repository (else a path from the project's root, or a file that <product>/sources/ or an issue's context/sources/ keeps), or as `<repository>:<commit>:<path>:<line>`
 for a document since taken out, `history: <repository>:<commit>:<path>:<line>` for lines as they read at an earlier commit (a
 feature that was built and dropped), and `person: Q<n>`.
 
@@ -74,6 +74,7 @@ Python 3 with PyYAML.
 """
 import argparse
 import datetime
+import glob
 import json
 import os
 import re
@@ -138,6 +139,11 @@ def lines_of(path):
         return None
 
 
+def given_folders(root="."):
+    """The folders in which the issues of this project keep what people gave, word for word."""
+    return sorted(glob.glob(os.path.join(root, places.path("issues", root), "*", places.in_issue("given", root))))
+
+
 def locate(kind, where, repos, product, root="."):
     """{"repo", "path", "file", "start", "end"} of one source, or {"problem"}. `repos` is {name: path}."""
     if kind == "person":
@@ -159,7 +165,7 @@ def locate(kind, where, repos, product, root="."):
         repo = None
         full = os.path.join(root, path)
         if not os.path.isfile(full):
-            full = os.path.join(product, "sources", path)
+            full = next((f for f in [os.path.join(d, path) for d in [os.path.join(product, "sources")] + given_folders(root)] if os.path.isfile(f)), full)
     lines = lines_of(full)
     if lines is None:
         return {"problem": "%s: %s is not there" % (kind, where)}
@@ -708,9 +714,16 @@ def begin_pass(run, job, say, more=()):
     return handoff.start(run, job, say, list(more), st)
 
 
+THE_WAY = ("This is a job from code, and this brief says all of it. Do this one job, and hand in `done`. What the code does is written as it behaves, with its file "
+           "and line. What only a document lists, or what was built and dropped, is a recommendation the person approves or rejects, never a page before their yes. "
+           "Where code and a document disagree, that is a question, with today's code as its proposed answer. A question about a single feature "
+           "names it on a line `- Feature: <its id>`, so that the person is asked it beside that feature. The command asks the person between the jobs, and a new "
+           "product manager does the next one, from files. No `analysis.json` is written.")
+
+
 def map_job(run, said=None, check=None):
     w = run.work
-    say = ["Map what the product does today, before any page of the model is written. Read the code, the tests and the documents that "
+    say = [THE_WAY, "", "Map what the product does today, before any page of the model is written. Read the code, the tests and the documents that "
            "what the person gave (in `%s/input`) names, as the from-code mode of your skill says, and write the map to `%s/map/map.json`. "
            "Find what a user or another system can reach, by the kind of project this is, and follow each through the calls and events "
            "behind it, across every service and every repository named. One capability that spans several services is one entry that "
@@ -735,7 +748,7 @@ def map_job(run, said=None, check=None):
 def capability_job(run, data, cid, state=None):
     entry = next(c for c in data["capabilities"] if c["id"] == cid)
     earlier = decisions_file(run, state)
-    say = ["Write the product model of one capability of the approved map, and only that one: %s %s. Its entry in the map:" % (cid, entry["name"]), "",
+    say = [THE_WAY, "", "Write the product model of one capability of the approved map, and only that one: %s %s. Its entry in the map:" % (cid, entry["name"]), "",
            "```json", json.dumps(entry, ensure_ascii=False), "```", "",
            "Write as the from-code mode of your skill says: its intents, its capability page with its Actions table and `map: %s` in "
            "its entry of the index, its features, what DATA.md needs for it, and its lines of README, ASSUMPTIONS.md and QUESTIONS.md. "
@@ -752,7 +765,7 @@ def capability_job(run, data, cid, state=None):
            "`approve` and `assumptions` for the last page, written for the whole model as it stands."]
     more = [("the approved map", map_file(run.dir, run.root))]
     if earlier:
-        say[1:1] = ["", EARLIER]
+        say[3:3] = ["", EARLIER]
         more.append(("what the person answered on earlier pages", earlier))
     return begin_pass(run, "capability", "\n".join(say), more)
 

@@ -7,6 +7,7 @@ Usage (from the project's root; <I> is the issue's folder, <W> its working folde
     python3 features.py next   --issue-dir <I>
     python3 features.py answer --issue-dir <I> --answer "<their words>" [--feature F3="no, <why>" ...] [--rest yes]
     python3 features.py named  --issue-dir <I>
+    python3 features.py kind   --issue-dir <I>
 
 next    from a brief, once the person's yes to the last page confirmed the business intents and capabilities it named:
         one page for each capability. A page lists the
@@ -34,8 +35,11 @@ named   what the yes to the last page confirms (handoff.py runs it, the lead's `
         after the yes, with their approvals), and each part the yes leaves proposed. From code it first confirms each
         business intent whose live capabilities are all confirmed, with their approvals as the record (S5), so a run
         that reached its last page earlier lists only what truly waits.
-check   what is wrong with the run's analysis: its seven parts, and whether it names each page of the model this run changed,
-        quoted as the model holds it (check_product_model.py asks it, until the person said yes).
+check   what is wrong with the run's analysis: what is asked and why, and whether it names each business intent, capability and
+        feature this run changed, quoted as the model held it and holds it (check_product_model.py asks it, until the person said yes).
+        It also writes into the analysis every line of the model that changed (`changed`), so that the page counts what it does not quote.
+kind    what was asked, once the product manager handed in: `go-on`, or for a bug `stop` with what to say. A bug changes nothing in the
+        product model; the lines it breaks are written to <I>/context/model-parts.md, where /fix-work starts its search for the cause (S8).
 
 A question is about a feature when its block in QUESTIONS.md names the feature's id, best on a line "- Feature: <id>".
 
@@ -56,6 +60,7 @@ sys.path.insert(0, HERE)
 import analysis  # noqa: E402
 import approvals  # noqa: E402
 import handoff  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import run_check  # noqa: E402
 import set_stage  # noqa: E402
@@ -165,18 +170,23 @@ def at_base(run, path):
     return done.stdout if done.returncode == 0 else ""
 
 
-def pages_changed(run):
-    """The pages of the model whose words this run changed, under the product: a stage a script set is no change of words, and
-    neither is what lay there uncommitted before the run."""
+def files_changed(run):
+    """Every file of the model this run changed or added, under the product. What lay there uncommitted before the run is none of its work."""
     rel, names = places.path("product", run.root), set()
     for args in (("diff", "--name-only", "--no-renames", "--relative", "-z", base_of(run), "--", rel), ("ls-files", "--others", "--exclude-standard", "-z", "--", rel)):
         names |= set(subprocess.run(["git", "-C", run.root, *args], capture_output=True, text=True).stdout.split("\0")) - {""}
-    out = []
-    for path in sorted(names):
-        name, full = os.path.relpath(path, rel), os.path.join(run.root, path)
-        if name.startswith("sources") or not name.endswith(".md") or name in KEPT_BESIDE or not os.path.isfile(full) or os.path.getmtime(full) + 1 < (run.data.get("started") or 0):
+    return [os.path.relpath(p, rel) for p in sorted(names)
+            if not os.path.isfile(os.path.join(run.root, p)) or os.path.getmtime(os.path.join(run.root, p)) + 1 >= (run.data.get("started") or 0)]
+
+
+def pages_changed(run):
+    """The pages of the model whose words this run changed, under the product: a stage a script set is no change of words."""
+    rel, out = places.path("product", run.root), []
+    for name in files_changed(run):
+        path = os.path.join(rel, name)
+        if name.startswith("sources") or not name.endswith(".md") or name in KEPT_BESIDE or not os.path.isfile(os.path.join(run.root, path)):
             continue
-        if STAGE_LINE.sub("", at_base(run, path)).split() != STAGE_LINE.sub("", read(full)).split():
+        if STAGE_LINE.sub("", at_base(run, path)).split() != STAGE_LINE.sub("", read(os.path.join(run.root, path))).split():
             out.append(name)
     return out
 
@@ -189,11 +199,10 @@ def new_in(run, name, ids_of):
 
 
 def counted(text):
-    """The lines of a page a person says yes to: each rule of a capability (## Rules), and each acceptance criterion and "Must never" line."""
-    text = "\n".join(analysis.unwrapped(text))
-    rules = [ln for ln in from_code.part_of(text, "Rules") if re.match(r"\s*(?:[-*]|\d+[.)])\s+\S", ln)] if re.match(r"#\s+Capability", text) else []
-    criteria = [ln for ln in text.splitlines() if re.match(r"\s*[-*]\s+(?:R\d+, [^:]*: )?(?:Given\b|Must never\b)", ln)]
-    return [re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", re.sub(r"\bR\d+, [^:]{0,60}: ", "", ln)).strip() for ln in rules + criteria]
+    """The lines of a page that say something: no heading, no line of its sources, and no stage, which a script sets."""
+    text = re.split(r"(?m)^## Sources\b", text)[0]
+    lines = [ln.strip() for ln in analysis.paragraphs(text) if not re.match(r"\s*(?:#|Serves:|\*\*(?:Stage|Source):\*\*|\|[-|: ]+\|?\s*$)", ln)]
+    return [ln for ln in lines if analysis.flat(ln)]
 
 
 def new_lines(run, page):
@@ -217,18 +226,72 @@ def analysis_file(run):
     return os.path.join(run.root, run.work, analysis.FILE)
 
 
+def dropped_pages(product):
+    """The pages of the parts a person dropped: a script cut them, and the person knows."""
+    every = entries(product)
+    return {e.get("page") for kind, _ in KINDS for e in every[kind] if stage_word(e) == "dropped"}
+
+
+def fill(run, a):
+    """The analysis with every line of the model this run changed, written into its file, so that the page says how many it does not quote.
+    A page a person dropped since stays as it was shown."""
+    product = os.path.join(run.root, places.path("product", run.root))
+    was, gone = analysis.block(analysis.block(a, "changed"), "pages"), dropped_pages(product)
+    pages = {}
+    for page in pages_changed(run):
+        if page in gone:
+            continue
+        text = read(os.path.join(product, page))
+        title = "What the product keeps" if page == "DATA.md" else title_of(product, {"page": page, "id": page})
+        pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not at_base(run, os.path.join(places.path("product", run.root), page)), "lines": new_lines(run, page) if text else []}
+    pages.update({p: was[p] for p in was if p in gone})
+    new = new_in(run, "ASSUMPTIONS.md", lambda t: re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b(?! \S superseded)", t))
+    changed = {"pages": dict(sorted(pages.items())), "assumptions": new}
+    if a.get("changed") != changed:
+        a["changed"] = changed
+        write_json(analysis_file(run), a)
+    return a
+
+
 def analysis_problems(run):
     """What is wrong with the analysis of this run, before the person reads it."""
     try:
         a = analysis.read(analysis_file(run))
     except analysis.Bad as exc:
         return [str(exc)]
-    product = os.path.join(run.root, places.path("product", run.root))
-    changed, every = pages_changed(run), entries(product)
-    gone = {e.get("page") for kind, _ in KINDS for e in every[kind] if not live(e)}
-    return analysis.problems(a, analysis.REQUIREMENT, product, run.place.code or run.root, base_of(run)) + analysis.change_problems(
-        a, product, changed, new_in(run, "ASSUMPTIONS.md", lambda t: re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b(?! \S superseded)", t)),
-        questions_of_change(run, changed), {p: new_lines(run, p) for p in changed}, gone)
+    out = analysis.ask_problems(a)
+    if out:
+        return out  # what it says is compared with the model once it says something
+    rel = places.path("product", run.root)
+    product = os.path.join(run.root, rel)
+    if analysis.is_bug(a):
+        return analysis.bug_problems(a, product, files_changed(run))
+    changed = pages_changed(run)
+    fill(run, a)
+    return analysis.change_problems(a, product, changed, lambda page: at_base(run, os.path.join(rel, str(page))), questions_of_change(run, changed), dropped_pages(product))
+
+
+MODEL_PARTS = "model-parts.md"
+
+
+def kind_step(run):
+    """What comes after the product manager's work: the page, or, for a bug, /fix-work, with the lines of the model it breaks kept for it."""
+    if from_code.stage(run.dir, run.root) is not None:
+        return {"ok": True, "next": "go-on"}
+    a = analysis.read(analysis_file(run))
+    if not analysis.is_bug(a):
+        return {"ok": True, "next": "go-on", "kind": a.get("kind")}
+    path = os.path.join(places.path("context", run.root, issue_dir=run.dir), MODEL_PARTS)
+    rel, lines = places.path("product", run.root), ["# What the product model says of this bug", "", "What is asked: " + analysis.dot(a["asked"]), "", "Done before: " + analysis.dot(a["earlier"])]
+    for m in analysis.listed(a["model"]):
+        lines += ["", "## %s" % m["title"], "", "%s:%d" % (os.path.join(rel, m["page"]), m["line"]), "", "> " + " ".join(str(m["words"]).split())]
+    os.makedirs(os.path.join(run.root, os.path.dirname(path)), exist_ok=True)
+    with open(os.path.join(run.root, path), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    issue = os.path.basename(run.dir)
+    return {"ok": True, "next": "stop", "kind": analysis.BUG, "parts": path, "plain": "This is a bug: %s The product model already says what is right, so nothing in it changed. "
+            "The lines the bug breaks are kept with the issue. Type /fix-work%s to find the cause and fix it." % (
+                analysis.dot(a["asked"]), "" if issue.startswith("_") else " " + issue_id.shown(issue))}
 
 
 def touched(run):
@@ -552,7 +615,7 @@ def analysis_changed(run):
     """Does the run's analysis say anything else than the page the person said yes to?"""
     kept = next((s["analysis"] for s in reversed(run.data.get("stops") or []) if s.get("analysis")), None)  # of the yes, not of a page made since
     try:
-        return bool(kept) and analysis.digest(analysis.read(analysis_file(run))) != kept
+        return bool(kept) and analysis.digest(fill(run, analysis.read(analysis_file(run)))) != kept
     except analysis.Bad:
         return False
 
@@ -613,14 +676,17 @@ def named(issue_dir, root="."):
     lines += [line(w, e) for w, e in shown]
     left = [x for x in unconfirmed(product) if str(x[1]) not in mine]
     lines += ["No part of this change, and still proposed after your yes:"] + ["- the %s %s (%s)" % (w, t, i) for w, i, t in left] if left else []
-    asks = analysis.read(analysis_file(run)).get("questions") or []
+    said = fill(run, analysis.read(analysis_file(run)))
+    asks = said.get("questions") or []
     write_json(os.path.join(root, work, "last-named.json"), {"confirm": [e.get("id") for _, e in shown], "questions": asks})
-    return {"ok": True, "approve": lines, "files": [], "analysis": True, "questions": page_questions(run, "last", asks)}
+    rel = places.path("product", root)
+    files = [{"what": p["title"], "path": os.path.join(rel, page)} for page, p in said["changed"]["pages"].items() if os.path.isfile(os.path.join(root, rel, page)) and page != "DATA.md"]
+    return {"ok": True, "approve": lines, "files": files, "analysis": True, "questions": page_questions(run, "last", asks)}
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="/specify-product: each capability's features, put to the person by name.")
-    p.add_argument("do", choices=("next", "answer", "named", "check"))
+    p.add_argument("do", choices=("next", "answer", "named", "check", "kind"))
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--answer")
     p.add_argument("--feature", action="append", default=[], help="F3=no, <why>; F2=<their answer>; F1=yes")
@@ -640,13 +706,15 @@ def main(argv=None):
         print(json.dumps({"ok": not found, "errors": found}, ensure_ascii=False))
         return 1 if found else 0
     try:
-        if a.do == "next":
+        if a.do == "kind":
+            out = kind_step(run)
+        elif a.do == "next":
             out = next_step(run)
         else:
             st = load(run)
             started = answer(run, st, a.answer, dict(f.split("=", 1) for f in a.feature if "=" in f), bool(a.rest))
             out = started or next_step(run)
-    except (Wrong, from_code.Wrong, handoff.Wrong) as exc:
+    except (Wrong, from_code.Wrong, handoff.Wrong, analysis.Bad) as exc:
         out = {"ok": False, "plain": str(exc)}
     print(json.dumps(out, ensure_ascii=False))
     return 0 if out.get("ok") else 1

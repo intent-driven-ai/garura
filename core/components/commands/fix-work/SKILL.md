@@ -51,7 +51,7 @@ back from git (S19). With `findings` empty, it is a defect of its own:
 ## Step 2: Understand, and show the analysis (S8, S16, S23)
 
 `start` printed `approved`: say that line ("You approved this on <date>"), start no analyst and go to step 3 (S21), unless the tries
-ran out or they want another approach. Else start the `defect-analyst`, job `analysis`, with `<W>/report.md` (and `<W>/finding.json`), `<product>`, `<arch>/DESIGN.md`
+ran out or they want another approach. Else start the `defect-analyst`, job `analysis`, with `<W>/report.md` (and `<W>/finding.json`), `<I>/context/model-parts.md` when it is there (what `/specify-product` found that the bug breaks), `<product>`, `<arch>/DESIGN.md`
 and `<arch>/CONSTRAINTS.md` when they exist, `--text <C>/reference/analysis-request.md`, and in `--say` the round (the next one when an earlier
 run ran out of tries) and the check: `python3 <C>/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --issue-dir <I>
 --out <W>/checks/analysis.json`, which also cuts the test writer's and the builder's part out of it. When it ended, run that check yourself. Not `ok`: one new analyst, with `--plain

@@ -61,21 +61,23 @@ The rule for asking a person, with the shape of the page, is `skills/_shared/ask
 Turns what a person gives (a brief, a document, plain words or a change of mind) into the product
 model a product owner trusts and a builder can start from.
 
-- **Reads:** the person's input; `<product>` when it exists; the questions already answered for the
+- **Reads:** the person's input; the issue and the code; `<product>` when it exists; the questions already answered for the
   issue; the pages on the feature page, on asking a person and on decision traces, and the guide of the
   product's subject when there is one.
-- **Writes:** `<product>` — the sources byte for byte, the README, one page per business intent,
+- **Writes:** what the person gave, as it is, with the issue (`context/sources/`); `<product>` — the README, one page per business intent,
   domain, capability (with its Actions table) and feature (with its Intent, Context and
   Expectation), `DATA.md`, `ASSUMPTIONS.md`, `QUESTIONS.md` and `_index.yaml`.
 - **Modes:** interview mode (one question at a time, each with a guess) when the input cannot name
   the user, the need and a measure, or with `--interview`; refine mode when the input is an idea,
   not yet a need; write mode otherwise and for every change.
-- **Skills:** `author-product-spec`, `author-change-analysis`, `propose-intent-options` (refine mode).
-- **Agents:** `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given only `<product>` and fixed questions.
+- **A bug:** the product manager says first what is asked. For a bug nothing of the model changes: the lines it breaks are kept with the issue
+  (`context/model-parts.md`), and the command points to `/fix-work`, whose analyst starts from them.
+- **Skills:** `author-product-spec`, `propose-intent-options` (refine mode).
+- **Agents:** `product-manager`, which does the work and hands it over once; `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given only `<product>` and fixed questions.
 - **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`, `features.py` (the pages of
   each capability's features).
-- **The page:** the last page shows the analysis of the change, in seven parts, and nothing from elsewhere: what is there already, where it
-  came from, what is added, what it reaches and what was assumed. It is refused when it leaves out a page the run changed.
+- **The page:** the last page is short: what is asked, why and what was done before, then what each business intent, capability and feature said
+  and says now, and the open questions. A script counts the changed lines it does not quote, and refuses a page that leaves out a part the run changed.
 - **Stop:** `human.specify-product`, on by default. Nothing is confirmed that the person did not name
   with a yes: the last page confirms the capabilities of this change (from code, nothing new), and each
   capability's features are then answered one by one, by label; with the stop off, every stage stays `proposed`.

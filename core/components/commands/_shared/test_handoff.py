@@ -828,7 +828,7 @@ class TheModelAndTheEffortOfEachStart(Case):
 
     def test_S21_every_agent_file_names_its_effort_and_the_skill_starts_each_on_what_the_script_prints(self):
         for name in sorted(os.listdir(os.path.join(HERE, "..", "..", "agents"))):
-            self.assertRegex(read(os.path.join(HERE, "..", "..", "agents", name)).split("\n---", 1)[0], r"(?m)^effort: (low|medium|high)$", name)
+            self.assertRegex(read(os.path.join(HERE, "..", "..", "agents", name)).split("\n---", 1)[0], r"(?m)^effort: (low|medium|high|xhigh)$", name)
         skill = read(os.path.join(HERE, "..", "design-tech", "SKILL.md"))
         self.assertIn("on the `model` and at the `effort` it\n  prints", skill)
         self.assertNotIn("models.writer", skill)
@@ -1114,10 +1114,9 @@ class TheLastPageAsItStands(unittest.TestCase):
             "Patients of a physiotherapy clinic book their own visits, so the front desk stops taking the calls for it.",
             "Clinic visits lets the front desk book, move or cancel a patient's visit on the clinic's own screen."))
         write(product + "/ASSUMPTIONS.md", read(product + "/ASSUMPTIONS.md").replace("- A2 \u2014 a code", "- A2 \u2014 superseded: a code"))
-        said = json.loads(read(p.work + "/analysis.json"))  # the analysis still says what the first round said, so nobody gets to approve it
+        said = json.loads(read(p.work + "/analysis.json"))
         import features
-        self.assertIn("A2, which was replaced", " ".join(features.analysis_problems(p.run)))
-        write(p.work + "/analysis.json", dict(said, approve="The front desk books, moves or cancels a patient's visit on the clinic's own screen.", assumptions=said["assumptions"][:1]))
+        write(p.work + "/analysis.json", dict(said, asked="The front desk wants to book, move or cancel a patient's visit on the clinic's own screen."))
         for page in ("README.md", "intents/bi-1.md", "care/booking/book-visit.md"):  # no page leans on it any more
             write(product + "/" + page, read(product + "/" + page).replace(" (A2)", " (A1)").replace("A1, A2", "A1"))
         second = "Drop the code by email, the front desk knows each patient."
@@ -1126,14 +1125,12 @@ class TheLastPageAsItStands(unittest.TestCase):
         self.assertEqual(out["next"], "ask", features.analysis_problems(p.run))
         page = out["show"]
         approve = page.split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
-        self.assertTrue(approve.startswith("The front desk books, moves or cancels a patient's visit on the clinic's own screen.\n"), approve)
-        self.assertNotIn("Patients book their own visits online", page)  # the first round's words, no longer what the model says
+        self.assertTrue(approve.startswith("**New requirement.** The front desk wants to book, move or cancel a patient's visit on the clinic's own screen.\n"), approve)
+        self.assertNotIn("Patients want to book their own visits online", page)  # the first round's words, no longer what the model says
         changed = page.split("## What changed since last time\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn('You corrected the model 2 times, in your words:\n- "%s"\n- "%s"\nEach stands in full under Full files.' % (first, second), changed)
         self.assertNotIn("First time.", changed)
-        assumptions = page.split("## Assumptions\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("A1", assumptions)
-        self.assertNotIn("A2", assumptions)  # replaced, so left out
+        self.assertIn("1 thing was assumed", page)  # A2 was replaced, so it is not counted
         self.assertIn("- [what you said, in full](%s/context/corrections/%s.md)" % (p.run.dir, p.run.command), page)
 
     def test_S18_a_long_correction_stands_whole_on_the_page_and_in_its_file(self):

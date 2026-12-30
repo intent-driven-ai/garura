@@ -45,7 +45,7 @@ a judge found:
 | File | What it holds |
 |------|---------------|
 | `README.md` | The intents, the tree of parts, the people, the rules for the whole product (said once), the decisions, what was "not asked for, may be needed", and the open questions |
-| `sources/` | What the person gave, byte for byte |
+| `sources/` | What the person gave, byte for byte. New ones are kept with their issue, in `context/sources/` |
 | a page per **business intent** | The outcome, why it matters, who asks for it (a persona), a measurable proof it is met, what must not happen, its stage, and the source lines it came from |
 | a page per **domain** | The field the product works in |
 | a page per **capability**, with its **Actions table** | Each action: who does it, what they give, what they get back, and when it is refused, with the exact message |

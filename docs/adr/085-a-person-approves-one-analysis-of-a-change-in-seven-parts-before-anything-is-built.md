@@ -1,6 +1,6 @@
 # ADR 085 — A Person Approves One Analysis of a Change, in Seven Parts, Before Anything Is Built
 
-**Status:** Accepted
+**Status:** Accepted — amended in part by [ADR 086](086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md): §1 and §2, for /specify-product
 **Date:** 2026-12-29
 **Level:** framework
 **Decided by:** the product owner, who approved the design and added the seventh part · **Decided in:** #1249 (with #1262)

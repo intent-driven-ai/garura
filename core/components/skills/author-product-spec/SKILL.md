@@ -1,6 +1,6 @@
 ---
 name: author-product-spec
-description: Write or change the product model under <product> - the sources kept byte for byte, one page per business intent, domain and capability pages with an Actions table, one page per feature holding its own Intent, Context and Expectation, DATA.md, README.md, ASSUMPTIONS.md, QUESTIONS.md and _index.yaml - with every rule, number and limit traced to a source line or tagged as an assumption, only the features that were asked for, and a stated decision applied by superseding what it replaces. Fix mode fixes what the check script or the fresh-eyes review found. Never asks the person anything; it returns its open questions to whoever called it. Use when the product model is to be written, changed or fixed.
+description: Write or change the product model under <product> - one page per business intent, domain and capability pages with an Actions table, one page per feature holding its own Intent, Context and Expectation, DATA.md, README.md, ASSUMPTIONS.md, QUESTIONS.md and _index.yaml - with every rule, number and limit traced to a source line or tagged as an assumption, every title and page written with personas, and a stated decision applied by superseding what it replaces. Also writes the short analysis of the ask that the person approves - what is asked and why, and what each changed intent, capability and feature said and says now; or, for a bug, the lines of the model it breaks. Fix mode fixes what the check script or the fresh-eyes review found. Never asks the person anything; it returns its open questions to whoever called it. Use when the product model is to be written, changed or fixed.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -24,7 +24,7 @@ You are given:
 | Field | Meaning |
 |---|---|
 | `mode` | `new`, `change`, `from-code` or `fix` |
-| `sources` | the files to keep: the person's input, and an interview restatement or one-pager when there was one |
+| `sources` | what the person gave, and an interview restatement or one-pager when there was one; kept with the issue, in `context/sources/` of its folder |
 | `answers` | questions already answered: each answer is a fact |
 | `depth` | the settings of the run: a feature with `screen-flows` on `wires` or `off` gets no UX flow later, so its page holds the screen notes |
 | `findings` | in fix mode: the check script's errors and warnings, or the reviewer's findings |
@@ -41,9 +41,8 @@ You are given:
    add an exception to, or put a time limit on (an expiry, a window) a stated rule, and never count
    differently from how the source counts. Such a change is a question to the person in
    `QUESTIONS.md`, and the page keeps the rule as written, the default, until they answer.
-2. **Only what was asked.** Write a feature only when a source asks for it or a need it states
-   cannot work without it. Anything else the product may need goes in README under "Not asked
-   for, may be needed", one line each, never as a page.
+2. **Change what the ask needs.** Edit the intent, the capability or the feature that is there, and write a new one only when none
+   holds it. A page that the ask does not reach stays as it is: never describe on it how something works today, or put right what you happen to see.
 3. **Say it once, so that it is understood.** A rule for the whole product ("store nothing about health") is written
    once, in README, and a rule of a capability once, on its page. A refusal has exactly one message,
    in its Actions row; every other page names the row. Write whole sentences that
@@ -58,8 +57,9 @@ You are given:
 
 ### Step 1: Keep the source
 
-Copy each source into `<product>/sources/` exactly as given, one file each, and never edit it.
-Number nothing: a citation is the file name and its line numbers.
+What the person gave stays in the short-term context of the issue, in `context/sources/` of its folder, exactly as given. The command puts it
+there; you add a restatement or a one-pager, under a name no earlier source has. Add nothing to the `sources/` folder an older model has.
+A citation is the file name and its line numbers.
 
 ### Step 2: Find the needs and the people
 
@@ -78,7 +78,7 @@ Surface what you assume before you write it down: each assumption gets an `A<n>`
 `<product>/intents/bi-<n>.md`:
 
 ```markdown
-# <the need in the owner's words, 3 to 8 words>
+# <who can do what, in words that need no page to explain them>
 
 **Outcome:** <what changes for the user when this is met>
 **Why:** <the business reason the source gives, or an assumption tag>
@@ -95,6 +95,7 @@ Outcomes, not features. When the source gives no number, write
 
 ### Step 4: Domains, capabilities, DATA and features
 
+A title says by itself who can do what, here and for an intent: "A patient moves a visit without phoning", not "Visit changes".
 - A **domain** is the field and the job the product does there. `<domain>/domain.md`: the job
   in two or three sentences, and its sources.
 - A **capability** is something a person gets done. `<domain>/<capability>/capability.md`: what
@@ -117,7 +118,7 @@ Outcomes, not features. When the source gives no number, write
 - A **feature** is one thing a person does inside a capability, written by the feature-page rule. One page each, `<domain>/<capability>/<feature>.md`:
 
 ```markdown
-# Feature: <verb phrase>
+# Feature: <who does what: "A patient books a visit online">
 
 Serves: bi-<n>   ·   Stage: proposed
 
@@ -155,8 +156,7 @@ for every criterion goes on its own bullet before the label.
 Acceptance criteria and Must-never lines are numbered by their order, from 1, as the feature-page rule
 says ("Numbering and ids").
 
-Never write "Done means: all acceptance criteria pass". Keep features small: a title that needs
-"and" is two features.
+Never write "Done means: all acceptance criteria pass". A title that needs "and" is two features.
 
 ### Step 5: Index, README, assumptions, questions
 
@@ -199,10 +199,9 @@ A proposed answer with nothing behind it is not written: write `none` and why. A
 
 ### Change mode: when the person changes something
 
-1. Keep the new source in `sources/` beside the old ones.
-2. Sort each of its lines: **a decision** ("we've decided", "instead", "not after all", "from
+1. Sort each line of the new source: **a decision** ("we've decided", "instead", "not after all", "from
    now on", "we will no longer"), **a new need**, or **a question**.
-3. **A decision is applied, not asked.**
+2. **A decision is applied, not asked.**
    - Mark each intent, capability and feature it replaces `superseded` in `_index.yaml`, with
      `replaced_by:` and `old_words:` (the two to four words that state the old rule, for
      example `[late-cancellation fee]`; the check fails any live page that still holds them).
@@ -214,9 +213,13 @@ A proposed answer with nothing behind it is not written: write `none` and why. A
    - Add the decision to README under Decisions.
    - Raise a question only when the decision leaves something unclear (for example, what
      happens to work already done under the old rule), with a proposed answer.
-4. A new need becomes a new intent, or changes an existing one when the person and the outcome
+3. A new need becomes a new intent, or changes an existing one when the person and the outcome
    are the same.
-5. Change only the pages the change touches, and add the new source under each page's Sources.
+4. Change only the pages the change touches, and add the new source under each page's Sources.
+
+### Last: the analysis the person approves
+
+Once the pages stand, or when it is a bug, read `reference/analysis.md` beside this skill and write `analysis.json` as it says. Not in from-code mode.
 
 ### From-code mode: a product that exists
 

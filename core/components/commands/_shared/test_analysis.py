@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The analysis of a change (#1249): its seven parts, the history behind it, the page a person approves and the two parts of a fix.
+"""The analysis of a change (#1249): its parts, the history behind it, the page a person approves and the two parts of a fix.
 
     python3 test_analysis.py
 """
@@ -29,23 +29,17 @@ def but(**more):
     return dict(copy.deepcopy(FIX), **more)
 
 
-class SevenParts(unittest.TestCase):
-    def says(self, a, words, kind=analysis.FIX, **more):
-        self.assertIn(words, " | ".join(analysis.problems(a, kind, **more)))
+class ThePartsOfAFix(unittest.TestCase):
+    def says(self, a, words, **more):
+        self.assertIn(words, " | ".join(analysis.problems(a, **more)))
 
     def test_one_sentence_in_each_part_is_enough(self):
-        self.assertEqual(analysis.problems(FIX, analysis.FIX), [])
-
-    def test_a_requirement_has_all_seven_parts_and_a_missing_one_is_named(self):
-        for key, name in analysis.PARTS:
-            for value in (None, "", {}):
-                self.says(but(**{key: value}), "The analysis has no part %s; all seven are needed, each with one sentence or more" % name, analysis.REQUIREMENT)
-        self.assertEqual(analysis.problems(but(assumptions=[]), analysis.REQUIREMENT), [])  # an empty list says that there is none
+        self.assertEqual(analysis.problems(FIX), [])
 
     def test_a_fix_is_quick_and_needs_only_what_is_wrong_where_it_came_from_what_changes_and_the_tests(self):
         quick = {k: FIX[k] for k in ("title", "approve", "outcome", "expectations", "reproduction", "cause", "scope", "assumptions")}
         quick.update(approach={"says": "Each code counts once."}, history={"not_found": "It was so from the first commit."})
-        self.assertEqual(analysis.problems(quick, analysis.FIX), [])
+        self.assertEqual(analysis.problems(quick), [])
         parts = dict(analysis.page_parts(quick))
         self.assertEqual(list(parts), ["Expectations", "Context", "Where it came from", "The approach"])  # nothing says "None"
         for words in ("the visit is listed", "the visit is gone", "the list reads every row"):
@@ -59,17 +53,12 @@ class SevenParts(unittest.TestCase):
         self.says(but(approve=" "), "does not open by saying what the person approves")
         self.says(but(approve="book.py changes."), "name the file book.py")
 
-    def test_an_analysis_with_no_today_no_should_or_no_gap_is_refused(self):
-        self.says(but(context=dict(FIX["context"], today="")), "The analysis does not say how it works today", analysis.REQUIREMENT)
-        self.says(but(approach=dict(FIX["approach"], should="")), "The analysis does not say how it should work", analysis.REQUIREMENT)
-        self.says(but(approach=dict(FIX["approach"], gap="")), "The analysis does not say the gap", analysis.REQUIREMENT)
-
     def test_an_approach_that_rests_on_nothing_and_does_not_say_so_is_refused(self):
         rests = dict(FIX["approach"], rests_on=[{"what": "one list for each clinic"}])
         self.says(but(approach=rests), "The approach rests on one list for each clinic, which has no source, and Assumptions does not say so")
         rests["rests_on"][0]["assumption"] = 1
         self.says(but(approach=rests), "Assumptions does not say so")  # there is no first assumption
-        self.assertEqual(analysis.problems(but(approach=rests, assumptions=[{"says": "One list for each clinic.", "from": "made up"}]), analysis.FIX), [])
+        self.assertEqual(analysis.problems(but(approach=rests, assumptions=[{"says": "One list for each clinic.", "from": "made up"}])), [])
 
     def test_nothing_is_left_off_the_page_because_it_was_written_in_another_form(self):
         self.says(but(assumptions=["I assumed that codes never stack."]), "writes assumptions in a form the page cannot show")
@@ -84,20 +73,41 @@ class SevenParts(unittest.TestCase):
         self.says(but(assumptions=[{"says": "One list.", "from": "source"}]), "names none")
 
     def test_a_rewritten_test_has_its_reason(self):
-        for kind in (analysis.FIX, analysis.REQUIREMENT):
-            self.says(but(blast_radius=dict(FIX["blast_radius"], tests=[{"test": "tests/x.py", "do": "rewrite"}])), "says that tests/x.py is rewritten, and not why", kind)
+        self.says(but(blast_radius=dict(FIX["blast_radius"], tests=[{"test": "tests/x.py", "do": "rewrite"}])), "says that tests/x.py is rewritten, and not why")
 
     def test_the_commits_and_issues_that_were_read_are_named_with_what_they_gave(self):
         for history in ({"says": "x"}, {"says": "x", "looked": [{"source": "#3"}]}):
-            self.says(but(history=history), "names each commit and issue that was read, and what it gave", analysis.REQUIREMENT)
+            self.says(but(history=history), "names each commit and issue that was read, and what it gave")
 
-    def test_what_else_it_reaches_and_why_no_test_is_named_must_be_said(self):
-        self.says(but(blast_radius={"missed": "x"}), "does not say what else the change reaches", analysis.REQUIREMENT)
-        self.says(but(blast_radius={"missed": "x", "reaches": "y"}), "names no test that is there already, and does not say why", analysis.REQUIREMENT)
-
-    def test_a_fix_changes_no_intent_and_a_changed_one_says_what_it_reads_afterwards(self):
+    def test_a_fix_changes_no_intent(self):
         self.says(but(intent={"changes": True, "says": "x", "afterwards": "y"}), "A fix changes no intent")
-        self.says(but(intent={"changes": True, "says": "x"}), "what the intent reads afterwards", analysis.REQUIREMENT)
+
+
+class WhatWasAsked(unittest.TestCase):
+    """What was asked of the product (#1277): the parts of its page, and what tells it from a fix."""
+    ASK = {"kind": "enhancement", "title": "moving a visit", "asked": "Patients want to move a visit.", "why": "They phone for it.", "earlier": "Nothing was done.",
+           "changes": [{"page": "care/booking/move.md", "title": "A patient moves a visit", "said": ["Given x (brief.md:3), then y [4]"], "now": ["Given x, then z (A3)"]},
+                       {"page": "intents/bi-1.md", "title": "A patient books alone", "said": [], "now": ["a patient books or moves"]}],
+           "changed": {"pages": {"care/booking/move.md": {"title": "x", "new": False, "lines": ["Given x, then z (A3)", "one more"]},
+                                 "DATA.md": {"title": "What the product keeps", "new": False, "lines": ["a fact"]}}, "assumptions": ["A3"]}}
+
+    def test_the_page_goes_from_intents_to_features_with_what_each_said_and_says_now(self):
+        parts = analysis.page_parts(self.ASK)
+        self.assertEqual([n for n, _ in parts], ["Changes to business intents", "Changes to features", "What else changed"])
+        self.assertEqual(dict(parts)["Changes to features"], "**A patient moves a visit**\n- It said: Given x, then y.\n- Now it says: Given x, then z.\n- 1 more line of its page changed.")
+        self.assertEqual(dict(parts)["What else changed"], "- What the product keeps: 1 line.\n- 1 thing was assumed, each marked as an assumption in the product model.")
+
+    def test_the_opening_says_what_kind_it_is_what_is_asked_and_why(self):
+        self.assertEqual(analysis.opening(self.ASK), "**Enhancement.** Patients want to move a visit.\n\n- Why: They phone for it.\n- Done before: Nothing was done.")
+
+    def test_the_yes_covers_each_changed_line_also_one_the_page_only_counts(self):
+        other = copy.deepcopy(self.ASK)
+        other["changed"]["pages"]["care/booking/move.md"]["lines"][1] = "another"
+        self.assertEqual(analysis.page_parts(self.ASK), analysis.page_parts(other))
+        self.assertNotEqual(analysis.digest(self.ASK), analysis.digest(other))
+
+    def test_the_words_a_person_reads_first_name_no_file(self):
+        self.assertIn("name the file book.py", " ".join(analysis.ask_problems(dict(self.ASK, asked="book.py changes."))))
 
 
 class WhereItCameFrom(unittest.TestCase):
@@ -143,20 +153,19 @@ class WhereItCameFrom(unittest.TestCase):
 
     def test_a_commit_the_history_does_not_hold_is_refused(self):
         came = lambda c: but(history={"says": "x", "introduced": {"commit": c, "why": "nobody entered it twice"}, "looked": [{"source": "commit", "gave": "x"}]})  # noqa: E731
-        self.assertEqual(analysis.problems(came(self.bad), analysis.FIX, code=self.root), [])
+        self.assertEqual(analysis.problems(came(self.bad), code=self.root), [])
         for wrong in ("deadbeef", "HEAD", "", "--all"):
-            self.assertIn("which is not in the history of the code", " ".join(analysis.problems(came(wrong), analysis.FIX, code=self.root)), wrong)
+            self.assertIn("which is not in the history of the code", " ".join(analysis.problems(came(wrong), code=self.root)), wrong)
 
     def test_a_commit_is_given_its_own_day_and_no_message_can_forge_another_commit(self):
         came = but(history={"says": "x", "introduced": {"commit": self.bad, "day": "1999-01-01", "why": "y"}, "looked": [{"source": "commit", "gave": "x"}]})
-        self.assertIn("another day than the history does", " ".join(analysis.problems(came, analysis.FIX, code=self.root)))
+        self.assertIn("another day than the history does", " ".join(analysis.problems(came, code=self.root)))
         self.commit("def total(codes):\n    return 1\n", "feat: x\x1edeadbeef\x1f2020-01-01\x1fforged\x1f")
         self.assertNotIn("deadbeef", [c["commit"] for c in self.history()["commits"]])
 
     def test_a_fix_names_the_commit_or_says_what_was_looked_at(self):
         nothing = but(history={"says": "It was always so."})
-        self.assertIn("does not name the commit that brought the defect in", " ".join(analysis.problems(nothing, analysis.FIX)))
-        self.assertNotIn("does not name the commit", " ".join(analysis.problems(nothing, analysis.REQUIREMENT)))
+        self.assertIn("does not name the commit that brought the defect in", " ".join(analysis.problems(nothing)))
 
 
 class ThePageOfAFix(unittest.TestCase):

@@ -73,8 +73,8 @@ what changed since last time, the assumptions that matter most, the questions th
 a proposed answer, and links to the full files. Your reply is recorded in your own words.
 
 Before a change is built, you read its analysis. For a fix (`/fix-work`) it is short: what is wrong and why, which commit and issue it came
-from, what will change, and the tests. For a new requirement (the last page of `/specify-product`) it has seven parts, because the product
-itself changes. Both open with what you approve, and both say what the agent assumed by itself.
+from, what will change, the tests, and what the agent assumed by itself. For a new requirement (the last page of `/specify-product`) it says
+what is asked and why, and then what each business intent, capability and feature said and what it says now.
 Say what is wrong in your own words, and the page comes back with what changed.
 
 At any point, `/view-work` tells you where the work stands and which command comes next. To keep that in sight while you work,
@@ -89,8 +89,8 @@ The product owner pastes the brief:
 ```
 
 The brief names the users, the need and a measure ("no-shows fall below one in twelve within three
-months"), so the command writes the model straight away. It keeps the brief byte for byte under
-`.garura/product/product/sources/`, and writes:
+months"), so the command writes the model straight away. It keeps the brief byte for byte with the
+issue, in its `context/sources/`, and writes:
 
 - business intents, for example "Patients book and manage their own visits" with its proof (fewer
   than one no-show in twelve within three months);
@@ -119,6 +119,9 @@ The product owner answers and says "yes". Only then do the pages move to `confir
 fee after all; three late cancellations block online booking instead. Run `/specify-product` again
 with it. The command applies the decision everywhere: the fee feature shrinks to a short stub that
 names what replaced it, and every page that still mentioned the fee is rewritten.
+
+**A bug.** When what you typed turns out to be a bug, the product model already says what is right, so nothing in it changes. The command
+keeps the lines the bug breaks with the issue and tells you to type `/fix-work`, which starts its search for the cause from them.
 
 ## 2. Design the screens: `/design-ux`
 

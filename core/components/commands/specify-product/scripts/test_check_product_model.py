@@ -243,8 +243,7 @@ class IndexAndFiles(Base):
         os.remove(os.path.join(self.base, "README.md"))
         self.assertFails("[files]")
 
-    def test_S8_readme_keeps_not_asked_for(self):
-        """S8: a feature nobody asked for has its place in README, and README must hold it."""
+    def test_readme_keeps_not_asked_for(self):
         replace(self.base, "README.md", "## Not asked for, may be needed", "## Extras")
         self.assertFails("[readme]")
 
@@ -252,6 +251,35 @@ class IndexAndFiles(Base):
         """S18: the last page says what the person approves in README's summary, so README must open with one."""
         replace(self.base, "README.md", "Patients of a physiotherapy clinic book their own visits, so the front desk stops taking the calls for it.\n\n", "")
         self.assertIn("[readme] README.md has no summary under its title: one paragraph that says what the product does and for whom", self.errors())
+
+
+class WhatThePersonGave(Base):
+    """S33: what the person gave stays with the issue, and the model cites it there."""
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(os.chdir, os.getcwd())
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        os.chdir(self.root)
+
+    def keep(self, issue, text):
+        folder = os.path.join(".garura/project/issues", issue, "context/sources")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "brief.md"), "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def test_S33_a_source_kept_with_an_issue_is_found_and_the_model_needs_no_copy(self):
+        shutil.rmtree(os.path.join(self.base, "sources"))
+        self.assertFails("[sources]")
+        self.keep("12", BRIEF)
+        self.assertEqual([e for e in self.errors() if e.startswith(("[sources]", "[citation]"))], [])
+
+    def test_S33_two_sources_with_one_name_and_other_words_are_refused(self):
+        self.keep("12", BRIEF)
+        self.assertEqual([e for e in self.errors() if e.startswith("[sources]")], [])
+        self.keep("13", "something else\n")
+        self.assertFails("[sources]")
 
 
 class Served(Base):
@@ -601,7 +629,7 @@ class CommandText(unittest.TestCase):
     def test_S3_an_idea_starts_refine_mode(self):
         self.assertIn("propose-intent-options", self.agent)  # the product manager uses the skill; the command names none
         self.assertRegex(self.skill, r"(?i)one-pager")
-        self.assertRegex(self.agent, r"(?i)no model\s+page is written before the person's yes")
+        self.assertRegex(self.agent, r"(?i)no page of the\s+model is written before the person's yes")
 
     def test_S9_reviewer_gets_no_reasoning_and_one_round(self):
         self.assertIn("fresh-eyes-reviewer", self.skill)
@@ -620,8 +648,12 @@ class CommandText(unittest.TestCase):
         self.assertIn("_unfiled", self.skill)
 
     def test_S12_a_stated_rule_is_never_changed_by_an_assumption(self):
-        self.assertRegex(self.agent, r"(?i)never narrowed")
-        self.assertRegex(self.agent, r"(?i)rule as written")
+        self.assertRegex(self.agent, r"(?i)an assumption never changes a\s+rule that a source states")
+
+    def test_S8_the_product_manager_says_what_is_asked_first_and_changes_nothing_for_a_bug(self):
+        self.assertLess(self.agent.index("**Understand the ask.**"), self.agent.index("**See what is there in the code.**"))
+        self.assertLess(self.agent.index("**Find the why.**"), self.agent.index("**Write.**"))
+        self.assertRegex(self.agent, r"(?i)you change nothing in it")
 
     def test_every_scenario_is_named_in_the_command(self):
         for n in range(1, 13):

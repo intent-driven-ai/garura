@@ -8,12 +8,13 @@ lead:
   job: write
   work: ["<W>/input", <product>]
   task: >-
-    Turn what the person gave, in <W>/input, into the product model under <product>, or change the model that is there as they ask:
+    Find out what the person asks for, and change what the product model under <product> needs for it, or write the model when there is none:
     business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation,
     DATA.md, README.md, ASSUMPTIONS.md and QUESTIONS.md, with every rule, number and limit traced to a source line or tagged as an
-    assumption. First look at what is there already, in the model, the code, the tests and the history. Then write the analysis of this change
-    into <W>/analysis.json, by your skill for the analysis of a change, as a `requirement`: the person approves a page a script makes from it,
-    and it names each page of the model this run changed, quoted as it reads now. Interview the person when the input is too thin, and put options before them when it is an idea and not yet a need.
+    assumption. What the person gave stands in <I>/context/sources, and stays there as it is. The issue of this work is <issue>: when that is a number or a key,
+    read it with `python3 .claude/skills/_shared/tracker.py view-issue --number <issue>`; `_unfiled` means there is none yet. Look at the code before you write. Then write the short analysis of
+    what was asked into <W>/analysis.json, as your skill says: the person approves a page a script makes from it, with what each business intent,
+    capability and feature said and says now. When it is a bug, change no page: the analysis names the lines of the model it breaks. Interview the person when the input is too thin, and put options before them when it is an idea and not yet a need.
   cover:
     - what a feature page holds, and how its acceptance criteria are written
     - how a decision keeps its trace, and how a stated decision replaces what it changes
@@ -36,11 +37,11 @@ steps:
     outputs: ["<W>/input/*"]
     counts: first
   - id: model
-    says: the product manager wrote the product model
+    says: the product manager changed the product model, or said that it is a bug
     unless: {status: mode, is: from-code}
     agent: product-manager
     job: write
-    outputs: ["<product>/**/*.md"]
+    outputs: ["<W>/analysis.json"]
     order: free
   - id: map
     says: from code, the product manager mapped what a user or another system can reach (S22)
@@ -62,6 +63,7 @@ steps:
     order: free
   - id: review
     says: fresh eyes compare the model with its sources
+    unless: &bug {path: "<W>/analysis.json", key: kind, is: bug}  # a bug changes nothing in the model, so there is nothing to review or to approve (S8)
     when: {setting: checks.fresh-review, is: [risky, once, twice]}
     agent: fresh-eyes-reviewer
     job: review
@@ -69,6 +71,7 @@ steps:
     outputs: ["<W>/handed-in/fresh-eyes-reviewer-1.json"]
   - id: second-review
     says: new fresh eyes read the work again after the fixes
+    unless: *bug
     when: {setting: checks.fresh-review, is: twice}
     after: review
     agent: fresh-eyes-reviewer
@@ -82,12 +85,13 @@ steps:
     outputs: [{path: "<W>/check.json", key: ok, is: true}]
   - id: stop
     says: the person confirms the model
+    unless: *bug
     stop: human.specify-product
     default: "on"
     page: "<W>/stop.md"
   - id: features
     says: from a brief, after the last page, each capability's features were answered by name on a page of their own (S32)
-    unless: {status: mode, is: from-code}
+    unless: [{status: mode, is: from-code}, {path: "<W>/analysis.json", key: kind, is: bug}]
     when: {setting: human.specify-product, is: "on"}
     outputs: ["<W>/features-*/answer.json"]
     order: free

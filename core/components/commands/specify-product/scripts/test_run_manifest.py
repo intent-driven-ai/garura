@@ -27,20 +27,12 @@ PICKS = {"product-manager": [{"sections": ["interfaces.1"]}], "fresh-eyes-review
 
 
 ANALYSIS = {  # what the product manager says of the clinic's first model
-    "title": "patients book their own visits", "approve": "Patients book their own visits online, and the front desk stops taking calls for it.",
-    "changes": [{"page": "intents/bi-1.md", "title": "Patients book their own visits", "says": "It is new."},
-                {"page": "care/domain.md", "title": "Care", "says": "It is new."}, {"page": "DATA.md", "title": "What the product keeps", "says": "It is new."},
-                {"page": "care/booking/capability.md", "title": "Booking", "rules": ["For patients to book visits."]},
-                {"page": "care/booking/book-visit.md", "title": "Book a visit", "criteria": ["Given a free slot, when the patient books it, then the slot is theirs", "Must never: two patients hold the same slot", "Must never: a patient books without the emailed code"]}],
-    "expectations": [{"id": "E1", "says": "A patient who books a free slot holds it."}],
-    "context": {"today": "There is no product yet.", "sources": [{"source": "brief.md:1-7", "gave": "who books, and how"}]},
-    "history": {"says": "Nothing was built before.", "not_found": "There is no code yet.", "looked": []},
-    "intent": {"changes": True, "which": "bi-1", "page": "intents/bi-1.md", "words": "a patient books a visit without phoning",
-               "afterwards": "a patient books a visit without phoning", "says": "The intent is new."},
-    "approach": {"should": "Patients book by themselves.", "gap": "Everything is missing.", "says": "One capability with one feature.", "rests_on": []},
-    "blast_radius": {"reaches": "Nothing is there that it could reach.", "tests": [], "no_tests": "There are no tests yet."},
-    "assumptions": [{"number": "A1", "says": "the front desk measures its phone time", "from": "source", "rests_on": "brief.md:3"},
-                    {"number": "A2", "says": "a code sent by email proves who the patient is", "from": "made up"}],
+    "kind": "new requirement", "title": "patients book their own visits", "asked": "Patients want to book their own visits online, without phoning.",
+    "why": "The front desk is swamped with calls.", "earlier": "Nothing was built before.",
+    "changes": [{"page": "intents/bi-1.md", "title": "A patient books a visit without phoning", "said": [], "now": ["a patient books a visit without phoning"]},
+                {"page": "care/booking/capability.md", "title": "Patients book visits", "said": [], "now": ["For patients to book visits."]},
+                {"page": "care/booking/book-visit.md", "title": "A patient books a visit online", "said": [], "now": [
+                    "Given a free slot, when the patient books it, then the slot is theirs", "Must never: two patients hold the same slot"]}],
     "questions": ["Q1"]}
 
 
@@ -179,9 +171,9 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
 
     def test_S20_each_start_says_its_model_and_effort(self):
         p = self.project("standard")
-        self.assertEqual((p.started["agent"], p.started["model"], p.started["effort"]), ("product-manager", "opus", "medium"))
+        self.assertEqual((p.started["agent"], p.started["model"], p.started["effort"]), ("product-manager", "opus", "xhigh"))
         out = (p.collect(p.started), p.choices()[1])[1]
-        self.assertEqual((out["model"], out["effort"]), ("opus", "medium"))
+        self.assertEqual((out["model"], out["effort"]), ("opus", "xhigh"))
         self.assertIn("on the `model` and at the `effort` it prints", self.skill())
 
     def test_S21_every_error_of_the_check_goes_to_one_new_product_manager_once_then_the_run_stops(self):

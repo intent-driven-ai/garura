@@ -217,7 +217,7 @@ WORKING_FOLDERS = (
     "design-tech",      # the same, and the list of ADRs the run wrote
     "build-work",       # run.json, each task's checks, the full bar's answer
     "shape-work",       # criteria.json, the step library copy the validator reads
-    "specify-product",  # input/, a copy of what the person gave (the kept copy is the product model's sources/)
+    "specify-product",  # input/, a copy of what the person gave (the kept copy is context/sources/ of the issue)
     "fix-work",         # report.md, analysis.json, parts/, repro/, checks/, the tests snapshot
     "review-work",      # inputs/, the reviewers' raw findings, scan/, the merge input, the comment
     "validate-work",    # lens plan, eval result, each lens's audit, the verdict and its comment

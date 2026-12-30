@@ -80,6 +80,7 @@ agents:
   product-manager:  # it reads the history: which commits and issues made the product as it is there (#1249)
     never: [eval, run-records, working-files, conversation, request-words]
     may_open:
+      - "<issues>/*/<given>/**"   # what people gave, kept with each issue as it was given
       - "<issues>/*/<context>/specify-product/input/**"   # what the person gave, as they gave it
       - "<issues>/*/<context>/specify-product/analysis.json"  # the analysis of the change, which it writes
       - "<issues>/*/<context>/specify-product/check.json"
@@ -120,6 +121,7 @@ agents:
   defect-analyst:  # it may read the history: a cause is often a change
     never: [eval, run-records, working-files, conversation]
     may_open:  # the run's own analysis, which it writes
+      - "<issues>/*/<context>/model-parts.md"  # the lines of the product model the bug breaks, as /specify-product found them
       - "<issues>/*/<context>/fix-work/report.md"
       - "<issues>/*/<context>/fix-work/finding.json"
       - "<issues>/*/<context>/fix-work/findings.json"  # several findings, fixed together with one analysis
@@ -140,7 +142,9 @@ agents:
       - "<issues>/*/<context>/validate-work/names.yaml"        # the values it writes for them
   fresh-eyes-reviewer:  # in build-work and fix-work its brief holds the approach and the contract themselves
     never: [eval, run-records, working-files, conversation, author-words]
-    may_open: ["<issues>/*/<context>/specify-product/cited-lines.md"]  # from code: the lines the pages cite, quoted
+    may_open:
+      - "<issues>/*/<given>/**"  # what people gave, which the product model is compared with
+      - "<issues>/*/<context>/specify-product/cited-lines.md"  # from code: the lines the pages cite, quoted
   code-reviewer:
     never: [eval, run-records, working-files, conversation, author-words]
     may_open: ["<issues>/*/<context>/review-work/inputs/**"]
