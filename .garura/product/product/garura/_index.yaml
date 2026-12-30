@@ -463,7 +463,7 @@ capabilities:
   - bi-47
   page: learning/learn-work/capability.md
   map: C10
-  stage: confirmed - 2026-12-17
+  stage: confirmed - 2026-12-30
 - id: cap-view-work
   domain: dom-seeing-work
   intents:
@@ -752,7 +752,11 @@ features:
   capability: cap-learn-work
   intents:
   - bi-47
-  stage: confirmed
+  stage: superseded
+  replaced_by: fn-find-lessons
+  old_words:
+  - Update the project context and the product model
+  - Put the product model right
   page: learning/learn-work/update-context-and-model.md
 - id: fn-record-sign-off
   capability: cap-learn-work

@@ -49,7 +49,7 @@
 - A16 — A session in which either panel's command was typed keeps that part, its panel open or closed; typing the other command there says so and opens nothing. Basis: view-executor-definition-and-design.md:546-547.
 - A17 — The design gives the words for "No issue yet" alone; the other messages of the two panels, and of running a project's work, are this model's. Basis: view-executor-definition-and-design.md:128-132.
 - A18 — When something cannot be read, a panel shows the rest and says what was not read. Basis: bi-48 and bi-49, where a panel never guesses a fact it could not read.
-- A22 — The yes to putting the model right is asked on /learn-work's one page, beside the lessons. Basis: view-executor-definition-and-design.md:509; the rule that /learn-work asks the person once, on one page.
+- A22 — Superseded on 2026-12-30: /learn-work does not update the product model any more, so it asks no yes for that. Basis: person: statement-2026-12-30-learn-work.md:32.
 - A23 — The install lays the orchestrator's panel as it lays the executor's. Basis: view-executor-definition-and-design.md:286-287, which speaks of the executor's; view-executor-definition-and-design.md:546, the two share their parts.
 - A24 — Later holds work in the orchestrator's list that the person left for another time. Basis: view-executor-definition-and-design.md:407-417; statement-2026-12-24-panels.md:1.
 - A25 — A report is an open issue in the project's tracker that no session at work has and that stands in neither Next nor Later. Basis: view-executor-definition-and-design.md:416, 440; statement-2026-12-24-parts.md:1.
