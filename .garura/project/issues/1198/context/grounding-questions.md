@@ -28,3 +28,17 @@
   user_decision: "answered"
   user_answer: "then we build it"
   resolved_at: "2026-12-24T12:59:24"
+
+- id: "Q5"
+  asked_at: "2026-12-28T09:53:38"
+  topic: "product"
+  question: "When a project turned off the yes of /learn-work, may it change the product model without asking anyone?"
+  source: "/learn-work, the product manager"
+  options: null
+  proposed_answer: "Yes: it changes the model without asking, its record says nobody was asked, and a feature added that way stays proposed. A no keeps your decision of 2026-12-24, and the product must be corrected."
+  basis: "What the product does today; Q33 said the model stays as it is."
+  impact_if_unknown: "The model could change without any person having seen it."
+  blocking: true
+  user_decision: "in_scope"
+  user_answer: "Yes: it changes the model without asking, its record says nobody was asked, and a feature added that way stays proposed."
+  resolved_at: "2026-12-30T10:46:07"

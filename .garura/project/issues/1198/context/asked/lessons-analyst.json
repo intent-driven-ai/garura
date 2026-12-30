@@ -1,0 +1,289 @@
+{
+ "issue": 1198,
+ "role": "lessons-analyst",
+ "asked": [
+  {
+   "work": "Draft the lessons of merged work: what the next builder of this project would get wrong untold, as entries of the project's context.",
+   "project": "Garura is a set of commands, agents and Python scripts installed into a software project for product and engineering teams. It is run in a terminal; it has no screens.",
+   "want": [
+    "engineering-practices",
+    "templates",
+    "project-decisions"
+   ],
+   "questions": [
+    "What is the shape of an entry of the project's context?",
+    "When is a choice hard to undo, so that it needs a decision record?"
+   ],
+   "search": "full",
+   "topics": [],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-28T04:18:49Z",
+   "near": "ba588a1bec28d1ae",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1198-5b804c39c78f",
+     "subject": "Test each promise of a script in a made-up folder, and keep the full runs few",
+     "heading": "Recommendation",
+     "text": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-bc70183c8359",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/test-each-promise-in-a-made-up-folder.md",
+      "version": "text-bc70183c8359",
+      "start": 23,
+      "end": 28,
+      "quote": "In Garura, the work with code in other repositories is tested in two files under `core/components/commands/_shared/`. Do the same for a new script:\n\n- **One small test for each promise,** as in `test_apart_promises.py`. The home is a temporary folder with a config, a plan, a task list and the session's record, written by `setUp`. Nothing asks git or a host: replace the one function that would (`mock.patch.object(where, \"_check_team\", ...)`). Call the script's function and check the one thing that would go wrong without the promise. The test's name is the promise: `test_two_sessions_on_one_issue_never_write_one_file`.\n- **A few full runs,** all in one file, `test_code_apart.py`: a home, real clones, and a made-up host program that keeps its requests in a file. Each step is the command's own script, started as the command starts it. Add a run only for what shows when several scripts work one after the other.\n\nPut a new promise in the first file. Give every test its own temporary folder and its own `HOME`, so that the files can run side by side.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1198-21035b8e9c9c",
+     "subject": "Managing Work on Garura",
+     "heading": "Who decides",
+     "text": "- The builder never judges its own work. The verdict comes from reviewers and a hidden eval the\n  builder never saw.\n- Merging is a person's decision, made with the change in front of them.\n- Accepting an ADR, approving a context update and signing off UAT are a person's acts too.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 62,
+      "end": 65,
+      "quote": "- The builder never judges its own work. The verdict comes from reviewers and a hidden eval the\n  builder never saw.\n- Merging is a person's decision, made with the change in front of them.\n- Accepting an ADR, approving a context update and signing off UAT are a person's acts too.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1198-739adfb9fd28",
+     "subject": "Context engineering: an agent asks for what its role needs, and gets instructions",
+     "heading": "The 16 principles",
+     "text": "1. **Ask, and get instructions back.** The context tool is a command line that will call an API. The API\n   returns instructions that fit what was asked. How the context is stored and managed is hidden behind it.\n2. **A local folder is the other choice,** for a person who wants to keep the context on their own machine.\n3. **Sub-agents collect the context, by the role they perform.** A tech lead asks for the engineering practices\n   that apply to this project, for example for Java or .NET, and gets all of them.\n4. **The tool looks near first:** the issue's short-term context, then the project's long-term context, then\n   Phoenix context, which all projects share.\n5. **When that is not sufficient, the sub-agent researches,** with the model or on the web, so that the work\n   can be finished.\n6. **Who approves what.** Using short-term and long-term context needs no approval. Phoenix context needs a quick\n   check, which a setting can skip. What came from the model or the web always needs a person's yes, and no\n   setting can skip it. Principle 16 makes this exact.\n7. **Commands, skills and the tool itself do not know about pages.** They ask, and get what they asked for.\n8. **It grows with use.** Short-term context fills with the details of the work, and `/learn-work` makes the\n   project's long-term context more solid over time.\n9. **A request says what the work is and what the project is.** The sub-agent gives the tool the work in front\n   of it and the project's profile: its languages, frameworks and cloud. Without that, the tool cannot know\n   whether to return Java, .NET or Python.\n10. **The tool says what it holds.** A sub-agent can ask which kinds of context there are, for example\n    engineering practices, domain knowledge, technical standards and templates, and then asks for what it needs.\n11. **No second request for what is already known.** A sub-agent that has the information does not go back to\n    the tool. When the context has something newer, that is drift, which is handled separately and is not part\n    of this.\n12. **The list of what the tool holds is cached on the machine.** It is not a call made every time.\n13. **The logic that finds the right information sits on the server, behind the API.** While the context is a\n    local folder, the same logic runs on the machine, behind the same command line.\n14. **What is missing is worked out by script as far as it can be, and judged by the sub-agent.** Whether the\n    information is enough to do the work is always the sub-agent's decision.\n15. **The local finder is a brain in the harness.** A model reads the request and finds what fits. It does not\n    match on labels.\n16. **A person approves decisions, not every fact that follows from one.** A choice the project has not made\n    yet, such as Java or .NET, needs a person's approval when it comes from outside the project's context. Once\n    it is approved, what follows from it, such as Spring for Java, may come from Phoenix context with no\n    approval. What came from the model or the web still always needs a person's yes.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": "Context engineering: an agent asks for what its role needs, and gets instructions",
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/context-engineering.md",
+      "version": "2e23448706b1",
+      "start": 18,
+      "end": 51,
+      "quote": "1. **Ask, and get instructions back.** The context tool is a command line that will call an API. The API\n   returns instructions that fit what was asked. How the context is stored and managed is hidden behind it.\n2. **A local folder is the other choice,** for a person who wants to keep the context on their own machine.\n3. **Sub-agents collect the context, by the role they perform.** A tech lead asks for the engineering practices\n   that apply to this project, for example for Java or .NET, and gets all of them.\n4. **The tool looks near first:** the issue's short-term context, then the project's long-term context, then\n   Phoenix context, which all projects share.\n5. **When that is not sufficient, the sub-agent researches,** with the model or on the web, so that the work\n   can be finished.\n6. **Who approves what.** Using short-term and long-term context needs no approval. Phoenix context needs a quick\n   check, which a setting can skip. What came from the model or the web always needs a person's yes, and no\n   setting can skip it. Principle 16 makes this exact.\n7. **Commands, skills and the tool itself do not know about pages.** They ask, and get what they asked for.\n8. **It grows with use.** Short-term context fills with the details of the work, and `/learn-work` makes the\n   project's long-term context more solid over time.\n9. **A request says what the work is and what the project is.** The sub-agent gives the tool the work in front\n   of it and the project's profile: its languages, frameworks and cloud. Without that, the tool cannot know\n   whether to return Java, .NET or Python.\n10. **The tool says what it holds.** A sub-agent can ask which kinds of context there are, for example\n    engineering practices, domain knowledge, technical standards and templates, and then asks for what it needs.\n11. **No second request for what is already known.** A sub-agent that has the information does not go back to\n    the tool. When the context has something newer, that is drift, which is handled separately and is not part\n    of this.\n12. **The list of what the tool holds is cached on the machine.** It is not a call made every time.\n13. **The logic that finds the right information sits on the server, behind the API.** While the context is a\n    local folder, the same logic runs on the machine, behind the same command line.\n14. **What is missing is worked out by script as far as it can be, and judged by the sub-agent.** Whether the\n    information is enough to do the work is always the sub-agent's decision.\n15. **The local finder is a brain in the harness.** A model reads the request and finds what fits. It does not\n    match on labels.\n16. **A person approves decisions, not every fact that follows from one.** A choice the project has not made\n    yet, such as Java or .NET, needs a person's approval when it comes from outside the project's context. Once\n    it is approved, what follows from it, such as Spring for Java, may come from Phoenix context with no\n    approval. What came from the model or the web still always needs a person's yes.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1198-98fb9a24a62d",
+     "subject": "Context engineering: an agent asks for what its role needs, and gets instructions",
+     "heading": "What this asks of a page",
+     "text": "- Say in the first lines when the page applies and when it does not. The finder decides by that.\n- Keep one subject on a page.\n- Make each rule stand alone, with what to do and why, because an agent may receive that rule and nothing\n  around it.\n- Where two pages recommend different things, say so in both, with the facts that separate them, and let a\n  person choose.\n- Write no client, company or personal name on a page that all projects share.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": "Context engineering: an agent asks for what its role needs, and gets instructions",
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/context-engineering.md",
+      "version": "2e23448706b1",
+      "start": 55,
+      "end": 61,
+      "quote": "- Say in the first lines when the page applies and when it does not. The finder decides by that.\n- Keep one subject on a page.\n- Make each rule stand alone, with what to do and why, because an agent may receive that rule and nothing\n  around it.\n- Where two pages recommend different things, say so in both, with the facts that separate them, and let a\n  person choose.\n- Write no client, company or personal name on a page that all projects share.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1198-f23d4975c135",
+     "subject": "ADR — Decision Record Template",
+     "heading": "",
+     "text": "> The one template every decision record is written from (#632). An ADR records a decision about\n> how the product or Garura is built: `<arch>/adr/NNN-<slug>.md` in a project (Garura's own are in its\n> `docs/adr/`), read by people. `design-tech`\n> writes the ADRs of a technical design from it, through the `author-decision` skill;\n> `adr.py lint` (in that skill) checks a record against it. It checks the shape, never the merit:\n> whether a decision is *right* is a person's call (\"Reviewing decision records (ADRs)\"). ADRs written\n> before it stay as they are until they are reviewed (#632, A4).\n>\n> A product decision a person states while specifying is not an ADR: `specify-product` records it\n> in the product model's README and supersedes the pages it replaces (ADR 075 §5).",
+     "kind": "templates",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/templates/adr.md",
+      "version": "2e23448706b1",
+      "start": 3,
+      "end": 12,
+      "quote": "> The one template every decision record is written from (#632). An ADR records a decision about\n> how the product or Garura is built: `<arch>/adr/NNN-<slug>.md` in a project (Garura's own are in its\n> `docs/adr/`), read by people. `design-tech`\n> writes the ADRs of a technical design from it, through the `author-decision` skill;\n> `adr.py lint` (in that skill) checks a record against it. It checks the shape, never the merit:\n> whether a decision is *right* is a person's call (`knowledge/review/adrs.md`). ADRs written\n> before it stay as they are until they are reviewed (#632, A4).\n>\n> A product decision a person states while specifying is not an ADR: `specify-product` records it\n> in the product model's README and supersedes the pages it replaces (ADR 075 §5).",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1198-ecf3c09f4cfc",
+     "subject": "ADR — Decision Record Template",
+     "heading": "Core fields",
+     "text": "| Field | What it holds | Required |\n|-------|---------------|----------|\n| `id` | The three-digit number (`031`) | yes |\n| `title` | The decision in one line, as a statement — not a topic | yes |\n| `status` | `proposed`, `accepted`, `superseded` or `rejected`. Only a person moves it to `accepted` or `rejected`. A record superseded in full is retired: deleted, with one line in the register | yes |\n| `date` | When it was decided (accepted), or proposed | yes |\n| `level` | `framework`, `product`, `capability` or `feature` | yes |\n| `node_ref` | The part of the product it affects (a capability or feature page); empty for a framework ADR | product levels |\n| `accepted_by` | The PERSON who accepted it; empty while proposed. The **Decided by:** line | once accepted |\n| `decided_in` | Where it was decided — the issue, the run, the review | yes |\n| `supersedes` | Older ADRs it replaces, in full or in part (each with what part) | when any |\n| `amends` | Older ADRs it changes in part, and what part | when any |\n| `superseded_by` / `amended_by` | The forward pointers, the ONLY fields ever written on an accepted ADR after it is accepted, for a part it no longer holds; a record superseded in full is retired instead | when any |\n| `affects` | The files, rules, schemas, commands and agents the decision changes | yes |\n| `ice_impact` | The agent intents (ICE) the decision changes, or `none` — and why | yes |\n| `business_intent_check` | `none` — no business intent changes; `kind` — it changes the Business Intent *kind* (framework doctrine), no person's intent; `instance` — it would change a person's business intent: the person is asked, it is never applied by the ADR | yes |\n| `related` | ADRs and issues to read with it | no |\n| `context` | Why a decision is needed now: the situation and the forces | yes |\n| `decision` | What is decided, in plain words, numbered when there are several parts | yes |\n| `consequences` | What gets better and what gets harder or riskier | yes |\n| `alternatives` | Each option not taken, and why not | yes |\n| `for_the_accepter` | What the person who accepts it must know before deciding: each point found on the way that the person did not ask about. Each point names what it is and where, the detail of what is wrong or worth knowing, why it matters and for whom, what this decision does about it, and what the person decides | when any |\n| `work_this_creates` | Follow-up work the decision opens | no |\n| `references` | Sources: decisions, issues, files | no |\n\n**Rules**\n\n- An accepted ADR is never edited. A new ADR supersedes or amends it, and the older one gains\n  only its forward pointer (`superseded_by` / `amended_by`) for the part it no longer holds.\n- When a new ADR supersedes an older one in full and is accepted, the older file is deleted\n  (`adr.py accept`, or `adr.py pointer --kind superseded --what full`). Git history keeps it.\n- Every ADR it supersedes or amends in part names it back through that pointer, in both directions.\n- `<arch>/adr/_index.md` is the register: one line for each record that stands (number, title,\n  status) and one for each retired record (number, title, \"Retired, replaced by ADR NNN; deleted\n  in <the commit>\"), nothing more. It is rebuilt after each acceptance (`adr.py index`). A link\n  to a retired record reads as plain text, \"ADR NNN (retired)\".\n- An ADR never changes a person's business intent. `business_intent_check: instance` stops the\n  ADR from being applied and goes to the person (ADR 031: only a person confirms or drops a\n  business intent).\n- An ADR is always written as `proposed`. Only a person accepts it, and it is written as\n  `accepted` only after their explicit yes.\n- A point for the person who accepts it is written for someone who was not in the work. It\n  names the thing by its plain name and its place, and gives the detail itself (the lines, the\n  names, the dates), not a summary. A point that only says \"the page is out of date\" or \"the\n  agent broke a rule\", without which page, out of date how, which agent or which rule, is not\n  finished.",
+     "kind": "templates",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/templates/adr.md",
+      "version": "2e23448706b1",
+      "start": 21,
+      "end": 66,
+      "quote": "| Field | What it holds | Required |\n|-------|---------------|----------|\n| `id` | The three-digit number (`031`) | yes |\n| `title` | The decision in one line, as a statement — not a topic | yes |\n| `status` | `proposed`, `accepted`, `superseded` or `rejected`. Only a person moves it to `accepted` or `rejected`. A record superseded in full is retired: deleted, with one line in the register | yes |\n| `date` | When it was decided (accepted), or proposed | yes |\n| `level` | `framework`, `product`, `capability` or `feature` | yes |\n| `node_ref` | The part of the product it affects (a capability or feature page); empty for a framework ADR | product levels |\n| `accepted_by` | The PERSON who accepted it; empty while proposed. The **Decided by:** line | once accepted |\n| `decided_in` | Where it was decided — the issue, the run, the review | yes |\n| `supersedes` | Older ADRs it replaces, in full or in part (each with what part) | when any |\n| `amends` | Older ADRs it changes in part, and what part | when any |\n| `superseded_by` / `amended_by` | The forward pointers, the ONLY fields ever written on an accepted ADR after it is accepted, for a part it no longer holds; a record superseded in full is retired instead | when any |\n| `affects` | The files, rules, schemas, commands and agents the decision changes | yes |\n| `ice_impact` | The agent intents (ICE) the decision changes, or `none` — and why | yes |\n| `business_intent_check` | `none` — no business intent changes; `kind` — it changes the Business Intent *kind* (framework doctrine), no person's intent; `instance` — it would change a person's business intent: the person is asked, it is never applied by the ADR | yes |\n| `related` | ADRs and issues to read with it | no |\n| `context` | Why a decision is needed now: the situation and the forces | yes |\n| `decision` | What is decided, in plain words, numbered when there are several parts | yes |\n| `consequences` | What gets better and what gets harder or riskier | yes |\n| `alternatives` | Each option not taken, and why not | yes |\n| `for_the_accepter` | What the person who accepts it must know before deciding: each point found on the way that the person did not ask about. Each point names what it is and where, the detail of what is wrong or worth knowing, why it matters and for whom, what this decision does about it, and what the person decides | when any |\n| `work_this_creates` | Follow-up work the decision opens | no |\n| `references` | Sources: decisions, issues, files | no |\n\n**Rules**\n\n- An accepted ADR is never edited. A new ADR supersedes or amends it, and the older one gains\n  only its forward pointer (`superseded_by` / `amended_by`) for the part it no longer holds.\n- When a new ADR supersedes an older one in full and is accepted, the older file is deleted\n  (`adr.py accept`, or `adr.py pointer --kind superseded --what full`). Git history keeps it.\n- Every ADR it supersedes or amends in part names it back through that pointer, in both directions.\n- `<arch>/adr/_index.md` is the register: one line for each record that stands (number, title,\n  status) and one for each retired record (number, title, \"Retired, replaced by ADR NNN; deleted\n  in <the commit>\"), nothing more. It is rebuilt after each acceptance (`adr.py index`). A link\n  to a retired record reads as plain text, \"ADR NNN (retired)\".\n- An ADR never changes a person's business intent. `business_intent_check: instance` stops the\n  ADR from being applied and goes to the person (ADR 031: only a person confirms or drops a\n  business intent).\n- An ADR is always written as `proposed`. Only a person accepts it, and it is written as\n  `accepted` only after their explicit yes.\n- A point for the person who accepts it is written for someone who was not in the work. It\n  names the thing by its plain name and its place, and gives the detail itself (the lines, the\n  names, the dates), not a summary. A point that only says \"the page is out of date\" or \"the\n  agent broke a rule\", without which page, out of date how, which agent or which rule, is not\n  finished.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1198-4b1d83d5cc15",
+     "subject": "Reviewing context (knowledge, standards, schemas, templates)",
+     "heading": "Treatment",
+     "text": "- **Reviewer:** a person (the design) and the tool (conformance).\n- **Layers:** Layer 1 **and** Layer 2.\n- **Linter (Layer 1):** path, cross-reference and structure checks: each shelf file follows its\n  shape (`_TEMPLATE.md` for a learning; a practice file has no frontmatter); every file a page\n  names exists; every file is listed in its shelf's `_index.md`. **Gap:** no installed tool checks context\n  integrity yet. Until one is built, the reviewer does these checks by reading the changed files,\n  and cites each check.\n- **Design-grounding (Layer 2):** **yes.** Rebuild what the context is *for* and how a shelf is\n  shaped from **committed** sources — the context, the context,\n  the context, the standards' `_index.md` files and the command standard — never from\n  the branch's new text. Then check the changed context against them: is a learning truly\n  conditional, does it earn its shelf, does it repeat or contradict an existing file, does a rule\n  name a part that no longer exists, does the severity taxonomy stay mechanical.\n- **Rubric:** the change fits the shelf's purpose, follows its shape, resolves every pointer, and\n  neither repeats nor contradicts existing context.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/context.md",
+      "version": "2e23448706b1",
+      "start": 23,
+      "end": 37,
+      "quote": "- **Reviewer:** a person (the design) and the tool (conformance).\n- **Layers:** Layer 1 **and** Layer 2.\n- **Linter (Layer 1):** path, cross-reference and structure checks: each shelf file follows its\n  shape (`_TEMPLATE.md` for a learning; a practice file has no frontmatter); every file a page\n  names exists; every file is listed in its shelf's `_index.md`. **Gap:** no installed tool checks context\n  integrity yet. Until one is built, the reviewer does these checks by reading the changed files,\n  and cites each check.\n- **Design-grounding (Layer 2):** **yes.** Rebuild what the context is *for* and how a shelf is\n  shaped from **committed** sources — `knowledge/_DESIGN.md`, `knowledge/_index.md`,\n  `knowledge/_TEMPLATE.md`, the standards' `_index.md` files and the command standard — never from\n  the branch's new text. Then check the changed context against them: is a learning truly\n  conditional, does it earn its shelf, does it repeat or contradict an existing file, does a rule\n  name a part that no longer exists, does the severity taxonomy stay mechanical.\n- **Rubric:** the change fits the shelf's purpose, follows its shape, resolves every pointer, and\n  neither repeats nor contradicts existing context.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1198-b214e04194fd",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The rule",
+     "text": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 43,
+      "quote": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1198-5b3ea19bcfd5",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "What a decision records",
+     "text": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (\"Questions a Command Asks a Person\"), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": "Decision traces — every decision names what it rests on",
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 41,
+      "quote": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+      "rank": 8
+     }
+    }
+   ],
+   "conflicts": [
+    {
+     "about": "Context tool versus present decision traces lookup",
+     "separates": "Context engineering: an agent asks for what its role needs, and gets instructions: Applies when several agents must decide from the same body of knowledge: engineering practice, domain knowledge, a project's own decisions. Decision traces — every decision names what it rests on: Whoever makes a decision a person or a builder will rely on, and must record what it rests on.",
+     "sides": [
+      {
+       "id": "c1198-f0cd3c1d3a86",
+       "says": "Context engineering: an agent asks for what its role needs, and gets instructions",
+       "subject": "Context engineering: an agent asks for what its role needs, and gets instructions",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "knowledge/method/context-engineering.md",
+        "version": "2e23448706b1",
+        "start": 1,
+        "end": 1,
+        "quote": "Context engineering: an agent asks for what its role needs, and gets instructions"
+       }
+      },
+      {
+       "id": "c1198-e1ad37dd503b",
+       "says": "Decision traces — every decision names what it rests on",
+       "subject": "Decision traces — every decision names what it rests on",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "standards/rules/resolution.md",
+        "version": "2e23448706b1",
+        "start": 1,
+        "end": 1,
+        "quote": "Decision traces — every decision names what it rests on"
+       }
+      }
+     ]
+    }
+   ],
+   "choices": [],
+   "unanswered": [],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.05717,
+    "seconds": 10.0,
+    "tokens_in": 11636,
+    "tokens_out": 1063
+   }
+  }
+ ]
+}

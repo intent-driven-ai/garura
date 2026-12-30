@@ -1,0 +1,30 @@
+{
+  "update": {
+    "id": "mu-20261230-002",
+    "status": "applied",
+    "issue": 1198,
+    "missing": "A lesson of merged work for this project's context: Take passwords out before you give files to a sub-agent.",
+    "target_tier": "project",
+    "target_path": "core/context/standards/blank-secrets-before-a-text-reaches-a-sub-agent.md",
+    "draft": "---\nid: standards/blank-secrets-before-a-text-reaches-a-sub-agent\ntitle: Take passwords out before you give files to a sub-agent.\nconditions:\n  part: a script that collects files, changes or notes for a sub-agent or for a kept file\nevolve_when: Every text for a sub-agent goes through one shared function that does all of this.\nprovenance: learned:1198\nseen_on: #1198\n---\n\n# Take passwords out before you give files to a sub-agent.\n\n## Topic\n\nWhat a script takes out of the text it collects.\n\n## Conditions\n\n- part: a script that collects files, changes or notes for a sub-agent or for a kept file\n\n## Recommendation\n\nUse the shared functions in `core/components/commands/_shared/`. `collect_lessons_input.py` shows all of them together in its method `files`:\n\n- **Leave out a file whose name is that of a secret:** `secret_check.why(path)` gives a reason, or None.\n- **Blank each value that looks like a secret:** `secret_check.blank(path, text)`. It reads a plain text and the change of a file, where each line starts with a sign. For a note, a commit message or a person's words, give `\"a note\"` as the path.\n- **Read nothing through a link.** Compare the real path with the expected one, as `Collector.linked` does, and leave out a change of a link (mode 120000).\n- **Leave out what the Garura install laid:** `garura_install.read(root, base)` once, then `garura_install.ours(path, laid)` for each file.\n- **Leave out what an earlier run of the same command wrote,** or its own words come back as facts.\n- **Say what was left out,** by name, in the output the sub-agent or the person reads.\n\n`secret_check.refusal` is for something else: it stops a commit. It does not clean a text that is handed on. For words that a sub-agent wrote and that end in the project's files, `unfit` in `lessons.py` also finds names of people, email addresses and paths of a machine.\n\nTest it with a made-up key in a changed file and with a link that leads out of the repository.\n\n## Rationale\n\nThe reviews of this work found all of these in what reached a sub-agent: what an earlier run had committed, files read through links, secrets in a change, and names and paths of a machine.\n\n## Evolve when\n\nEvery text for a sub-agent goes through one shared function that does all of this.\n\n## Provenance\n\nlearned from #1198\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1198/evidence/by-hand-20261224-1259.md",
+        "start": 22,
+        "end": 22,
+        "fingerprint": "sha256:329523b985ada30cda292619c63dafa1fb655c2239158655f87278499f03dff4"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-30T05:23:09Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-30T05:23:09Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

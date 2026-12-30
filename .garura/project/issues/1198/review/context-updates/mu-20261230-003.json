@@ -1,0 +1,44 @@
+{
+  "update": {
+    "id": "mu-20261230-003",
+    "status": "applied",
+    "issue": 1198,
+    "missing": "A lesson of merged work for this project's context: Ask review_record.is_fresh whether an approval still stands.",
+    "target_tier": "project",
+    "target_path": "core/context/design/ask-is-fresh-whether-an-approval-still-stands.md",
+    "draft": "---\nid: design/ask-is-fresh-whether-an-approval-still-stands\ntitle: Ask review_record.is_fresh whether an approval still stands\nconditions:\n  part: a script that reads a review verdict, or that commits something after one\nevolve_when: An approval is kept by the host against the exact content that was reviewed.\nprovenance: learned:1198\nseen_on: #1198\n---\n\n# Ask review_record.is_fresh whether an approval still stands\n\n## Topic\n\nWhich commits may follow a review without ending its approval, and who decides that.\n\n## Conditions\n\n- part: a script that reads a review verdict, or that commits something after one\n\n## Recommendation\n\nOne function decides it for every command: `is_fresh` in `core/components/commands/_shared/review_record.py`. Do not compare the verdict's commit with the head yourself.\n\n```python\nimport review_record as rr\nfresh, why = rr.is_fresh(read, verdict_sha, head_sha, rr.base_ref(read, base, remote))\n```\n\n- `read` takes the arguments of one git call and gives (exit code, text).\n- **Always give the base,** through `rr.base_ref`. Without it the function cannot tell this change's changelog line from another change's, so `/view-work` and `/merge-work` would answer differently.\n- **After a person's yes to the merge, give `line=False`:** the page showed the changelog line, so not even that line may change. `ready_check.verdict_is_fresh` passes both on.\n\nOnly three things may follow a verdict: merges of the base, commits that hold nothing but run records of an issue, and this change's own one line under Unreleased. So:\n\n- A step that writes any other file runs before the review, as `changelog.py line` does in `/merge-work`.\n- A commit of run records holds nothing else. One other file in it ends the approval.\n- To let one more kind of commit follow, change `is_fresh` alone, and say exactly what such a commit may hold, as `changelog_parts.own_line_only` does. Test the near misses: another entry changed, free text, a link in the place of the file, a second line.\n\n## Rationale\n\nThe first version kept the approval when a later commit touched other entries, free text or a link in the changelog. A change now has one entry, and an approval ends when a second one stands there that the base does not hold.\n\n## Evolve when\n\nAn approval is kept by the host against the exact content that was reviewed.\n\n## Provenance\n\nlearned from #1198\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1198/evidence/by-hand-20261224-1259.md",
+        "start": 21,
+        "end": 21,
+        "fingerprint": "sha256:a820b373576dece081a8cf9a607944347d3aa70feb69523f448392ab7e9fdb3c"
+      },
+      {
+        "tier": "short-term",
+        "path": "1198/evidence/by-hand-20261224-1259.md",
+        "start": 25,
+        "end": 25,
+        "fingerprint": "sha256:643356e66e8c9a7e7b77430e8469fcbb686f3eaae20b1e84acd2e7dd755e3269"
+      },
+      {
+        "tier": "short-term",
+        "path": "1198/evidence/by-hand-20261224-1259.md",
+        "start": 16,
+        "end": 16,
+        "fingerprint": "sha256:fdf01df78e98326ff75d34e69af844b7d21e75c293f4970cb0dd3304538abc2a"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-30T05:23:09Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-30T05:23:09Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}
