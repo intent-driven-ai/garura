@@ -223,6 +223,14 @@ class AnalysisTest(Repo):
         for words in ("src/discounts.py", a["cause"]["why"], a["history"]["introduced"]["commit"], "no test entered a code twice"):
             self.assertNotIn(words, part)
 
+    def test_defect_1286_the_name_of_a_script_inside_the_name_of_its_test_is_not_the_script(self):
+        a = {"scope": [{"file": "src/discounts.py"}], "cause": {}}
+        for text, named in (("- tests/test_discounts.py: it expects 40.", False), ("- tests/discounts.pyc and my-discounts.py", False),
+                            ("- src/discounts.py: it adds up", True), ("- look at `discounts.py`.", True), ("(discounts.py)", True), ("lib/discounts.py", True)):
+            errors = []
+            check_analysis.check_parts(a, text, "", errors)
+            self.assertEqual(bool(errors), named, text)
+
     def test_s2_the_builders_part_never_names_a_test(self):
         """S2: whatever the analysis says in a part of the builder's, it names no test, and no expectation reaches it."""
         self.analysis(scope=[{"file": "src/discounts.py", "change": "make tests/test_discounts.py pass"}])
