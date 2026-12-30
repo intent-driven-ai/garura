@@ -26,7 +26,9 @@ AROUND = 6  # words kept on each side of what changed
 WIDE = 110  # letters of one line of the tree
 ALIKE = 0.5  # two lines that share this much are one line that changed
 TURNS = {"not", "never", "no", "nobody", "none", "nothing", "only", "except", "unless", "without", "until", "save", "cannot"}
-SETTLED = re.compile(r"^Q\d+ \u2014 .*\. Decided \d{4}-\d\d-\d\d\.?$")  # what set_stage.py writes on the person's yes, which they know
+STAGE = re.compile(r"\**Stage:\**[ \t]*(?:proposed|confirmed|dropped|superseded)\b(?:[ \t]+-[ \t]+\d{4}-\d{2}-\d{2})?[ \t]*$", re.I)  # what a script sets, and nothing more
+# one source, as the Sources of a page and the line "Source:" name it: a file with its lines, a commit, a question
+A_SOURCE = re.compile(r"(?:[\w@+-]+:)*[\w./@+-]*\.\w{1,5}(?::\d+(?:-\d+)?)?|\d+(?:-\d+)?|[0-9a-f]{7,40}|Q\d+|\[\d+\]|to|(?:person|document|code|test|history|web):")
 OWN_ID = re.compile(r"^([ARQ]\d+)\b")
 OUTSIDE = {"DATA.md": "What the product keeps", "README.md": "What the product must do, its rules and its decisions", "ASSUMPTIONS.md": "The assumptions",
            "RECOMMENDATIONS.md": "The recommendations"}
@@ -47,13 +49,18 @@ def key(text):
     return str(text or "").rstrip(".")
 
 
+def only_sources(line):
+    """Does a line name sources and say nothing else? Any other word in it is one the person must read."""
+    line = re.sub(r"^\s*(?:[-*]\s+)?(?:\[\d+\]\s*)?(?:\*\*Source:\*\*|person:|document:|code:|test:|history:|web:|Checked against:\s*[\w.-]+(?=\s))?\s*", "", line)
+    return all(A_SOURCE.fullmatch(part) for part in re.split(r"[;,\s]+", line) if part)
+
+
 def lines_of(text):
-    """[(a line that says something, the heading it stands under)] of a page. Its sources and its stage are none; a heading is a line too, and
-    a line of a list under "Must not" or "Out of scope" has that before it, since it turns its meaning round."""
+    """[(a line that says something, the heading it stands under)] of a page. A line that only names sources and the stage a script sets are none;
+    a heading is a line too, and a line of a list under "Must not" or "Out of scope" has that before it, since it turns its meaning round."""
     import analysis
-    text = re.sub(r"(?ms)^## Sources\b.*?(?=^## |\Z)", "", text or "")
-    under, out, head = analysis.under_a_limit(text), [], ""
-    for ln in analysis.paragraphs(text):
+    under, out, head = analysis.under_a_limit(text or ""), [], ""
+    for ln in analysis.paragraphs(text or ""):
         title = re.match(r"\s*(#+)\s+(.+?)\s*$", ln)
         if title:
             said = plain(title[2])
@@ -63,8 +70,9 @@ def lines_of(text):
                 head = said
                 out.append(("Heading: " + said, head))
             continue
-        ln = re.sub(r"\s*\u00b7\s*Stage:.*$", "", ln)
-        if not ln.strip() or re.match(r"\s*(?:\*\*(?:Stage|Source):\*\*|Stage:|\|[-|: ]+\|?\s*$)", ln):
+        if re.match(r"\s*(?:Serves:|\**Stage:)", ln):
+            ln = re.sub(r"[\s\u00b7]+$", "", STAGE.sub("", ln))
+        if not ln.strip() or re.match(r"\s*\|[-|: ]+\|?\s*$", ln) or (head == "Sources" or ln.lstrip().startswith("**Source:**")) and only_sources(ln):
             continue
         said = plain(ln)
         turned = under.get(analysis.flat(re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", ln)))
@@ -155,7 +163,7 @@ def pieces(words, spans):
 def grow(now, then, pages, title):
     """The parts to draw, from the top: {"id", "title", "deep", "page", "also"}. `now` and `then` are the index as it is and as it was;
     `pages` those that changed; `title` gives the title of an entry. A part stands once, under the first intent it serves (Q68), and a
-    capability that only shows where its feature belongs has no page."""
+    capability named a second time, to show where its feature belongs, says where its own lines stand (`at`)."""
     kinds = ("intents", "capabilities", "features")
     every = {k: {str(e.get("id")): e for index in (then, now) for e in index.get(k) or [] if isinstance(e, dict)} for k in kinds}
     caps, tree = every["capabilities"], {}
@@ -177,15 +185,16 @@ def grow(now, then, pages, title):
             branch((serves(e) or serves(caps.get(cap, {})) or [""])[0], cap).append(i)
     out, order = [], list(every["intents"])
 
-    def part(e, deep, also=()):
-        out.append({"id": str(e.get("id")), "title": title(e), "deep": deep, "page": e.get("page") if e.get("page") in pages else None, "also": list(also)})
+    def part(e, deep, also=(), at=None):
+        out.append({"id": str(e.get("id")), "title": title(e), "deep": deep, "page": e.get("page") if e.get("page") in pages and not at else None, "also": list(also),
+                    **({"at": at} if at and e.get("page") in pages else {})})
 
     for intent in sorted(tree, key=lambda i: order.index(i) if i in order else len(order)):
         part(every["intents"].get(intent) or {"id": intent, "title": "Under no business intent"}, 0)
         for cap in sorted(tree[intent], key=lambda c: list(caps).index(c) if c in caps else len(caps)):
             e = caps.get(cap) or {"id": cap, "title": "Under no capability"}
             home = (serves(e) or [""])[0] == intent
-            part(e if home else dict(e, page=None), 1, serves(e)[1:] if home else ())
+            part(e, 1, serves(e)[1:] if home else (), None if home else serves(e)[0] if serves(e) else None)
             for f in tree[intent][cap]:
                 part(every["features"][f], 2, serves(every["features"][f])[1:])
     return out
@@ -204,7 +213,7 @@ def marks(base, pages):
         still = {key(a) for a, _, _ in new if a is not None} | {key(b) for _, b, _ in new if b is not None}
         undone = [r for r in old if key(r[0] if r[0] is not None else r[1]) not in still
                   and not (r[0] is None and any(alike(r[1], new[n][1] or "") >= ALIKE for n in mine))]
-        if undone:
+        if undone and not (pages.get(page) or {}).get("dropped"):
             back[page] = undone
     return changed, back
 
@@ -238,7 +247,7 @@ def drawn(page, pages, since, indent):
 
 def state_of(page, pages):
     p = pages.get(page) or {}
-    return " (new)" if p.get("new") else " (replaced)" if p.get("replaced") else " (taken out)" if p.get("taken_out") else ""
+    return " (dropped, as you said)" if p.get("dropped") else " (new)" if p.get("new") else " (replaced)" if p.get("replaced") else " (taken out)" if p.get("taken_out") else ""
 
 
 def draw(tree, pages, since=None):
@@ -248,7 +257,7 @@ def draw(tree, pages, since=None):
         said = drawn(part["page"], pages, since, indent + (2 if part["deep"] == 0 else 5)) if part["page"] else []
         also = " (also serves %s)" % ", ".join(part["also"]) if part.get("also") else ""
         label = ("\u2514\u2500 " if part["deep"] else "") + ("%s  " % part["id"] if part["id"] else "")
-        out += line(False, indent, label, part["title"] + also + (state_of(part["page"], pages) if said else " (no change)")) + said
+        out += line(False, indent, label, part["title"] + also + (" (its changes stand under %s)" % part["at"] if part.get("at") else state_of(part["page"], pages) or ("" if said else " (no change)"))) + said
     return "\n".join(out)
 
 

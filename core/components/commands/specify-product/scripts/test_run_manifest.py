@@ -160,6 +160,17 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
         self.assertIn("Who books for a patient who cannot?", second["show"])
         self.assertIn("interview mode", self.ice("S2") + self.skill())
 
+    def test_S12_a_hand_in_that_assumes_something_is_refused(self):
+        p = self.project("standard")
+        p.collect(p.started)
+        prompt = p.choices()[1]["prompt"]
+        p.ask(p.lead, work="write down what the clinic wants", project="a clinic's booking service")
+        p.write_files()
+        p.agent(p.lead, prompt, [("Read", {"file_path": prompt.split()[1]})])
+        code, out = p.cli("hand-in", "--role", p.lead, text=p.done(assumptions=[{"says": "Nobody books at night", "rests_on": PRODUCT + "/README.md"}]))
+        self.assertNotEqual(code, 0)
+        self.assertIn("leave `assumptions` out: this work assumes nothing", str(out))
+
     def test_S20_each_start_says_its_model_and_effort(self):
         p = self.project("standard")
         self.assertEqual((p.started["agent"], p.started["model"], p.started["effort"]), ("product-manager", "opus", "xhigh"))

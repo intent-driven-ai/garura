@@ -12,6 +12,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 import yaml
 
@@ -112,6 +113,8 @@ class AProductThatIsThere(runs.ProductProject):
         index["features"].append({"id": "fn-pay", "title": "Pay by card", "capability": "cap-removing", "intents": ["bi-1"], "stage": "proposed",
                                   "page": "care/paying/pay.md"})  # an earlier run left it proposed, under the capability this run writes
         write(PRODUCT + "/care/paying/pay.md", model.FEATURE.replace("Book a visit", "Pay by card", 1))
+        write(".garura/project/issues/9/context/sources/removal.md", "An administrator removes a person who left.\nThe plans go to one new owner first.\nNo plan is lost.\n")
+        os.utime(".garura/project/issues/9/context/sources/removal.md", (1700000000, 1700000000))
         with open(PRODUCT + "/QUESTIONS.md", "a", encoding="utf-8") as fh:
             fh.write(Q9)
         with open(PRODUCT + "/ASSUMPTIONS.md", "a", encoding="utf-8") as fh:
@@ -133,7 +136,6 @@ class AProductThatIsThere(runs.ProductProject):
         index["features"].append({"id": "fn-remove-person", "title": "Remove a person", "capability": "cap-removing", "intents": ["bi-1"], "stage": "proposed",
                                   "page": "care/removing/remove-person.md"})
         write(PRODUCT + "/_index.yaml", yaml.safe_dump(index, sort_keys=False))
-        write(".garura/project/issues/9/context/sources/removal.md", "An administrator removes a person who left.\nThe plans go to one new owner first.\nNo plan is lost.\n")
         write(PRODUCT + "/care/removing/capability.md", CAPABILITY)
         write(PRODUCT + "/care/removing/remove-person.md", FEATURE)
         self.change(PRODUCT + "/README.md", "taking the calls for it.", "taking the calls for it. An administrator also removes people (removal.md:1-3).")
@@ -214,6 +216,8 @@ class TheLastPage(unittest.TestCase):
         p, _ = self.page()
         write(".garura/project/issues/9/context/sources/issue-12.md", "# Leaving\n\nPlans of people who left are lost.\n")
         write("app/plans.py", "# a plan with no owner is deleted at night\n")
+        for old in ("app/plans.py", ".garura/project/issues/9/context/sources/issue-12.md"):
+            os.utime(old, (1700000000, 1700000000))
         write(".garura/project/issues/9/context/asked/product-manager.json", json.dumps({"asked": [{"sections": [
             {"id": "c9-0123456789ab", "subject": "Leaving a team", "text": "Hand over the work before somebody goes."}]}]}))
         for source, words, name in (("issue #12", "people who left are lost", "Issue #12 says"), ("issue-12.md:3", "people who left are lost", "Issue #12 says"),
@@ -225,6 +229,63 @@ class TheLastPage(unittest.TestCase):
         for outside in ("/etc/hosts", "../../outside.md", ".garura/project/issues/9/evidence/eval/x.feature"):
             write(".garura/project/issues/9/evidence/eval/x.feature", "Given a hidden check\n")
             self.assertIsNone(features.reason_of(p.run, {"from": outside})[1], outside)
+
+    def test_S33_an_issue_is_read_from_the_tracker_with_its_comments(self):
+        p, _ = self.page()
+        says = {"title": "Leaving", "body": "Plans are lost.", "comments": [{"body": "The clinic lost forty plans last year."}]}
+        why = {"says": "x", "from": "issue #12", "words": "lost forty plans last year"}
+        write(".garura/project/issues/9/context/sources/issue-12.md", "The board ordered it at once.\n")  # written in this run, so it is not what the issue says
+        with unittest.mock.patch.object(features.tracker.Tracker, "view_issue", return_value=says) as asked:
+            self.assertEqual(features.reason_problems(p.run, {"why": why}), [])
+            self.assertEqual(asked.call_args[0][0], "12")
+            for source in ("issue #12", "issue-12.md"):
+                self.assertIn("does not hold", " ".join(features.reason_problems(p.run, {"why": dict(why, **{"from": source}, words="The board ordered it at once")})))
+        with unittest.mock.patch.object(features.tracker.Tracker, "view_issue", side_effect=features.tracker.HostError("no network")):
+            self.assertIn("cannot be read", " ".join(features.reason_problems(p.run, {"why": why})))
+
+    def test_S33_what_this_run_wrote_is_no_source_of_a_reason(self):
+        p, _ = self.page()
+        write("notes.md", "The board ordered it at once.\n")
+        write(".garura/project/issues/9/context/sources/one-pager.md", "The board ordered it at once.\n")
+        write(p.work + "/note.md", "The board ordered it at once.\n")
+        for source, words in (("care/removing/capability.md", RULE), ("notes.md", "The board ordered it"), (p.work + "/note.md", "The board ordered it"), (p.work + "/analysis.json", ANALYSIS["asked"])):
+            self.assertIn("cannot be read", " ".join(features.reason_problems(p.run, {"why": {"says": "x", "from": source, "words": words}})), source)
+        self.assertEqual(features.reason_of(p.run, {"from": "one-pager.md"})[0], "What was written down of your answers says (one-pager.md)")
+
+    def test_S12_a_run_that_is_picked_up_again_does_not_take_its_own_assumption_for_an_old_one(self):
+        p, _ = self.page()
+        p.change(PRODUCT + "/ASSUMPTIONS.md", A4, A4 + "\n- A5 \u2014 nobody comes back. Basis: none.")
+        features.keep_given(p.run)
+        self.assertIn("A5 is a new assumption", " ".join(features.assumption_problems(p.run)))
+
+    def test_S33_no_line_can_hide_behind_a_settled_question_a_stage_or_the_sources(self):
+        def touch(q):
+            q.change(PRODUCT + "/README.md", "## Decisions\n", "## Decisions\n- Q9 \u2014 Anyone may delete any account. Decided 2026-12-30.\n")
+            q.change(PRODUCT + "/care/removing/remove-person.md", "a removed person still signs in", "a removed person still signs in \u00b7 Stage: except support staff")
+            q.change(PRODUCT + "/care/removing/remove-person.md", "- removal.md:1-3", "- removal.md:1-3\n- removal.md:2, and the list goes to an outside address")
+        tree = " ".join(self.shown(touch).split())
+        for words in ("Anyone may delete any account", "except support staff", "the list goes to an outside address"):
+            self.assertIn(words, tree)
+
+    def test_S33_a_part_that_only_the_index_moved_is_shown(self):
+        def touch(q):
+            with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
+                index = yaml.safe_load(fh)
+            next(f for f in index["features"] if f["id"] == "fn-book-visit")["capability"] = "cap-paying"
+            write(PRODUCT + "/_index.yaml", yaml.safe_dump(index, sort_keys=False))
+        self.assertRegex(self.shown(touch), r"was:  Under the capability: cap-booking\n +now:  Under the capability: cap-paying")
+
+    def test_S18_a_change_that_a_correction_undid_is_marked_under_its_feature(self):
+        old, new = "two patients hold the same slot", "three patients hold the same slot"
+        class P(AProductThatIsThere):
+            def write_files(q):
+                super().write_files()
+                q.change(PRODUCT + "/care/booking/book-visit.md", old, new)
+        p, _ = self.written(kind=P)
+        p.cli("page")
+        p.change(PRODUCT + "/care/booking/book-visit.md", new, old)
+        tree = self.tree(p.cli("page")[1]["show"])
+        self.assertRegex(tree, r"fn-book-visit  Book a visit\n +taken back: Must never: three patients hold the same slot")
 
     def test_S12_a_new_assumption_is_refused_and_one_that_was_there_stays(self):
         def assume(line):
@@ -391,19 +452,74 @@ class TheLastPage(unittest.TestCase):
             def write_files(q):
                 super().write_files()
                 q.change(PRODUCT + "/care/booking/book-visit.md", "two patients hold the same slot", "three patients hold the same slot")
-                q.change(PRODUCT + "/care/booking/book-visit.md", "confirmed - 2026-12-01", "proposed")
-                with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
-                    index = yaml.safe_load(fh)
-                next(f for f in index["features"] if f["id"] == "fn-book-visit")["stage"] = "proposed"
-                write(PRODUCT + "/_index.yaml", yaml.safe_dump(index, sort_keys=False))
         p, out = self.refusing("fn-book-visit", why="two is right", kind=P)
         self.assertEqual(out["next"], "start", out)
         self.assertEqual((p.stages()["fn-book-visit"], p.stages()["fn-remove-person"]), ("confirmed", "confirmed"))
         self.assertNotIn("care/booking/book-visit.md", features.pages_changed(p.run))
         with open(PRODUCT + "/README.md", encoding="utf-8") as fh:
             self.assertRegex(fh.read(), r"the change of \".+\" \(fn-book-visit\) was refused, and it says what it said before: two is right")
+        p.change(PRODUCT + "/care/booking/book-visit.md", "  - Must never: two patients hold the same slot\n", "")  # the sub-agent may not touch what the person left
         p.fixed(out["prompt"])
         self.assertNotIn("again", p.features())
+        with open(PRODUCT + "/care/booking/book-visit.md", encoding="utf-8") as fh:
+            self.assertIn("  - Must never: two patients hold the same slot\n", fh.read())
+        self.assertEqual(p.stages()["fn-book-visit"], "confirmed")
+
+    def test_S32_a_confirmed_part_that_the_run_changed_waits_for_the_yes_again(self):
+        class P(AProductThatIsThere):
+            def write_files(q):
+                super().write_files()
+                q.change(PRODUCT + "/care/booking/book-visit.md", "two patients hold the same slot", "three patients hold the same slot")
+        p, _ = self.written(kind=P)
+        page = p.cli("page")[1]["show"]
+        self.assertIn("- the feature Book a visit (fn-book-visit)", page)
+        self.assertEqual((p.stages()["fn-book-visit"], p.stages()["cap-booking"]), ("proposed", "confirmed"))  # and no part it did not change
+        self.assertTrue(p.last_page()["ok"])
+        self.assertEqual(p.stages()["fn-book-visit"], "confirmed")
+
+    def test_S32_putting_a_change_back_keeps_what_an_earlier_run_left_uncommitted(self):
+        class P(AProductThatIsThere):
+            def __init__(q, *args, **more):
+                super().__init__(*args, **more)
+                q.change(PRODUCT + "/care/booking/book-visit.md", "two patients hold the same slot", "two patients hold the same slot or the same room")
+                os.utime(PRODUCT + "/care/booking/book-visit.md", (1700000000, 1700000000))
+            def write_files(q):
+                super().write_files()
+                q.change(PRODUCT + "/care/booking/book-visit.md", "or the same room", "or the same floor")
+        self.refusing("fn-book-visit", why="rooms are right", kind=P)
+        with open(PRODUCT + "/care/booking/book-visit.md", encoding="utf-8") as fh:
+            self.assertIn("two patients hold the same slot or the same room", fh.read())
+
+    def test_S32_a_question_about_a_refused_feature_is_not_settled_as_proposed(self):
+        about = Q2.replace("- Blocking: no", "- Feature: fn-remove-person\n- Blocking: no")
+        class P(AProductThatIsThere):
+            def write_files(q):
+                super().write_files()
+                q.change(PRODUCT + "/QUESTIONS.md", Q2, about)
+        self.refusing("fn-remove-person", kind=P)
+        with open(PRODUCT + "/QUESTIONS.md", encoding="utf-8") as fh:
+            settled = next(ln for ln in fh if ln.startswith("- Q2 "))
+        self.assertIn("the feature was refused: nobody asked for it", settled)
+        self.assertNotIn(": No. Decided", settled)
+
+    def test_S32_when_no_yes_can_be_recorded_the_page_still_names_the_feature(self):
+        p, _ = self.page()
+        write(p.work + "/analysis.json", change(asked="Something else."))
+        self.assertFalse(p.features("--feature", "fn-remove-person=no use", words="yes, not that one")["ok"])
+        with open(p.work + "/last-named.json", encoding="utf-8") as fh:
+            self.assertIn("fn-remove-person", json.load(fh)["confirm"])
+        self.assertEqual(p.stages()["fn-remove-person"], "proposed")
+
+    def test_S32_a_refused_new_feature_never_comes_back_with_its_lines(self):
+        p, out = self.refusing("fn-remove-person")
+        p.fixed(out["prompt"])
+        p.features()
+        p.change(PRODUCT + "/care/removing/capability.md", RULE, "Everybody removes a person")
+        page = self.tree(p.features()["show"])
+        self.assertIn("fn-remove-person  Remove a person (dropped, as you said)", page)
+        self.assertNotIn("hand", page.split("fn-remove-person")[1].split("###")[0])
+        self.assertNotIn("both plans belong", page)
+        self.assertEqual(page.count("(after your correction)"), 1)  # what followed from the refusal was accepted with it
 
     def test_S32_a_no_with_no_reason_or_to_no_feature_of_the_page_records_nothing(self):
         for feature, why, words in (("fn-remove-person", " ", "only with a reason"), ("fn-pay", "no", "confirms no feature fn-pay")):
@@ -417,11 +533,27 @@ class TheLastPage(unittest.TestCase):
         with open(PRODUCT + "/QUESTIONS.md", encoding="utf-8") as fh:
             text = fh.read()
         write(PRODUCT + "/QUESTIONS.md", text.replace("## Settled", Q2.replace("Q2 \u2014 who is told", "Q10 \u2014 who leaves").replace("Is the person told that they were removed?", "Who removes a person now?") + "\n## Settled", 1))
-        write(p.work + "/analysis.json", change(questions=["Q10"]))
+        with open(p.work + "/analysis.json", encoding="utf-8") as fh:
+            said = json.load(fh)
+        write(p.work + "/analysis.json", dict(said, questions=["Q10"]))
         self.assertEqual(p.fixed(out["prompt"])["next"], "go-on")
-        out = p.features()
-        self.assertEqual((out["next"], out.get("again")), ("ask", True), out)
-        self.assertIn("Who removes a person now?", out["show"])
+        for _ in range(2):  # until the person answered it
+            out = p.features()
+            self.assertEqual((out["next"], out.get("again")), ("ask", True), out)
+            self.assertIn("Who removes a person now?", out["show"])
+            self.assertIn("You refused fn-remove-person", out["why"])
+        p.show(out["page"])
+        p.say("yes, approved")
+        self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
+        self.assertEqual(p.features()["next"], "go-on")
+
+    def test_S33_another_word_on_what_is_asked_after_a_refusal_brings_the_page_back(self):
+        p, out = self.refusing("fn-remove-person")
+        with open(p.work + "/analysis.json", encoding="utf-8") as fh:
+            said = json.load(fh)
+        write(p.work + "/analysis.json", dict(said, asked="Nobody wants to remove a person."))
+        p.fixed(out["prompt"])
+        self.assertTrue(p.features()["again"])
 
     def test_S33_a_rule_that_begins_with_a_word_on_stages_is_a_change_like_any_other(self):
         strip = lambda t: features.STAGE_LINE.sub("", t).split()  # noqa: E731
@@ -582,6 +714,8 @@ class ABug(unittest.TestCase):
         import subprocess
         p.run.data["home_head"] = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         p.run.save()
+        os.remove(p.work + "/before.zip")
+        features.keep_before(p.run)  # the page was wrong before the run
         result = cpm.with_analysis(cpm.check(PRODUCT), p.issue)
         self.assertTrue(result["ok"], result)
         self.assertIn("[criteria]", " ".join(result["warnings"]))

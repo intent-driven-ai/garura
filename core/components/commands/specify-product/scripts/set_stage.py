@@ -112,6 +112,26 @@ def apply(product, stage, date, ids, why=""):
     return list(ids)
 
 
+def reopen(product, ids):
+    """A confirmed part whose page a run changed waits for the person's word again: proposed, on its page and in the index. Returns those it changed."""
+    path = os.path.join(product, "_index.yaml")
+    with open(path, encoding="utf-8") as fh:
+        idx = yaml.safe_load(fh) or {}
+    done = [e for k in KINDS for e in idx.get(k) or [] if isinstance(e, dict) and e.get("id") in ids and stage_word(e) == "confirmed"]
+    for e in done:
+        e["stage"] = "proposed"
+        page = os.path.join(product, str(e.get("page")))
+        if os.path.isfile(page):
+            with open(page, encoding="utf-8") as fh:
+                text = fh.read()
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write(STAGE_LINE.sub(lambda m: m.group(1) + "proposed", text, count=1))
+    if done:
+        with open(path, "w", encoding="utf-8") as fh:
+            yaml.safe_dump(idx, fh, sort_keys=False, allow_unicode=True)
+    return [e["id"] for e in done]
+
+
 def stage_word(entry):
     return (str(entry.get("stage") or "").split() or [""])[0].lower()
 
@@ -219,15 +239,19 @@ def main(argv):
             return refuse(str(exc))
     if a.approve:  # the check alone runs after the yes: no agent, and no second review (S5)
         import check_product_model
-        out["settled"] = settle(a.product, a.date, only=asked_on_last_page(a.issue_dir) if a.issue_dir else None)
+        out["settled"] = settle(a.product, a.date, only=asked_on_last_page(a.issue_dir) if a.issue_dir else None, issue_dir=a.issue_dir)
         found = check_product_model.check(a.product)
         out.update(ok=found["ok"], errors=found["errors"])
     print(json.dumps(out))
     return 0 if out["ok"] else 1
 
 
-def decide(product, said):
-    """One line for each decision under README's Decisions, when it has that part."""
+WRITTEN = "decided.json"
+
+
+def decide(product, said, issue_dir=None):
+    """One line for each decision under README's Decisions, when it has that part. Of a run (`issue_dir`) they are kept beside it, word for word: the
+    person knows them, so they bring no page back (features.py)."""
     readme = os.path.join(product, "README.md")
     if not said or not os.path.isfile(readme):
         return
@@ -240,9 +264,22 @@ def decide(product, said):
         words = words[:at].rstrip("\n") + "\n" + "".join("- %s\n" % line for line in said) + ("\n" if nxt else "") + words[at:]
         with open(readme, "w", encoding="utf-8") as fh:
             fh.write(words)
+        if issue_dir:
+            path = os.path.join(places.path("context", issue_dir=issue_dir.rstrip("/")), "specify-product", WRITTEN)
+            before = written_by_script(path)
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(before + list(said), fh, indent=1, ensure_ascii=False)
 
 
-def settle(product, date, only=None, answers=None):
+def written_by_script(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return list(json.load(fh))
+    except (OSError, ValueError):
+        return []
+
+
+def settle(product, date, only=None, answers=None, issue_dir=None):
     """Each open question with a proposed answer, settled as proposed: one line at the top of Settled, and one under README's
     Decisions. A question's block goes from wherever it stands, above or below Settled. `only` limits it to those questions;
     `answers` ({Q4: the person's words}) settles a question as the person answered it."""
@@ -274,7 +311,7 @@ def settle(product, date, only=None, answers=None):
     text = body.rstrip("\n") + "\n\n## Settled\n" + "".join(line + "\n" for line in lines) + rest
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text.rstrip("\n") + "\n")
-    decide(product, [line[2:] for line in lines])
+    decide(product, [line[2:] for line in lines], issue_dir)
     return done
 
 

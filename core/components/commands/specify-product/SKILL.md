@@ -123,7 +123,7 @@ On an explicit yes: `python3 <S>/run_check.py stop --command specify-product --i
 keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named, its features too, and each business intent whose capabilities
 are all confirmed, settles each question the page asked as proposed and runs the check only, with no agent (S5, S32). Not `ok`: do what `plain` says. When they say yes and refuse a feature in the same reply: in place of that line, `python3 <C>/scripts/features.py refuse --issue-dir <I> --answer
 "<their words, as typed>" --feature fn-x="<their why>" [--feature ...]`, by the feature's id on the page, and the loop (S32). A no with no reason is refused: ask why.
-When they correct something, or answer a question otherwise: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words,
+When they correct something, or answer a question otherwise, also when they refuse a feature beside it: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words,
 as typed>"`, the loop, and this step again, without a new review. Nothing is confirmed before their yes to that page. Never confirm without the person's explicit yes.
 
 Not from code, after the yes: `python3 <C>/scripts/features.py next --issue-dir <I>`, and the loop, again at each `go-on` of `handoff.py next`, until it says `go-on` itself.

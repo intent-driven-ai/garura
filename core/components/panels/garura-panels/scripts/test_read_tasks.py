@@ -288,11 +288,17 @@ class ARunThatGoesOn(Case):
         self.look()
         yes = self.task("Your yes to the model")
         self.assertEqual((yes["state"], yes["question"]), ("yours", "May a patient cancel on the day itself?"))
-        self.assertNotIn("Your yes to the features", [t["name"] for t in self.phase("Spec")["tasks"]])  # one yes confirms them too (#1283)
         self.assertEqual((self.states()["Spec"], self.phase("Spec")["yours"]), ("yours", 1))
         self.run_of("specify-product", stops=[{"stop": "human.specify-product", "at": self.now - 30, "answer": "yes", "page": digest}])
         self.look("--busy")
         self.assertEqual(self.task("Your yes to the model")["state"], "done")
+
+    def test_one_yes_confirms_the_features_too_so_no_task_asks_for_them(self):
+        """#1283."""
+        self.spec()
+        self.look("--busy")
+        names = [t["name"] for t in self.phase("Spec")["tasks"]]
+        self.assertEqual(("Your yes to the model" in names, "Your yes to the features" in names), (True, False))
 
     def test_from_code_the_page_of_a_capabilitys_features_is_a_task(self):
         self.spec()

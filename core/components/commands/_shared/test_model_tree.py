@@ -74,6 +74,17 @@ class Rows(unittest.TestCase):
         self.assertEqual([r[:2] for r in rows], [["Not asked for: a loan", "Asked for: a loan"]])
         self.assertEqual([r[:2] for r in mt.rows("## Visit\n- one\n- two\n", "## Appointment\n- one\n- two\n")], [["Heading: Visit", "Heading: Appointment"]])
 
+    def test_S33_only_a_line_that_names_sources_and_nothing_else_is_left_out(self):
+        for source in ("- brief.md:3", "- [12] person: a-b.md:5-7, 9", "- [3] document: garura:core/x/SKILL.md:12; code: garura:a/b.py:7", "- Checked against: garura 4333345d52f8", "**Source:** [1] to [12]"):
+            self.assertTrue(mt.only_sources(source), source)
+        for said in ("- brief.md:3, and the list is sent out", "**Source:** the owner allows it", "- never"):
+            self.assertFalse(mt.only_sources(said), said)
+        self.assertIn(("**Stage:** is no stage".replace("**", ""), ""), mt.lines_of("**Stage:** is no stage\n"))
+
+    def test_S33_a_replaced_and_a_dropped_part_say_so(self):
+        self.assertEqual([mt.state_of("x", {"x": page(**more)}) for more in ({"replaced": True}, {"dropped": True, "new": False}, {"taken_out": True}, {"new": True}, {})],
+                         [" (replaced)", " (dropped, as you said)", " (taken out)", " (new)", ""])
+
     def test_S33_a_line_that_stood_twice_and_stands_once_is_shown(self):
         self.assertEqual([r[:2] for r in mt.rows("- a rule\n- a rule\n", "- a rule\n")], [["a rule", None]])
 
@@ -142,6 +153,7 @@ class Tree(unittest.TestCase):
         said = self.drawn({"care/booking/book.md": page((None, "new")), "care/booking/capability.md": page((None, "a rule"))}, now=both, then=both)
         self.assertEqual((said.count("a rule"), said.count("cap-booking")), (1, 2))  # Q68: named again under the other intent, only to show the place
         self.assertLess(said.index("a rule"), said.index("bi-2  Fewer calls"))
+        self.assertIn("cap-booking  Booking (its changes stand under bi-1)", said)
 
     def test_S33_a_part_that_was_taken_out_keeps_the_place_it_had(self):
         now = dict(INDEX, features=[])

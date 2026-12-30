@@ -819,7 +819,7 @@ def check_form(run, role, form, state):
         if is_area(e) and place_from_a_hint(e["because"], ""):
             wrong.append("`ask` about %s gives a place as a reason, and %s: ask the place as a question of `product`, with your proposed answer" % (e["decides"], NO_COUNTRY))
     lead = lead_of(run.manifest()) or {}
-    if form.get("assumptions") and lead.get("assumes") == "never" and form["role"] == lead["role"]:
+    if form.get("assumptions") and lead.get("assumes") == "never" and role == lead["role"]:
         return wrong + ["leave `assumptions` out: this work assumes nothing. Cite the source that says it, or ask it as a question in %s" % run.fill(lead.get("questions") or "`ask`")]
     for a in form.get("assumptions") or []:
         path = a["rests_on"].split(":")[0].strip()

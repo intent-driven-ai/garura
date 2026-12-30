@@ -148,12 +148,14 @@ class TheSecondPage(unittest.TestCase):
         analysis.keep_shown(self.run_, self.ask)
         self.ask["changed"]["pages"]["care/booking/move.md"]["rows"][0][1] = "Given x, then w"
         self.ask["asked"] = "Patients want to move a visit at once."
+        self.ask["why"]["says"] = "They phone for it each day."
         for _ in range(2):
             part, opening, _a = self.part('- "not z, w"')
             self.assertLess(part.index('- "not z, w"'), part.index("bi-1"))
             self.assertEqual(part.count("not z, w"), 1)
             self.assertIn("now (after your correction):  Given x, then w", part)
             self.assertIn("at once. (after your correction)", opening)
+            self.assertTrue(dict(analysis.page_parts(_a))["Why is this needed"].endswith("(after your correction)"))
             self.assertNotIn("new (after", part)
             analysis.keep_shown(self.run_, self.ask)
 
