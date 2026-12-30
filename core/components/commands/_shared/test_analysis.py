@@ -130,14 +130,31 @@ class TheSecondPage(unittest.TestCase):
         self.assertNotIn("more line", self.again(changed={"pages": {"care/booking/move.md": {"title": "x", "lines": ["a", "b", "c"]}}, "assumptions": []}))
 
     def test_defect_1280_a_line_of_a_must_not_list_keeps_its_heading(self):
-        page = "**Must not:**\n- Write to the wall [8].\n- Show the model [1]. It went.\n**Stage:** proposed\n- Expectation:\n  - Rules:\n    - Pay once.\n- Out of scope:\n  - people\n"
+        page = "**Must not:**\n- Write to the wall [8].\n- Show the model [1]. It went.\n**Stage:** proposed\n- Expectation:\n  - Rules:\n    - Pay once.\n- Out of scope:\n  - people\n- What it sends: nothing\n\n- When it is refused:\n\n  - no slot\n- Kept: the visit\n"
         under = analysis.under_a_limit(page)
         self.assertEqual((under[analysis.flat("Write to the wall [8].")], under[analysis.flat("Show the model.")]), ("Must not", "Must not"))
-        self.assertNotIn(analysis.flat("Pay once."), under)
+        for free in ("Pay once.", "What it sends: nothing", "Kept: the visit"):
+            self.assertNotIn(analysis.flat(free), under)
+        self.assertEqual((under["people"], under["no slot"]), ("Out of scope", "When it is refused"))
         ask = copy.deepcopy(WhatWasAsked.ASK)
         ask["changes"][1]["now"] = ["Show the model [1]."]
         ask["changed"]["pages"]["intents/bi-1.md"] = {"title": "x", "lines": ["- Show the model [1]."], "under": under}
         self.assertIn("- It says: Must not: Show the model.", dict(analysis.page_parts(ask))["Changes to business intents"])
+
+    def test_defect_1280_a_line_that_moved_out_of_such_a_list_has_the_heading_only_where_it_stood(self):
+        ask = copy.deepcopy(WhatWasAsked.ASK)
+        ask["changes"][0].update(said=["Pay by cash."], now=["Pay by cash."])
+        ask["changed"]["pages"]["care/booking/move.md"].update(under_then={"pay by cash": "Out of scope"}, under={})
+        text = dict(analysis.page_parts(ask))["Changes to features"]
+        self.assertIn("- It said: Out of scope: Pay by cash.\n- Now it says: Pay by cash.", text)
+
+    def test_defect_1280_a_part_that_is_replaced_now_or_an_old_line_quoted_anew_is_said(self):
+        pages = copy.deepcopy(WhatWasAsked.ASK["changed"])
+        pages["pages"]["care/booking/move.md"]["replaced"] = True
+        self.assertEqual(self.again(changed=pages), "- A patient moves a visit. New: This part is replaced.")
+        changes = copy.deepcopy(WhatWasAsked.ASK["changes"])
+        changes[0]["said"] = ["Never do z"]
+        self.assertIn("It said: Never do z.", self.again(changes=changes))
 
 
 class WhereItCameFrom(unittest.TestCase):

@@ -319,13 +319,17 @@ TURNS = re.compile(r"^\s*(?:[-*]\s+)?\**([^:*]*\b(?:not|never|out of scope|refus
 
 
 def under_a_limit(page):
-    """{a line of a list, as its words: the heading it stands under}, where that heading turns its meaning round: "Must not", "Never"."""
-    out, head = {}, None
+    """{a line of a list, as its words: the heading it stands under}, where that heading turns its meaning round: "Must not", "Out of scope".
+    A heading that is a line of a list itself holds only the lines set in deeper than it."""
+    out, head, deep = {}, None, -1
     for line in unwrapped(page):
-        m = TURNS.match(line)
+        m, indent = TURNS.match(line), len(line) - len(line.lstrip())
+        item = re.match(r"\s*(?:[-*]|\d+[.)])\s", line)
         if m:
-            head = m[1].strip()
-        elif not re.match(r"\s*(?:[-*]|\d+[.)])\s", line) or re.match(r"\s*(?:[-*]\s+)?\**[^:*]+:\**\s*$", line):
+            head, deep = m[1].strip(), indent if item else -1
+        elif not line.strip():
+            continue
+        elif not item or indent <= deep:
             head = None
         elif head:
             text = re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", line)
@@ -451,9 +455,9 @@ def ask_parts(a):
         for c in [c for c in listed(a.get("changes")) if level_of(c.get("page")) == level]:
             said, now, known = quotes_of(c, "said"), quotes_of(c, "now"), by_page.get(c.get("page")) or {}
             text += ["", "**%s**%s" % (stop_page.literal(one_line(c.get("title"))), " (new)" if known.get("new") else " (replaced)" if known.get("replaced") else " (taken out)" if known.get("taken_out") else "")]
-            heads = known.get("under") or {}
-            headed = lambda q: ("%s: " % heads[flat(q)] if flat(q) in heads else "") + quoted(q)  # noqa: E731
-            text += ["- It said: " + headed(q) for q in said] + ["- %s" % ("Now it says: " if said else "It says: ") + headed(q) for q in now]
+            headed = lambda q, heads: ("%s: " % heads[flat(q)] if flat(q) in heads else "") + quoted(q)  # noqa: E731
+            was, is_ = known.get("under_then") or {}, known.get("under") or {}  # a line may have moved out of such a list, or into it
+            text += ["- It said: " + headed(q, was) for q in said] + ["- %s" % ("Now it says: " if said else "It says: ") + headed(q, is_) for q in now]
             left = lambda lines, quotes: [ln for ln in lines or [] if not {flat(ln), flat(LABEL.sub("", ln))} & {flat(q) for q in quotes}]  # noqa: E731
             gone = left(known.get("gone"), said)
             limits = limits_of(gone, stands)
@@ -741,10 +745,11 @@ def lines_seen(a):
     for name, text in ask_parts(a):
         under = name
         for ln in text.splitlines():
-            title = re.match(r"\*\*(.+?)\*\*(?: \([a-z ]+\))?$", ln)
+            title = re.match(r"\*\*(.+?)\*\*(?: \(([a-z ]+)\))?$", ln)
             if title:
                 under = title[1]
-            elif ln.strip() and not COUNTED.match(re.sub(r"^- ", "", ln)) and not ln.startswith("- It said: "):  # what stood there before this work stays as it was
+                out += [[under, "This part is %s." % title[2]]] if title[2] else []
+            elif ln.strip() and not COUNTED.match(re.sub(r"^- ", "", ln)):
                 out.append([under, re.sub(r"^- (?:(?:Now it|It) says: )?", "", ln)])
     return out
 
@@ -754,13 +759,14 @@ def seen_again(then, now):
     old, new = [x for x in then if x not in now], [x for x in now if x not in then]
     out = []
     for under, line in new:
-        like = max([x for x in old if x[0] == under], key=lambda x: difflib.SequenceMatcher(None, x[1], line).ratio(), default=None)
+        before = line.startswith("It said: ")  # what the model said before this work is compared only with its like
+        like = max([x for x in old if x[0] == under and x[1].startswith("It said: ") == before], key=lambda x: difflib.SequenceMatcher(None, x[1], line).ratio(), default=None)
         if like and difflib.SequenceMatcher(None, like[1], line).ratio() > 0.5:
             old.remove(like)
             out.append("- %s. It said: %s Now: %s" % (under, like[1], line))
         else:
             out.append("- %s. New: %s" % (under, line))
-    return out + ["- %s. Gone: %s" % (under, line) for under, line in old]
+    return out + ["- %s. No longer: %s" % (under, line) for under, line in old]
 
 
 COUNTS_ONLY = "- Only lines that this page counts and does not quote changed. The pages under Full files hold them."
@@ -777,7 +783,9 @@ def changed_since_shown(run, a, said=None, than=SHOWN):
     lines = ["You said: \"%s\"" % stop_page.literal(" ".join(said.split()))] if not blank(said) else []
     if before.get("started") != run.data.get("started"):
         return lines or ["First time."]
-    if is_ask(a) and "lines" in before:
+    if is_ask(a) and "lines" not in before:  # a page that was shown before Garura kept its lines
+        return lines or ([] if before.get("analysis") == as_text(a) else ["- The page is not the one you saw before, and what differs cannot be listed line by line."]) or ["Nothing changed since you saw this page."]
+    if is_ask(a):
         differs = seen_again(before["lines"], lines_seen(a))
         same = before.get("analysis") == as_text(a)
         return lines + (differs or (["Nothing changed since you saw this page."] if same else [COUNTS_ONLY]))
