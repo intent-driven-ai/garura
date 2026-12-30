@@ -270,6 +270,23 @@ class ThePageOfAFix(unittest.TestCase):
         self.assertNotIn("## Context", page)
         self.assertIn('could not get the guidance for "guard a promise"', page)
 
+    def test_a_fault_the_doubt_check_found_cannot_be_missing_from_the_page(self):
+        p = self.project()
+        write(p.work + "/doubt.md", "- src/book.py: it breaks refunds (fn-book)\n")
+        for doubt in (None, ["it breaks refunds"], [{"found": "it breaks refunds"}]):
+            write(p.work + "/analysis.json", but(doubt=doubt))
+            out = self.page(p, "--doubt")
+            self.assertFalse(out["ok"], doubt)
+        write(p.work + "/analysis.json", but(doubt=[{"look": 1, "found": "it breaks refunds", "then": "A real fault: refunds are left out."}]))
+        self.assertIn("it breaks refunds. A real fault: refunds are left out.", self.page(p, "--doubt")["show"])
+
+    def test_a_no_ends_the_yes_that_was_there(self):
+        import doubt
+        p = self.project()
+        self.assertTrue(self.approved(p)["ok"])
+        self.assertTrue(run_check.record_stop(p.run, "no, not this way", projects=p.projects, declined=True)["ok"])
+        self.assertIsNone(doubt.yes_of(p.work))
+
     def test_a_fix_that_stopped_to_ask_shows_its_questions_with_no_analysis(self):
         p = self.project()
         write(p.work + "/ask-draft.md", PAGE)

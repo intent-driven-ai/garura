@@ -241,6 +241,8 @@ def check(args):
     """The whole file, and for several findings fixed together each item of it as an analysis of its own."""
     a = read_json(args.analysis, "analysis")
     items = analysis.listed(a.get("items"))
+    if len(args.findings or []) > 1 and not items:
+        return {"ok": False, "outcome": a.get("outcome"), "warnings": [], "errors": ["The analysis has no items: each of %s needs one of its own." % ", ".join(args.findings)]}
     whole = [] if a.get("outcome") not in ("fix", "test") else ["%s." % p.rstrip(".") for p in analysis.problems(
         a, analysis.FIX, args.product if a.get("model") != "absent" else None, args.repo)] + rewritten_problems(a, args.repo)
     whole += ["%s." % p for p in analysis.item_problems(a)]

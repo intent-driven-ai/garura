@@ -670,6 +670,8 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
             approvals.add(os.path.join(run.root, run.dir), approval_of(run.command, entry))
         if about and not declined:
             keep_yes(run, entry, text, projects)
+        elif declined and run.command == "fix-work" and os.path.exists(os.path.join(run.root, run.work, "answer.json")):
+            os.remove(os.path.join(run.root, run.work, "answer.json"))  # a no ends the yes that was there, also for the next run
     run.data["stops"].append(entry)
     run.save()
     usage.keep(run, projects)

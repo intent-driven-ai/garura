@@ -128,7 +128,7 @@ def problems(a, kind, product=None, code=".", base="HEAD"):
     if named:
         say("The first sentences name the file %s: say it in the person's words" % named[0])
     for where, key, name in ((a, "assumptions", "assumptions"), (block(a, "blast_radius"), "tests", "the tests of the blast radius"), (block(a, "history"), "looked", "what was looked at"),
-                             (block(a, "context"), "sources", "the sources"), (block(a, "approach"), "rests_on", "what the approach rests on")):
+                             (block(a, "context"), "sources", "the sources"), (block(a, "approach"), "rests_on", "what the approach rests on"), (a, "items", "its items")):
         value = where.get(key)
         if value is not None and (not isinstance(value, list) or any(not isinstance(v, dict) for v in value)):  # else it would be left off the page, and nobody would know
             say("The analysis writes %s in a form the page cannot show: a list, with an object for each" % name)
@@ -387,6 +387,23 @@ def said_otherwise(a, text):
     return other + [name for name, said in page_parts(a) if " ".join(body.get(name.lower(), "").split()) != " ".join(said.split())]
 
 
+def doubt_problem(a, work):
+    """Why the page may not speak of the doubt check yet, or None: a look found faults, and the analysis does not say what became of them."""
+    doubt = a.get("doubt")
+    if doubt is not None and (not isinstance(doubt, list) or any(not isinstance(f, dict) or blank(f.get("found")) or blank(f.get("then")) for f in doubt)):
+        return "The analysis writes what the doubt check found in a form the page cannot show: a list, with look, found and then for each"
+    for n, name in enumerate(("doubt.md", "doubt-2.md"), 1):
+        try:
+            with open(os.path.join(work, name), encoding="utf-8") as fh:
+                found = len(re.findall(r"(?m)^- \S", fh.read()))
+        except OSError:
+            continue
+        said = len([f for f in listed(doubt) if (f.get("look") or 1) == n])
+        if said < found:
+            return "The %s look found %d fault%s, and the analysis says what became of %d: put each under doubt" % (("first", "second")[n - 1], found, "" if found == 1 else "s", said)
+    return None
+
+
 def doubt_lines(a, looked):
     """What the fresh reviewers of a risky approach found, as the analyst classed it, or that nobody looked."""
     if not looked:
@@ -523,6 +540,9 @@ def page(command, issue_dir, doubt=False, said=None, root=".", not_risky=None):
     product = places.path("product", root, issue_dir=issue_dir)
     parts = page_parts(a)
     if doubt:
+        wrong = doubt_problem(a, work)
+        if wrong:
+            return {"ok": False, "errors": [wrong], "plain": wrong + "."}
         looked = sum(doubts.is_found(work, n, root=root) for n in ("doubt.md", "doubt-2.md"))
         parts = [(n, t + "\n\n### %s\n%s" % (stop_page.DOUBTED, "\n".join(doubt_lines(a, looked))) if n == "Context" else t) for n, t in parts]
     clear = None if doubt else doubts.clear_of(work)
