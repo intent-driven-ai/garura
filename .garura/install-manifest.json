@@ -145,8 +145,6 @@
       }
     },
     "tools_gitignore": ".garura/core/tools/.gitignore",
-    "retired": [
-      ".claude/skills/author-defect-analysis"
-    ]
+    "retired": []
   }
 }
