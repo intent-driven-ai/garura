@@ -10,6 +10,7 @@
 
 **Fixed**
 - The last page of `/specify-product` shows the change you approve, and no other part of the product (#1262)
+- A page of `/specify-product` that is shown again says in plain lines what is different, a line of a "Must not" list keeps its heading, and a correction no longer gets stuck (#1280)
 
 ## v3.1.0 — Garura becomes 11 commands (25 December 2026)
 

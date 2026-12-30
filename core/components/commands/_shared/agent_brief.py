@@ -133,6 +133,7 @@ class Limits:
             self.says[kind] = k["says"]
             self.paths += [(to_regex(places.pattern(p, root)), p.startswith("~/"), kind) for p in k.get("paths") or []]
             self.commands += [(re.compile(c), kind) for c in k.get("commands") or []]
+        self.may_open_paths = entry.get("may_open") or []
         self.may_open = [to_regex(places.pattern(p, root)) for p in entry.get("may_open") or []]
         # what this run wrote for this agent alone: the answers, the findings or the result of a check it starts from
         self.may_open.append(to_regex(places.pattern("<issues>/*/<context>/*/to-%s-*.json" % agent, root)))
@@ -341,7 +342,16 @@ def round_of(folder, run, label):
     return earlier + 1
 
 
-def compose(label, number, limits, words):
+def yours(limits, run, root):
+    """The files of this command's own working folder that the agent may open although a kind of thing it never gets holds them: a brief that
+    only forbids would keep it from the file it has to correct (#1280)."""
+    context, command = os.path.split(os.path.normpath(run))
+    mine = "<context>/%s/" % OF_REPOSITORY.sub(r"\1", "/context/" + command).rsplit("/", 1)[1]
+    paths = [os.path.join(context, command, p.split(mine, 1)[1]) for p in limits.may_open_paths if mine in p]
+    return [p for p in paths if p.endswith("**") or "*" not in p and os.path.isfile(os.path.join(root, p))]
+
+
+def compose(label, number, limits, words, own=()):
     lines = ["# Brief: %s %d" % (label["agent"], number), "",
              "Job: %s%s%s." % (label["job"], " for task %s" % label["task"] if label["task"] else "",
                                "" if label["job"] == "doubt" else ", round %d" % label["round"])]  # a doubter is not told it is the second
@@ -363,6 +373,7 @@ def compose(label, number, limits, words):
                   " The pages listed above are yours to open." if label["pages"] else ""), ""]
     lines += ["- %s" % limits.says[k] for k in limits.kinds]
     lines += ["- written since the tests were asked for: `%s`" % d for d in limits.denied]
+    lines += ["", "These are yours all the same, to open and, where your job asks for it, to change:", ""] + ["- `%s`" % p for p in own] if own else []
     return "\n".join(lines) + "\n"
 
 
@@ -487,7 +498,7 @@ def write_brief(args, root="."):
     label["round"] = round_of(folder, args.run, label)
     if place.apart or place.whole:
         label["where"] = folders_in_words(place)
-    text = compose(label, number, limits, words)
+    text = compose(label, number, limits, words, yours(limits, args.run, root))
     label["hash"] = digest(label, text)
     with open(path, "x", encoding="utf-8") as fh:
         fh.write(text)

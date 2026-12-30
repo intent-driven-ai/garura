@@ -306,6 +306,16 @@ class TheLastPage(unittest.TestCase):
         self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
         self.assertEqual(p.features()["next"], "go-on")
 
+    def test_defect_1280_a_corrected_page_says_what_is_different_and_prints_no_raw_line_of_the_model(self):
+        p, _ = self.page()
+        write(p.work + "/analysis.json", change(asked="An administrator wants to remove a person who left at once."))
+        out = p.cli("page")[1]
+        changed = out["show"].split("## What changed since last time\n")[1].split("\n## ")[0]
+        self.assertIn("What is asked. It said: **New requirement.** An administrator wants to remove a person who left, and hand", changed)
+        self.assertIn("Now: **New requirement.** An administrator wants to remove a person who left at once.", changed)
+        self.assertNotIn("removal.md", changed)
+        self.assertEqual(len([ln for ln in changed.splitlines() if ln.startswith("- ")]), 1)
+
     def test_S33_after_the_yes_an_analysis_that_no_longer_says_what_the_model_holds_is_refused(self):
         p, _ = self.page()
         self.assertTrue(p.last_page()["ok"])

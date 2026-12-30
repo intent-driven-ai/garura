@@ -61,6 +61,7 @@ It prints one line of JSON. Exit 0 when ok, 1 when not, 2 when something cannot 
 Python 3 with PyYAML.
 """
 import argparse
+import difflib
 import json
 import os
 import re
@@ -314,6 +315,24 @@ def is_bug(a):
     return " ".join(str(a.get("kind") or "").lower().split()) == BUG
 
 
+TURNS = re.compile(r"^\s*(?:[-*]\s+)?\**([^:*]*\b(?:not|never|out of scope|refused)\b[^:*]*):\**\s*$", re.I)
+
+
+def under_a_limit(page):
+    """{a line of a list, as its words: the heading it stands under}, where that heading turns its meaning round: "Must not", "Never"."""
+    out, head = {}, None
+    for line in unwrapped(page):
+        m = TURNS.match(line)
+        if m:
+            head = m[1].strip()
+        elif not re.match(r"\s*(?:[-*]|\d+[.)])\s", line) or re.match(r"\s*(?:[-*]\s+)?\**[^:*]+:\**\s*$", line):
+            head = None
+        elif head:
+            text = re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", line)
+            out.update({flat(t): head for t in [text] + re.split(r"(?<=[.!?])\s+", text) if flat(t)})
+    return out
+
+
 def level_of(page):
     """Which part of the model a page is: a business intent, a capability, a feature, or none of these (a domain, what the product keeps)."""
     page = str(page or "")
@@ -432,7 +451,9 @@ def ask_parts(a):
         for c in [c for c in listed(a.get("changes")) if level_of(c.get("page")) == level]:
             said, now, known = quotes_of(c, "said"), quotes_of(c, "now"), by_page.get(c.get("page")) or {}
             text += ["", "**%s**%s" % (stop_page.literal(one_line(c.get("title"))), " (new)" if known.get("new") else " (replaced)" if known.get("replaced") else " (taken out)" if known.get("taken_out") else "")]
-            text += ["- It said: " + quoted(q) for q in said] + ["- %s" % ("Now it says: " if said else "It says: ") + quoted(q) for q in now]
+            heads = known.get("under") or {}
+            headed = lambda q: ("%s: " % heads[flat(q)] if flat(q) in heads else "") + quoted(q)  # noqa: E731
+            text += ["- It said: " + headed(q) for q in said] + ["- %s" % ("Now it says: " if said else "It says: ") + headed(q) for q in now]
             left = lambda lines, quotes: [ln for ln in lines or [] if not {flat(ln), flat(LABEL.sub("", ln))} & {flat(q) for q in quotes}]  # noqa: E731
             gone = left(known.get("gone"), said)
             limits = limits_of(gone, stands)
@@ -708,7 +729,41 @@ def page(command, issue_dir, doubt=False, said=None, root=".", not_risky=None):
 
 def keep_shown(run, a, name=SHOWN):
     with open(os.path.join(run.root, run.work, name), "w", encoding="utf-8") as fh:
-        json.dump({"started": run.data.get("started"), "analysis": as_text(a)}, fh, indent=1, ensure_ascii=False)
+        json.dump({"started": run.data.get("started"), "analysis": as_text(a), **({"lines": lines_seen(a)} if is_ask(a) else {})}, fh, indent=1, ensure_ascii=False)
+
+
+COUNTED = re.compile(r"^(?:[^:]*: )?\d+ (?:more lines?|things? w)")  # a line that only says how many
+
+
+def lines_seen(a):
+    """[[what it stands under, the line]] of all that a person read on the page of what was asked, without the lines that only count."""
+    out = [["What is asked", re.sub(r"^- ", "", ln)] for ln in opening(a).splitlines() if ln.strip()]
+    for name, text in ask_parts(a):
+        under = name
+        for ln in text.splitlines():
+            title = re.match(r"\*\*(.+?)\*\*(?: \([a-z ]+\))?$", ln)
+            if title:
+                under = title[1]
+            elif ln.strip() and not COUNTED.match(re.sub(r"^- ", "", ln)) and not ln.startswith("- It said: "):  # what stood there before this work stays as it was
+                out.append([under, re.sub(r"^- (?:(?:Now it|It) says: )?", "", ln)])
+    return out
+
+
+def seen_again(then, now):
+    """What is different on the page, line by line, as a person reads it: what a line said and what it says now, what is new and what is gone."""
+    old, new = [x for x in then if x not in now], [x for x in now if x not in then]
+    out = []
+    for under, line in new:
+        like = max([x for x in old if x[0] == under], key=lambda x: difflib.SequenceMatcher(None, x[1], line).ratio(), default=None)
+        if like and difflib.SequenceMatcher(None, like[1], line).ratio() > 0.5:
+            old.remove(like)
+            out.append("- %s. It said: %s Now: %s" % (under, like[1], line))
+        else:
+            out.append("- %s. New: %s" % (under, line))
+    return out + ["- %s. Gone: %s" % (under, line) for under, line in old]
+
+
+COUNTS_ONLY = "- Only lines that this page counts and does not quote changed. The pages under Full files hold them."
 
 
 def changed_since_shown(run, a, said=None, than=SHOWN):
@@ -722,6 +777,10 @@ def changed_since_shown(run, a, said=None, than=SHOWN):
     lines = ["You said: \"%s\"" % stop_page.literal(" ".join(said.split()))] if not blank(said) else []
     if before.get("started") != run.data.get("started"):
         return lines or ["First time."]
+    if is_ask(a) and "lines" in before:
+        differs = seen_again(before["lines"], lines_seen(a))
+        same = before.get("analysis") == as_text(a)
+        return lines + (differs or (["Nothing changed since you saw this page."] if same else [COUNTS_ONLY]))
     differs = doubts.difference({"analysis": before.get("analysis")}, {"analysis": as_text(a)})
     return (lines + (["- It said: %s. Now it says: %s." % tuple(stop_page.literal(d) for d in differs)] if differs else [])) or ["Nothing changed since you saw this page."]
 

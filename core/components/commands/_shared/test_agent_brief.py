@@ -6,8 +6,10 @@
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -224,6 +226,24 @@ class Briefs(unittest.TestCase):
         self.assertEqual(self.brief("nobody")[0], 2)
         self.assertEqual(self.brief("code-builder", "--input", "no path")[0], 2)
         self.assertIn("does not exist", self.refused("code-builder", ".garura/product/arch/none.md"))
+
+
+class WhatIsTheirsAllTheSame(unittest.TestCase):
+    """#1280: a brief that forbids the working files also names those the agent has to correct."""
+
+    def test_defect_1280_the_product_managers_brief_names_the_analysis_it_corrects(self):
+        root, run = tempfile.mkdtemp(), ".garura/project/issues/7/context/specify-product"
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        limits = agent_brief.Limits("product-manager", agent_brief.read_limits(), root)
+        self.assertNotIn("analysis.json", " ".join(agent_brief.yours(limits, run, root)))
+        os.makedirs(os.path.join(root, run))
+        write(os.path.join(root, run, "analysis.json"), "{}")
+        own = agent_brief.yours(limits, run, root)
+        self.assertIn(run + "/analysis.json", own)
+        label = {"agent": "product-manager", "job": "fix", "task": None, "round": 1, "inputs": [], "pages": []}
+        after = agent_brief.compose(label, 1, limits, ["Fix it."], own).split("## Never open")[1]
+        self.assertIn("These are yours all the same", after)
+        self.assertIn("/analysis.json`", after)
 
 
 class Patterns(unittest.TestCase):

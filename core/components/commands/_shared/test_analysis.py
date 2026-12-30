@@ -115,6 +115,31 @@ class WhatWasAsked(unittest.TestCase):
         self.assertIn("writes said or now of x.md", " ".join(analysis.ask_problems(dict(self.ASK, changes=[{"page": "x.md", "now": "one text"}]))))
 
 
+class TheSecondPage(unittest.TestCase):
+    """#1280: the page that is shown again says what is different as a person reads it, and no raw line of the model."""
+
+    def again(self, **more):
+        now = copy.deepcopy(dict(WhatWasAsked.ASK, **more))
+        return "\n".join(analysis.seen_again(analysis.lines_seen(WhatWasAsked.ASK), analysis.lines_seen(now)))
+
+    def test_defect_1280_only_lines_the_person_saw_are_compared_each_with_its_part(self):
+        changes = copy.deepcopy(WhatWasAsked.ASK["changes"])
+        changes[0]["now"] = ["Given x, then w (A3)"]
+        said = self.again(changes=changes)
+        self.assertEqual(said, "- A patient moves a visit. It said: Given x, then z. Now: Given x, then w.")
+        self.assertNotIn("more line", self.again(changed={"pages": {"care/booking/move.md": {"title": "x", "lines": ["a", "b", "c"]}}, "assumptions": []}))
+
+    def test_defect_1280_a_line_of_a_must_not_list_keeps_its_heading(self):
+        page = "**Must not:**\n- Write to the wall [8].\n- Show the model [1]. It went.\n**Stage:** proposed\n- Expectation:\n  - Rules:\n    - Pay once.\n- Out of scope:\n  - people\n"
+        under = analysis.under_a_limit(page)
+        self.assertEqual((under[analysis.flat("Write to the wall [8].")], under[analysis.flat("Show the model.")]), ("Must not", "Must not"))
+        self.assertNotIn(analysis.flat("Pay once."), under)
+        ask = copy.deepcopy(WhatWasAsked.ASK)
+        ask["changes"][1]["now"] = ["Show the model [1]."]
+        ask["changed"]["pages"]["intents/bi-1.md"] = {"title": "x", "lines": ["- Show the model [1]."], "under": under}
+        self.assertIn("- It says: Must not: Show the model.", dict(analysis.page_parts(ask))["Changes to business intents"])
+
+
 class WhereItCameFrom(unittest.TestCase):
     def setUp(self):
         self.root = os.path.realpath(tempfile.mkdtemp())
