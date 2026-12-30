@@ -1,0 +1,44 @@
+{
+  "update": {
+    "id": "mu-20261230-001",
+    "status": "applied",
+    "issue": 1198,
+    "missing": "A lesson of merged work for this project's context: Check what a sub-agent changed. Do not take its word for it.",
+    "target_tier": "project",
+    "target_path": "core/context/design/compare-what-a-sub-agent-changed-with-a-list-made-before.md",
+    "draft": "---\nid: design/compare-what-a-sub-agent-changed-with-a-list-made-before\ntitle: Check what a sub-agent changed. Do not take its word for it.\nconditions:\n  part: a command that lets a sub-agent change files after a person approved the change\nevolve_when: A sub-agent can write only where the person's yes allows, by a limit the coding tool itself enforces.\nprovenance: learned:1198\nseen_on: #1198\n---\n\n# Check what a sub-agent changed. Do not take its word for it.\n\n## Topic\n\nHow a command knows that a sub-agent changed what the person approved, and nothing else.\n\n## Conditions\n\n- part: a command that lets a sub-agent change files after a person approved the change\n\n## Recommendation\n\n`lessons.py` of `/learn-work` does this when the product manager changes the product model. Copy the order from its function `model`:\n\n1. **Before the sub-agent starts, once in a run,** keep a list of every file it could touch, each with a fingerprint. `model_files(run, folder)` makes it from `git ls-files --cached --others --exclude-standard` and the disk, so a new file that git does not track yet counts, and a link counts as a link. It is kept in `model-before.json`, and a second start of the sub-agent does not make it again.\n2. **Start the sub-agent** with a file that holds the approved changes, a line for each.\n3. **When it hands in, make the list again and compare,** as `what_changed` does. Do not use the files the sub-agent names in its answer. Work out from the approved page which files may differ. A file that must follow, such as the index, is named in that list by the script.\n4. **Anything else that changed stops the run.** Name it to the person, confirm nothing and commit nothing. Do not put it back by script.\n5. **Look for what is missing too:** an approved feature that is not there, under the name the person read, is an error.\n6. Only then mark a new part as confirmed (`set_stage.py`), and only the parts that the page named.\n\nA file that many parts share, such as the list of assumptions, needs a finer rule: an entry in it may change only when no page outside the approved ones names it (`not_of_the_parts`).\n\nIn general: what a sub-agent says it did is a claim. A script reads what it did from git and the disk.\n\n## Rationale\n\nThree reviews with fresh eyes looked at what the yes writes. They found that a new feature or page nobody approved was marked as confirmed.\n\n## Evolve when\n\nA sub-agent can write only where the person's yes allows, by a limit the coding tool itself enforces.\n\n## Provenance\n\nlearned from #1198\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1198/evidence/by-hand-20261224-1259.md",
+        "start": 19,
+        "end": 19,
+        "fingerprint": "sha256:756bc36cacd1b6af9db4dc9878fe80a3e8d5d843b00cc09a9706878700c76e82"
+      },
+      {
+        "tier": "short-term",
+        "path": "1198/evidence/by-hand-20261224-1259.md",
+        "start": 15,
+        "end": 15,
+        "fingerprint": "sha256:a40d928333013e617758d35417671e249594512dec839b475647ea75afba8125"
+      },
+      {
+        "tier": "short-term",
+        "path": "1198/evidence/by-hand-20261224-1259.md",
+        "start": 28,
+        "end": 28,
+        "fingerprint": "sha256:39ad8fb0a4832f70c9f4403e3cd6b7fa845433ec018f77e338722a3c9286fe81"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2026-12-30T05:23:08Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2026-12-30T05:23:08Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}
