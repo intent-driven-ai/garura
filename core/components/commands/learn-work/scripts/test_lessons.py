@@ -365,6 +365,28 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
             code = first + "\r\n" + second
             self.assertEqual(self.of_file("app/slot_dos.py", code + "\r\n", code), (True, ""))
 
+    def test_fn_find_lessons_A6_code_with_a_character_a_person_cannot_see_is_refused_by_id(self):
+        unseen = ("\U000e0000", "\U000e0041", "\U000e007f",  # Unicode tag characters
+                  "\U000e0100", "\U000e01ef",  # variation selectors of the supplement
+                  "\u200b", "\u200c", "\u200d",  # zero width space, non-joiner and joiner
+                  "\u2060", "\u2061", "\u2064",  # word joiner and the invisible operators
+                  "\u206a", "\u206f",
+                  "\ufeff", "\u00ad",  # a byte order mark inside a line, the soft hyphen
+                  "\u034f", "\u115f", "\u1160", "\u17b4", "\u17b5", "\u180e", "\u3164", "\uffa0")  # fillers that print as nothing
+        for char in unseen:
+            name = "U+%04X" % ord(char)
+            with self.subTest(name):
+                line = "SLOT_MINUTES = 1%s5" % char
+                ok, said = self.of_file("app/unseen_%s.py" % name[2:], line + "\n", line)
+                self.assertFalse(ok, name + " is taken")
+                self.assertIn("[L1]", said)
+                self.assertNotIn(char, said)
+        for n, (name, line) in enumerate((("letters with accents", 'CLINIC = "Caf\u00e9 Ren\u00e9e, Z\u00fcrich"'),
+                                          ("a word in another script", 'GREETING = "\u03ba\u03b1\u03bb\u03b7\u03bc\u03ad\u03c1\u03b1"'),
+                                          ("a tab", "SLOT_MINUTES =\t15"))):
+            with self.subTest(name):
+                self.assertEqual(self.of_file("app/seen_%d.py" % n, line + "\n", line), (True, ""))
+
     def test_fn_find_lessons_A2_code_from_a_file_that_may_hold_a_secret_is_refused_by_id_and_is_not_printed(self):
         one, two = "MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf", "9Cnzj4p4WGeKLs1Pt8QuKUpRKfFLfRYC9AIKjbJTWit"
         key = "-----BEGIN RSA " + "PRIVATE KEY-----\n%s\n%s\n-----END RSA " % (one, two) + "PRIVATE KEY-----\n"

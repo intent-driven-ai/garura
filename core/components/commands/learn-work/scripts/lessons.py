@@ -206,8 +206,10 @@ def names_a_part(text, folders):
     return False
 
 
-# what a person does not see, or sees in another order than it stands: a control character, a line break of another kind, a turn of the direction of writing
-UNSEEN = r"\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069"
+# what a person does not see, or sees in another order than it stands: a control character, a line break of another kind, a turn of the direction of writing,
+# or a character that prints as nothing: of no width, a filler, a tag, a selector of a variant
+UNSEEN = (r"\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069"
+          r"\xad\u034f\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200d\u2060-\u2064\u206a-\u206f\u3164\ufeff\uffa0\U000e0000-\U000e007f\U000e0100-\U000e01ef")
 NOT_IN_CODE, NOT_IN_A_NAME = re.compile("[%s]" % UNSEEN), re.compile("[\t\n`%s]" % UNSEEN)  # a name stands on one line, between backquotes
 
 
@@ -222,6 +224,7 @@ def lines_of(text):
 
 def stands_in(piece, text):
     """True when the lines of a piece follow one another in a text, word for word; the first may have lost the space before it."""
+    text = text[1:] if text.startswith("\ufeff") else text  # the mark some editors put before a file is no part of its first line
     wanted, held = lines_of(piece), [line.rstrip() for line in one_break(text).split("\n")]
     return any(held[at].lstrip() == wanted[0].lstrip() and held[at + 1:at + len(wanted)] == wanted[1:] for at in range(len(held) - len(wanted) + 1))
 
@@ -251,10 +254,12 @@ def code_errors(code, folders):
     path, text = code.get("file"), code.get("text")
     if not all(isinstance(x, str) and x.strip() for x in (path, text)):
         return ["shows no piece of code: give in `code` the `file`, from the project's root, and in `text` the lines of it to follow, word for word"]
-    if NOT_IN_A_NAME.search(path):
-        return ["the name in code.file holds a character that would break the page, such as a line break or a backquote: show code of another file"]
-    if NOT_IN_CODE.search(one_break(text)):
-        return ["code.text holds a character that a person does not see, or that changes the order of what they read: show lines without one"]
+    if found := NOT_IN_A_NAME.search(path):
+        return ["the name in code.file holds the character U+%04X, which a person does not see or which would break the page, such as a line break or a "
+                "backquote: show code of another file" % ord(found[0])]
+    if found := NOT_IN_CODE.search(one_break(text)):
+        return ["code.text holds the character U+%04X, which a person does not see, or which changes the order of what they read: show lines without one"
+                % ord(found[0])]
     if os.path.isabs(path) or os.path.normpath(path) != path or path.startswith("..") or not is_of_the_project(path):
         return ["code.file is %s, which is no file of this project written from its root" % path]
     held = list(texts_of(path, folders()))
