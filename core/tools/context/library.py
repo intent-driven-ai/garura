@@ -12,7 +12,8 @@ What is read, and nothing else:
                   agent's answer are out of reach whatever they are called.
   this project    the folders of project context, then the decision records that are accepted. A superseded, rejected
                   or proposed decision is never read. An answer from outside that a person approved and that was kept for the
-                  project counts as a decision (learning.py).
+                  project counts as a decision (learning.py). Judging a lesson (judging.py) names the folders of the project's decision
+                  records and written standards itself: `records` and `standards` read those, as entries of its own search only.
   Phoenix         the pages at the approved version, and the rules for choosing (rules.py). Their list is kept on the machine (Catalogue).
 
 Standard library only.
@@ -155,6 +156,23 @@ def words(text):
     return re.sub(r"\s+", " ", re.sub(r"\*\*|__", "", text)).strip()
 
 
+FENCE = re.compile(r"\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$")
+
+
+def in_code(lines):
+    """For each line, whether it belongs to a block of code, its fences too. A fence is closed only by one of the same sign that is at least as
+    long and has nothing behind it."""
+    fence, out = None, []
+    for line in lines:
+        run = FENCE.match(line)
+        out.append(bool(fence or run))
+        if fence is None:
+            fence = run and run[1]
+        elif run and run[1].startswith(fence) and not run[2].strip():
+            fence = None
+    return out
+
+
 def cut(text, only=None):
     """The sections of a page: [{heading, text, start, end, rules: [{text, start, end}]}]. `text` is the section as it stands in the page, from line
     `start` to line `end`. Its rules are what two pages can clash on. A rule is a list item with what stands under it, a row of a table
@@ -162,7 +180,7 @@ def cut(text, only=None):
     sections whose heading matches."""
     front = FRONT.match(text)
     first, lines = (front[0].count("\n") if front else 0), text.split("\n")
-    sections, heading, rules, block, header, code, opened = [], "", [], None, None, False, first
+    sections, heading, rules, block, header, opened = [], "", [], None, None, first
 
     def close():
         nonlocal block
@@ -185,12 +203,9 @@ def cut(text, only=None):
             sections.append({"heading": heading, "text": "\n".join(lines[start - 1:last]), "start": start, "end": last, "rules": rules})
         rules = []
 
-    for n, line in enumerate(lines[first:], first + 1):
-        if line.lstrip().startswith("```"):
-            code = not code
-            close()
-            continue
+    for n, (line, code) in enumerate(zip(lines[first:], in_code(lines[first:])), first + 1):
         if code:
+            close()
             continue
         line = re.sub(r"^\s*> ?", "", line)
         title = re.match(r"^(#{1,6}) +(.+?)\s*$", line)
@@ -287,6 +302,79 @@ def decisions(folder):
         said.update(title=title, applies=section(text, re.compile(r"^#+ +decision\b.*$", re.I | re.M), 300) or said["applies"])
         found.append(said)
     return found
+
+
+# --- what a project keeps outside its context, for judging a lesson (judging.py) --------------------
+
+RECORDS, STANDARDS = "records", "standards"  # the `home` of such an entry; its path is written from the project's root
+OF_RECORDS = (RECORDS, "decisions")
+PART = 200  # words: a longer section of one is cut at its rules, so that the search finds the rule and not only the page
+
+
+def project_root(engine):
+    """The project's own folder: the one that holds its Garura folder."""
+    return os.path.dirname(os.path.realpath(engine.root("project")))
+
+
+def in_project(engine, folder):
+    """A folder of the project, or a refusal when it leads out of the project or into the issues' notes, which only their own issue reads."""
+    root, notes = project_root(engine), os.path.realpath(engine.s.get("short-term") or os.devnull) + os.sep
+    rel = inside(root, folder)
+    real = os.path.join(root, rel or "", "")
+    if rel is None or real.startswith(notes) or notes.startswith(real):
+        raise phoenix_git.Refusal("bad_request", f"{folder} is not a folder of this project that holds decision records or standards.", "project")
+    return real
+
+
+def records(engine, folder):
+    """The accepted decision records of a folder, each with all that stands under its decision and its consequences."""
+    found = []
+    for e in decisions(in_project(engine, folder)):
+        said = {**e, "path": f"{folder}/{e['path']}", "home": RECORDS, "sections": in_parts(e["text"], decided(e["text"]))}
+        del said["name"]  # a record with a name binds every request; here its words have to fit, as those of any page
+        found.append(said)
+    return found
+
+
+def standards(engine, folder):
+    """The pages of a folder of written standards."""
+    root, found = project_root(engine), []
+    for at, folders, names in os.walk(in_project(engine, folder)):
+        folders.sort()
+        for name in sorted(names):
+            path = os.path.relpath(os.path.join(at, name), root).replace(os.sep, "/")
+            if not name.endswith(".md") or name.startswith((".", "_")) or name.lower() == "readme.md" or inside(root, path) != path:
+                continue
+            with open(os.path.join(root, path), encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+            found.append({**entry("project", path, text, "engineering-practices", home=STANDARDS), "sections": in_parts(text, cut(text))})
+    return found
+
+
+def decided(text):
+    """The sections of a record that stand under its decision or its consequences, also below a heading of their own."""
+    lines, binds, holds = text.split("\n"), set(), False
+    for n, (line, code) in enumerate(zip(lines, in_code(lines)), 1):
+        if re.match(r"##? +\S", line) and not code:
+            holds = bool(DECIDED.search(line.lstrip("# ")))
+        if holds:
+            binds.add(n)
+    return [s for s in cut(text) if s["start"] in binds]
+
+
+def in_parts(text, sections):
+    """The sections, a long one cut into parts of a few rules each."""
+    lines, out = text.split("\n"), []
+    for s in sections:
+        starts, words_held = [s["start"]], 0
+        for rule in s["rules"]:
+            size = len(rule["text"].split())
+            if words_held and words_held + size > PART and rule["start"] > starts[-1]:
+                starts, words_held = [*starts, rule["start"]], 0
+            words_held += size
+        for start, end in zip(starts, [n - 1 for n in starts[1:]] + [s["end"]]):
+            out.append({**s, "start": start, "end": end, "text": "\n".join(lines[start - 1:end]), "rules": [r for r in s["rules"] if start <= r["start"] <= end]})
+    return out
 
 
 # --- roles that are kept apart ---------------------------------------------------------
@@ -436,5 +524,11 @@ def read(engine, source, decisions_folder):
         if not decisions_folder or not os.path.isfile(path):
             return None
         with open(path, encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    if source.get("home") in (RECORDS, STANDARDS):
+        root = project_root(engine)
+        if inside(root, source["path"]) != source["path"] or not os.path.isfile(os.path.join(root, source["path"])):
+            return None
+        with open(os.path.join(root, source["path"]), encoding="utf-8", errors="replace") as fh:
             return fh.read()
     return engine.read(source["tier"], source["path"])

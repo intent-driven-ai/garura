@@ -1,6 +1,6 @@
 # ADR 080 — A Command Never Calls Another Command
 
-**Status:** Accepted
+**Status:** Accepted — amended in part by [ADR 089](089-learn-work-leaves-the-product-model-alone.md): §2 and §3, for /learn-work
 **Date:** 2026-12-24
 **Level:** framework
 **Decided by:** the product owner, who stated it · **Decided in:** #1198 (`/learn-work` builds the project's context from what was built)

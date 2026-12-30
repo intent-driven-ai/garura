@@ -86,7 +86,6 @@ agents:
       - "<issues>/*/<context>/specify-product/check.json"
       - "<issues>/*/<context>/specify-product/map/map.json"  # from code: the map it writes, then works from
       - "<issues>/*/<context>/specify-product/map/map.md"
-      - "<issues>/*/<context>/learn-work/model.json"  # what it says the model needs after merged work, which it writes
   ux-designer:
     never: [eval, run-records, working-files, conversation, author-words]
     may_open: ["<issues>/*/<context>/design-ux/depth.json"]  # what screen-flows says for each feature

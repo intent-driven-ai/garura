@@ -2,7 +2,7 @@
 
 Recommended: R81, from a document
 
-Serves: bi-49   ·   Stage: confirmed - 2026-12-28
+Serves: bi-49   ·   Stage: confirmed - 2026-12-30
 
 ## Intent
 A person who types /view-orchestrator sees all of a project's work across its sessions in one panel, what runs now and for which business intent, what waits on them, what landed, what was reported and where the product model is behind; they can open any piece of work and get the whole of it without going to its session [19], and the panel changes none of that work [1] [2] [3] [4].
@@ -73,7 +73,7 @@ A person who types /view-orchestrator sees all of a project's work across its se
   - A page out of date: when work lands, the session reads the pages of the features it names, and notes in its list each one the work made untrue [6].
   - The line leaves by itself: when every named part is in the model, or when each noted page was changed after the landing [46].
   - The script that names pages whose cited lines moved is no source for this list [47].
-  - Until /learn-work puts the model right, /specify-product does [48].
+  - Until Argus puts the model right, /specify-product does [73] [48].
 
   **Opening a piece of work**
   - The keys are those of the executor's panel [49] [50].
@@ -213,3 +213,4 @@ A person who types /view-orchestrator sees all of a project's work across its se
 - [70] document: view-executor-definition-and-design.md:492
 - [71] document: view-executor-definition-and-design.md:547
 - [72] document: view-executor-definition-and-design.md:590
+- [73] person: statement-2026-12-30-learn-work.md:8, 15

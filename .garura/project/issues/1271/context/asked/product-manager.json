@@ -1,0 +1,655 @@
+{
+ "issue": 1271,
+ "role": "product-manager",
+ "asked": [
+  {
+   "work": "Change the product model of Garura so that its command that learns from merged work writes only to the project's context, records decision records and the sign-off, and no longer reads, compares or changes the product model.",
+   "project": "Garura gives a coding agent commands that take software from a written need to merged, checked and accepted code, for product owners, tech leads and developers. People type commands in a repository; it also has two side panels that show the work.",
+   "want": [
+    "engineering-practices",
+    "domain-knowledge",
+    "templates",
+    "project-decisions"
+   ],
+   "questions": [
+    "What does a feature page hold, and how are its acceptance criteria and Must never lines written and numbered?",
+    "How does a decision keep its trace, and how does a stated decision replace what it changes?",
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?",
+    "What makes a lesson worth keeping in a project's context for the next agent that writes code?",
+    "What must a business intent say, and what is left out of it?"
+   ],
+   "search": "full",
+   "topics": [
+    "feature page",
+    "decision trace",
+    "context engineering",
+    "lesson",
+    "approval"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-30T05:42:27Z",
+   "near": "12286e151d8388a2",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1271-c2806853db7c",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"May /learn-work still draft decision records, although it will only do project-context?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes learn-work can record ADRs\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q2\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"Until Argus does it, nobody compares finished work with the product model by itself. Is that accepted?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"agreed that argus is the way for produt model, accepted that.\"\n  resolved_at: \"2026-12-30T11:11:26\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-37530266b409",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1271/context/grounding-questions.md",
+      "version": "text-37530266b409",
+      "start": 3,
+      "end": 16,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"May /learn-work still draft decision records, although it will only do project-context?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes learn-work can record ADRs\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q2\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"Until Argus does it, nobody compares finished work with the product model by itself. Is that accepted?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"agreed that argus is the way for produt model, accepted that.\"\n  resolved_at: \"2026-12-30T11:11:26\"",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1271-fbb4f5d88ec9",
+     "subject": "Feature: Find the lessons in the merged work",
+     "heading": "Intent",
+     "text": "What the merged work left behind, its code, tests and history, is collected as numbered evidence, and a lessons analyst turns it into rules a future run would follow, each citing what it rests on and checked by a script; with nothing to learn from, the run says so plainly [1] [2] [3] [4].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-dca78843a162",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/learning/learn-work/find-lessons.md",
+      "version": "text-dca78843a162",
+      "start": 6,
+      "end": 6,
+      "quote": "What the merged work left behind, its code, tests and history, is collected as numbered evidence, and a lessons analyst turns it into rules a future run would follow, each citing what it rests on and checked by a script; with nothing to learn from, the run says so plainly [1] [2] [3] [4].",
+      "rank": 15
+     }
+    },
+    {
+     "id": "c1271-feb448d214e8",
+     "subject": "Feature: Find the lessons in the merged work",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters:\n  - They enter an issue's number, else pull requests as a list or range (17,18-20), else the branch's issue counts; each problem is shown [5].\n  - With nothing to learn from, the plain sentence, and nothing to approve [7] [8]. Else nothing until the page [3]; a drifted doc reaches them only through a lesson [9].\n  - When the check still fails and the run stops: what fails [6].\n- When it is refused:\n  - Learn from the work > no issue on the base\n  - Collect what happened > not a repository\n  - Collect what happened > not merged\n  - Collect what happened > merge commit missing\n  - Learn from the work > nothing to learn from\n  - Check the lessons > no evidence\n  - Check the lessons > unknown evidence\n  - Check the lessons > not a rule\n  - Check the lessons > shared context\n  - Check the lessons > an email\n  - Check the lessons > still failing\n- What the product keeps:\n  - The evidence of merged work, as DATA.md names it [2]; among it each drifted doc: the doc, its line, the file it names, stale or \"can't tell\", and why [10].\n  - The lessons, as DATA.md names them [11], with the check's answer beside them [12].\n  - With nothing to learn from: the collection, marked empty, and the run's record [13] [8].\n- What it sends: nothing [14].\n- Rules:\n\n  **Collecting what happened**\n  - An issue's merged pull requests come from the tracker, else its status files, else its run records [15] (proven by [16] [17]).\n  - It reads the code and the tests the merged work changed, and runs no test [18].\n  - It collects every kind of evidence DATA.md names [2] [19] (proven by [20]).\n  - A verdict counts only from someone who may write to the repository [21] (proven by [22]).\n\n  **Docs that drifted from the changed code**\n  - A doc is the project's README and each page of its docs folder, never the changelog; a doc changed in the work is not judged [23] [24].\n  - Stale: the named code changed after the doc. \"Can't tell\": no commit touches one of them, the history was cut short, or the two commits are not on one line of history [25] [26].\n  - Only code is named: a page of text or anything of Garura's own folder is not [24].\n\n  **Nothing to learn from**\n  - Empty means no merged commit, no merged pull request, no run record and no short-term context of the issues collected [13] (proven by [27]).\n  - With something merged and no run record, the run goes on and says in one line that what the builders left alone or left open is not there to learn from [28] [29] (proven by [30]).\n\n  **Drafting each lesson as a rule**\n  - A lesson is a rule, \"When <situation>, <do this>, because <reason>\" [11] [31].\n  - A lesson is about the design, the UX or the ways of working, learned from the code, the tests and what happened [18].\n  - One place each: the project's context for a rule later work follows, a decision record for a hard-to-undo choice with none [32].\n  - It reconciles each context lesson with what the context gave it: the same rule is dropped, a contradicted page superseded [33].\n  - Roles, never names; a one-off is left out, with why; what only the person settles is a question with its proposed answer [34] [35].\n  - A line for the release notes is no lesson: the check refuses it, and the run writes nothing to the changelog [36] [1]; /merge-work writes that line (Merge the work and clean up after it).\n\n  **Checking the lessons**\n  - It also refuses an issue not collected, a rule written twice, a draft that is no shelf entry, a superseded page outside the project's context, and a record brief with a part missing [4] (proven by [37] [38] [39]).\n  - Every problem goes to one new lessons analyst, once in a run; when it still fails, the run stops [6] [40] (proven by [41]).\n- Acceptance criteria:\n\n  **Collecting what happened**\n  - Given an issue with a merged pull request, when collected, then its commits, tasks, verdicts and approvals are numbered evidence [2] (proven by [20])\n  - Given a range holding an open pull request, when collected, then it is named and left out [42] (proven by [43])\n  - Given a tracker that cannot list pull requests, when collected, then the status files answer [15] (proven by [17])\n  - Must never: a verdict of someone who may not write to the repository becomes evidence [21] (proven by [22])\n  - Must never: anything is written to the tracker [14] (proven by [44])\n  - Must never: a test is run [18] (not proven by a test)\n\n  **Docs that drifted from the changed code**\n  - Given a doc that names a changed file and was last changed before it, when collected, then it is listed as stale [25] (proven by [45])\n  - Given a clone whose history was cut short at one of the two commits, when collected, then the doc is \"can't tell\" [25] (not proven by a test)\n  - Must never: a doc changed in the same work is listed [24] (not proven by a test)\n  - Must never: the collection changes a doc [14] (not proven by a test)\n\n  **Nothing to learn from**\n  - Given an issue with nothing merged, no run record and no short-term context, when collected, then the answer is empty with its sentence [13] (proven by [27])\n  - Given an empty collection, when the run starts, then no lessons analyst starts and the run closes with its record [8] (proven by [46])\n  - Must never: a lesson is drafted from an empty collection [8] (proven by [46])\n  - Must never: an empty collection asks the person anything [8] (not proven by a test)\n\n  **Drafting each lesson as a rule**\n  - Given a context page the evidence contradicts, when drafted, then the lesson supersedes it [33] (not proven by a test)\n  - Given a full run, when it closes, then it shows what the lessons analyst asked and which tier answered [47] [3] (proven by [48])\n  - Must never: the lessons analyst writes a context page or a record [49] (not proven by a test)\n  - Must never: a lesson cites a fact the collection lacks [50] (proven by [51])\n\n  **Checking the lessons**\n  - Given a lesson with no rule shape, one with no evidence and one citing an unknown fact, when checked, then all three are named at once [4] (proven by [51])\n  - Given a lesson whose shelf is Phoenix context or Garura's own, when checked, then it is refused [4] (proven by [52])\n  - Given a check that fails twice, when the second lessons analyst hands in, then the run stops and shows what fails [6] (proven by [41])\n  - Must never: a lesson with a problem reaches the page [40] [6] (proven by [41])\n  - Must never: a third lessons analyst starts in one run [6] (proven by [41])\n- Example: /learn-work #42 runs; the review of #57 becomes E4, and the README, which still describes the old booking rules, is listed as stale. L1 reads \"When a form takes a date, parse it before comparing it, because a text comparison let a past date through\", citing E4 and E9. L3 cites E40 of 31 facts; the check names it, and a second analyst drops L3. /learn-work #51, typed before its pull request merged, says nothing was found to learn from.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-dca78843a162",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/learning/learn-work/find-lessons.md",
+      "version": "text-dca78843a162",
+      "start": 15,
+      "end": 98,
+      "quote": "- What the person sees and enters:\n  - They enter an issue's number, else pull requests as a list or range (17,18-20), else the branch's issue counts; each problem is shown [5].\n  - With nothing to learn from, the plain sentence, and nothing to approve [7] [8]. Else nothing until the page [3]; a drifted doc reaches them only through a lesson [9].\n  - When the check still fails and the run stops: what fails [6].\n- When it is refused:\n  - Learn from the work > no issue on the base\n  - Collect what happened > not a repository\n  - Collect what happened > not merged\n  - Collect what happened > merge commit missing\n  - Learn from the work > nothing to learn from\n  - Check the lessons > no evidence\n  - Check the lessons > unknown evidence\n  - Check the lessons > not a rule\n  - Check the lessons > shared context\n  - Check the lessons > an email\n  - Check the lessons > still failing\n- What the product keeps:\n  - The evidence of merged work, as DATA.md names it [2]; among it each drifted doc: the doc, its line, the file it names, stale or \"can't tell\", and why [10].\n  - The lessons, as DATA.md names them [11], with the check's answer beside them [12].\n  - With nothing to learn from: the collection, marked empty, and the run's record [13] [8].\n- What it sends: nothing [14].\n- Rules:\n\n  **Collecting what happened**\n  - An issue's merged pull requests come from the tracker, else its status files, else its run records [15] (proven by [16] [17]).\n  - It reads the code and the tests the merged work changed, and runs no test [18].\n  - It collects every kind of evidence DATA.md names [2] [19] (proven by [20]).\n  - A verdict counts only from someone who may write to the repository [21] (proven by [22]).\n\n  **Docs that drifted from the changed code**\n  - A doc is the project's README and each page of its docs folder, never the changelog; a doc changed in the work is not judged [23] [24].\n  - Stale: the named code changed after the doc. \"Can't tell\": no commit touches one of them, the history was cut short, or the two commits are not on one line of history [25] [26].\n  - Only code is named: a page of text or anything of Garura's own folder is not [24].\n\n  **Nothing to learn from**\n  - Empty means no merged commit, no merged pull request, no run record and no short-term context of the issues collected [13] (proven by [27]).\n  - With something merged and no run record, the run goes on and says in one line that what the builders left alone or left open is not there to learn from [28] [29] (proven by [30]).\n\n  **Drafting each lesson as a rule**\n  - A lesson is a rule, \"When <situation>, <do this>, because <reason>\" [11] [31].\n  - A lesson is about the design, the UX or the ways of working, learned from the code, the tests and what happened [18].\n  - One place each: the project's context for a rule later work follows, a decision record for a hard-to-undo choice with none [32].\n  - It reconciles each context lesson with what the context gave it: the same rule is dropped, a contradicted page superseded [33].\n  - Roles, never names; a one-off is left out, with why; what only the person settles is a question with its proposed answer [34] [35].\n  - A line for the release notes is no lesson: the check refuses it, and the run writes nothing to the changelog [36] [1]; /merge-work writes that line (Merge the work and clean up after it).\n\n  **Checking the lessons**\n  - It also refuses an issue not collected, a rule written twice, a draft that is no shelf entry, a superseded page outside the project's context, and a record brief with a part missing [4] (proven by [37] [38] [39]).\n  - Every problem goes to one new lessons analyst, once in a run; when it still fails, the run stops [6] [40] (proven by [41]).\n- Acceptance criteria:\n\n  **Collecting what happened**\n  - Given an issue with a merged pull request, when collected, then its commits, tasks, verdicts and approvals are numbered evidence [2] (proven by [20])\n  - Given a range holding an open pull request, when collected, then it is named and left out [42] (proven by [43])\n  - Given a tracker that cannot list pull requests, when collected, then the status files answer [15] (proven by [17])\n  - Must never: a verdict of someone who may not write to the repository becomes evidence [21] (proven by [22])\n  - Must never: anything is written to the tracker [14] (proven by [44])\n  - Must never: a test is run [18] (not proven by a test)\n\n  **Docs that drifted from the changed code**\n  - Given a doc that names a changed file and was last changed before it, when collected, then it is listed as stale [25] (proven by [45])\n  - Given a clone whose history was cut short at one of the two commits, when collected, then the doc is \"can't tell\" [25] (not proven by a test)\n  - Must never: a doc changed in the same work is listed [24] (not proven by a test)\n  - Must never: the collection changes a doc [14] (not proven by a test)\n\n  **Nothing to learn from**\n  - Given an issue with nothing merged, no run record and no short-term context, when collected, then the answer is empty with its sentence [13] (proven by [27])\n  - Given an empty collection, when the run starts, then no lessons analyst starts and the run closes with its record [8] (proven by [46])\n  - Must never: a lesson is drafted from an empty collection [8] (proven by [46])\n  - Must never: an empty collection asks the person anything [8] (not proven by a test)\n\n  **Drafting each lesson as a rule**\n  - Given a context page the evidence contradicts, when drafted, then the lesson supersedes it [33] (not proven by a test)\n  - Given a full run, when it closes, then it shows what the lessons analyst asked and which tier answered [47] [3] (proven by [48])\n  - Must never: the lessons analyst writes a context page or a record [49] (not proven by a test)\n  - Must never: a lesson cites a fact the collection lacks [50] (proven by [51])\n\n  **Checking the lessons**\n  - Given a lesson with no rule shape, one with no evidence and one citing an unknown fact, when checked, then all three are named at once [4] (proven by [51])\n  - Given a lesson whose shelf is Phoenix context or Garura's own, when checked, then it is refused [4] (proven by [52])\n  - Given a check that fails twice, when the second lessons analyst hands in, then the run stops and shows what fails [6] (proven by [41])\n  - Must never: a lesson with a problem reaches the page [40] [6] (proven by [41])\n  - Must never: a third lessons analyst starts in one run [6] (proven by [41])\n- Example: /learn-work #42 runs; the review of #57 becomes E4, and the README, which still describes the old booking rules, is listed as stale. L1 reads \"When a form takes a date, parse it before comparing it, because a text comparison let a past date through\", citing E4 and E9. L3 cites E40 of 31 facts; the check names it, and a second analyst drops L3. /learn-work #51, typed before its pull request merged, says nothing was found to learn from.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1271-41494504f0ff",
+     "subject": "Feature: Update the project context and the product model on a person's yes",
+     "heading": "Intent",
+     "text": "The person sees on one page, in full, what their yes writes where; on a plain yes the lessons go where every later issue's lookup finds them, hard-to-undo choices become proposed decision records, and the product model says what the product does now [1] [2] [3].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-17b045de668b",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/learning/learn-work/update-context-and-model.md",
+      "version": "text-17b045de668b",
+      "start": 6,
+      "end": 6,
+      "quote": "The person sees on one page, in full, what their yes writes where; on a plain yes the lessons go where every later issue's lookup finds them, hard-to-undo choices become proposed decision records, and the product model says what the product does now [1] [2] [3].",
+      "rank": 13
+     }
+    },
+    {
+     "id": "c1271-d693d8be72f2",
+     "subject": "Feature: Update the project context and the product model on a person's yes",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters:\n  - One page: what the yes writes where, the lessons by place, the sign-off as it would be posted, what is owed, what QA did not check, each open question with its proposed answer, and links; they type yes, or what to change [2] [7].\n  - In the reply: the strongest lesson first, which pages the project's context now holds and each lesson that still waits, each decision record that waits for them, the sign-off, and what is owed [8].\n  - R82: what the model does not say yet about the merged work, on that same page beside the lessons, and their yes [9] (A22).\n  - R33, approved and not built yet: the approved answer that waits to move up, and their yes or no, with their words [10].\n- When it is refused:\n  - Approve the lessons > not a plain yes\n  - Write the lessons > the tool refuses one\n  - Put the model right > no yes\n  - Close the learning run > its check fails\n- What the product keeps:\n  - The person's words as typed, who and when, or that the stop was skipped [11] [12].\n  - For each lesson, its context update, the page it goes to, the page it supersedes and whether it was written [13].\n  - Each decision record, proposed, in the project's folder of decision records, and the list of them for the run [14].\n  - The record of a learning run, as DATA.md names it [15]; the approval at every setting [12].\n  - R82: the changed or added parts of the model [16].\n  - R33, approved and not built yet: on a yes, the answer in the project's context, with who said yes and their words; on a no, the no [10].\n- What it sends: nothing.\n- Rules:\n\n  **One page, one yes**\n  - A script makes the page, shown exactly as it is; every line stands on it whole, and the yes writes nothing it does not show [17] [18] (proven by [19]).\n  - A run picked up again after its lessons were judged goes on to this page, and no agent makes them again [17] (proven by [20]).\n  - Words that change a lesson go to the lessons analyst, and the page is made again [21].\n  - With the stop off nobody is asked [22]. Nothing on this page is written before a person's yes, so the lessons then wait and the model stays as it is. Today this differs: with the stop off the lessons are written and the model is changed, because Garura takes the stop turned off as a standing yes [59].\n\n  **The lessons, in the project's context**\n  - Each lesson becomes one context update of the project's tier, on its shelf, or over the page it supersedes so no twin is added [13] (proven by [23] [24]).\n  - The person's yes is recorded on the update as their approval, with their words, and the page is then written [25] (proven by [24]).\n  - With the stop off nobody said yes: the update waits for a person and nothing is written [26] (not proven by a test of today).\n  - A lesson already written is not proposed again [13] (proven by [27]).\n\n  **A decision record for a hard-to-undo choice**\n  - The brief of each record comes from its lesson: the decision, the reasons, the alternatives and what it affects [28] [29].\n  - With no lesson for a decision record, nobody starts [14].\n  - Every record waits for a person's yes [30] [31].\n\n  **The product model, put right after work landed (R82, built)**\n  - R82: /learn-work finds what the model does not say yet, a missing part or a page that is out of date [32] [9] [33].\n  - R82: The model is put right only on the person's yes [34] [16] [36].\n  - R82, decided and not built yet: In a project that turned the stop off nobody is asked, so the model stays as it is and the lines stay in Drift [34] (Q33) [35].\n  - R82: It works today, because /learn-work now starts a product manager for it, which it did not do when this was recommended [5]: one says which page is wrong or missing, and after the yes a new one changes the pages the person approved [33] [36] (proven by [37]).\n\n  **An approved answer, moved up to the project's context**\n  - R33, approved and not built yet: Only a person moves an answer up, as its own step outside the work; nothing moves up on its own [38].\n  - R33, approved and not built yet: Until it moves up, another issue does not find the answer, and may ask again [39].\n  - R33, approved and not built yet: Nothing moves from a project to Phoenix context [38].\n  - R33: Today a person at a terminal, or a script, can keep an approved answer: they give the context tool the id of the answer, and the tool writes it into the project's context with who approved it, when and its source [40] [41] [42]. That moves it up, but falls short: it asks no yes of its own, keeps neither who moved it nor their words, records no no, shows no answer that waits to move up, and lets a script keep one [40] [42].\n\n  **What the run keeps on record**\n  - Evidence off: no record; summary: one short record, with no limit of words [43], and one check; full: a status after each step and a full record [44] [15].\n  - A run that skipped a step, or whose stop the person neither answered nor turned off, closes as incomplete and names it; a sign-off not given is recorded as skipped [45] [46] [47] (proven by [48]).\n  - On the issue's branch, what the run wrote is committed by name; on the default branch nothing is, and the reply says so [49].\n- Acceptance criteria:\n\n  **One page, one yes**\n  - Given lessons, an owed finding and a question, when the page is made, then it holds all of them [7] (proven by [50])\n  - Given \"sounds good\" or \"whatever you think\", when the stop is on, then nothing is written [2] (proven by [51])\n  - Given the stop off, when the run goes on, then the skip is recorded [22] (proven by [51])\n  - Must never: anything is written to the project's context before a plain yes while the stop is on [52] (proven by [53])\n  - Must never: the page is reworded before it is shown [2] (proven by [50])\n\n  **The lessons, in the project's context**\n  - Given a plain yes, when written, then a later issue's lookup finds the lesson in the project's context [25] (proven by [24])\n  - Given a lesson that supersedes a page, when written, then that page changes and no second page is added [13] (proven by [23])\n  - Given lessons that fail their check, when proposed, then nothing is proposed [13] (not proven by a test of today)\n  - Must never: a page of the project's context is written without a plain yes [26] (proven by [54])\n  - Must never: anything is written to Phoenix context or Garura's own [3] (proven by [54])\n\n  **A decision record for a hard-to-undo choice**\n  - Given a lesson for a decision record and the person's yes, when the records are drafted, then one record is there, proposed [14] (proven by [37])\n  - Given no lesson for a decision record, when the step runs, then no agent starts [14] (not proven by a test)\n  - Must never: a record is written before the person's yes [4] [55] (proven by [37])\n  - Must never: a record is marked accepted [31] (proven by [37])\n\n  **The product model, put right after work landed (R82, built)**\n  - R82: Given merged work whose feature is not in the model, when the person types /learn-work and says yes, then the model holds the feature [9] [36] (not proven by a test)\n  - R82: Given merged work that made a page untrue, when the person says yes, then the page says what the product does now [32] [16] [36] (not proven by a test)\n  - R82, decided and not built yet: Given a project that turned the stop off, when /learn-work runs, then the model stays as it was [34] [35] (not proven by a test)\n  - Must never: R82: the model changes before the person's yes [34] [36] (not proven by a test)\n  - Must never: R82: a no changes a page [34] [56] (not proven by a test)\n\n  **An approved answer, moved up to the project's context**\n  - R33, approved and not built yet: Given an approved answer in one issue's short-term context, when the product owner says yes to moving it up, then it is in the project's context and the next issue's lookup finds it there [57] (not proven by a test)\n  - R33, approved and not built yet: Given a person's no, when the answer is offered, then nothing moves and the no is recorded [10] [57] (not proven by a test)\n  - Must never: R33, approved and not built yet: anything moves up a tier without a person's yes [57] (not proven by a test)\n\n  **What the run keeps on record**\n  - Given a full run, when it is recorded, then the record holds each lesson, where it went and the evidence it rests on [15] (proven by [58])\n  - Given a run that skipped any step but the sign-off, when checked, then it closes as incomplete and names that step [45] [46] (proven by [48])\n  - Given a run on the default branch, when it ends, then nothing is committed [49] (not proven by a test)\n  - Must never: the run's working files or its status are committed [49] (not proven by a test)\n  - Must never: a run with a step missing closes as done [45] [46] (proven by [48])\n- Example: the page lists L1 for the project's context and L3, the choice of one clock for every visit, for a decision record; Priya types \"yes\". L1 is written on the project's review shelf, where the next issue's builder finds it, and record 001 is drafted, proposed. A page of the model still says two reminders are sent, and on the same yes it says one.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-17b045de668b",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/learning/learn-work/update-context-and-model.md",
+      "version": "text-17b045de668b",
+      "start": 15,
+      "end": 108,
+      "quote": "- What the person sees and enters:\n  - One page: what the yes writes where, the lessons by place, the sign-off as it would be posted, what is owed, what QA did not check, each open question with its proposed answer, and links; they type yes, or what to change [2] [7].\n  - In the reply: the strongest lesson first, which pages the project's context now holds and each lesson that still waits, each decision record that waits for them, the sign-off, and what is owed [8].\n  - R82: what the model does not say yet about the merged work, on that same page beside the lessons, and their yes [9] (A22).\n  - R33, approved and not built yet: the approved answer that waits to move up, and their yes or no, with their words [10].\n- When it is refused:\n  - Approve the lessons > not a plain yes\n  - Write the lessons > the tool refuses one\n  - Put the model right > no yes\n  - Close the learning run > its check fails\n- What the product keeps:\n  - The person's words as typed, who and when, or that the stop was skipped [11] [12].\n  - For each lesson, its context update, the page it goes to, the page it supersedes and whether it was written [13].\n  - Each decision record, proposed, in the project's folder of decision records, and the list of them for the run [14].\n  - The record of a learning run, as DATA.md names it [15]; the approval at every setting [12].\n  - R82: the changed or added parts of the model [16].\n  - R33, approved and not built yet: on a yes, the answer in the project's context, with who said yes and their words; on a no, the no [10].\n- What it sends: nothing.\n- Rules:\n\n  **One page, one yes**\n  - A script makes the page, shown exactly as it is; every line stands on it whole, and the yes writes nothing it does not show [17] [18] (proven by [19]).\n  - A run picked up again after its lessons were judged goes on to this page, and no agent makes them again [17] (proven by [20]).\n  - Words that change a lesson go to the lessons analyst, and the page is made again [21].\n  - With the stop off nobody is asked [22]. Nothing on this page is written before a person's yes, so the lessons then wait and the model stays as it is. Today this differs: with the stop off the lessons are written and the model is changed, because Garura takes the stop turned off as a standing yes [59].\n\n  **The lessons, in the project's context**\n  - Each lesson becomes one context update of the project's tier, on its shelf, or over the page it supersedes so no twin is added [13] (proven by [23] [24]).\n  - The person's yes is recorded on the update as their approval, with their words, and the page is then written [25] (proven by [24]).\n  - With the stop off nobody said yes: the update waits for a person and nothing is written [26] (not proven by a test of today).\n  - A lesson already written is not proposed again [13] (proven by [27]).\n\n  **A decision record for a hard-to-undo choice**\n  - The brief of each record comes from its lesson: the decision, the reasons, the alternatives and what it affects [28] [29].\n  - With no lesson for a decision record, nobody starts [14].\n  - Every record waits for a person's yes [30] [31].\n\n  **The product model, put right after work landed (R82, built)**\n  - R82: /learn-work finds what the model does not say yet, a missing part or a page that is out of date [32] [9] [33].\n  - R82: The model is put right only on the person's yes [34] [16] [36].\n  - R82, decided and not built yet: In a project that turned the stop off nobody is asked, so the model stays as it is and the lines stay in Drift [34] (Q33) [35].\n  - R82: It works today, because /learn-work now starts a product manager for it, which it did not do when this was recommended [5]: one says which page is wrong or missing, and after the yes a new one changes the pages the person approved [33] [36] (proven by [37]).\n\n  **An approved answer, moved up to the project's context**\n  - R33, approved and not built yet: Only a person moves an answer up, as its own step outside the work; nothing moves up on its own [38].\n  - R33, approved and not built yet: Until it moves up, another issue does not find the answer, and may ask again [39].\n  - R33, approved and not built yet: Nothing moves from a project to Phoenix context [38].\n  - R33: Today a person at a terminal, or a script, can keep an approved answer: they give the context tool the id of the answer, and the tool writes it into the project's context with who approved it, when and its source [40] [41] [42]. That moves it up, but falls short: it asks no yes of its own, keeps neither who moved it nor their words, records no no, shows no answer that waits to move up, and lets a script keep one [40] [42].\n\n  **What the run keeps on record**\n  - Evidence off: no record; summary: one short record, with no limit of words [43], and one check; full: a status after each step and a full record [44] [15].\n  - A run that skipped a step, or whose stop the person neither answered nor turned off, closes as incomplete and names it; a sign-off not given is recorded as skipped [45] [46] [47] (proven by [48]).\n  - On the issue's branch, what the run wrote is committed by name; on the default branch nothing is, and the reply says so [49].\n- Acceptance criteria:\n\n  **One page, one yes**\n  - Given lessons, an owed finding and a question, when the page is made, then it holds all of them [7] (proven by [50])\n  - Given \"sounds good\" or \"whatever you think\", when the stop is on, then nothing is written [2] (proven by [51])\n  - Given the stop off, when the run goes on, then the skip is recorded [22] (proven by [51])\n  - Must never: anything is written to the project's context before a plain yes while the stop is on [52] (proven by [53])\n  - Must never: the page is reworded before it is shown [2] (proven by [50])\n\n  **The lessons, in the project's context**\n  - Given a plain yes, when written, then a later issue's lookup finds the lesson in the project's context [25] (proven by [24])\n  - Given a lesson that supersedes a page, when written, then that page changes and no second page is added [13] (proven by [23])\n  - Given lessons that fail their check, when proposed, then nothing is proposed [13] (not proven by a test of today)\n  - Must never: a page of the project's context is written without a plain yes [26] (proven by [54])\n  - Must never: anything is written to Phoenix context or Garura's own [3] (proven by [54])\n\n  **A decision record for a hard-to-undo choice**\n  - Given a lesson for a decision record and the person's yes, when the records are drafted, then one record is there, proposed [14] (proven by [37])\n  - Given no lesson for a decision record, when the step runs, then no agent starts [14] (not proven by a test)\n  - Must never: a record is written before the person's yes [4] [55] (proven by [37])\n  - Must never: a record is marked accepted [31] (proven by [37])\n\n  **The product model, put right after work landed (R82, built)**\n  - R82: Given merged work whose feature is not in the model, when the person types /learn-work and says yes, then the model holds the feature [9] [36] (not proven by a test)\n  - R82: Given merged work that made a page untrue, when the person says yes, then the page says what the product does now [32] [16] [36] (not proven by a test)\n  - R82, decided and not built yet: Given a project that turned the stop off, when /learn-work runs, then the model stays as it was [34] [35] (not proven by a test)\n  - Must never: R82: the model changes before the person's yes [34] [36] (not proven by a test)\n  - Must never: R82: a no changes a page [34] [56] (not proven by a test)\n\n  **An approved answer, moved up to the project's context**\n  - R33, approved and not built yet: Given an approved answer in one issue's short-term context, when the product owner says yes to moving it up, then it is in the project's context and the next issue's lookup finds it there [57] (not proven by a test)\n  - R33, approved and not built yet: Given a person's no, when the answer is offered, then nothing moves and the no is recorded [10] [57] (not proven by a test)\n  - Must never: R33, approved and not built yet: anything moves up a tier without a person's yes [57] (not proven by a test)\n\n  **What the run keeps on record**\n  - Given a full run, when it is recorded, then the record holds each lesson, where it went and the evidence it rests on [15] (proven by [58])\n  - Given a run that skipped any step but the sign-off, when checked, then it closes as incomplete and names that step [45] [46] (proven by [48])\n  - Given a run on the default branch, when it ends, then nothing is committed [49] (not proven by a test)\n  - Must never: the run's working files or its status are committed [49] (not proven by a test)\n  - Must never: a run with a step missing closes as done [45] [46] (proven by [48])\n- Example: the page lists L1 for the project's context and L3, the choice of one clock for every visit, for a decision record; Priya types \"yes\". L1 is written on the project's review shelf, where the next issue's builder finds it, and record 001 is drafted, proposed. A page of the model still says two reminders are sent, and on the same yes it says one.",
+      "rank": 14
+     }
+    },
+    {
+     "id": "c1271-bf1b453c704f",
+     "subject": "Capability: Learn from merged work, append the changelog and record the UAT sign-off",
+     "heading": "Rules",
+     "text": "- Scripts collect, check, write and post; the command reads no lesson and judges none [1] (proven by [5]).\n- The lessons analyst runs on the model the project's settings name for it, and asks the context for what its role must know [6] [7] (proven by [8]).\n- The person is asked once, on one page; the stop is on unless the project turns it off [9] [10].\n- A missing pull request or run record stops nothing: the collection names it [11] [12] (proven by [13]).",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-95bd4cf5b823",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/learning/learn-work/capability.md",
+      "version": "text-95bd4cf5b823",
+      "start": 14,
+      "end": 17,
+      "quote": "- Scripts collect, check, write and post; the command reads no lesson and judges none [1] (proven by [5]).\n- The lessons analyst runs on the model the project's settings name for it, and asks the context for what its role must know [6] [7] (proven by [8]).\n- The person is asked once, on one page; the stop is on unless the project turns it off [9] [10].\n- A missing pull request or run record stops nothing: the collection names it [11] [12] (proven by [13]).",
+      "rank": 16
+     }
+    },
+    {
+     "id": "c1271-f8431af9866e",
+     "subject": "Capability: Learn from merged work, append the changelog and record the UAT sign-off",
+     "heading": "Actions",
+     "text": "|Action|Who|Gives|Gets back|Refused when (and the message)|\n|---|---|---|---|---|\n|Learn from the work|person|issue or pull requests, sign-off words|the lessons, where each went, the sign-off|no issue on the base: no message, because it is asked for; nothing to learn from: \"Nothing to learn from yet\"|\n|Collect what happened|product|issue, pull requests|the evidence|not a repository: \"is not a git repository\"; not merged: \"not merged; it is left out\"; merge commit missing: \"pull the base branch and run again\"|\n|Draft the lessons|lessons analyst|the evidence|the lessons|none|\n|Check the lessons|product|the lessons, the evidence|every problem at once|no evidence: \"cites no evidence\"; unknown evidence: \"which the collector did not find\"; not a rule: \"the rule is not When, do, because\"; shared context: \"names Garura's own or the global context\"; an email: \"holds an email address\"; still failing: no message, because the run stops and shows what fails|\n|Approve the lessons|person|their words|the yes|not a plain yes: no message, because Garura asks again and writes nothing|\n|Write the lessons|product|the lessons, the yes|pages written, or updates waiting|the tool refuses one: no message, because the tool's words are shown|\n|Draft the decision records|lessons analyst|each record's brief|records, proposed|none|\n|Record the sign-off|person|their words, who, what was checked|one comment on the issue|no sign-off: \"the words hold no sign-off\"; a hedge: \"it is not a sign-off\"; a no: \"the words say the work is not signed off\"; nothing checked: \"does not say what was checked\"; no one: \"names no person\"; verdict not a pass: \"sign off despite it\"; tracker refused: no message, because the tracker's words are shown|\n|Put the model right|person|a yes, same page|the model corrected (R82) [15]|no yes: no message, because nothing changes|\n|Close the learning run|product|the evidence setting|the run record|its check fails: no message, because the run closes as incomplete|\n\nMessages shortened from the code.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-95bd4cf5b823",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/learning/learn-work/capability.md",
+      "version": "text-95bd4cf5b823",
+      "start": 21,
+      "end": 34,
+      "quote": "|Action|Who|Gives|Gets back|Refused when (and the message)|\n|---|---|---|---|---|\n|Learn from the work|person|issue or pull requests, sign-off words|the lessons, where each went, the sign-off|no issue on the base: no message, because it is asked for; nothing to learn from: \"Nothing to learn from yet\"|\n|Collect what happened|product|issue, pull requests|the evidence|not a repository: \"is not a git repository\"; not merged: \"not merged; it is left out\"; merge commit missing: \"pull the base branch and run again\"|\n|Draft the lessons|lessons analyst|the evidence|the lessons|none|\n|Check the lessons|product|the lessons, the evidence|every problem at once|no evidence: \"cites no evidence\"; unknown evidence: \"which the collector did not find\"; not a rule: \"the rule is not When, do, because\"; shared context: \"names Garura's own or the global context\"; an email: \"holds an email address\"; still failing: no message, because the run stops and shows what fails|\n|Approve the lessons|person|their words|the yes|not a plain yes: no message, because Garura asks again and writes nothing|\n|Write the lessons|product|the lessons, the yes|pages written, or updates waiting|the tool refuses one: no message, because the tool's words are shown|\n|Draft the decision records|lessons analyst|each record's brief|records, proposed|none|\n|Record the sign-off|person|their words, who, what was checked|one comment on the issue|no sign-off: \"the words hold no sign-off\"; a hedge: \"it is not a sign-off\"; a no: \"the words say the work is not signed off\"; nothing checked: \"does not say what was checked\"; no one: \"names no person\"; verdict not a pass: \"sign off despite it\"; tracker refused: no message, because the tracker's words are shown|\n|Put the model right|person|a yes, same page|the model corrected (R82) [15]|no yes: no message, because nothing changes|\n|Close the learning run|product|the evidence setting|the run record|its check fails: no message, because the run closes as incomplete|\n\nMessages shortened from the code.",
+      "rank": 17
+     }
+    },
+    {
+     "id": "c1271-5630f203abeb",
+     "subject": "Learn from each piece of work and use it in the next",
+     "heading": "",
+     "text": "**Outcome:** A specifier, a builder, or a designer is able to learn and update the project context as well as the product model based on each piece of work that is delivered. [1]\n**Why:** Merged work leaves traces, and only lessons written where a later lookup finds them change how the next issue is done [2] [3]. UAT signed off is the last step of doneness, and it is the person's, never Garura's [4] [5].\n**Asked by:** a product owner, a tech lead and a developer, who learn from merged work [6] [7]; the outcome calls them a specifier, a designer and a builder, in that order (A76).\n**Proof it is met:**\n- Every lesson cites evidence the script collected, and no page of the project's context is written without the person's plain yes [8] [15] (proven by [9] [10]).\n- No sign-off is recorded on a reply that is not an explicit yes, or without what was checked [11] (proven by [12] [13]).\n**Must not:**\n- Write to Phoenix context, or to Garura's own context [8].\n- Run the code or the tests to learn from them: learning only reads them [16].\n- Change or remove a line of the changelog; mark a decision record accepted [8].\n- Record a sign-off the person did not give in plain words; post it twice [5] [14].\n**Stage:** confirmed - 2026-12-28\n**Source:** [1] to [16]",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-c88a9361e167",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/intents/bi-47.md",
+      "version": "text-c88a9361e167",
+      "start": 3,
+      "end": 15,
+      "quote": "**Outcome:** A specifier, a builder, or a designer is able to learn and update the project context as well as the product model based on each piece of work that is delivered. [1]\n**Why:** Merged work leaves traces, and only lessons written where a later lookup finds them change how the next issue is done [2] [3]. UAT signed off is the last step of doneness, and it is the person's, never Garura's [4] [5].\n**Asked by:** a product owner, a tech lead and a developer, who learn from merged work [6] [7]; the outcome calls them a specifier, a designer and a builder, in that order (A76).\n**Proof it is met:**\n- Every lesson cites evidence the script collected, and no page of the project's context is written without the person's plain yes [8] [15] (proven by [9] [10]).\n- No sign-off is recorded on a reply that is not an explicit yes, or without what was checked [11] (proven by [12] [13]).\n**Must not:**\n- Write to Phoenix context, or to Garura's own context [8].\n- Run the code or the tests to learn from them: learning only reads them [16].\n- Change or remove a line of the changelog; mark a decision record accepted [8].\n- Record a sign-off the person did not give in plain words; post it twice [5] [14].\n**Stage:** confirmed - 2026-12-28\n**Source:** [1] to [16]",
+      "rank": 18
+     }
+    },
+    {
+     "id": "c1271-43b6a1cb33cd",
+     "subject": "Feature: Record the UAT sign-off",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters:\n  - Their words, such as \"signed off: I booked a visit\", and what they checked; the comment, on the page, before it is posted [5] [7].\n  - A \"Still owed\" part on the page, one line each, or \"Nothing is owed.\" [8].\n  - When QA did not pass or never ran: the question whether they sign off despite the verdict, naming it, and that /validate-work or /fix-work comes first otherwise; their answer [9].\n- When it is refused:\n  - Record the sign-off > no sign-off\n  - Record the sign-off > a hedge\n  - Record the sign-off > a no\n  - Record the sign-off > nothing checked\n  - Record the sign-off > no one\n  - Record the sign-off > tracker refused\n  - Record the sign-off > verdict not a pass\n- What the product keeps:\n  - The sign-off, as DATA.md names it [2], with the verdict it was given despite, when there is one [10].\n  - Each owed line as evidence: what, who accepted it, why and until when [6] [11].\n- What it sends: one comment on the issue, as the sign-off holds it [12], with the owed lines [4]; signed off despite the QA verdict, one more line says that this was the person's own choice [3].\n- Rules:\n\n  **What counts as a sign-off**\n  - A hedge such as \"sounds good\" or \"lgtm\", or a \"not\", is no sign-off [13] (proven by [14]).\n  - What was checked is given, or is at least three words after the sign-off [15].\n  - It rests on the newest QA verdict, from its run, else its comment [16] (proven by [17]).\n  - The same words a second time post nothing [2] (proven by [18]).\n\n  **What is still owed**\n  - Acceptances come from the pull request and the issue's record of accepted findings, each counted once [11] (proven by [19]).\n  - A quality guard that was off when the change was reviewed is owed too [11] [20] (proven by [21]).\n\n  **Signing off despite the QA verdict**\n  - The person must name the verdict they sign off despite; \"none\" when QA never ran [22] [23] (proven by [24]).\n  - With no QA verdict the comment says validate-work has not run on this work (Q11) [3] (proven by [24]).\n- Acceptance criteria:\n\n  **What counts as a sign-off**\n  - Given a sign-off on a passed QA verdict, when recorded, then one comment holds who, when, what, the words and the verdict [2] (proven by [25])\n  - Given a verdict that did not check the hidden tests, when recorded, then the comment says so [12] (proven by [26])\n  - Must never: \"sounds good\" or \"whatever you think\" is recorded [13] (proven by [27])\n  - Must never: a sign-off is recorded without what was checked [2] (proven by [28])\n\n  **What is still owed**\n  - Given a finding accepted on the pull request and in the issue's record, when collected, then it is owed once [11] (proven by [19])\n  - Given a review run with the quality guard off, when collected, then that is owed [11] (proven by [21])\n  - Given an owed finding, when the sign-off is posted, then it lists it as still owed [4] (proven by [29])\n  - Must never: an owed finding is left off the page [8] [30] (proven by [31])\n  - Must never: one acceptance is owed twice [11] (proven by [19])\n\n  **Signing off despite the QA verdict**\n  - Given a failed QA verdict, when the person signs off without naming it, then nothing is posted [22] (proven by [24])\n  - Given a failed QA verdict, when the person signs off despite it, then the comment says so [3] (proven by [24])\n  - Given no QA verdict, when the person signs off despite none, then the comment says QA has not run (Q11) [3] [22] (proven by [24])\n  - Must never: a sign-off despite a verdict is recorded without the person's own words [32] (not proven by a test)\n  - Must never: the comment hides that the verdict was not a pass [3] (proven by [24])\n- Example: Priya signs off #42, \"booked and cancelled a visit\"; the comment rests on the QA pass and lists F2, accepted \"until the next release\", as still owed. QA of #43 failed on one speed number; she says she signs off despite the failure, and the comment names it.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-adc8f8aacf7d",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/learning/learn-work/record-sign-off.md",
+      "version": "text-adc8f8aacf7d",
+      "start": 15,
+      "end": 67,
+      "quote": "- What the person sees and enters:\n  - Their words, such as \"signed off: I booked a visit\", and what they checked; the comment, on the page, before it is posted [5] [7].\n  - A \"Still owed\" part on the page, one line each, or \"Nothing is owed.\" [8].\n  - When QA did not pass or never ran: the question whether they sign off despite the verdict, naming it, and that /validate-work or /fix-work comes first otherwise; their answer [9].\n- When it is refused:\n  - Record the sign-off > no sign-off\n  - Record the sign-off > a hedge\n  - Record the sign-off > a no\n  - Record the sign-off > nothing checked\n  - Record the sign-off > no one\n  - Record the sign-off > tracker refused\n  - Record the sign-off > verdict not a pass\n- What the product keeps:\n  - The sign-off, as DATA.md names it [2], with the verdict it was given despite, when there is one [10].\n  - Each owed line as evidence: what, who accepted it, why and until when [6] [11].\n- What it sends: one comment on the issue, as the sign-off holds it [12], with the owed lines [4]; signed off despite the QA verdict, one more line says that this was the person's own choice [3].\n- Rules:\n\n  **What counts as a sign-off**\n  - A hedge such as \"sounds good\" or \"lgtm\", or a \"not\", is no sign-off [13] (proven by [14]).\n  - What was checked is given, or is at least three words after the sign-off [15].\n  - It rests on the newest QA verdict, from its run, else its comment [16] (proven by [17]).\n  - The same words a second time post nothing [2] (proven by [18]).\n\n  **What is still owed**\n  - Acceptances come from the pull request and the issue's record of accepted findings, each counted once [11] (proven by [19]).\n  - A quality guard that was off when the change was reviewed is owed too [11] [20] (proven by [21]).\n\n  **Signing off despite the QA verdict**\n  - The person must name the verdict they sign off despite; \"none\" when QA never ran [22] [23] (proven by [24]).\n  - With no QA verdict the comment says validate-work has not run on this work (Q11) [3] (proven by [24]).\n- Acceptance criteria:\n\n  **What counts as a sign-off**\n  - Given a sign-off on a passed QA verdict, when recorded, then one comment holds who, when, what, the words and the verdict [2] (proven by [25])\n  - Given a verdict that did not check the hidden tests, when recorded, then the comment says so [12] (proven by [26])\n  - Must never: \"sounds good\" or \"whatever you think\" is recorded [13] (proven by [27])\n  - Must never: a sign-off is recorded without what was checked [2] (proven by [28])\n\n  **What is still owed**\n  - Given a finding accepted on the pull request and in the issue's record, when collected, then it is owed once [11] (proven by [19])\n  - Given a review run with the quality guard off, when collected, then that is owed [11] (proven by [21])\n  - Given an owed finding, when the sign-off is posted, then it lists it as still owed [4] (proven by [29])\n  - Must never: an owed finding is left off the page [8] [30] (proven by [31])\n  - Must never: one acceptance is owed twice [11] (proven by [19])\n\n  **Signing off despite the QA verdict**\n  - Given a failed QA verdict, when the person signs off without naming it, then nothing is posted [22] (proven by [24])\n  - Given a failed QA verdict, when the person signs off despite it, then the comment says so [3] (proven by [24])\n  - Given no QA verdict, when the person signs off despite none, then the comment says QA has not run (Q11) [3] [22] (proven by [24])\n  - Must never: a sign-off despite a verdict is recorded without the person's own words [32] (not proven by a test)\n  - Must never: the comment hides that the verdict was not a pass [3] (proven by [24])\n- Example: Priya signs off #42, \"booked and cancelled a visit\"; the comment rests on the QA pass and lists F2, accepted \"until the next release\", as still owed. QA of #43 failed on one speed number; she says she signs off despite the failure, and the comment names it.",
+      "rank": 19
+     }
+    },
+    {
+     "id": "c1271-1ec8bee81191",
+     "subject": "What Garura keeps for the product model",
+     "heading": "The record of a learning run",
+     "text": "- Facts: the issues and pull requests, the stop and the person's reply, what it read and its problems, each lesson with where it went and its evidence, the decision records drafted, the sign-off and what was left open [140].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-f9b5c3ad2e8e",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/DATA.md",
+      "version": "text-f9b5c3ad2e8e",
+      "start": 333,
+      "end": 333,
+      "quote": "- Facts: the issues and pull requests, the stop and the person's reply, what it read and its problems, each lesson with where it went and its evidence, the decision records drafted, the sign-off and what was left open [140].",
+      "rank": 20
+     }
+    },
+    {
+     "id": "c1271-050f3346b1cc",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1271-1c51a5250120",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "How does a decision keep its trace, and how does a stated decision replace what it changes?",
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?",
+    "Once learn-work stops, what keeps the product model true to merged work?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "Left out of the finder's view by the word search: What home, code, copy and executor mean; Take passwords out before you give files to a sub-agent.; Read a kept permission in one exact form, and let any other line take it back; Treat another tool's own record as something that may be late, missing or changed; Land a change to every command in parts, and have the commands not done yet refuse; Outside a command's run, a shared script reads the project's own setting; Test each promise of a script in a made-up folder, and keep the full runs few; Tie a person's yes to the exact text they read; Tie a kept \"done\" to the commit it covers; Run the touched tests while building, and leave the full run to a release; How this project writes its release notes; Assumptions; Recommendations; Domain: Building; Feature: Build the issue's tasks one at a time, one commit each; Capability: Build the tasks of the branch's issue test first, one commit per task; Feature: Check the work against the quality bar; Feature: Write the failing tests first, then the code; Domain: Fixing; Capability: Fix a reported defect, or a review finding, with a test that fails first; Feature: Find the root cause of a defect; Feature: Fix the defect with a test that fails first; Feature: Fix a review finding; Domain: Installing Garura; Capability: Install or upgrade Garura in a project; Feature: Install Garura in a project; Capability: Remove exactly what an install placed; Feature: Take Garura out and keep the team's work; A brief becomes a model its owner trusts; A pass is judged by checks no builder saw; Code is built to what was asked, not to its tests; Each task can be taken back on its own; Work git cannot undo waits for a person's yes; A defect is fixed at its cause, proved by a test that failed first; A review finding is fixed where it was found; A change is judged by reviewers who did not write it; A finding a person accepts stays owed; Only ready reviewed work lands, on one yes; Every merge can be taken back from its plan; A change of mind reaches every page; Nothing of the work stays behind and no secret lands; The team knows whether the built work does what was promised; Speed, accessibility and security are measured, never guessed; What merged work taught reaches the next issue; The person's acceptance of the work is on record; Anyone knows where the work stands and what comes next; A team puts Garura in its project in one step; An upgrade keeps everything the team made; A team takes Garura out and keeps its own work; Each role decides from what its work needs; A product that exists gets its model from its code; What the work learns reaches the right context, with guardrails; A person sees what each decision rested on; A person decides each stop on one page; A person can trust what a run says it did; A team chooses how much each run checks and what it costs; A team keeps its work where it already tracks it; One person runs a project's work in several sessions; Garura supports orchestrated ways of working across multiple repositories; Agree what the product must do; See the screens before they are built; A person sees each screen before saying yes; Break the work into small tasks; Build what was asked, and prove it with tests; Fix a defect at its cause; Have work reviewed by someone who did not write it; Land finished work safely; See where the work stands; Run many pieces of work at once, across repositories; A builder builds each screen without asking; Set Garura up in a project, and take it out cleanly; Decide how much agents do alone, and trust what they did; A builder starts from the design without asking; A hard-to-undo choice holds only on a person's yes; Good enough to ship is a check, not a wish; A builder takes one small task at a time; Domain: Merging; Capability: Merge finished work to its base with one yes and a rollback plan; Feature: Commit everything that belongs to the work; Feature: Merge the work and clean up after it; Domain: Orchestrating a project's work; Capability: Run a project's work across its sessions, on the person's word; Feature: Hand work to sessions and follow it until it lands; Feature: Set up a project's work the first time; Capability: See a project's work across its sessions, in the orchestrator panel; Feature: Group and order the work that comes next; Feature: Show all of a project's work in one panel; Domain: Product design; Capability: Design the screens and flows; Feature: Draw the screens that the person clicks through, following a design system for every flow for a feature; Domain: Product engineering; Feature: Analyse the change against the code and the model; Feature: Approve the analysis on one page; Capability: Analyse a change before it is built; Capability: Specify the product; Feature: Confirm the model on one page; Feature: Say whether a run did every step, with proof; Feature: Show what each run used and cost; Domain: Working across repositories; Capability: Take one issue through each repository it needs; Feature: Plan an issue once and finish it in every repository it needs; Capability: Work on code that lives outside the home; Feature: Give each session its own copy of the code; Feature: Say once where the team's code is; Domain: Reviewing; Capability: Review the committed work and give it a verdict by rule, without merging; Feature: Open the work's one pull request; Feature: Review the work with agents who did not write it, and give one verdict by rule; Feature: Show the findings to a person for their review; Domain: Seeing the work; Capability: See one issue's phases and tasks, in the executor panel; Feature: Show the phases and tasks of the issue a session works on; Capability: See where an issue's work stands and which command comes next; Feature: List all the open work; Feature: Show where an issue stands and which command comes next; Domain: Settings; Capability: Set how deep the commands work, which model does each job and how many tries a builder gets; Feature: Set how deep the commands work; answers c1 2026 12 16; answers c2 2026 12 16; answers c3 2026 12 16; answers c4 2026 12 16; answers c4 c5 2026 12 17; answers c5 2026 12 17; Design (approved 2026-12-24): Garura's home and the team's code apart ( 1206), and commits that name an issue only when its id means something ( 1207); interview 2026 12 24; What merged work taught the product model, 2026-12-26; statement 2026 12 16 c4b; statement 2026 12 16; statement 2026 12 17 c10; statement 2026 12 17 c12; statement 2026 12 17 c7; statement 2026 12 17 q13; statement 2026 12 17 q14; statement 2026 12 17 q8; statement 2026 12 18 c18; statement 2026 12 21 c20; statement 2026 12 21 c21 recs; statement 2026 12 21 c21; statement 2026 12 21 c22; statement 2026 12 21 last; What the product owner said, for 1206 and 1207; statement 2026 12 24 named group; statement 2026 12 24 next colour; statement 2026 12 24 next; statement 2026 12 24 panels; statement 2026 12 24 parts; statement 2026 12 24 review; statement 2026 12 24; What the reviews of the first steps settled, for the capability \"Work on code that lives outside the home\" ( 1206, 1207); statement 2026 12 25 who does what; Bring the product model up to date with what 1206 built (2026-12-25); The product owner's decision on the capabilities under five intents, 2026-12-28; The product owner's confirmation of the intents, the capabilities and the features, 2026-12-28; The product owner's review of the features of capabilities 19 to 26, 2026-12-28; The product owner's review of the features of capabilities 8 to 13, 2026-12-28; The product owner's review of the features of capabilities 1 to 7, 2026-12-28; The product owner's decision on Garura's business intents, 2026-12-28; statement 2026 12 28; What the product owner corrected on the page of one analysis, 2026-12-29 ( 1249); What the product owner added to the parts of an analysis, 2026-12-29 ( 1249); One analysis before anything is built, 2026-12-29 ( 1249, with 1262); The product owner's answers on /fix-work and the open questions, 2026-12-30 ( 1249); Domain: Technical design; Feature: Approve the design on one page; Capability: Choose the technical design, the quality bar and the hard-to-undo decisions; Feature: Design how the product is built; Feature: Set the quality bar; Domain: Tracking; Capability: Keep issues and pull requests on GitHub, GitLab or as plain files in the repository; Domain: Validating; Capability: Check by script and by auditors whether the built work does what was promised; Feature: Check speed, accessibility and security; Feature: Give one verdict, say what failed, and show it to a person for their review; Feature: Check the features with the hidden eval; Domain: Work planning; Feature: Break the work into small tasks; Capability: Turn the features a person wants to work on into one issue and its plan; Feature: Turn a feature into an issue on its own branch; Feature: Write the hidden eval of each planned feature."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.092996,
+    "seconds": 10.4,
+    "tokens_in": 20060,
+    "tokens_out": 1276
+   }
+  },
+  {
+   "work": "Change the product model of Garura so that its command that learns from merged work writes only to the project's context, records decision records and the sign-off, and no longer reads, compares or changes the product model.",
+   "project": "Garura gives a coding agent commands that take software from a written need to merged, checked and accepted code, for product owners, tech leads and developers. People type commands in a repository; it also has two side panels that show the work.",
+   "want": [
+    "engineering-practices"
+   ],
+   "questions": [
+    "What must a decision trace name, and how does a later decision supersede an earlier one?",
+    "When must a recommendation or a proposed answer be left out because nothing backs it?",
+    "How does a command ask a person a question, and what counts as a yes?"
+   ],
+   "search": "full",
+   "topics": [],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-30T05:42:48Z",
+   "near": "12286e151d8388a2",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1271-c2806853db7c",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"May /learn-work still draft decision records, although it will only do project-context?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes learn-work can record ADRs\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q2\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"Until Argus does it, nobody compares finished work with the product model by itself. Is that accepted?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"agreed that argus is the way for produt model, accepted that.\"\n  resolved_at: \"2026-12-30T11:11:26\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-37530266b409",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1271/context/grounding-questions.md",
+      "version": "text-37530266b409",
+      "start": 3,
+      "end": 16,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"May /learn-work still draft decision records, although it will only do project-context?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"yes learn-work can record ADRs\"\n  resolved_at: \"2026-12-30T11:11:26\"\n- id: \"Q2\"\n  asked_at: \"2026-12-30T11:11:26\"\n  question: \"Until Argus does it, nobody compares finished work with the product model by itself. Is that accepted?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"agreed that argus is the way for produt model, accepted that.\"\n  resolved_at: \"2026-12-30T11:11:26\"",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1271-2f441aa861c5",
+     "subject": "Managing Work on Garura",
+     "heading": "Stay inside the issue",
+     "text": "The issue sets the scope. Anything found along the way that is outside it (a bug next door, a\nstale doc, a refactor that would be nice) is written down as a proposal in the run record or\nthe pull request, and becomes its own issue. It is never folded into the current change. A change\nthat stays inside its issue can be reviewed against it; one that wandered cannot.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 55,
+      "end": 58,
+      "quote": "The issue sets the scope. Anything found along the way that is outside it (a bug next door, a\nstale doc, a refactor that would be nice) is written down as a proposal in the run record or\nthe pull request, and becomes its own issue. It is never folded into the current change. A change\nthat stays inside its issue can be reviewed against it; one that wandered cannot.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1271-0cb8240172ba",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "What a decision records",
+     "text": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (\"Questions a Command Asks a Person\"), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 41,
+      "quote": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1271-a84a7d6957ce",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "Staleness",
+     "text": "A knowledge file with a `last_validated` date older than its `staleness_window` is still usable.\nThe trace step that cites it carries `stale: true`, so a reader can weigh it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 74,
+      "end": 75,
+      "quote": "A knowledge file with a `last_validated` date older than its `staleness_window` is still usable.\nThe trace step that cites it carries `stale: true`, so a reader can weigh it.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1271-f331bc92549d",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The rule",
+     "text": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 43,
+      "quote": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1271-cddc0d7dd89a",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "When to ask",
+     "text": "- **Ask once.** A command gathers every question that neither the sources nor the context answer,\n  and asks them together, each with a proposed answer and what that answer rests on (command\n  standard, rule 6). A proposed answer with nothing behind it is left out, by\n  \"No unbacked recommendation — the cardinal rule\".\n- **Interview mode is the one exception.** When the input is too thin to name the user, the need\n  and a measure of success, `specify-product` asks one question at a time, each with its own\n  guess, until it can state the intent back.\n- **On one page.** At a stop, the questions are part of the one page the person approves (\"The page at\n  a stop\" in `_shared/asking-a-person.md`), and `_shared/stop_page.py` refuses a page that leaves an\n  open question out.\n- **Ask only what blocks the work.** A question whose answer would not change what the command\n  writes is not asked. It becomes an assumption, tagged as one, and stays visible to the person.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 20,
+      "end": 31,
+      "quote": "- **Ask once.** A command gathers every question that neither the sources nor the context answer,\n  and asks them together, each with a proposed answer and what that answer rests on (command\n  standard, rule 6). A proposed answer with nothing behind it is left out, by\n  `no-unbacked-recommendation.md`.\n- **Interview mode is the one exception.** When the input is too thin to name the user, the need\n  and a measure of success, `specify-product` asks one question at a time, each with its own\n  guess, until it can state the intent back.\n- **On one page.** At a stop, the questions are part of the one page the person approves (\"The page at\n  a stop\" in `_shared/asking-a-person.md`), and `_shared/stop_page.py` refuses a page that leaves an\n  open question out.\n- **Ask only what blocks the work.** A question whose answer would not change what the command\n  writes is not asked. It becomes an assumption, tagged as one, and stays visible to the person.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1271-c1e4edca22e6",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "An explicit yes, not \"whatever you think\"",
+     "text": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 50,
+      "end": 61,
+      "quote": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1271-050f3346b1cc",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1271-1c51a5250120",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1271-2c606a93649c",
+     "subject": "Feature Page",
+     "heading": "Numbering and ids",
+     "text": "Acceptance criteria and \"Must never\" lines are numbered by their order on the page, from 1, each\nkind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,\nwith the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.\nEvery command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`\nunder the feature's file (\"Eval format rules\"); a test carries `<feature-id> criterion-<n>` in its\ndocstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a\ndefect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 51,
+      "end": 57,
+      "quote": "Acceptance criteria and \"Must never\" lines are numbered by their order on the page, from 1, each\nkind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,\nwith the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.\nEvery command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`\nunder the feature's file (`eval-format.md`); a test carries `<feature-id> criterion-<n>` in its\ndocstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a\ndefect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1271-712993f32f01",
+     "subject": "Feature Page",
+     "heading": "Trace or label",
+     "text": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 61,
+      "end": 63,
+      "quote": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1271-66f669e1127a",
+     "subject": "Feature Page",
+     "heading": "What goes wrong",
+     "text": "- **Two goals in one Intent.** \"A patient can book and pay\" is two features unless paying is part\n  of booking.\n- **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs\n  in `design-tech`'s output, never on a feature page.\n- **\"Done means: all acceptance criteria pass.\"** It adds nothing; leave it out.\n- **A refusal worded on the page.** Then the same refusal has two messages the day one of them\n  changes. Name the Actions row.\n- **A rule for the whole product copied onto the page.** It is written once, in the model's README.\n- **A feature nobody asked for.** It goes in the README under \"Not asked for, may be needed\".\n- **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a\n  stub of at most five lines naming what replaced it and why, and every page that still states the\n  old rule is rewritten.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 67,
+      "end": 78,
+      "quote": "- **Two goals in one Intent.** \"A patient can book and pay\" is two features unless paying is part\n  of booking.\n- **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs\n  in `design-tech`'s output, never on a feature page.\n- **\"Done means: all acceptance criteria pass.\"** It adds nothing; leave it out.\n- **A refusal worded on the page.** Then the same refusal has two messages the day one of them\n  changes. Name the Actions row.\n- **A rule for the whole product copied onto the page.** It is written once, in the model's README.\n- **A feature nobody asked for.** It goes in the README under \"Not asked for, may be needed\".\n- **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a\n  stub of at most five lines naming what replaced it and why, and every page that still states the\n  old rule is rewritten.",
+      "rank": 11
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "Once this command stops, what keeps the product model matching merged work?",
+    "Should a person still be told when merged work departs from the product model?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.052492,
+    "seconds": 7.6,
+    "tokens_in": 11289,
+    "tokens_out": 734
+   }
+  }
+ ]
+}

@@ -100,6 +100,8 @@
 - Blocking: no
 
 ## Settled
+- Q72 — Tests and commit messages as a source of lessons: Yes. The tests count, and they are read, never run. The messages do not count: a commit only says which code landed. Decided 2026-12-30
+- Q73 — What a lesson shows: The specific part of the code that this project needs to follow. That part can be a standard, a practice, a design or an architecture. An agent may have written it, but from then on agents need to know that they must follow it. Decided 2026-12-30
 - Q69 — Refusing a feature that was there before the change: Only this change. The feature says again what it said before, and your reason is kept. A feature that is new goes as a whole. Decided 2026-12-30
 - Q70 — The assumptions a changed feature rests on: Yes. Each assumption that a changed feature rests on stands on the page in full, with the feature that rests on it. Decided 2026-12-30
 - Q71 — A yes and an answer in one reply: With your yes to the page that comes again. It marks each line that your answer changed, and one yes confirms everything on it. Decided 2026-12-30
@@ -131,7 +133,7 @@
 - Q34 — When a reported issue is red: when it stops a person's work, and for no other reason. Decided 2026-12-24
 - Q29 — Where a panel looks for an issue: where the project's setting says, through Garura's one tracker client; one that is not there is not found, with the setting to change. Decided 2026-12-24
 - Q37 — A session with several issues: the executor panel lists them all, each with its phase and count, and Enter opens one; a single issue opens straight on its phases. Decided 2026-12-24
-- Q33 — The model when the /learn-work stop is off: it stays as it is, because it changes only on a person's yes. Decided 2026-12-24
+- Q33 — The model when the /learn-work stop is off: it stays as it is, because it changes only on a person's yes. Decided 2026-12-24. Replaced on 2026-12-30: /learn-work does not update the product model at all.
 - Q27 — What the evidence switch keeps when it is off: Yes, as proposed: off keeps nothing, a person's answers, the verdicts and the accepted findings included. Decided 2026-12-21
 - Q26 — Which branch carries a local issue's comments: Yes, on the branch of the work it belongs to; the merge checks the work's own last change, so a comment alone never makes it refuse "the head moved". Decided 2026-12-21
 - Q25 — Who sees the issues when there is no tracker: the issues and pull requests are committed, or no one else finds them; Garura's README stands, and the code that keeps them out of commits is suspected defect D30. Decided 2026-12-21

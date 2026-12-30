@@ -352,16 +352,17 @@ the change.
 /learn-work #42 --uat "Signed off. I booked, moved and cancelled visits as a patient and as the front desk."
 ```
 
-A sub-agent collects what happened (the files that were built, review findings, fixes, your corrections, what the
-builder noticed but did not touch) and drafts each lesson as a rule, such as "When a refusal has no quoted message in the
-feature page, propose one in design-ux, because the builder will otherwise invent it". Garura's context tool then says which
-are worth learning and why, and the product manager says which pages of the product model the work went ahead of. One page
-shows you what would be learned, where it goes, and what was left out with the reason. On your yes, lessons go to the
-project's context on one of five shelves (standards, design, domain knowledge, work intelligence, templates), the product manager changes the
-model, and a choice that is hard to undo becomes a proposed ADR. When nothing is worth learning, it says why and asks you
-nothing. With `human.learn-work: off` it learns without asking. With `--uat`, it
-records the product owner's sign-off on the issue, with what they checked, the QA verdict and every
-review finding that was accepted and is still owed.
+A sub-agent collects what happened (the files that were built, what reviewers wrote, fixes, your corrections, what the
+builder noticed but did not touch) and drafts each lesson as a rule, such as "When a refusal has no quoted message in
+the feature page, propose one in design-ux, because the builder will otherwise invent it", and shows the code of your
+project to follow. Garura's context tool then says which are worth learning and why; what your decision records or
+written standards say already is not. One page shows you what would be learned, the code each lesson shows, where it
+goes, and what was left out with the reason. On your yes, lessons go to the project's context on one of five shelves
+(standards, design, domain knowledge, work intelligence, templates), and a choice that is hard to undo becomes a
+proposed ADR. When nothing is worth learning, it says why and asks you nothing. It leaves the product model alone: a
+change of what the product must do goes through `/specify-product`. With `human.learn-work: off` it learns without
+asking. With `--uat`, it records the product owner's sign-off on the issue, with what they checked, the QA verdict and
+every review finding that was accepted and is still owed.
 
 ## Beside the work: `/view-executor` and `/view-orchestrator`
 

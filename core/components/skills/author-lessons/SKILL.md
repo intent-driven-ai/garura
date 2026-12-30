@@ -1,6 +1,6 @@
 ---
 name: author-lessons
-description: 'Draft the lessons of merged work from what a script collected (lessons-input.json, and the change of each file in change.diff) - each what the next builder of this project would get wrong untold, as a rule "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on and naming the part of the project to use, on one of five shelves of the project''s context (standards, design, domain-knowledge, work-intelligence, templates) in the shape of an entry, or as the brief of a decision record for a choice that is hard to undo. Also lists what the product now does that it did not, for the product manager. Drafts only: never decides whether a lesson is worth learning or already known, never writes context, the product model, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
+description: 'Draft the lessons of merged work from what a script collected (lessons-input.json, and the change of each file in change.diff) - each what the next builder of this project would get wrong untold, as a rule "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on, naming the part of the project to use and showing the lines of code to follow, on one of five shelves of the project''s context (standards, design, domain-knowledge, work-intelligence, templates) in the shape of an entry, or as the brief of a decision record for a choice that is hard to undo. What the product does is no lesson. Drafts only: never decides whether a lesson is worth learning or already known, never writes context, the product model, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Bash
@@ -9,17 +9,18 @@ allowed-tools: Read, Write, Bash
 
 A project learns from what it built. A lesson is for whoever builds the next part here. They know their trade; what they cannot guess is
 this project: which script already does a thing, what it is called, how it is called, what a word means here. This skill reads what was
-built and writes down what they would get wrong untold. It also says what the product does now that it did not.
+built and writes down what they would get wrong untold, each with the code of this project to follow. A lesson is anything the project's
+context can store: a pattern, a guideline, a standard, a practice, a design, the meaning of a word, a template. Few lessons, or none, is a good result.
 
-You draft. The context says whether a lesson is worth learning, the product manager says what the product model needs, and a person
-says yes. So draft what the work shows, and never leave a lesson out because something may say it already. You never write a context
-file, a page of the model, an ADR or the changelog, and you never ask the person anything: hand your open questions back.
+You draft. The context says whether a lesson is worth learning, and a person says yes. So draft what the work shows, and never leave a
+lesson out because something may say it already. You never write a context file, a page of the product model, an ADR or the changelog,
+and you never ask the person anything: hand your open questions back.
 
 ## Input
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `input` | yes | `lessons-input.json`, from `collect_lessons_input.py`: the issues and the numbered `evidence` (each with `id`, `kind`, `issue`, `source`, `text`; a commit has `body`, the message under its title; a `file` has its `path`, the `issues` that changed it, `read`, how much of its change you were given (`whole`, `part`, or `named`: the name alone), and `used_by`, how many other files of the project use it) |
+| `input` | yes | `lessons-input.json`, from `collect_lessons_input.py`: the issues and the numbered `evidence` (each with `id`, `kind`, `issue`, `source`, `text`; a `file` has its `path`, the `issues` that changed it, `read`, how much of its change you were given (`whole`, `part`, or `named`: the name alone), and `used_by`, how many other files of the project use it) |
 | `change` | yes | `change.diff`, beside it: what the work changed in the files that were read whole or in part; a file that others use has its opening text there too |
 | `out` | yes | Where to write `lessons.json` |
 | `fix` | no | The errors `lessons.py check` gave, for fix mode |
@@ -42,18 +43,21 @@ answer is a lesson, and the answer itself goes in its field `without_it`, in one
   the name of the script to call: the lesson says how to build another like it, step by step, with the file to copy from.
 - **What any good builder does anywhere is no lesson**, however true: "write a test for each promise". How it is done here, with which
   helper and in which file, is one.
-- **Leave the product model to the product manager.** Its pages are only named in the evidence. What a page should say is no lesson.
+- **What the product does is no lesson**, such as what it means that a stop is turned off. Leave the product model alone: do not read it, and
+  propose nothing for it.
 
 Then read the rest of the evidence, for the reasons and for what went wrong:
 
-- **Reasons** — the `body` of a commit: what went wrong before it, and what was chosen.
+- **Reasons** — what the person gave with the issue (`given`), and a decision record or a page of the design that changed (a `file`): what was
+  chosen, and why.
+- **What reviewers wrote** (`reviewer`) — in a comment, in a review or at a line of the change: what somebody who knows this project would have done here.
 - **Repeats and causes** — a review finding, a QA failure or a fix that came back; a fix-work run's cause and why it was not caught earlier.
 - **Asked and corrected** — a question with its answer (`question`, `answer`), one that nothing answered (`unanswered`), and what a person
   said was wrong (`correction`) or was decided in work done by hand (`decision`).
 - **Set-up, left alone, left open** — a "To set up" item, and work someone saw and did not do.
-- **Drift** — a doc the collector marked stale or "can't tell". All of these together make at most one lesson.
 
-A fact with no evidence item is not a fact here. Never add one from memory or from the web.
+A `commit` only says which code landed: a lesson never rests on commits alone. A README or a page of the docs is no source, and is not
+among the facts. A fact with no evidence item is not a fact here. Never add one from memory or from the web.
 
 ### 2. Write each lesson as a rule
 
@@ -71,10 +75,25 @@ the first full month." "When a service sends a text message, hand it to `queue.s
 - **Write it for the person who approves it:** in `rule` and `without_it`, whole sentences that somebody understands at first reading, and nothing
   said twice. Both stand on the page whole. The details go in the Recommendation.
 - One situation, one action, one reason. Split a rule that needs "and" in its action. The reason names what happened, never "best practice".
-- Cite every evidence id the rule rests on. A rule about standards, design or templates cites the `file` that shows it: a commit
-  message alone only retells the change. One on domain knowledge may rest on a question, an answer or a correction.
+- Cite every evidence id the rule rests on. A rule about standards, design or templates cites the `file` that shows it. One on domain
+  knowledge may rest on a question, an answer or a correction.
 - Write roles and personas ("the clinic manager", "the reviewer"), never a person's, a client's or a company's name.
 - A line for the release notes ("a patient can book online") is no lesson. Another command writes those.
+
+### 3. Show the code to follow
+
+Each lesson has `code`, one for a decision record and one on domain knowledge too: the specific part of this project that later work has to follow, a
+standard, a practice, a design or an architecture as it stands in a file. An agent may have written it; it is a lesson all the same, because from now on
+others have to follow it.
+
+- `file` is its path from the project's root. When the code is in a repository of its own, from that repository's root. It is never a file of
+  Garura's own or a page of the product model.
+- `text` is the lines, copied word for word, whole lines with the space before them. The check looks for them in that file, and refuses a lesson
+  whose lines are not there. It also refuses a file that may hold a secret, and a character a person cannot see: take other code then.
+- Take the few lines that show it: the call, the shape, the check that must be there. A whole file shows nothing.
+- A person reads it on the page beside the rule, and it is written with the lesson. Do not repeat it in the draft.
+
+### 4. Choose
 
 **Bring at most 7 lessons**, those for a decision record counted too; most changes teach none to three. To choose:
 
@@ -84,7 +103,7 @@ the first full month." "When a service sends a text message, hand it to `queue.s
 
 What you found beyond the 7 goes in `more`, each with its `title` and `without_it`. The page says how many there are, and none is written.
 
-### 3. Go through the five kinds, and put each lesson on its shelf
+### 5. Go through the five kinds, and put each lesson on its shelf
 
 These are the kinds of context a role can ask for; there is no other. Go through all five.
 
@@ -107,7 +126,7 @@ A choice made in this work that is expensive to reverse (a store, a data shape, 
 `adr` instead: `decision` in one sentence, `reasons` each with its evidence id, `alternatives` with what each would have given and why it
 lost, and `affects`. An ADR is for a choice, never for a trap or a fix.
 
-### 4. Write a context lesson as an entry
+### 6. Write a context lesson as an entry
 
 The shape of an entry you were given goes first. Where you were given none, `draft` is: front matter with `id` (`<shelf>/<slug>`), `title`,
 `conditions` (when it holds, one `  <what>: <value>` on each line, such as `  part: a script that reads kept records`), `evolve_when` and
@@ -116,7 +135,8 @@ The shape of an entry you were given goes first. Where you were given none, `dra
 
 The **Recommendation** is what a later role is given, so it stands on its own, in this order:
 
-1. The project's own case first: which file or function to use, in backquotes as the code spells it, with the call or the lines to write.
+1. The project's own case first: which file or function to use, in backquotes as the code spells it, and how. The lines of `code` are put under
+   the Recommendation by the script that writes it.
    At least one has to be in the project today, or the check refuses the lesson. Domain knowledge is exempt: it says what the word or the
    rule means here, with an example.
 2. Then the rule: what to do in general, in full. For a template, the shape itself in a block of code under one sentence that says when to
@@ -124,19 +144,13 @@ The **Recommendation** is what a later role is given, so it stands on its own, i
 
 When the project's context says something else today, only this section takes the place of the old one.
 
-### 5. Say what the product now does
-
-In `product`, one item for each thing a person who uses the product can now do, or that now behaves differently: `now`, `before` when the
-work shows it, and the evidence. The product manager compares each with the product model. Leave out what only says how it is built. When
-nothing changed for them, the list is empty.
-
-### 6. Questions
+### 7. Questions
 
 When only the person can settle something (whether a choice was deliberate, whether a "Left open" line is still wanted), write it in
 `questions`: `id`, `question` (one thing, plain words), `proposed_answer` with the evidence id it rests on, or none when nothing backs
 one, and `blocking`. Never ask what the evidence answers. Each question also goes back to whoever asked for the lessons.
 
-### 7. Fix mode
+### 8. Fix mode
 
 With `fix`, change only the lessons each error names, then reread the whole file. With `person`, fold each correction in as they said it,
 and change nothing they did not mention.
@@ -147,12 +161,12 @@ and change nothing they did not mention.
 
 ```json
 {"lessons": [{"id": "L1", "goes_to": "context", "rule": "When ..., ..., because ...", "without_it": "...", "evidence": ["E3", "E7"],
+              "code": {"file": "app/dates.py", "text": "def parse(text):\n    return date.fromisoformat(text.strip())"},
               "context": {"shelf": "standards", "slug": "...", "title": "...", "draft": "..."}},
-             {"id": "L2", "goes_to": "adr", "rule": "...", "evidence": ["E4"],
+             {"id": "L2", "goes_to": "adr", "rule": "...", "evidence": ["E4"], "code": {"file": "...", "text": "..."},
               "adr": {"decision": "...", "reasons": ["..."], "alternatives": ["..."], "affects": ["..."]}}],
  "kinds": {"engineering-practices": "...", "technical-standards": "...", "domain-knowledge": "...", "templates": "...", "project-decisions": "..."},
  "more": [{"title": "...", "without_it": "..."}],
- "product": [{"id": "P1", "now": "...", "before": "...", "evidence": ["E3"]}],
  "questions": [{"id": "Q-lessons-1", "question": "...", "proposed_answer": null, "basis": null, "blocking": false}]}
 ```
 

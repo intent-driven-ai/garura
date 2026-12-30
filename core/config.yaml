@@ -165,7 +165,7 @@ human:
                            # off: it lands with no yes, and a file nobody can place is left out
   validate-work: off
   tracker-writes: on       # on a tracker that shows each write first (jira), the person says yes before it is made
-  learn-work: on           # confirm what goes into the project's context and its product model. off: it learns without asking
+  learn-work: on           # confirm what goes into the project's context. off: it learns without asking
 
 # Models by job. A test writer and a builder never run on the same model (rule 3).
 models:
@@ -177,7 +177,7 @@ models:
   tech-lead-design: opus
   tech-lead-fix: opus
   product-manager-ask: opus       # specify-product
-  product-manager-design: opus    # and learn-work, for the product model
+  product-manager-design: opus
   product-manager-fix: opus
   ux-designer-ask: opus           # design-ux
   ux-designer-fix: opus

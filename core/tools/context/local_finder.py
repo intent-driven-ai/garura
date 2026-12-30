@@ -403,6 +403,26 @@ class LocalFinder:
         on = [e for e in entries if key(e) in rank or e["path"] in also and e["tier"] == "phoenix" and key(e) not in out]
         return found, sorted(on, key=lambda e: (-NEAR[e["tier"]], rank.get(key(e), len(rank)), e["path"]))
 
+    def nearest(self, request, entries, called, rules_too=()):
+        """The best sections of the entries given, the best first, by the search by words alone. Judging (judging.py) looks with it through one part of what is
+        held at a time, so that no part takes the places of another; nothing comes because it binds. `called` keeps the index of each part of the project apart."""
+        found_in, searching = {(e["tier"], e["path"]): e for e in entries}, search.Search(self.s["finder_cache"])
+        try:
+            found = searching.short_list({"questions": [], "facts": {}, **request}, [{k: v for k, v in e.items() if k != "name"} for e in entries], rules_too,
+                                         place=f"{self.s.get('project')} {called}", linked=0)
+        finally:
+            searching.close()
+        titles = {e["path"]: e["title"] for e in entries if e["tier"] == "phoenix"}
+        pages = [(found_in[p["tier"], p["path"]], p["sections"]) for p in found["pieces"]]
+        out = []
+        for place in range(MOST_OF_A_PAGE):  # the best section of each page before the second of any
+            for e, fits in pages:
+                order = fits or range(1, len(e["sections"]) + 1)
+                for s in [e["sections"][n - 1] for n in order][place:place + 1]:
+                    out.append({"subject": e["title"], "heading": s["heading"], "text": in_place(library.unlinked(s["text"]), titles),
+                                "source": {**{k: e[k] for k in ("tier", "path", "version", "home") if k in e}, "start": s["start"], "end": s["end"]}})
+        return out
+
     @staticmethod
     def binds(entry):
         """True for what holds for this work whatever its words are: a note of the issue, or a decision a person accepted."""

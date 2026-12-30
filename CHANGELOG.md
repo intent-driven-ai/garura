@@ -3,6 +3,7 @@
 ## Unreleased
 
 **Changed**
+- `/learn-work` teaches the project's context only and leaves the product model alone. Each lesson shows the piece of code to follow. It learns from the code and its tests, the decision records, the design, the issue's notes and what reviewers wrote, and it no longer offers what a decision record or a standard says already (#1271)
 - /learn-work finds what the next builder must know, kind by kind, and not general rules (#1240)
 - No limit of words on what a person approves or reads: a page holds everything in full, and a judged `/learn-work` run goes on to its page (#1247)
 - Before anything is built you read one analysis of the change, and say yes to it. For a fix it is short: what is wrong and why, which commit and issue it came from, what will change, and the tests. No setting skips it, and `human.fix-work` is no longer read. At the last page of `/specify-product` it has seven parts (#1249)

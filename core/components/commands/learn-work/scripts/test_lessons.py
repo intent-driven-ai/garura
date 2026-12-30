@@ -10,6 +10,7 @@ import argparse
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -52,6 +53,7 @@ learned from #42
 """
 DO = "Parse the date before comparing it. `parse_date` in `app/book.py` does it."  # the whole Recommendation of DRAFT
 WITHOUT = "A past date gets booked."
+CODE = {"file": "app/book.py", "text": "def parse_date(text):\n    return text.split('-')"}  # as lay_project writes it
 KINDS = {"engineering-practices": "Dates are compared in one way.", "technical-standards": "The structure stayed the same.",
          "domain-knowledge": "Nothing new about clinics.", "templates": "No document has a new shape.", "project-decisions": "The dates are kept in UTC."}
 RUN_LINE = "- The clinic list sorts by id, not by name."
@@ -64,17 +66,29 @@ INPUT = {"issues": [42], "home": 42, "pull_requests": [{"number": 17}],
 LESSONS = {"lessons": [
     {"id": "L1", "goes_to": "context", "evidence": ["E1", "E3"],
      "rule": "When a form takes a date, parse it before comparing it, because a text comparison let a past date through.",
-     "without_it": WITHOUT,
+     "without_it": WITHOUT, "code": CODE,
      "context": {"shelf": "standards", "slug": "compare-dates-as-dates",
                  "title": "Compare dates as dates", "draft": DRAFT}},
-    {"id": "L3", "goes_to": "adr", "evidence": ["E1"],
+    {"id": "L3", "goes_to": "adr", "evidence": ["E1"], "code": CODE,
      "rule": "When the product stores dates, keep them in UTC, because the clinics sit in two time zones.",
      "adr": {"decision": "Store every date in UTC", "reasons": ["two time zones"],
              "alternatives": ["local time: breaks across zones"], "affects": ["app/book.py"]}}],
-    "product": [{"id": "P1", "now": "A patient can book a visit without calling.", "before": "They called.", "evidence": ["E3"]}], "questions": [], "kinds": KINDS}
+    "questions": [], "kinds": KINDS}
 JUDGED = {"answers": [{"id": "L1", "verdict": "new", "shelf": "standards", "seen_on": [42], "why": "Nothing says it.", "says": None},
                       {"id": "L3", "verdict": "already-said", "shelf": "decision", "seen_on": [42], "why": "A record holds it.",
                        "says": {"from": "this-project", "subject": "Dates in UTC", "heading": "Decision", "tier": "project", "path": "001-utc.md"}}]}
+
+
+def assert_with_code(case, page, was, old):
+    """`page` is `was` with `old` replaced by all that DRAFT says to do, then the code to follow in a code block."""
+    before, after = was.split(old)
+    head = before + DO + "\n\nThe code to follow, in `%s`:\n\n" % CODE["file"]
+    case.assertEqual(page[:len(head)], head)
+    case.assertEqual(page[len(page) - len(after):], after)
+    block = page[len(head):len(page) - len(after)]
+    code = re.escape(CODE["text"])
+    indented = "\n".join("    " + line for line in CODE["text"].split("\n"))
+    case.assertTrue(re.fullmatch(r"(`{3,}|~{3,})[\w+-]*\n%s\n\1" % code, block) or block == indented, "not the code in a code block:\n" + block)
 
 
 def lay_project(root):
@@ -101,22 +115,28 @@ class TestCheck(InProject):
     def test_good_lessons_pass(self):
         self.assertEqual(ls.check(INPUT, LESSONS), [])
 
-    def test_S2_each_lesson_is_a_rule_with_evidence_and_so_is_each_change_of_the_product(self):
+    def test_S2_each_lesson_is_a_rule_with_evidence(self):
         bad = copy.deepcopy(LESSONS)
         bad["lessons"][0]["rule"] = "Dates are tricky."
         bad["lessons"][1]["evidence"] = ["E9"]
-        bad["product"][0]["evidence"] = []
         errors = "\n".join(ls.check(INPUT, bad))
         self.assertIn("[L1] the rule is not", errors)
-        self.assertIn("[P1] cites no evidence", errors)
         self.assertIn("[L3] cites E9", errors)
 
-    def test_S2_a_lesson_that_rests_on_a_commit_message_alone_is_refused(self):
-        bad = copy.deepcopy(LESSONS)
-        bad["lessons"][0]["evidence"] = ["E2"]
-        for shelf, wrong in (("standards", True), ("design", True), ("templates", True), ("work-intelligence", False)):
-            bad["lessons"][0]["context"]["shelf"] = shelf
-            self.assertEqual(any("cites no file that was built" in e for e in ls.check(INPUT, bad)), wrong, shelf)
+    def test_fn_find_lessons_E6_a_lesson_that_rests_only_on_commits_is_refused_whatever_its_kind(self):
+        def errors(lesson, evidence, shelf=None):
+            data = copy.deepcopy(dict(LESSONS, product=[]))  # an empty list of an older draft, which is passed over
+            data["lessons"][lesson]["evidence"] = evidence
+            if shelf:
+                data["lessons"][lesson]["context"]["shelf"] = shelf
+            return ls.check(INPUT, data)
+        for shelf in ("standards", "design", "templates", "work-intelligence", "domain-knowledge"):
+            with self.subTest(shelf):
+                self.assertTrue(any(e.startswith("[L1]") for e in errors(0, ["E2"], shelf)), errors(0, ["E2"], shelf))
+                self.assertEqual(errors(0, ["E2", "E3"], shelf), [])  # beside a built file the commit may be cited
+        with self.subTest("a decision record"):
+            self.assertTrue(any(e.startswith("[L3]") for e in errors(1, ["E2"])), errors(1, ["E2"]))
+            self.assertEqual(errors(1, ["E2", "E3"]), [])
 
     def test_S5_a_line_for_the_release_notes_is_no_lesson(self):
         """What the run on #1194 drafted: two lines for the changelog."""
@@ -129,10 +149,10 @@ class TestCheck(InProject):
     def test_the_drafts_of_the_run_on_1194_are_refused_when_they_rest_on_its_commit_alone(self):
         """Its one commit was the only fact, two lessons retold the fix and two lines were release notes."""
         def entry(slug, rule):
-            return {"id": slug, "goes_to": "context", "evidence": ["E1"], "rule": rule, "without_it": WITHOUT,
+            return {"id": slug, "goes_to": "context", "evidence": ["E1"], "rule": rule, "without_it": WITHOUT, "code": CODE,
                     "context": {"shelf": "standards", "slug": slug, "title": slug, "draft": DRAFT.replace("learned:42", "learned:1194")}}
         old = "When a script reads records that an earlier version wrote, go on without a part that is missing and say what was missing, because one old record stopped the whole collection."
-        drafts = {"product": [], "kinds": KINDS, "lessons": [
+        drafts = {"kinds": KINDS, "lessons": [
             entry("merged-work-from-git", "When a command needs to know which work was merged, find the commits with git, because a project with a local tracker had nothing to learn from."),
             entry("old-records-lack-parts", old),
             {"id": "L3", "goes_to": "changelog", "evidence": ["E1"], "changelog": {"section": "Changed", "text": "/learn-work learns from the commits", "ref": "#1194"}}]}
@@ -143,7 +163,7 @@ class TestCheck(InProject):
         built = {"id": "E2", "kind": "file", "issue": 1194, "issues": [1194], "source": "commit 46a3326b5fd2", "text": "collect_lessons_input.py changed",
                  "path": "core/components/commands/learn-work/scripts/collect_lessons_input.py", "line": 1}
         kept = dict(entry("old-records-lack-parts", old), evidence=["E1", "E2"])
-        self.assertEqual(ls.check({"issues": [1194], "home": 1194, "evidence": [commit, built]}, {"product": [], "kinds": KINDS, "lessons": [kept]}), [])
+        self.assertEqual(ls.check({"issues": [1194], "home": 1194, "evidence": [commit, built]}, {"kinds": KINDS, "lessons": [kept]}), [])
 
     def test_S2_only_the_known_shelves_and_nothing_secret_or_of_the_hidden_eval(self):
         for change, said in (({"shelf": "knowledge/technology"}, "context.shelf must be one of"),
@@ -155,16 +175,16 @@ class TestCheck(InProject):
             bad["lessons"][0]["context"].update(change)
             self.assertIn(said, "\n".join(ls.check(INPUT, bad)))
 
-    def test_S2_no_name_no_path_of_this_machine_and_no_secret_in_a_lesson_or_a_change_of_the_product(self):
+    def test_S2_no_name_no_path_of_this_machine_and_no_secret_in_a_lesson(self):
         """This repository is public, and so may the next one be."""
         for words, said in (("Ask Rana Haddad first.", "names Rana Haddad"), ("See /Users/rana/notes.", "path of this machine"), ("See /home/rana/notes.", "path of this machine"),
                             ("The password: hunter2hunter2 was in the log.", "key or a password"), ("Use api_key=abc123def456ghi first.", "key or a password")):
-            for place in ("draft", "now"):
+            for place in ("draft", "without_it"):
                 bad = copy.deepcopy(LESSONS)
                 if place == "draft":
                     bad["lessons"][0]["context"]["draft"] = DRAFT.replace("Parse the date before comparing it.", words)
                 else:
-                    bad["product"][0]["now"] = words
+                    bad["lessons"][0]["without_it"] = words
                 with self.subTest(words=words, place=place):
                     self.assertIn(said, "\n".join(ls.check(INPUT, bad, names=["Rana Haddad"])))
         fine = copy.deepcopy(LESSONS)  # its own folders, an issue's number and words about passwords are no such thing
@@ -181,18 +201,6 @@ class TestCheck(InProject):
                             ("See /home/rana/notes.txt.", "path of this machine"), ("See /Users/rana/x.", "path of this machine"), ("See C:\\Users\\rana\\x.", "path of this machine")):
             with self.subTest(words):
                 self.assertIn(said, "; ".join(ls.unfit(words, names)))
-
-    def test_S10_out_of_date_documents_together_make_at_most_one_lesson(self):
-        inp = copy.deepcopy(INPUT)
-        inp["evidence"] += [{"id": i, "kind": "drift", "issue": 42, "text": "x", "source": "docs/a.md:1"} for i in ("E8", "E9")]
-        data = copy.deepcopy(LESSONS)
-        data["lessons"][0]["context"]["shelf"] = "work-intelligence"
-        data["lessons"][0]["evidence"] = ["E8", "E9"]
-        self.assertEqual(ls.check(inp, data), [])
-        data["lessons"][1]["evidence"] = ["E9"]
-        self.assertTrue(any(e.startswith("[L1, L3]") and "at most one lesson" in e for e in ls.check(inp, data)))
-        data["lessons"][1]["evidence"] = ["E9", "E1"]
-        self.assertEqual(ls.check(inp, data), [])
 
     def test_a_context_draft_is_a_shelf_entry(self):
         bad = copy.deepcopy(LESSONS)
@@ -308,6 +316,103 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
                 self.assertFalse(ok)
                 self.assertIn("[L1]", said)
 
+    # --- each lesson shows the code --------------------------------------------------------------------------
+
+    def test_fn_find_lessons_E5_a_lesson_with_no_code_or_code_that_is_not_in_its_file_is_refused_by_name(self):
+        with open("app/slot.py", "w") as fh:
+            fh.write("SLOT_MINUTES = 15\n")
+        subprocess.run(["git", "add", "app/slot.py"], check=True)
+
+        def coded(lesson, code):
+            def change(data):
+                data["product"] = []  # an empty list of an older draft, which is passed over
+                data["lessons"][lesson].pop("code")
+                if code is not None:
+                    data["lessons"][lesson]["code"] = code
+            return change
+        there = CODE["text"]
+        wrong = {"no code": None, "no words": {"file": "app/book.py", "text": " "}, "no file named": {"text": there},
+                 "a file that is not there": {"file": "app/gone.py", "text": there},
+                 "words that are not in the file": {"file": "app/book.py", "text": there.replace("split('-')", "split('/')")},
+                 "words that stand in another file": {"file": "app/slot.py", "text": there}}
+        for lesson, lid in ((0, "[L1]"), (1, "[L3]")):  # one for the context, one for a decision record
+            for name, code in wrong.items():
+                with self.subTest(lesson=lid, case=name):
+                    ok, said = self.check(coded(lesson, code))
+                    self.assertFalse(ok)
+                    self.assertIn(lid, said)
+            with self.subTest(lesson=lid, case="the code as it stands"):
+                self.assertEqual(self.check(coded(lesson, {"file": "app/slot.py", "text": "SLOT_MINUTES = 15"})), (True, ""))
+
+    def of_file(self, path, held, code, lesson=0):
+        """The check of LESSONS with one lesson whose code is `code` from a tracked file that holds `held`, byte for byte."""
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(held)
+        subprocess.run(["git", "-c", "core.autocrlf=false", "add", "-f", path], check=True)
+        return self.check(lambda d: d["lessons"][lesson].update(code={"file": path, "text": code}))
+
+    def test_fn_find_lessons_A1_code_with_a_hidden_break_or_a_sign_that_turns_the_writing_is_refused_by_id(self):
+        first, second = "SLOT_MINUTES = 15", "SLOT_GAP = 5"
+        for n, (name, between) in enumerate((("a lone carriage return", "\r"), ("the line separator U+2028", "\u2028"),
+                                             ("an escape character", "\x1b"), ("a sign that turns the writing", "\u202e"))):
+            with self.subTest(name):
+                code = first + between + second
+                ok, said = self.of_file("app/slot_%d.py" % n, code + "\n", code)
+                self.assertFalse(ok)
+                self.assertIn("[L1]", said)
+        with self.subTest("lines that end in CR LF"):
+            code = first + "\r\n" + second
+            self.assertEqual(self.of_file("app/slot_dos.py", code + "\r\n", code), (True, ""))
+
+    def test_fn_find_lessons_A6_code_with_a_character_a_person_cannot_see_is_refused_by_id(self):
+        unseen = ("\U000e0000", "\U000e0041", "\U000e007f",  # Unicode tag characters
+                  "\U000e0100", "\U000e01ef",  # variation selectors of the supplement
+                  "\u200b", "\u200c", "\u200d",  # zero width space, non-joiner and joiner
+                  "\u2060", "\u2061", "\u2064",  # word joiner and the invisible operators
+                  "\u206a", "\u206f",
+                  "\ufeff", "\u00ad",  # a byte order mark inside a line, the soft hyphen
+                  "\u034f", "\u115f", "\u1160", "\u17b4", "\u17b5", "\u180e", "\u3164", "\uffa0")  # fillers that print as nothing
+        for char in unseen:
+            name = "U+%04X" % ord(char)
+            with self.subTest(name):
+                line = "SLOT_MINUTES = 1%s5" % char
+                ok, said = self.of_file("app/unseen_%s.py" % name[2:], line + "\n", line)
+                self.assertFalse(ok, name + " is taken")
+                self.assertIn("[L1]", said)
+                self.assertNotIn(char, said)
+        for n, (name, line) in enumerate((("letters with accents", 'CLINIC = "Caf\u00e9 Ren\u00e9e, Z\u00fcrich"'),
+                                          ("a word in another script", 'GREETING = "\u03ba\u03b1\u03bb\u03b7\u03bc\u03ad\u03c1\u03b1"'),
+                                          ("a tab", "SLOT_MINUTES =\t15"))):
+            with self.subTest(name):
+                self.assertEqual(self.of_file("app/seen_%d.py" % n, line + "\n", line), (True, ""))
+
+    def test_fn_find_lessons_A2_code_from_a_file_that_may_hold_a_secret_is_refused_by_id_and_is_not_printed(self):
+        one, two = "MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf", "9Cnzj4p4WGeKLs1Pt8QuKUpRKfFLfRYC9AIKjbJTWit"
+        key = "-----BEGIN RSA " + "PRIVATE KEY-----\n%s\n%s\n-----END RSA " % (one, two) + "PRIVATE KEY-----\n"
+        for lesson, lid in ((0, "[L1]"), (1, "[L3]")):
+            with self.subTest(lid):
+                ok, said = self.of_file("certs/server.key", key, one + "\n" + two, lesson)
+                self.assertFalse(ok)
+                self.assertIn(lid, said)
+                self.assertNotIn(one, said)
+                self.assertNotIn(two, said)
+
+    def test_fn_find_lessons_B1_a_password_an_address_or_a_path_of_a_machine_in_the_code_is_refused_by_id(self):
+        for n, (name, line) in enumerate((("a password", 'db_password = "' + 'hunter2hunter2"'), ("an email address", 'ADMIN = "ana.p@mail.example.com"'),
+                                          ("a path of a machine", 'NOTES = "/Users/rana/notes.txt"'))):
+            with self.subTest(name):
+                ok, said = self.of_file("app/conf_%d.py" % n, line + "\n", line)
+                self.assertFalse(ok)
+                self.assertIn("[L1]", said)
+
+    def test_fn_find_lessons_B7_code_from_a_page_of_the_product_model_is_refused_and_from_the_design_is_taken(self):
+        line = "A visit is moved by the patient who booked it."
+        ok, said = self.of_file(".garura/product/product/book.md", line + "\n", line)
+        self.assertFalse(ok)
+        self.assertIn("[L1]", said)
+        self.assertEqual(self.of_file(".garura/product/arch/DESIGN.md", line + "\n", line), (True, ""))
+
     # --- few lessons, each short enough to be read whole ---------------------------------------------------
 
     @staticmethod
@@ -372,8 +477,9 @@ class CodeApart(unittest.TestCase):
         """(did it pass, everything the check said) for one lesson that rests on the merged file and recommends `words`."""
         lesson = copy.deepcopy(LESSONS["lessons"][0])
         lesson["evidence"] = [self.fact]
+        lesson["code"] = {"file": "app/visit_dates.py", "text": "def read_visit(text):\n    return text.split('-')"}  # merged, and not yet in the clone's files
         lesson["context"]["draft"] = DRAFT.replace(DO, words).replace("learned:42", "learned:PAY-200")
-        self.team.write(self.team.home, self.folder + "/context/learn-work/lessons.json", json.dumps({"lessons": [lesson], "product": [], "kinds": KINDS}))
+        self.team.write(self.team.home, self.folder + "/context/learn-work/lessons.json", json.dumps({"lessons": [lesson], "kinds": KINDS}))
         done = self.team.run_in("l", "learn-work/scripts/lessons.py", "check", "--issue-dir", self.folder)
         self.assertTrue(done.stdout.strip(), "the check stopped and gave no answer: " + done.stderr[-600:])
         out = json.loads(done.stdout)
@@ -483,7 +589,7 @@ class TestWrite(Scratch):
         r = self.write()
         self.assertEqual((r["ok"], r["written"]), (True, [self.PAGE]), r)  # and not L3, which the tool did not take
         with open(os.path.join(self.garura, self.PAGE)) as fh:
-            self.assertEqual(fh.read(), DRAFT.replace("provenance: learned:42", "provenance: learned:42\nseen_on: #42"))
+            assert_with_code(self, fh.read(), DRAFT.replace("provenance: learned:42", "provenance: learned:42\nseen_on: #42"), DO)
         later = self.tool("search", "--issue", "99", "--pattern", "Parse the date before comparing")
         self.assertEqual((later["answered_by"], later["hits"][0]["path"]), ("project", self.PAGE))
         (update,) = self.tool("updates")["updates"]
@@ -502,7 +608,7 @@ class TestWrite(Scratch):
                                                                   "path": old, "start": 4, "end": 4, "text": "Compare dates as text."})
         self.assertEqual(self.write(judged=judged)["written"], [old])
         with open(os.path.join(self.garura, old)) as fh:
-            self.assertEqual(fh.read(), page.replace("Compare dates as text.", DO))
+            assert_with_code(self, fh.read(), page, "Compare dates as text.")
         self.assertFalse(os.path.exists(os.path.join(self.garura, self.PAGE)))
 
     def test_S3_a_page_that_changed_since_or_is_there_already_is_never_written_over(self):
@@ -544,31 +650,11 @@ class TestWrite(Scratch):
                 json.dump({"stops": stops}, fh)
             self.assertEqual(ls.held_back(path) is not None, held, stops)
         self.assertEqual(ls.the_yes(path), ls.STANDING)  # turned off, the setting is the yes, and the update says so
-        self.assertFalse(ls.a_person_said_yes(path))
 
     def test_a_second_run_writes_nothing_again(self):
         self.assertEqual(self.write()["written"], [self.PAGE])
         self.assertEqual(self.write()["written"], [])
         self.assertEqual(len(self.tool("updates")["updates"]), 1)
-
-
-class TestManager(unittest.TestCase):
-    """S20 — the product manager's word is held to what a script can check."""
-
-    INDEX = {"fn-book": {"id": "fn-book", "stage": "confirmed", "kind": "features"}, "fn-old": {"id": "fn-old", "stage": "superseded", "kind": "features"},
-             "cap-visits": {"id": "cap-visits", "kind": "capabilities"}}
-
-    def errors(self, **a):
-        return "\n".join(ls.manager_errors({"answers": [dict({"id": "P1", "verdict": "page-wrong", "parts": ["fn-book"], "change": "x", "why": "y"}, **a)]}, LESSONS["product"], self.INDEX))
-
-    def test_S20_each_change_has_one_answer_that_names_live_parts_and_a_reason(self):
-        self.assertEqual(self.errors(), "")
-        self.assertEqual(self.errors(verdict="missing", parts=["cap-visits"], name="Book a visit"), "")
-        self.assertEqual(self.errors(verdict="not-product", parts=[], change=None), "")
-        for change, said in (({"id": "P2"}, "exactly one answer"), ({"verdict": "fine"}, "verdict must be"), ({"why": ""}, "why is empty"), ({"change": ""}, "change is empty"),
-                             ({"parts": ["fn-old"]}, "no live part"), ({"parts": []}, "names no part"), ({"verdict": "missing"}, "needs its name")):
-            self.assertIn(said, self.errors(**change))
-        self.assertTrue(ls.manager_errors(None, LESSONS["product"], self.INDEX))
 
 
 LEARNED = DRAFT.replace("A text comparison let a past date through in #42.", "A text comparison let a past date through.")
@@ -634,6 +720,41 @@ class TestToPhoenix(Scratch):
         self.assertNotIn("rule-submit", calls)
 
 
+class TestWhatIsLearnedAndSubmitted(Scratch):
+    """What goes on from a lesson to Phoenix context, which other projects read."""
+
+    def setUp(self):
+        super().setUp()
+        subprocess.run(["git", "-C", self.phoenix, "checkout", "-q", "-b", "main"], check=True)
+        with open(os.path.join(self.phoenix, "README.md"), "w") as fh:
+            fh.write("# Phoenix context\n")
+        for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "seed"]):
+            subprocess.run(["git", "-C", self.phoenix, *args], check=True)
+
+    def test_fn_find_lessons_B2_a_learned_page_is_submitted_without_its_code_or_the_path_of_the_code(self):
+        lessons = copy.deepcopy(LESSONS)
+        lessons["lessons"][0]["context"]["draft"] = LEARNED.replace(DO, "Parse the date before comparing it.")
+        r = ls.write_context(INPUT, lessons, JUDGED, 42, TOOL, self.out, YES, run=self.run_tool)
+        self.assertEqual(r["written"], [self.PAGE], r)
+        with open(os.path.join(self.garura, self.PAGE)) as fh:
+            written = fh.read()
+        self.assertIn("return text.split", written)
+        self.assertIn(CODE["file"], written)
+        shown = ls.to_phoenix(TOOL, [], None, None, run=self.run_tool, names=[])
+        self.assertEqual(len(shown["lessons"]), 1, shown)
+        sent = ls.to_phoenix(TOOL, [], "the tech lead", "yes", run=self.run_tool, names=[])
+        self.assertEqual([s["state"] for s in sent["submitted"]], ["submitted"], sent)
+
+        def git(*args):
+            return subprocess.run(["git", "-C", self.phoenix, *args], capture_output=True, text=True, check=True).stdout
+        (branch,) = git("branch", "--list", "rule/*", "--format=%(refname:short)").split()
+        draft = "".join(git("show", "%s:%s" % (branch, path)) for path in git("diff", "--name-only", "main", branch).split())
+        self.assertIn("Parse the date before comparing it", draft)
+        for name, text in (("the rule shown", json.dumps(shown["lessons"])), ("the draft", draft)):
+            for words in ("def parse_date", "return text.split", CODE["file"]):
+                self.assertNotIn(words, text, name)
+
+
 class TestRecord(unittest.TestCase):
     def test_every_run_writes_its_status_and_one_run_record(self):
         """S9 — every run writes its status and one run record under the issue's folder."""
@@ -643,8 +764,7 @@ class TestRecord(unittest.TestCase):
             work = os.path.join(issue_dir, "context", "learn-work")
             os.makedirs(work)
             for name, data in (("lessons-input", INPUT), ("lessons", LESSONS), ("judged", JUDGED),
-                               ("outcome", {"nothing": False, "product": [{"id": "P1", "verdict": "page-wrong", "parts": ["fn-book"], "change": "A patient books online.", "why": "y"}]}),
-                               ("model-written", {"ok": True, "changed": ["product/book.md"]}),
+                               ("outcome", {"nothing": False}),
                                ("proposed", {"proposed": [{"lesson": "L1", "update": "mu-20261212-001", "target_path": "core/context/standards/x.md", "status": "applied"}]}),
                                ("uat", {"posted": True, "number": 42, "verdict": "pass"})):
                 with open(os.path.join(work, name + ".json"), "w") as fh:
@@ -654,13 +774,43 @@ class TestRecord(unittest.TestCase):
             r = ls.record(a)
             with open(r["run_record"]) as fh:
                 text = fh.read()
-            for part in ("written to the project's context: core/context/standards/x.md", "already-said: A record holds it.", "A patient books online.", "product/book.md", "012-store-dates-in-utc",
+            for part in ("written to the project's context: core/context/standards/x.md", "already-said: A record holds it.", "012-store-dates-in-utc",
                          "Signed off and recorded on #42", "the person replied: \"yes\"", "E1,"):
                 self.assertIn(part, text)
             with open(os.path.join(issue_dir, "checkpoint", "learn-work.json")) as fh:
                 self.assertEqual(json.load(fh)["step"], "recorded")
         finally:
             shutil.rmtree(root)
+
+
+class TestRecordNamesWhatPeopleWrote(unittest.TestCase):
+    def test_fn_find_lessons_A3_the_record_names_what_a_reviewer_wrote_and_what_the_person_gave_by_id_and_place_alone(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        issue_dir = os.path.join(root, "42")
+        work = os.path.join(issue_dir, "context", "learn-work")
+        os.makedirs(work)
+        brief = ".garura/project/issues/42/context/sources/brief.md"
+        evidence = INPUT["evidence"] + [
+            {"id": "E4", "kind": "reviewer", "issue": 42, "text": "REVIEWERSOWNWORDS read the clock once.\nREVIEWERSSECONDLINE", "source": "pull request #17, a remark at app/book.py:1"},
+            {"id": "E5", "kind": "given", "issue": 42, "text": "GIVENOWNWORDS keep the old export.\nGIVENSECONDLINE", "source": brief + ":3", "path": brief, "line": 3},
+            {"id": "E6", "kind": "correction", "issue": 42, "text": "FIRSTOFAFACT use one\nSECONDOFAFACT store.", "source": "the last page of /design-tech"}]
+        lessons = copy.deepcopy(LESSONS)
+        lessons["lessons"][0]["evidence"] = ["E1", "E3", "E4", "E5", "E6"]
+        for name, data in (("lessons-input", dict(INPUT, evidence=evidence)), ("lessons", lessons), ("judged", JUDGED), ("outcome", {"nothing": False}),
+                           ("proposed", {"proposed": []}), ("uat", {"posted": False})):
+            with open(os.path.join(work, name + ".json"), "w") as fh:
+                json.dump(data, fh)
+        a = argparse.Namespace(issue_dir=issue_dir, time="20261212-1030", adr=[], uat=os.path.join(work, "uat.json"), stop="on", reply="yes")
+        with open(ls.record(a)["run_record"]) as fh:
+            text = fh.read()
+        for words in ("REVIEWERSOWNWORDS", "REVIEWERSSECONDLINE", "GIVENOWNWORDS", "GIVENSECONDLINE"):
+            self.assertNotIn(words, text)
+        lines = text.splitlines()
+        for fact, place in (("E4", "pull request #17, a remark at app/book.py:1"), ("E5", brief)):
+            self.assertTrue(any(re.search(r"\b%s\b" % fact, line) and place in line for line in lines), "no line names %s with its place:\n%s" % (fact, text))
+        self.assertFalse([line for line in lines if line.lstrip().startswith("SECONDOFAFACT")], text)
+        self.assertTrue(any("FIRSTOFAFACT" in line and "SECONDOFAFACT" in line for line in lines), "the other fact does not stand on one line:\n" + text)
 
 
 if __name__ == "__main__":

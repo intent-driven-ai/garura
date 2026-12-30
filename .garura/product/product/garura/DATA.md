@@ -312,11 +312,11 @@
 - Facts: who walked, the surface, each step, the way it was walked, what was found at each step, a pass or a fail for each part, and each part not walked with its reason [133].
 - Who may see it: never a part that builds the work [133].
 ## The evidence of merged work
-- Facts: each fact numbered, with its kind (a commit, a task, a review or QA verdict line, a fix run line, a noticed or left-open line, an approval, a "To set up" item, a drifted doc, an owed line, the code and the tests the work changed [142]), its issue, where it came from and its words, with file and line when it came from a file [141]; the issues, the pull requests, the files changed, what is owed, the problems, whether the changelog has an unreleased part, and whether it is empty [134].
+- Facts: each fact numbered, with its kind (a commit, a task, a review or QA verdict line, what a reviewer wrote on the pull request [359], a fix run line, a noticed or left-open line, an approval, a question with the person's answer, what the person corrected, anything else in the issue's short-term context [357], a "To set up" item, an owed line, the code and the tests the work changed [142], a decision record or a part of the design for the issue [357]), its issue, where it came from and its words, with file and line when it came from a file [141]; the issues, the pull requests, the files changed, what is owed, the problems, whether the changelog has an unreleased part, and whether it is empty [134].
 - Who may change it: only the script that collects it [134].
 
 ## A lesson
-- Facts: its id, its issue, its one place (the project's context or a decision record), what it is about (the design, the UX or the ways of working) [142], its rule, the evidence it cites; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects [135].
+- Facts: its id, its issue, its one place (the project's context or a decision record), its rule, the evidence it cites; the specific part of the code that this project needs to follow [358]; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects [135].
 - States: drafted -> a context update waiting for a person -> written to the project's context, by the person's plain yes [136].
 - Who may change it: the lessons analyst drafts it; only a script writes it to its place [136].
 
@@ -562,7 +562,7 @@ The phases [293]:
 | 4. Code: built, reviewed and merged | /shape-work, /build-work, /fix-work, /review-work, /merge-work | Plan: cut the branch, commit the model and the design, split the work into tasks, fresh eyes check the plan, write the hidden tests, yes. Build: the tasks of the plan, then all tests and the quality bar. Review: open the pull request, the reviews, the verdict. Merge: commit what is left, write the rollback plan, yes, merge, clean up. | Each build task and checkpoint, with its size. Each finding that must be fixed. Each review the session started itself [308]. |
 | | /fix-work, in place of plan and build | Find the cause. Yes to the analysis. Write the failing test. Fix the cause. Run the checks. Commit. | A question when the cause needs a decision. |
 | 5. Validate: does it do what was promised | /validate-work | Choose the checks. Give the verdict. | One task per check that applies: hidden tests, performance, accessibility, security. Each failure to fix. |
-| 6. Run: in use, signed off, learned from | /learn-work | Ship it (no command yet, so a person says when it is done). Collect what happened. Draft the lessons. Yes to the lessons. Save them. The sign-off. | Each decision record. A change of the product model. |
+| 6. Run: in use, signed off, learned from | /learn-work | Ship it (no command yet, so a person says when it is done). Collect what happened. Draft the lessons. Yes to the lessons. Save them. The sign-off. | Each decision record. |
 
 The table names the usual tasks as the panel shows them [335].
 
@@ -581,7 +581,7 @@ The steps of each command as they stand today, by their short names; housekeepin
 | /review-work | accept: Record what you accepted. pull-request: Open the pull request. review: Code review. more-reviewers: Security and test reviews. second-reviewer: Second code review. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | precheck, body, inputs, scripts, guard, record |
 | /merge-work | changelog: Write the changelog line [305]. files: Commit what is left. files-yes: Your word on files nobody can place. review: the Review part. ready: Check that it is ready. plan: Write the rollback plan. stop: Your yes to the merge. accept: Record what you accepted. merge: Merge. clean-after: Clean up. | clean, need, record |
 | /validate-work | plan: Choose the checks. functional: Hidden tests. own-tests: The project's own tests. performance, accessibility, security: one task each. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | names, record |
-| /learn-work | collect: Collect what happened. lessons: Draft the lessons. judge: Judge what is worth learning. judge-model: Ask what the product model needs. stop: Your yes to what is learned. write: Save the lessons. decisions: Draft the decision records. model: Put the product model right. uat: Your sign-off [305]. | check, record |
+| /learn-work | collect: Collect what happened. lessons: Draft the lessons. judge: Judge what is worth learning. stop: Your yes to what is learned. write: Save the lessons. decisions: Draft the decision records. uat: Your sign-off [305]. | check, record |
 
 One yes to a change of the model confirms its features too [355]. For a model written from code, one yes per capability's features stays [356].
 
@@ -937,3 +937,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [354] person: statement-2026-12-30-design.md:20
 - [355] person: statement-2026-12-30-one-yes.md:7-9
 - [356] person: issue-1283.md:17
+- [357] person: statement-2026-12-30-learn-work.md:19
+- [358] person: Q73
+- [359] person: statement-2026-12-30-learn-work.md:23-25

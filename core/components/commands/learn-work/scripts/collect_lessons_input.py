@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect what happened in merged work, as numbered evidence a lesson can cite (S1, S10, S11).
+"""Collect what happened in merged work, as numbered evidence a lesson can cite (S1, S11, S14, S22).
 
 Usage:
     python3 collect_lessons_input.py --issue 42 [--pr 17] [--repo .] [--config C] [--out lessons-input.json]
@@ -19,21 +19,22 @@ Pull requests add their verdicts when the tracker can read them: for an issue th
 tracker finds (find-prs), else the `pr` in the issue's status files (merge-work.json, review-work.json) or "pull
 request #<n>" in its run records; for --commits the numbers the commits name; for --prs each in turn, and one that is not
 merged is listed and left out. It collects:
-  - each merged commit once, however it was found: its title as `text`, the message under it as `body`;
-  - the issue's short-term context, by a fixed list and nothing outside it: the questions and the person's answers
+  - each merged commit once, however it was found, by its title: it says which code landed, and its message is no source of a lesson;
+  - the issue's short-term context, by a fixed list and nothing outside it: what the person gave with the issue
+    (<context>/sources/, a paragraph each), the questions and the person's answers
     (<context>/grounding-questions.md), the answers from outside a person approved (<context>/answers/), what a
     role asked the context and nothing answered (<context>/asked/<role>.json), and what the person said was wrong
     while the product or the design was written (<context>/corrections/ of specify-product, design-ux and design-tech). The
     hidden eval is never read, nor what its author asked or was told;
-  - each file the commits changed, as one fact, with its whole change in <context>/learn-work/change.diff beside the facts: the code,
-    the tests, the docs, the product model, the screens and the design. Never what else sits under .garura/ (so never the hidden
-    eval), a file an install of Garura laid, the changelog, a lock file or one that is no text. Each fact says in `read` how much of
-    the change is handed over (`whole`, `part`, or `named`: the name alone) and in `used_by` how many other files of the project use
-    the file. At most MOST_CHANGE characters in a run: a new file that other files use comes first, then the files by how many others
-    use them, then by how many issues changed them, because the next builder has to know the parts that others rest on. A file that
-    others use has its opening text too. A quarter is kept for tests, the new
-    ones first. In a large change each file gets a small share, and the room that is left goes to the files again in the same order. A page of the product model is always `named`: the product manager compares those. `problems` names the first ones
-    that found no room, and left-out.md every one that was not read whole. A file whose name is that of a secret is left out, a
+  - each file the commits changed, as one fact, with its whole change in <context>/learn-work/change.diff beside the facts: the code, the
+    tests, the screens, the design and the decision records. Never a README or a page of a docs folder, except a decision record kept there;
+    never the product model or what else sits under .garura/ (so never the hidden eval), a file an install of Garura laid, the changelog, a
+    lock file or one that is no text. Each fact says in `read` how much of the change is handed over (`whole`, `part`, or `named`: the name
+    alone) and in `used_by` how many other files of the project use the file. At most MOST_CHANGE characters in a run: a new file that other
+    files use comes first, then the files by how many others use them, then by how many issues changed them, because the next builder has to
+    know the parts that others rest on. A file that others use has its opening text too. A quarter is kept for tests, the new ones first. In
+    a large change each file gets a small share, and the room that is left goes to the files again in the same order. `problems` names the
+    first ones that found no room, and left-out.md every one that was not read whole. A file whose name is that of a secret is left out, a
     value that looks like one is blanked, and nothing is read through a link;
   - what a change built by hand left, with no command (<evidence>/by-hand-<time>.md, keep_note.py): each decision, each
     correction and what was left open;
@@ -42,15 +43,14 @@ merged is listed and left out. It collects:
   - review-work's verdict comments (marked "<!-- review-work:verdict ... -->") and validate-work's
     ("## QA verdict for #n: ...") on the pull request, with their finding lines, and the same
     comments on the issue (validate-work posts there when no pull request is open);
+  - what else was said on the pull request, in a comment, in a review and at a line of the change (`reviewer`): the words, and never whose
+    they are. What somebody wrote who may not write to the repository is no fact, and `problems` says what could not be read;
   - each review finding a person accepted instead of fixing, as `owed`: what, who, why and until when,
     from the pull request and the issue's <review>/accepted.md (S14);
   - the issue's run records: every command's "Seen, left alone" and "Left open" lists, the
     verdict lines, and each fix-work run whole;
   - what the person approved at each stop, from the issue's <evidence>/approvals.md;
   - the "To set up" items of the quality bar, <arch>/CONSTRAINTS.md;
-  - each doc (README.md, docs/**/*.md, not the changelog and not a decision record) that names files the work
-    changed and was not changed with it, once, with those files, judged by commit order the way the practice says:
-    stale when the code changed after the doc, "can't tell" when the order cannot be read (S10);
 What an earlier run of /learn-work left (what its analyst asked, its record, what the person said at its stop) is no fact of the work
 and is never collected.
 Every fact becomes an evidence item {id, kind, issue, source, text} (and `path`, `line` when it
@@ -97,7 +97,7 @@ VERDICT_LINE = re.compile(r"(?i)(overall verdict|verdict)\s*:")
 TITLE_PR = re.compile(r"\(#(\d+)\)\s*$")  # a squash title ends with its pull request's number
 MERGE_PR = re.compile(r"(?i)\bmerge pull request #(\d+)|\bsee merge request \S*!(\d+)")
 TRAILER = re.compile(r"(?i)^\s*(?:(?:co-authored|signed-off|reviewed|acked|tested)-by\s*:|\W*generated with\b)")
-RECORDS = re.compile(r"(?:^|/)(?:adrs?|decisions|decision-records)/")  # a decision record says what was decided on its day
+RECORDS = re.compile(r"(?:^|/)(?:adrs?|decisions|decision-records)/(?:.*/)?(?!README\b)[^/_][^/]*$")  # a decision record, and no list of them
 QUESTIONS = "grounding-questions.md"
 UNFILED = "_unfiled"  # the folder of work that had no issue number
 BY_HAND = re.compile(r"^\s*[-*]\s+(?:(Decided|Corrected|Left open):\s*)?(\S.*)$")
@@ -108,7 +108,6 @@ OF_THE_EVAL = re.compile(r"(?i)\beval")
 CORRECTION = re.compile(r'(?ms)^- (\d{4}-\d\d-\d\d \d\d:\d\d), on (.*?): "(.*?)"(?=\n- \d{4}-\d\d-\d\d |\s*\Z)')
 OWN = "learn-work"  # what this command itself left is no fact of the work
 OWN_COMMIT = re.compile(r"^docs\(learn\): lessons of ")
-OWN_SOURCE = re.compile(r"(^|/)sources/learned-[\d-]+\.md$")
 LINK_MODE = re.compile(r"(?m)^(?:(?:new|deleted) file mode|old mode|new mode|index \S+) 120000$")
 OWN_ROLE = "lessons-analyst"
 MOST_CHANGE = 200000  # characters of the change that one run hands over
@@ -117,7 +116,10 @@ LEFT_OUT = "left-out.md"  # beside the facts: every changed file that was not re
 MOST_OF_A_FILE, MOST_OF_MANY = 40000, 4000  # characters of one file in it; fewer when all of them do not fit, so that more files are read
 CUT = "\n[the rest of this file's change is left out]\n"
 MOST_OF_AN_OPENING = 1500  # characters of the start of a file that others use: what it is for, and how it is called
-MODEL = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's: the only parts of .garura/ that are the work
+DESIGN = tuple(places.top(w) + "/" for w in ("ux", "arch"))  # every product's: the only parts of .garura/ that are the work. What the product does is no lesson
+DOC = re.compile(r"(?i)(^|/)README(\.\w+)?$|(^|/)docs?/(.*/)?[^/]+\.(md|mdx|rst|adoc|txt|html?)$")
+GIVEN = "sources"  # in an issue's context: what the person gave with it
+REVIEW_BLOCK = re.compile(r"<!--\s*review-work:")  # a comment of Garura's own, read elsewhere
 NO_TEXT = re.compile(r"(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Cargo\.lock|composer\.lock|Gemfile\.lock|go\.sum|uv\.lock|CHANGELOG\.md)$|"
                      r"\.(min\.(js|css)|map|svg|snap)$|(^|/)(node_modules|vendor|dist|build)/")
 CODE_SKIP = (".garura/", "docs/", "CHANGELOG.md", "README.md")
@@ -141,7 +143,7 @@ class Collector:
         self.repo, self.client, self.run = repo, client, run
         self.ids = issue_id.of(repo)  # what an issue is called here: a number or a key
         self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
-        self.shas, self.tasked, self.changed, self.unread = set(), set(), set(), None
+        self.shas, self.tasked, self.unread = set(), set(), None
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
         self.how_read = {}  # path -> how much of its change is handed over: whole, part or named
         self.name, self.remote, self.others = None, "origin", []  # a repository of its own, and the collectors of each (#1206)
@@ -270,10 +272,8 @@ class Collector:
         if c["sha"] in self.shas or OWN_COMMIT.match(c["subject"]):
             return
         self.shas.add(c["sha"])
-        self.add("commit", issue, "commit %s" % c["sha"][:12], c["subject"], **({"body": secret_check.blank("a note", c["body"])} if c["body"] else {}))
-        names = git_plain.names(self.git("diff-tree", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", c["sha"]))
-        self.changed.update(names)
-        for name in names:
+        self.add("commit", issue, "commit %s" % c["sha"][:12], c["subject"])
+        for name in git_plain.names(self.git("diff-tree", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", c["sha"])):
             at = self.touched.setdefault(name, {"issues": [], "commits": []})
             at["commits"].append(c["sha"])
             at["issues"] += [i for i in c.get("issues") or [issue] if i and i not in at["issues"]]
@@ -319,8 +319,8 @@ class Collector:
         """Each file the work changed as one fact, and the changes that are handed over as one text (S1)."""
         import pick_tests
         laid = garura_install.read(self.repo, self.main_refs()[0])
-        mine = [p for p in self.touched if (p.startswith(MODEL) or not p.startswith(".garura/")) and not re.search(r"(^|/)eval/", p)
-                and not NO_TEXT.search(p) and not garura_install.ours(p, laid) and not OWN_SOURCE.search(p) and not self.linked(p) and not secret_check.why(p)]
+        mine = [p for p in self.touched if (p.startswith(DESIGN) or not p.startswith(".garura/")) and not is_doc(p) and not re.search(r"(^|/)eval/", p)
+                and not NO_TEXT.search(p) and not garura_install.ours(p, laid) and not self.linked(p) and not secret_check.why(p)]
         parts = {p: [] for p in mine}
         for sha in reversed(list(dict.fromkeys(s for p in mine for s in self.touched[p]["commits"]))):  # each commit is read once, however many files it changed
             shown = self.git("-c", "core.quotepath=false", "show", "--format=", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", sha) or ""
@@ -343,17 +343,16 @@ class Collector:
             return not (path in new and used[path]), -used[path], -len(self.touched[path]["issues"]), path.endswith(".md"), len(change[path]), path
 
         found = sorted(change, key=first)
-        wanted = [p for p in found if not p.startswith(MODEL[0])]
-        large = sum(len(starts[p]) + len(change[p]) for p in wanted) > MOST_CHANGE
-        share = dict.fromkeys(wanted, MOST_OF_MANY if large else MOST_OF_A_FILE)
+        large = sum(len(starts[p]) + len(change[p]) for p in found) > MOST_CHANGE
+        share = dict.fromkeys(found, MOST_OF_MANY if large else MOST_OF_A_FILE)
 
         def text_of(path):
             whole = len(change[path]) <= share[path]
             return starts[path] + (change[path] if whole else change[path][:share[path]].rsplit("\n", 1)[0] + CUT)
 
-        texts = {p: text_of(p) for p in wanted}
-        tests = sorted((p for p in wanted if pick_tests.is_test_file(p) or TEST_FOLDER.search(p)), key=lambda p: (p not in new, first(p)))
-        others, taken, size = [p for p in wanted if p not in tests], set(), 0
+        texts = {p: text_of(p) for p in found}
+        tests = sorted((p for p in found if pick_tests.is_test_file(p) or TEST_FOLDER.search(p)), key=lambda p: (p not in new, first(p)))
+        others, taken, size = [p for p in found if p not in tests], set(), 0
         for group, room in ((tests, MOST_CHANGE // KEPT_FOR_TESTS), (others, MOST_CHANGE), (tests, MOST_CHANGE)):
             for path in group:
                 if path not in taken and size + len(texts[path]) <= room:
@@ -374,11 +373,11 @@ class Collector:
                      "%s changed, %d lines added and %d taken away%s" % (path, count("+"), count("-"), {
                          "whole": "", "part": "; only the start of its change is handed over", "named": "; its change is not handed over"}[read]),
                      path, 1, issues=issues, read=read, used_by=used[path])
-        left = [p for p in wanted if p not in taken]
+        left = [p for p in found if p not in taken]
         if left:
             self.problems.append("%s of the %d changed files are left out, because one run reads at most %s characters of changes; the new files "
                                  "that others use came first, then the files by how many others use them, then by how many issues changed them. Left out: %s%s, all listed in %s. A smaller range reads them all." % (
-                                     len(left), len(wanted), format(MOST_CHANGE, ","), ", ".join(sorted(left)[:5]), " and %d more" % (len(left) - 5) if len(left) > 5 else "", LEFT_OUT))
+                                     len(left), len(found), format(MOST_CHANGE, ","), ", ".join(sorted(left)[:5]), " and %d more" % (len(left) - 5) if len(left) > 5 else "", LEFT_OUT))
         return "".join(texts[p] for p in found if p in taken), left
 
     # -- which pull requests
@@ -438,14 +437,35 @@ class Collector:
                     out["commits"].append({"sha": c["sha"], "subject": c["subject"]})
                     self.commit(c, issue)
             out["changed"] = git_plain.names(self.git("diff", "--name-only", "--no-renames", "-z", mid + "^1", mid))
-            self.changed.update(out["changed"])
             self.tasks(issue, mid)
         self.accepted += rr.acceptances(pr.get("comments"))
         self.unguarded = self.unguarded or rr.guard_off(pr.get("comments"))
-        for i, c in enumerate(pr.get("comments") or [], 1):
-            if c in rr.trusted([c]):  # a verdict of someone who may not write to the repository is none
-                self.comment(issue, number, i, c.get("body") or "")
+        self.said_on(pr, issue, number)
         return out
+
+    def said_on(self, pr, issue, number):
+        """What people said on a pull request, in a comment, in a review and at a line: only of those who may write to the repository."""
+        at, unsure = "pull request #%s" % number, 0
+        for kind, name in (("comments", "comment"), ("reviews", "review"), ("line_comments", "remark")):
+            for i, c in enumerate(pr.get(kind) or [], 1):
+                body, source = c.get("body") or "", "%s, %s %d" % (at, name, i)
+                if c not in rr.trusted([c]):
+                    unsure += c["member"] is None
+                elif REVIEW_MARK.search(body) or QA_HEAD.search(body):
+                    self.comment(issue, number, i, body)
+                elif not REVIEW_BLOCK.search(body):
+                    place = "%s:%s" % (c["path"], c["line"]) if c.get("line") else c.get("path")
+                    self.words("reviewer", issue, source + (", at %s" % place if place else ""), body)
+        self.problems += pr.get("unread") or []
+        if unsure:
+            self.problems.append("%s on %s left out: the host does not say whether the one who wrote it may write to the repository." % (
+                counted(unsure, "remark"), at + (" is" if unsure == 1 else " are")))
+
+    def words(self, kind, issue, source, text, path=None, line=None):
+        """What a person wrote as one fact, without the notes a page hides and without anything of the hidden eval."""
+        text = re.sub(r"(?s)<!--.*?-->", "", text).strip()
+        if text and not keep_note.EVAL.search(text):
+            self.add(kind, issue, source, text, path, line)
 
     def tasks(self, issue, ref):
         if not issue or issue in self.tasked:
@@ -497,6 +517,7 @@ class Collector:
     def notes(self, issue):
         """What was asked, answered and corrected in the issue's work. True when anything was kept."""
         before = len(self.evidence)
+        self.given(issue)
         self.questions(issue)
         self.answers(issue)
         self.unanswered(issue)
@@ -507,6 +528,22 @@ class Collector:
                     self.add("correction", issue, "%s:%d" % (path, line_of(text, m.start())), "The person said, on %s of /%s: \"%s\""
                              % (m.group(2), command, m.group(3)), path, line_of(text, m.start()))
         return len(self.evidence) > before
+
+    def given(self, issue):
+        """What the person gave with the issue, a paragraph for each fact."""
+        folder = os.path.join(self.repo, places.path("given", issue_dir=os.path.join(ISSUES, str(issue))))
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            if not name.endswith((".md", ".txt")) or secret_check.why(name):
+                continue
+            try:
+                path, text = self.note(issue, "%s/%s" % (GIVEN, name))
+            except ValueError:  # it is no text
+                self.problems.append("%s, which the person gave with %s, could not be read as text." % (name, issue_id.shown(issue)))
+                continue
+            for m in re.finditer(r"(?:^[^\n]*\S[^\n]*(?:\n|\Z))+", text, re.M):
+                if not re.fullmatch(r"#+ [^\n]*\s*", m.group(0)):  # a heading alone says nothing
+                    line = line_of(text, m.start())
+                    self.words("given", issue, "%s:%d" % (path, line), m.group(0), path, line)
 
     def questions(self, issue):
         path, text = self.note(issue, QUESTIONS)
@@ -641,40 +678,10 @@ class Collector:
             if inside and re.match(r"^\s*[-*]\s+\S", line):
                 self.add("to-set-up", issue, "%s:%d" % (bar, n), line.strip()[2:], bar, n)
 
-    # -- docs that may have drifted (the practice's commit-order check)
-    def order(self, code_path, doc_path):
-        code = (self.git("log", "-1", "--format=%H", "--", code_path) or "").strip()
-        doc = (self.git("log", "-1", "--format=%H", "--", doc_path) or "").strip()
-        shallow = os.path.join(self.repo, ".git", "shallow")
-        if not code or not doc:
-            return "can't tell", "no commit touches one of the paths"
-        if os.path.isfile(shallow) and {code, doc} & set(self.read(".git/shallow").split()):
-            return "can't tell", "a shallow boundary commit; older history was not fetched"
-        if code == doc:
-            return "current", "changed together"
-        if self.run(["git", "-C", self.repo, "merge-base", "--is-ancestor", doc, code])[0] == 0:
-            return "stale", "the code changed after the doc"
-        if self.run(["git", "-C", self.repo, "merge-base", "--is-ancestor", code, doc])[0] == 0:
-            return "current", "the doc changed after the code"
-        return "can't tell", "the two commits are not in one line of history"
 
-    def drift(self, issue, changed, one_piece):
-        """Each doc once. In one piece of work a doc changed with the code is not judged; over a range the order of the commits says."""
-        code = [p for p in sorted(changed) if not p.startswith(CODE_SKIP) and not p.endswith(".md")]
-        docs = ["README.md"] + sorted(glob.glob(os.path.join(self.repo, "docs", "**", "*.md"), recursive=True))
-        for doc in docs:
-            rel = os.path.relpath(doc, self.repo).replace(os.sep, "/") if doc != "README.md" else doc
-            text = "" if one_piece and rel in changed or RECORDS.search(rel) else self.read(rel)
-            found = {}
-            for path in [p for p in code if p in (text or "")]:
-                state, why = self.order(path, rel)
-                found.setdefault(state, []).append((path, why))
-            state = next((s for s in ("stale", "can't tell") if s in found), None)
-            if state:
-                paths, why = [p for p, _ in found[state]], found[state][0][1]
-                line = next(n for n, l in enumerate(text.splitlines(), 1) if any(p in l for p in paths))
-                more = " and %d more" % (len(paths) - 3) if len(paths) > 3 else ""
-                self.add("drift", issue, "%s:%d" % (rel, line), "%s names %s%s: %s (%s)" % (rel, ", ".join(paths[:3]), more, state, why), rel, line)
+def is_doc(path):
+    """A README or a page of a docs folder: no source of a lesson. A decision record is one, also when it is kept in that folder."""
+    return bool(DOC.search(path)) and not RECORDS.search(path)
 
 
 def message_body(text):
@@ -828,7 +835,7 @@ def located_apart(home, client, issue, run=tracker.default_run):
                 for x in brought:
                     one.commit(dict(x, issues=[issue]), issue)
                 pulls.append({"number": number, "title": brought[0]["subject"] if brought else "", "state": "merged", "issue": issue, "repository": name,
-                              "merge_id": merge, "commits": [{"sha": x["sha"], "subject": x["subject"]} for x in brought], "changed": sorted(one.changed)})
+                              "merge_id": merge, "commits": [{"sha": x["sha"], "subject": x["subject"]} for x in brought], "changed": sorted(one.touched)})
             if number:
                 try:
                     pr = tracker.Tracker(where.tracker_config(place), run=run).view_pr(number) or {}
@@ -837,9 +844,7 @@ def located_apart(home, client, issue, run=tracker.default_run):
                     pr = {}
                 one.accepted += rr.acceptances(pr.get("comments"))
                 c.unguarded = c.unguarded or rr.guard_off(pr.get("comments"))
-                for i, said in enumerate(pr.get("comments") or [], 1):
-                    if said in rr.trusted([said]):
-                        one.comment(issue, number, i, said.get("body") or "")
+                one.said_on(pr, issue, number)
         c.others.append(one)
     c.tasks(issue, "HEAD")
     return c, [], pulls, [issue], issue
@@ -866,8 +871,8 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     if c.unread:
         c.problems.append("The comments on the issues could not be read (%s)." % c.unread)
     if not kept:
-        c.problems.append("No short-term context was kept for %s (no question, answer or correction), so the lessons rest on the commits "
-                          "and what else is listed." % some(issues, issues))
+        c.problems.append("No short-term context was kept for %s (nothing given with it, no question, answer or correction), so the lessons rest on the files "
+                          "that changed and what else is listed." % some(issues, issues))
     elif len(kept) < len(issues):
         c.problems.append("Short-term context was kept for %s only; for the other issues the lessons rest on the commits." % some(kept, issues))
     bare = [i for i in issues if not records[i]]
@@ -886,11 +891,9 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
                           "/learn-work %s --unfiled." % (issue_id.shown(home), issue_id.shown(home)))
     owed = c.owed(issues)
     c.to_set_up(home)
-    c.drift(home, c.changed, not commits and not (prs and len(prs) > 1))
     change, left = c.files(home)
     how_read = dict(c.how_read)
     for one in c.others:
-        one.drift(home, one.changed, True)
         text, more = one.files(home)
         change, left = change + ("# %s\n" % one.name + text if text else ""), left + ["%s: %s" % (one.name, m) for m in more]
         how_read.update({"%s: %s" % (one.name, p): h for p, h in one.how_read.items()})
@@ -898,10 +901,11 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     merged = [p for p in pulls if p["state"] == "merged"]
     count = lambda kinds: sum(e["kind"] in kinds for e in c.evidence)  # noqa: E731
     in_part = sum(h != "whole" for h in how_read.values())
-    read_line = "Read: %s, %s%s, %s and %s. %s may be out of date." % (
+    read_line = "Read: %s, %s%s, %s, %s and %s." % (
         counted(len(c.shas), "commit"), counted(count(("file",)), "changed file"), " (%d of them not whole)" % in_part if in_part else "", counted(len(merged), "merged pull request"),
-        counted(count(("question", "answer", "unanswered", "correction", "decision")), "question, answer, decision or correction", "questions, answers, decisions and corrections"),
-        counted(count(("drift",)), "document").capitalize())
+        counted(count(("reviewer",)), "remark of a review", "remarks of reviews"),
+        counted(count(("given", "question", "answer", "unanswered", "correction", "decision")), "note of what was given, asked, answered, decided or corrected",
+                "notes of what was given, asked, answered, decided or corrected"))
     out = {"ok": True, "issues": issues, "home": home, "read": read_line, "pull_requests": pulls, "run_records": records,
            "owed": owed, "evidence": c.evidence, "problems": c.problems, "left_out": len(left), "how_read": how_read}
     if not c.shas and not merged and not any(records.values()) and not kept and not (unfiled and waiting):

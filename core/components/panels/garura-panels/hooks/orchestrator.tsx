@@ -437,7 +437,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
         </Box>
         {now.drift.length > 0 && (
           <Box flexDirection="column">
-            {title('Drift: the model is behind, needs /learn-work', now.drift.length, 'error')}
+            {title('Drift: the model is behind, needs /specify-product', now.drift.length, 'error')}
             {now.drift.map(text => <Text>≠ {text}</Text>)}
           </Box>
         )}
