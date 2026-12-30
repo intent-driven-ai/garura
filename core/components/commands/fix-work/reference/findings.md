@@ -64,9 +64,9 @@ the code as it is, and fails when the line it guards is broken.
 
 ## A lowered quality bar (`kind: bar`, S19)
 
-1. No agent starts here: nothing is analysed or written. Alone, and with `human.fix-work` on, write the page by
+1. No agent starts here: nothing is analysed or written. Alone, write the page by
    `_shared/asking-a-person.md` from what `finding.json` says was lowered and what comes back, check it with `stop_page.py`,
-   and take the stop first.
+   and take the stop first. On a no, record it with `--declined` and stop: nothing is put back.
 2. `python3 <C>/scripts/restore_bar.py --finding <W>/finding.json --out <W>/checks/restore.json` puts the
    threshold, the test or the rule back from git, as it was before the change, and runs the floor guard again,
    also when `checks.quality-guard` is off: this one finding of it is what the person asked to have fixed.
@@ -74,7 +74,7 @@ the code as it is, and fails when the line it guards is broken.
    and nowhere else (the one edit this command makes itself, since a script names it exactly), and run it again with `--check`. When the new code itself is unfinished (a stub, an error
    that is swallowed), there is nothing to put back: take it again with `--kind behaviour`.
 3. The scope: `check_scope.py check --restored <W>/checks/restore.json --start-head <start_head> --issue <n>
-   --out <W>/checks/scope.json`. Then the tests `checks.test-scope` picks, as in step 5 of `SKILL.md`. A suite that fails
+   --work <W> --out <W>/checks/scope.json`. Then the tests `checks.test-scope` picks, as in step 5 of `SKILL.md`. A suite that fails
    now shows what the lowered bar was hiding: put nothing down again, stop and ask, and name what fails.
 
 ## The commit, and what comes next

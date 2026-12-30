@@ -19,7 +19,7 @@ checked as an analysis of its own, and findings.py takes the parts of one findin
 
 What it checks, by outcome:
   every outcome   a known outcome and a one-sentence summary
-  fix and test    the seven parts a person approves (analysis.py), each there and holding what it must
+  fix and test    the parts a person approves (analysis.py), each holding what it must
   fix             reproduction steps, the command or action that showed it, what was seen and
                   what was expected (and they differ); the location (a file that exists); the
                   cause (what and why) in its own words, sharing no run of 8 words with the
@@ -111,11 +111,11 @@ def live_features(product):
     return out
 
 
-def check_feature(a, product, errors):
+def check_feature(a, product, errors, needed=False):
+    """A fix names a feature only when the analyst had to look in the product model; one it names is there, and quoted. A missing test
+    (`needed`) always does: the promise is what the test guards."""
     feature = a.get("feature") or {}
-    if not os.path.isdir(product):
-        if a.get("model") != "absent":
-            errors.append("The project has no product model; say so with \"model\": \"absent\".")
+    if not os.path.isdir(product) or not feature and not needed:
         return
     features = live_features(product)
     fid = feature.get("id") if isinstance(feature, dict) else None
@@ -203,7 +203,7 @@ def check_fix(a, args, report_text, parts, errors, warnings):
 
 def check_test(a, args, tests, errors):
     """S18: the code is right, and a test must guard it."""
-    check_feature(a, args.product, errors)
+    check_feature(a, args.product, errors, needed=True)
     errors.extend(problems_of(a.get("guarded"), args.repo))
     if a.get("scope"):
         errors.append("The code is right, so nothing in it changes: the scope stays empty.")
@@ -241,6 +241,8 @@ def check(args):
     """The whole file, and for several findings fixed together each item of it as an analysis of its own."""
     a = read_json(args.analysis, "analysis")
     items = analysis.listed(a.get("items"))
+    if len(args.findings or []) > 1 and not items:
+        return {"ok": False, "outcome": a.get("outcome"), "warnings": [], "errors": ["The analysis has no items: each of %s needs one of its own." % ", ".join(args.findings)]}
     whole = [] if a.get("outcome") not in ("fix", "test") else ["%s." % p.rstrip(".") for p in analysis.problems(
         a, analysis.FIX, args.product if a.get("model") != "absent" else None, args.repo)] + rewritten_problems(a, args.repo)
     whole += ["%s." % p for p in analysis.item_problems(a)]
@@ -254,7 +256,8 @@ def check(args):
     named = [str(i.get("finding")) for i in items]
     errors += ["The analysis has no item for %s." % f for f in wanted if f not in named] + ["The analysis has an item for %s, which is not fixed in this run." % f for f in named if wanted and f not in wanted]
     for i in items:
-        if i.get("outcome") == "bar":  # a script puts a lowered bar back, and nobody analyses it
+        if i.get("outcome") == "bar":  # a script puts a lowered bar back, and nobody analyses it; the person reads what comes back
+            errors += ["%s: say in its summary what was lowered and what comes back." % i.get("finding")] if blank(i.get("summary")) else []
             continue
         one = check_one(analysis.for_finding(dict(a, scope=[], stop=None), i.get("finding")), args, i.get("finding"))
         errors += ["%s: %s" % (i.get("finding"), e) for e in one["errors"]]

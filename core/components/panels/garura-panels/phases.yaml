@@ -80,7 +80,7 @@ commands:
       doubt: Fresh eyes doubt the plan
       second-doubt: Fresh eyes doubt it again
       risky-yes: Your yes to the risky fix
-      stop: Your yes to the cause
+      stop: Your yes to the analysis
       red: Write the failing test
       light-red: Write the failing test
       guard: Write the missing test

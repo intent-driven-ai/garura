@@ -661,6 +661,8 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
             if not declined:  # what this yes is given to, whatever page is made after it
                 entry["analysis"] = kept
                 analysis.keep_shown(run, analysis.read(os.path.join(run.root, run.work, analysis.FILE)), analysis.APPROVED)
+        finding = (read_json(os.path.join(run.root, run.work, "finding.json")) or {}).get("id") if run.command == "fix-work" else None
+        entry.update({"finding": finding} if finding else {})  # a yes to one finding is none to the next
     entry.update({"skipped": True} if skipped else {"answer": answer})
     if not skipped:
         entry.update(by=approvals.who(run.root, run.dir, run.command), on=stamp(entry["at"])[:19] + "Z", **({"declined": True} if declined else {}))
@@ -668,6 +670,8 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
             approvals.add(os.path.join(run.root, run.dir), approval_of(run.command, entry))
         if about and not declined:
             keep_yes(run, entry, text, projects)
+        elif declined and run.command == "fix-work" and os.path.exists(os.path.join(run.root, run.work, "answer.json")):
+            os.remove(os.path.join(run.root, run.work, "answer.json"))  # a no ends the yes that was there, also for the next run
     run.data["stops"].append(entry)
     run.save()
     usage.keep(run, projects)

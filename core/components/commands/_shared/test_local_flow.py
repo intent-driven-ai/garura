@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -376,9 +377,15 @@ class LocalFlow(unittest.TestCase):
         w = issue + "/context/fix-work"
         took = self.script(fix + "findings.py", "take", "--finding", fid, "--issue-dir", issue)
         self.assertEqual((took["kind"], took["branch"]), (kind, "feature/1-book"))
+        self.write(w + "/run.json", json.dumps({"command": "fix-work", "started": time.time() - 1, "sessions": [], "stops": [], "skips": []}))  # a run of its own
+        if kind == "bar":
+            self.write(w + "/stop-draft.md", "# Approve: the bar comes back\n\n## What you approve\nCoverage is 90 again.\n\n## What changed since last time\nFirst time.\n\n"
+                       "## Assumptions that matter most\nNone.\n\n## Open questions\nNone.\n\n## Full files\n- [the promise](.garura/product/product/book.md)\n")
+            self.script("_shared/stop_page.py", "--command", "fix-work", "--issue-dir", issue, "--draft", w + "/stop-draft.md")
+            self.script("_shared/run_check.py", "stop", "--command", "fix-work", "--issue-dir", issue, "--answer", "yes, approved")
         proofs(w, fix)
         check = ["--restored", w + "/checks/restore.json"] if kind == "bar" else ["--analysis", w + "/analysis.json", "--tests-snapshot", w + "/snap.json"]
-        self.script(fix + "check_scope.py", "check", "--start-head", took["start_head"], "--issue", "1", *check)
+        self.script(fix + "check_scope.py", "check", "--start-head", took["start_head"], "--issue", "1", "--work", w, *check)
         if kind != "bar":
             self.script("_shared/floor_guard.py", "--start-head", took["start_head"], "--bar", "fixed")
         self.script(fix + "run_tests.py", "--cmd", "python3 -m unittest discover -s tests -t .", "--expect", "pass", "--log", w + "/checks/suite.log")
@@ -429,6 +436,8 @@ class LocalFlow(unittest.TestCase):
             intent = {"changes": False, "which": "fn-book-visit", "page": "book.md", "words": data["feature"]["criterion"], "says": "It stays."}
             self.write(w + "/analysis.json", json.dumps(dict(about, **seven, intent=intent, **data)))
             self.script(fix + "check_analysis.py", "--analysis", w + "/analysis.json", "--parts", w + "/parts", "--report", w + "/report.md")
+            self.script("_shared/analysis.py", "page", "--command", "fix-work", "--issue-dir", ".garura/project/issues/1")
+            self.script("_shared/run_check.py", "stop", "--command", "fix-work", "--issue-dir", ".garura/project/issues/1", "--answer", "yes, approved")
 
         def behaviour(w, fix):
             analysed(w, fix, {

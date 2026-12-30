@@ -153,7 +153,7 @@ class WherePhasesStand(Case):
         self.assertEqual((self.states()["Product"], self.states()["Spec"], self.states()["Design"]), ("done", "none", "none"))
         self.assertEqual((self.said["now"], self.said["next"]["command"]), ("code", "/fix-work #14"))
         names = [t["name"] for t in self.phase("Code")["tasks"]]
-        self.assertEqual(names[:7], ["Keep the report word for word", "Find the cause", "Your yes to the cause", "Write the failing test", "Fix the cause", "Check that only the fix changed", "Check the quality bar"])
+        self.assertEqual(names[:7], ["Keep the report word for word", "Find the cause", "Your yes to the analysis", "Write the failing test", "Fix the cause", "Check that only the fix changed", "Check the quality bar"])
         self.assertIn("Commit the test and the fix", names)
         self.assertEqual(self.task("Fix the cause")["who"], "the code builder")
         self.assertNotIn("Split the work into tasks", names)

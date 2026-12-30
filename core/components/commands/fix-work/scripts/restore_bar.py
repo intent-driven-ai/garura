@@ -19,6 +19,8 @@ with --check, which only looks.
 The proof: the floor guard, from `base`, finds nothing of this finding any more, and nothing that it did
 not find when the run started. What it still finds of other findings is named in "left".
 
+Nothing is put back before the person said yes to the page that says what comes back.
+
 It prints one line of JSON, also kept in --out: {"ok", "files": [the files this finding may change],
 "restored": [...], "by_hand": [...], "clean": true when the guard finds nothing at all, "left": [...],
 "new": [...], "plain"}. Exit 0 proved, 1 not yet, 2 it cannot run.
@@ -31,7 +33,7 @@ import os
 import re
 import sys
 
-from fix_common import BadInput, bad, emit, folders, git, git_plain, read_json, where
+from fix_common import BadInput, bad, bar_problem, emit, folders, git, git_plain, read_json, where
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
@@ -199,6 +201,9 @@ def main(argv=None):
     args = p.parse_args(argv)
     try:
         folders(args)
+        waits = bar_problem(os.path.relpath(os.path.dirname(os.path.abspath(args.finding)), os.path.abspath(args.home or ".")), args.home or ".")
+        if waits:  # nothing changes before the person's yes, and no setting skips it
+            return emit({"ok": False, "files": [], "restored": [], "by_hand": [], "plain": waits + "."}, args.out)
         return emit(run(args), args.out)
     except (BadInput, fg.CannotRead, OSError) as exc:
         return bad("restore_bar.py", exc)

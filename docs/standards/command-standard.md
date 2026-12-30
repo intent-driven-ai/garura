@@ -65,7 +65,7 @@ command does. An agent never calls another agent; only the command composes them
    An answer like "whatever you think" or "sounds good" is not a yes.
 7. **A person's stop is a setting.** Each stop for a person has a key under `human:` in
    `.garura/core/config.yaml` (`on` or `off`), and one page to approve (rule 14). With it `off`, the command says that the stop
-   was skipped and goes on. Every yes, with who gave it, when and in which words, is kept in the issue's
+   was skipped and goes on. The analysis of a fix has no key: a person always reads it (ADR 085). Every yes, with who gave it, when and in which words, is kept in the issue's
    `<evidence>/approvals.md` (`_shared/approvals.py`), at every value of `evidence`. Two stops are beside it: the yes before risky work
    (`_shared/doubt-check.md`), one yes however often it was doubted, which no setting skips, and the one for uncommitted files nobody can place, which `merge-work`
    asks for only when there are any, in one question, a paragraph for each file, and no page. Merging to `main` is `on` unless the project turns it off.

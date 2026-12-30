@@ -4,7 +4,7 @@
 **Date:** 2026-12-29
 **Level:** framework
 **Decided by:** the product owner, who approved the design and added the seventh part · **Decided in:** #1249 (with #1262)
-**Amends:** ADR 078 — §Consequences, the page of `/fix-work` and the last page of `/specify-product` show the analysis in place of a summary and the assumptions that matter most; `human.fix-work` is on by default
+**Amends:** ADR 078 — §Consequences, the page of `/fix-work` and the last page of `/specify-product` show the analysis in place of a summary and the assumptions that matter most; every fix waits for the yes, and `human.fix-work` is no longer read
 **Affects:** `commands/_shared/analysis.py` (new), `stop_page.py`, `handoff.py`, `run_check.py` and `doubt.py` beside it; `/fix-work` and `/specify-product`; the skill `author-change-analysis`, which replaces `author-defect-analysis`; the agents `defect-analyst` and `product-manager`; `docs/standards/command-standard.md` (rule 14); `core/config.yaml`
 **ICE impact:** `/fix-work` S8 and S16 change, S23 and S24 are new; `/specify-product` S5, S7, S10 and S18 change, S33 is new. None for the other commands.
 **Business intent check:** instance — business intent 38 gains one proof, and one capability, "Analyse a change before it is built". No kind changes.
@@ -20,7 +20,11 @@ That defect was itself brought in by two repairs of the same page (#1175 and #11
 
 ### 1. One analysis, in seven parts
 
-Expectations, Context, Where it came from, Changes to the intent, The approach, The blast radius, Assumptions: always all seven, in this order, none limited in size. It opens with what the person approves. One skill writes it for a fix and for a new requirement, used by the role that does the work already, so no agent is added.
+Expectations, Context, Where it came from, Changes to the intent, The approach, The blast radius, Assumptions, in this order, none limited in size. It opens with what the person approves.
+
+A new requirement has all seven, because it changes what the product promises. A fix is quick: it works from the defect, the code, git and the issues, and has what is wrong and why, where it came from, what will change, the tests, and what the analyst assumed. Any other part stands in it only when that fix needs it (decided on 2026-12-30, after a first version asked for all seven on every fix).
+
+One skill writes it for a fix and for a new requirement, used by the role that does the work already, so no agent is added.
 
 ### 2. The page only shows it
 
@@ -34,9 +38,9 @@ The test writer gets what a person could see, the tests that were promised and t
 
 `analysis.py history` finds the commits that made a place what it is and reads their issues from the project's tracker. A commit that is not in the history is refused.
 
-### 5. Every fix waits for the yes, by default
+### 5. Every fix waits for the yes
 
-`human.fix-work` is on. A project whose settings say `off` keeps that: the analysis is shown, and the fix goes on.
+The analysis of a fix is always shown to a person, and nothing is built before their yes. A new analysis asks again. No setting turns that off: `human.fix-work` is no longer read (decided on 2026-12-30).
 
 ## Consequences
 

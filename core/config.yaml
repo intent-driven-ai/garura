@@ -159,7 +159,7 @@ human:
   design-tech: on          # approve the stack, the quality bar and the ADRs
   shape-work: on           # approve the task list before building starts
   build-work: off          # build-work stops on its own when a task needs a decision or is risky (build auto)
-  fix-work: on             # read the analysis of every fix, and say yes before anything is built. off: it is shown, and the fix goes on
+                           # /fix-work has no switch here: you always read the analysis of a fix and say yes before anything is built
   review-work: off         # the verdict is posted on the pull request either way
   merge-work: on           # one yes takes the change to main: what lands, its review and how to roll it back.
                            # off: it lands with no yes, and a file nobody can place is left out

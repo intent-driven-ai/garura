@@ -190,8 +190,13 @@ def read_config(path=".garura/core/config.yaml", root=None):
     }
 
 
+ALWAYS = ("fix-work",)  # a person reads the analysis of every fix, and no setting skips it
+
+
 def human_stop(config, command, default="on"):
     """A person's stop (command standard, rule 7): "on" or "off"."""
+    if command in ALWAYS:
+        return "on"
     value = str((config.get("human") or {}).get(command, default)).lower()
     return "off" if value in ("off", "false", "no") else "on"
 

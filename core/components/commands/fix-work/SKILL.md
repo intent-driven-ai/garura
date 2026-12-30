@@ -1,6 +1,6 @@
 ---
 name: fix-work
-description: Fix one reported defect the show-the-bug-first way - read or file its issue, work on fix/<n>-<slug>, have a defect analyst find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong) and say in one analysis how it works today, where the defect came from, the tests that will be written, what the fix reaches and what was assumed, show that analysis and wait for the yes, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (with checks.test-writer on same, one builder writes both, the test first), then prove the test and the tests of what it touched pass (the whole suite at a release candidate, --rc) and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. With --finding, or words that name a finding of the open review, it fixes that finding on the pull request's own branch, one commit each - wrong behaviour as above, a missing test proved by breaking the line it guards in a throwaway copy, a lowered quality bar put back from git. Use when someone types /fix-work, reports a bug, says "fix this defect", or says "fix it" or "fix F3" after a review.
+description: Fix one reported defect the show-the-bug-first way - read or file its issue, work on fix/<n>-<slug>, have a defect analyst find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong) from the defect, the code, git and the issues, show a short analysis (what is wrong and why, where it came from, what will change, the tests) and always wait for the yes, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (with checks.test-writer on same, one builder writes both, the test first), then prove the test and the tests of what it touched pass (the whole suite at a release candidate, --rc) and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report that asks for something new goes to specify-product. With --finding, or words that name a finding of the open review, it fixes that finding on the pull request's own branch, one commit each - wrong behaviour as above, a missing test proved by breaking the line it guards in a throwaway copy, a lowered quality bar put back from git. Use when someone types /fix-work, reports a bug, says "fix this defect", or says "fix it" or "fix F3" after a review.
 user-invocable: true
 model: sonnet
 argument-hint: "[<product>] [--code <repository>] [--depth light|standard|deep] [--rc] [#issue] [the defect in words] | [--finding <F1,F3|all>]"
@@ -63,12 +63,12 @@ run ran out of tries) and the check: `python3 <C>/scripts/check_analysis.py --an
 check's answer says how the fix is made (sign-in, permissions, secrets, money, deletion, health or identity records get more). Say it in one line.
 
 **A risky fix (S21).** The check says `risky`. With `checks.doubt-check` on `once` or `twice`, first do steps 1 to 4 of
-`<S>/doubt-check.md`, with the analyst as the author (job `approach` after the doubt), also with `stop` off. An analyst whose `says`
+`<S>/doubt-check.md`, with the analyst as the author (job `approach` after the doubt). An analyst whose `says`
 starts "Not risky:" gives you a `--not-risky "<why>"` for the page and for step 5's scope check.
 
 **The page (S16).** `python3 <S>/analysis.py page --command fix-work --issue-dir <I>`, with `--doubt` for a risky fix, makes it from the analysis
 alone and checks it, as `python3 <S>/stop_page.py --command fix-work` does. Not `ok`: the analyst puts the analysis right. Show `show`
-exactly as it is, also at `go-on` (`stop` is off: nobody is waited for). At `ask`, wait for their yes and record it: `python3
+exactly as it is, wait for their yes and record it (no setting skips this, and a new analysis asks again): `python3
 <S>/run_check.py stop --command fix-work --issue-dir <I> [--doubt] --answer "<their words, as typed>"`. When they say what is wrong
 instead, the analyst puts the analysis right from their words (`--say`), then the check, and the page with `--said "<their words>"`,
 as often as they say so. Any other word in the analysis after the yes asks them again. No test and no code before it.
@@ -77,10 +77,10 @@ as often as they say so. Any other word in the analysis after the yes asks them 
 
 The analyst's job ends here: `python3 <S>/handoff.py end --command fix-work --issue-dir <I> --role defect-analyst` (S22).
 **With `checks.test-writer` on `same` (S15)** no test writer starts: one `code-builder`, job `tests-and-code`, gets
-`<W>/parts/tests.md`, `<W>/parts/builder.md`, the feature page the analysis names with the `capability.md` beside it,
+`<W>/parts/tests.md`, `<W>/parts/builder.md`, the feature page with its `capability.md` when the analysis names one,
 `--text <C>/reference/build-request.md`, and in `--say` the red check and the freeze below. It writes the test, sees it red, freezes it and makes the fix. Then go to step 5; a check that fails there goes back to it, within `tries` (S11).
 
-Otherwise the `test-engineer`, job `test`, gets only `<W>/parts/tests.md`, the feature page with its `capability.md` and
+Otherwise the `test-engineer`, job `test`, gets only `<W>/parts/tests.md`, that feature page when there is one, and
 `--text <C>/reference/test-request.md`: never the analysis, `parts/builder.md`, the cause, the location, the scope or
 `<W>/repro/`. Sent back after the builder has worked, its new brief has `--base <start_head>`.
 
@@ -92,7 +92,7 @@ test that is there, expects the wrong result and stands not in its part: the ana
 
 ## Step 4: Fix (S2, S11)
 
-At most `tries` rounds. Each round, the `code-builder`, job `fix`, gets `<W>/parts/builder.md`, the feature page, and
+At most `tries` rounds. Each round, the `code-builder`, job `fix`, gets `<W>/parts/builder.md`, that feature page when there is one, and
 `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md` and a screen's source under `<ux>` when they exist, `--text
 <C>/reference/fix-request.md` and `--plain <W>/checks/red.json` (after round 1, `--say` with what still fails, in the
 product's words). Never the test files, their paths, the test commands, `parts/tests.md` or any check's log. After each
@@ -116,7 +116,7 @@ the builder may tidy the fix's files once (job `tidy`; at `same` a next `tests-a
 ## Step 6: Commit (S7)
 1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in `<specs>/todo.md` whose title names the issue. Then
    close the run (step 8), so what it writes goes in the same commit.
-2. `python3 <C>/scripts/fix_run.py commit --issue <n> --subject "fix(<the feature's area>): <what now works, from the
+2. `python3 <C>/scripts/fix_run.py commit --issue <n> --subject "fix(<the area>): <what now works, from the
    builder's says>" --analysis <W>/analysis.json --body "Show the bug first: the test failed before the fix and passes after
    it." --files <the tests> <the scope's changed files> [<specs>/todo.md] [<what changed in <evidence>>]`. It refuses a file
    that looks like a secret, unprinted.

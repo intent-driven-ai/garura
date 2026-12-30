@@ -78,7 +78,10 @@ Then decide whether the cause is yours to name a fix for:
 In both cases write the reason and one question, each with your proposed answer and what it rests
 on, and stop. Name no scope.
 
-### 6. Name the feature and the criterion
+### 6. Name the feature and the criterion, when needed
+
+Only when you need it: you cannot tell from the report what the right result is, or whether the product ever promised it. A report such as
+"the total is wrong, 40 in place of 45" needs no look. Leave `feature` out then, and go on.
 
 Read `<product>/_index.yaml` and the pages of the features near the path. Find the one feature whose
 page says what the person was trying to do, and quote the line of its page that the defect breaks:
@@ -88,9 +91,8 @@ features could own it, choose the one whose page states the behaviour, and say w
 - **No feature says it** (`new_need`): the report asks for something the product was never meant
   to do. Write the need in the person's words, list the features you read under `features_read`,
   and stop. Nothing is fixed; the need goes to `specify-product`.
-- **No product model** (no `<product>` folder): set `"model": "absent"`, take the right result from
-  the report and the project's own documents, and name the source. Never call a report a new need
-  because there was no model to read.
+- **No product model** (no `<product>` folder): take the right result from the report and the project's own documents.
+  Never call a report a new need because there was no model to read.
 
 ### 7. When the code is right and only its test is missing
 
@@ -98,7 +100,7 @@ A finding of the kind `test` says that a promise of the feature page has no test
 broke. Try that promise first: when the code does the wrong thing, it is a defect like any other. When it
 is right, the outcome is `test`:
 
-- Name the feature and the criterion as in step 6.
+- Name the feature and the criterion as in step 6; here they are needed, for they are the promise.
 - Find the one line whose loss breaks the promise, and write it under `guarded`: the file, the line
   number, `from` (the line as it reads) and `to` (the same line as a careless change would break it, and
   still code that runs). A script breaks it in a throwaway copy to see that the new test fails.
@@ -120,7 +122,7 @@ A second defect found on the way goes under `found_on_the_way`, one sentence, wi
 When the builder's tries ran out, read the earlier analysis and the last check's plain words. Find what the earlier cause missed (a second
 path, a second file, a wrong reading of the criterion) and put the analysis right. Say in `changed_since_earlier` what changed and why.
 
-## What the file holds beside the seven parts
+## What the file of a fix holds
 
 ```json
 {"outcome": "fix",
@@ -142,8 +144,8 @@ path, a second file, a wrong reading of the criterion) and put the analysis righ
  "changed_since_earlier": null}
 ```
 
-`outcome` is one of `fix`, `test`, `new_need`, `cannot_reproduce`, `needs_decision`, `needs_design`. Only `fix` and `test` need the seven
-parts: with any other, `scope` is empty and nobody approves anything, for there is nothing to build. `test` fills
+`outcome` is one of `fix`, `test`, `new_need`, `cannot_reproduce`, `needs_decision`, `needs_design`. Beside these, `fix` and `test` hold the
+parts a person approves (`title`, `approve`, `expectations`, `history`, `approach`, `assumptions`, and what else the fix needs): with any other, `scope` is empty and nobody approves anything, for there is nothing to build. `test` fills
 `"guarded": {"file": "src/refunds.py", "line": 6, "from": "if paid_back:", "to": "if False:"}`. A stop fills
 `"stop": {"reason": "...", "question": "...", "proposed_answer": "...", "basis": "..."}`, with no proposed answer when nothing backs one. A new
 need fills `new_need` and `features_read`.
@@ -151,4 +153,4 @@ need fills `new_need` and `features_read`.
 **Several findings fixed together** stand under `items`, one entry each with `"finding": "F3"` and, from the example above, what belongs to that
 finding alone: its `outcome`, `summary`, `reproduction`, `location`, `cause`, `feature`, `scope` or `guarded`, `stop`. The file's own `outcome` is `fix` as soon
 as one finding is built, and its own `scope` holds every file of all of them. A lowered quality bar is an item with the outcome `bar` and
-nothing else: a script puts it back. A finding that stops keeps its question in its item, and the others go on.
+a `summary` that says what was lowered and what comes back, which the person reads: a script puts it back. A finding that stops keeps its question in its item, and the others go on.

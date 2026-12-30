@@ -20,7 +20,7 @@ Your brief hands these over. Read nothing else apart from the project's code and
 |-------|----------|---------|
 | `mode` | yes | `task` (a task of the plan), `defect` or `guard` (a reported defect or a finding), or `sent_back` (either) |
 | `task` | in `task` | The task's block in `<specs>/plan.md`: what it delivers, the criterion ids it covers, its check |
-| `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks), and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page names as `<action> > <case>` |
+| `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks, when there is one; else the right result in `parts/tests.md` is what counts), and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page names as `<action> > <case>` |
 | `design` | in `task` | `<arch>/DESIGN.md`: the interfaces, the error codes, the test command, where tests live; for a screen, the source of its flow, whose states say what a person sees |
 | `constraints` | no | `<arch>/CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
 | `test_level` | in `task` | `unit` or `interface`, as your brief says (checks.test-level): what a test of an acceptance criterion calls |

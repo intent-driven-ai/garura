@@ -72,9 +72,9 @@ An older config with `platform:` or `trackers:` keeps working, and the next inst
 what changed since last time, the assumptions that matter most, the questions that are open, each with
 a proposed answer, and links to the full files. Your reply is recorded in your own words.
 
-Before a change is built, the page of `/fix-work` and the last page of `/specify-product` show the analysis of that change. It opens with
-what you approve, and then says in seven parts which tests will show that it landed, how it works today, where it came from (the commit
-and the issue), what happens to the intent, how it will be done, what else it reaches with every test that is rewritten, and what was assumed.
+Before a change is built, you read its analysis. For a fix (`/fix-work`) it is short: what is wrong and why, which commit and issue it came
+from, what will change, and the tests. For a new requirement (the last page of `/specify-product`) it has seven parts, because the product
+itself changes. Both open with what you approve, and both say what the agent assumed by itself.
 Say what is wrong in your own words, and the page comes back with what changed.
 
 At any point, `/view-work` tells you where the work stands and which command comes next. To keep that in sight while you work,
@@ -322,7 +322,7 @@ example `fn-cancel-visit/never-1`, and points to `/fix-work`.
 ```
 
 It files a Bug issue when none exists, cuts `fix/<n>-<slug>`, finds the root cause and shows you the analysis of the fix. After your
-yes (`human.fix-work: off` turns the waiting off) it has the test
+yes, which no setting skips, it has the test
 writer prove the defect with a test that fails today, has the builder make the smallest fix, and
 commits the test with the fix. A report the model does not cover (say, "patients want to pay
 online") is a new need and goes back to `/specify-product`.

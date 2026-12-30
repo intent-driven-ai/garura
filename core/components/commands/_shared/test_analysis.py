@@ -36,20 +36,33 @@ class SevenParts(unittest.TestCase):
     def test_one_sentence_in_each_part_is_enough(self):
         self.assertEqual(analysis.problems(FIX, analysis.FIX), [])
 
-    def test_a_part_that_is_missing_or_empty_is_refused_and_named(self):
+    def test_a_requirement_has_all_seven_parts_and_a_missing_one_is_named(self):
         for key, name in analysis.PARTS:
             for value in (None, "", {}):
-                self.says(but(**{key: value}), "The analysis has no part %s; all seven are needed, each with one sentence or more" % name)
-        self.assertEqual(analysis.problems(but(assumptions=[]), analysis.FIX), [])  # an empty list says that there is none
+                self.says(but(**{key: value}), "The analysis has no part %s; all seven are needed, each with one sentence or more" % name, analysis.REQUIREMENT)
+        self.assertEqual(analysis.problems(but(assumptions=[]), analysis.REQUIREMENT), [])  # an empty list says that there is none
+
+    def test_a_fix_is_quick_and_needs_only_what_is_wrong_where_it_came_from_what_changes_and_the_tests(self):
+        quick = {k: FIX[k] for k in ("title", "approve", "outcome", "expectations", "reproduction", "cause", "scope", "assumptions")}
+        quick.update(approach={"says": "Each code counts once."}, history={"not_found": "It was so from the first commit."})
+        self.assertEqual(analysis.problems(quick, analysis.FIX), [])
+        parts = dict(analysis.page_parts(quick))
+        self.assertEqual(list(parts), ["Expectations", "Context", "Where it came from", "The approach"])  # nothing says "None"
+        for words in ("the visit is listed", "the visit is gone", "the list reads every row"):
+            self.assertIn(words, parts["Context"])
+        self.assertEqual(list(dict(analysis.page_parts(dict(quick, assumptions=[{"says": "x", "from": "made up"}]))))[-1], "Assumptions")
+        for key in ("expectations", "history", "approach"):
+            self.says(dict(quick, **{key: None}), "a fix needs it")
+        self.says({k: v for k, v in quick.items() if k != "assumptions"}, "does not say what was assumed")
 
     def test_no_opening_is_refused_and_one_that_names_a_file_too(self):
         self.says(but(approve=" "), "does not open by saying what the person approves")
         self.says(but(approve="book.py changes."), "name the file book.py")
 
     def test_an_analysis_with_no_today_no_should_or_no_gap_is_refused(self):
-        self.says(but(context=dict(FIX["context"], today="")), "The analysis does not say how it works today")
-        self.says(but(approach=dict(FIX["approach"], should="")), "The analysis does not say how it should work")
-        self.says(but(approach=dict(FIX["approach"], gap="")), "The analysis does not say the gap")
+        self.says(but(context=dict(FIX["context"], today="")), "The analysis does not say how it works today", analysis.REQUIREMENT)
+        self.says(but(approach=dict(FIX["approach"], should="")), "The analysis does not say how it should work", analysis.REQUIREMENT)
+        self.says(but(approach=dict(FIX["approach"], gap="")), "The analysis does not say the gap", analysis.REQUIREMENT)
 
     def test_an_approach_that_rests_on_nothing_and_does_not_say_so_is_refused(self):
         rests = dict(FIX["approach"], rests_on=[{"what": "one list for each clinic"}])
@@ -58,22 +71,29 @@ class SevenParts(unittest.TestCase):
         self.says(but(approach=rests), "Assumptions does not say so")  # there is no first assumption
         self.assertEqual(analysis.problems(but(approach=rests, assumptions=[{"says": "One list for each clinic.", "from": "made up"}]), analysis.FIX), [])
 
+    def test_nothing_is_left_off_the_page_because_it_was_written_in_another_form(self):
+        self.says(but(assumptions=["I assumed that codes never stack."]), "writes assumptions in a form the page cannot show")
+        for tests in (["tests/x.py is rewritten"], {"test": "tests/x.py", "do": "rewrite", "why": "w"}):
+            self.says(but(blast_radius={"tests": tests}), "the tests of the blast radius in a form the page cannot show")
+        self.says(but(history={"not_found": "x", "looked": ["#3"]}), "what was looked at in a form the page cannot show")
+        self.says(but(history={"not_found": "x", "must_hold": "one sentence"}), "what must keep holding in a form the page cannot show")
+        self.says(but(context={"sources": ["the page"]}), "the sources in a form the page cannot show")
+
     def test_an_assumption_with_no_mark_of_where_it_comes_from_is_refused(self):
         self.says(but(assumptions=[{"says": "One list."}]), "whether a source suggests it")
         self.says(but(assumptions=[{"says": "One list.", "from": "source"}]), "names none")
 
-    def test_a_rewritten_test_has_its_reason_and_a_fix_says_why_its_tests_missed_it(self):
-        self.says(but(blast_radius=dict(FIX["blast_radius"], tests=[{"test": "tests/x.py", "do": "rewrite"}])), "says that tests/x.py is rewritten, and not why")
-        self.says(but(blast_radius=dict(FIX["blast_radius"], missed="")), "did not catch the defect")
-        self.assertEqual(analysis.problems(but(blast_radius=dict(FIX["blast_radius"], missed="")), analysis.REQUIREMENT), [])
+    def test_a_rewritten_test_has_its_reason(self):
+        for kind in (analysis.FIX, analysis.REQUIREMENT):
+            self.says(but(blast_radius=dict(FIX["blast_radius"], tests=[{"test": "tests/x.py", "do": "rewrite"}])), "says that tests/x.py is rewritten, and not why", kind)
 
     def test_the_commits_and_issues_that_were_read_are_named_with_what_they_gave(self):
         for history in ({"says": "x"}, {"says": "x", "looked": [{"source": "#3"}]}):
             self.says(but(history=history), "names each commit and issue that was read, and what it gave", analysis.REQUIREMENT)
 
     def test_what_else_it_reaches_and_why_no_test_is_named_must_be_said(self):
-        self.says(but(blast_radius={"missed": "x"}), "does not say what else the change reaches")
-        self.says(but(blast_radius={"missed": "x", "reaches": "y"}), "names no test that is there already, and does not say why")
+        self.says(but(blast_radius={"missed": "x"}), "does not say what else the change reaches", analysis.REQUIREMENT)
+        self.says(but(blast_radius={"missed": "x", "reaches": "y"}), "names no test that is there already, and does not say why", analysis.REQUIREMENT)
 
     def test_a_fix_changes_no_intent_and_a_changed_one_says_what_it_reads_afterwards(self):
         self.says(but(intent={"changes": True, "says": "x", "afterwards": "y"}), "A fix changes no intent")
@@ -176,14 +196,16 @@ class ThePageOfAFix(unittest.TestCase):
             self.assertIn("%d. taken %d. Made up by the one who analysed." % (n, n), part["Assumptions"])
         self.assertEqual([t for t, _ in stop_page.sections(page, "##")], list(stop_page.ANALYSED))
 
-    def test_with_the_stop_off_the_page_is_shown_and_nobody_is_waited_for(self):
-        out = self.page(self.project("off"))
-        self.assertEqual((out["next"], "The gap" in out["show"]), ("go-on", True))
+    def test_no_setting_skips_the_yes_to_a_fix(self):
+        p = self.project("off")
+        self.assertEqual(self.page(p)["next"], "ask")
+        self.assertEqual(p.run.setting("fix-work"), "on")
+        self.assertIn("cannot be skipped", run_check.record_stop(p.run, skipped=True)["plain"])
 
     def test_a_page_that_says_anything_else_than_the_analysis_is_refused(self):
         p = self.project()
         draft = self.page(p)["show"]
-        for new in (draft.replace("A cancelled visit is not on the list.", "Something else."), draft.replace("## Assumptions\nNone.", "## Assumptions\n- one more"),
+        for new in (draft.replace("A cancelled visit is not on the list.", "Something else."), draft.replace("## Open questions", "## Assumptions\n- one more\n\n## Open questions"),
                     draft.replace("## Open questions", "## One more part\nText.\n\n## Open questions"), draft.replace(FIX["approve"], "Something harmless.")):
             write(p.work + "/stop-draft.md", new)
             code, out = call(stop_page.main, ["--command", "fix-work", "--issue-dir", p.issue, "--draft", p.work + "/stop-draft.md"])
@@ -239,6 +261,31 @@ class ThePageOfAFix(unittest.TestCase):
         self.assertIn("it only leaves a line off the list", out["show"])
         p.records.append({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": out["show"]}]}})
         self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
+
+    def test_guidance_nobody_could_give_is_said_also_on_a_page_with_no_context(self):
+        guard = {k: FIX[k] for k in ("title", "approve", "expectations", "history", "approach", "assumptions", "feature")}
+        p = self.project(said=dict(guard, outcome="test"))
+        write(p.issue + "/context/asked/defect-analyst.json", {"asked": [{"work": "guard a promise", "at": "2099-01-01T00:00:00Z", "unanswered_because": "it could not be read."}]})
+        page = self.page(p)["show"]
+        self.assertNotIn("## Context", page)
+        self.assertIn('could not get the guidance for "guard a promise"', page)
+
+    def test_a_fault_the_doubt_check_found_cannot_be_missing_from_the_page(self):
+        p = self.project()
+        write(p.work + "/doubt.md", "- src/book.py: it breaks refunds (fn-book)\n")
+        for doubt in (None, ["it breaks refunds"], [{"found": "it breaks refunds"}]):
+            write(p.work + "/analysis.json", but(doubt=doubt))
+            out = self.page(p, "--doubt")
+            self.assertFalse(out["ok"], doubt)
+        write(p.work + "/analysis.json", but(doubt=[{"look": 1, "found": "it breaks refunds", "then": "A real fault: refunds are left out."}]))
+        self.assertIn("it breaks refunds. A real fault: refunds are left out.", self.page(p, "--doubt")["show"])
+
+    def test_a_no_ends_the_yes_that_was_there(self):
+        import doubt
+        p = self.project()
+        self.assertTrue(self.approved(p)["ok"])
+        self.assertTrue(run_check.record_stop(p.run, "no, not this way", projects=p.projects, declined=True)["ok"])
+        self.assertIsNone(doubt.yes_of(p.work))
 
     def test_a_fix_that_stopped_to_ask_shows_its_questions_with_no_analysis(self):
         p = self.project()

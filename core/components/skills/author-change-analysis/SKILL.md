@@ -1,6 +1,6 @@
 ---
 name: author-change-analysis
-description: Analyse a change against the code, the model, the tests and the history before anything is built, and write it down once, in seven parts a person approves - the tests that will show that it landed, the sources and how it works today, where it came from (the commits and issues that made it so, and for a defect the one that brought it in), what happens to the intent, the approach from the gap, the blast radius with every test that is rewritten, and each assumption named as such. For a fix it first finds the root cause (reproduce, locate, reduce) and names the files the fix may change; for a new requirement it says what is there already and what has to be added or changed in the model, the code and the tests. A script makes the page the person approves, the test writer's part and the builder's part from the one file it writes. Changes no code and no test. Use when a defect or a requirement must be understood before work starts on it, or understood again.
+description: Analyse a change against the code, the model, the tests and the history before anything is built, and write it down once, for a person to approve; a requirement has seven parts, a fix only those it needs - the tests that will show that it landed, the sources and how it works today, where it came from (the commits and issues that made it so, and for a defect the one that brought it in), what happens to the intent, the approach from the gap, the blast radius with every test that is rewritten, and each assumption named as such. For a fix it first finds the root cause (reproduce, locate, reduce) and names the files the fix may change; for a new requirement it says what is there already and what has to be added or changed in the model, the code and the tests. A script makes the page the person approves, the test writer's part and the builder's part from the one file it writes. Changes no code and no test. Use when a defect or a requirement must be understood before work starts on it, or understood again.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Glob, Grep, Bash
@@ -64,7 +64,13 @@ commit itself (`git show <commit> -- <path>`). When code was moved, search for t
 - When you cannot find it, say what you looked at. Never name a commit you did not open.
 - **For a requirement**, say which commits and issues made it as it is and what they decided, or that nothing of it was there.
 
-### 4. Write the seven parts, in this order
+### 4. Write the parts, in this order
+
+**A fix is quick.** It has the opening, the new tests, where it came from, what will change (`approach.says`) and `assumptions`. What is wrong and why
+stands in `reproduction` and `cause`, and is not said again. Any other part or field stands there only when this fix needs it: a person who reads
+"nothing" in five places stops reading. Two things are never left out: a test that is rewritten, and what you assumed yourself.
+
+**A requirement has all seven parts.** It changes what the product promises.
 
 First the opening (`approve`): two or three sentences that say what the person approves. A person who reads only these must know
 what will be different, what is touched and whether a test they trust is rewritten. It names no file.
@@ -80,8 +86,8 @@ what will be different, what is touched and whether a test they trust is rewritt
 5. **The approach** (`approach`). It opens with how it should work (`should`) and the gap between that and today (`gap`). Then how it will be
    done, and what that rests on (`rests_on`). For a requirement: what is added or changed in the model, in the code and in the tests.
 6. **The blast radius** (`blast_radius`). What else this reaches: other callers, commands, pages, people. Then each test that is there and that
-   the change touches: rewritten, with why, or only run. Name a rewritten one as `<file>::<its name>`: only that one may then be changed. For a fix also why the
-   tests that are there did not catch it (`missed`).
+   the change touches: rewritten, with why, or only run. Name a rewritten one as `<file>::<its name>`: only that one may then be changed. For a fix, when it helps the person, why
+   the tests that are there did not catch it (`missed`).
 7. **Assumptions** (`assumptions`). Everything you took for granted, one line each, marked `source` (something suggests it, and you name
    it) or `made up` (nothing does, and you decided). A choice you made because nobody said is made up, however sensible it is. When the
    approach rests on one, it points to it. `[]` when there truly is none.

@@ -6,7 +6,7 @@ Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<c
                          [--questions <file> ...] [--doubt [--task <id>]]
 
 The page of /fix-work and the last one of /specify-product show the analysis of the change (analysis.py), and a script makes them from it:
-in place of "Assumptions that matter most" they hold its seven parts (ANALYSED), and a page that says anything else than the analysis is
+in place of "Assumptions that matter most" they hold the parts of it (ANALYSED; of a fix only those it has), and a page that says anything else than the analysis is
 refused. The last page of a model written from code has neither (FROM_CODE). Every other page is drafted by its command:
 
 The command drafts the page in the shape of _shared/asking-a-person.md ("The page at a stop"), runs
@@ -316,7 +316,7 @@ def check(text, waiting, root=".", elsewhere=(), parts=PARTS):
         errors.append("the parts come in this order: %s" % ", ".join(parts))
 
     named = FILE_NAME.search(A_TECHNOLOGY.sub("", body.get("what you approve", "")))
-    if named and parts is not ANALYSED:  # there it quotes the model word for word, and analysis.py holds the opening to this rule
+    if named and "The approach" not in parts:  # there it quotes the model word for word, and analysis.py holds the opening to this rule
         errors.append("'What you approve' names the file %s: say it in the person's words and link to it under "
                       "Full files" % named.group(0))
 
@@ -488,7 +488,7 @@ def asked_beside(work, page, started=0):
 
 
 def parts_of(command, issue_dir, root=".", beside=False):
-    """The parts the page of a command has: the seven of its analysis where one is approved, and no assumptions on the last one from code."""
+    """The parts the page of a command has: those of its analysis where one is approved, and no assumptions on the last one from code."""
     if beside or command not in ("fix-work", "specify-product"):
         return PARTS
     work = os.path.join(root, folder_of(command, issue_dir))
@@ -513,19 +513,22 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
     text = read(os.path.join(root, draft)).strip() + "\n"
     parts = parts_of(command, issue_dir, root, beside=bool(beside or task or files))
+    analysed, said, wrong = parts is ANALYSED, None, None
+    if analysed:
+        import analysis
+        try:
+            said = analysis.read(os.path.join(root, folder_of(command, issue_dir), analysis.FILE))
+            parts = PARTS[:2] + tuple(n for n, _ in analysis.page_parts(said)) + PARTS[3:]  # a fix has only the parts it needs
+        except analysis.Bad as exc:
+            wrong = str(exc)
     if files:
         left = json.loads(read(os.path.join(root, folder_of(command, issue_dir), "left.json")))
         result = check_files(text, [u["file"] for u in left["unsure"]])
     else:
         waiting = [q for path in questions or [default_questions(command, issue_dir)] for q in open_questions(os.path.join(root, path))]
         result = check(text, waiting, root, set(elsewhere) | asked_beside(os.path.join(root, folder_of(command, issue_dir)), page, started_at(command, issue_dir, root)), parts)
-    if parts is ANALYSED:
-        import analysis
-        try:
-            said = analysis.read(os.path.join(root, folder_of(command, issue_dir), analysis.FILE))
-            result["errors"] += ["the part '## %s' does not say what the analysis says: make the page from it again" % n for n in analysis.said_otherwise(said, text)]
-        except analysis.Bad as exc:
-            result["errors"].append(str(exc))
+    if analysed:
+        result["errors"] += [wrong] if wrong else ["the part '## %s' does not say what the analysis says: make the page from it again" % n for n in analysis.said_otherwise(said, text)]
     if doubt and not doubted(text):
         result["errors"].append("the page has no part '## %s'; say each finding and what changed, or that it found no fault" % DOUBTED)
         result["ok"] = False
@@ -547,16 +550,16 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
                 os.remove(path)
         return result
     os.makedirs(work, exist_ok=True)
-    text = with_notes(text, ([""] + ["### What the context did not answer"] if notes and parts is ANALYSED else []) + [literal(n) for n in notes],
-                      PARTS[2] if parts is PARTS else "Context" if parts is ANALYSED else PARTS[1])
-    about = doubt or parts is ANALYSED and command == "fix-work"  # a yes is given to what the page is about, word for word
+    text = with_notes(text, ([""] + ["### What the context did not answer"] if notes and analysed else []) + [literal(n) for n in notes],
+                      PARTS[2] if parts is PARTS else "Context" if "Context" in parts and analysed else PARTS[1])
+    about = doubt or analysed and command == "fix-work"  # a yes is given to what the page is about, word for word
     differs = doubts.changed(own, task, root) if about else None
     text = with_notes(text, ["- " + literal(differs)], PARTS[1]) if differs else text
     with open(page, "w", encoding="utf-8") as fh:
         fh.write(text)
     result.update(page=os.path.join(place, "stop.md"), sha256=digest(text))
     with open(kept, "w", encoding="utf-8") as fh:
-        json.dump(dict(result, **({"covers": doubts.covers(own, task, root)} if about else {}), **({"analysis": analysis.digest(said)} if parts is ANALYSED else {})), fh, indent=1)
+        json.dump(dict(result, **({"covers": doubts.covers(own, task, root)} if about else {}), **({"analysis": analysis.digest(said)} if analysed else {})), fh, indent=1)
     return result
 
 
