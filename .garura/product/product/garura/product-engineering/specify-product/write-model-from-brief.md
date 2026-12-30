@@ -1,6 +1,6 @@
 # Feature: Write the model from a brief
 
-Serves: bi-38   ·   Stage: confirmed - 2026-12-29
+Serves: bi-38   ·   Stage: confirmed - 2026-12-30
 
 ## Intent
 A product owner's brief, or their change of mind, becomes a product model they recognise as what they asked, with no page saying how to build it and no page that still states a rule they replaced [1] [2].
@@ -25,7 +25,7 @@ A product owner's brief, or their change of mind, becomes a product model they r
   - Name the product > the model sits directly in the product place
   - Correct the model > a part is dropped with no reason
 - What the product keeps:
-  - Each source byte for byte, a new one beside the old ones; intents, domains, capabilities, features, DATA, assumptions and questions, all proposed [10] [11] [12].
+  - Each source byte for byte, a new one beside the old ones; intents, domains, capabilities, features, DATA and questions, all proposed [10] [11] [12].
   - The product chosen for the issue, so later runs of the issue need not be told [5] [13].
   - Each replaced part marked superseded, with what replaced it and the two to four words of the old rule; the decision under the README's Decisions [12].
   - A dropped part keeps only its title and one line with the date and the reason; the index marks it dropped [14].
@@ -60,6 +60,9 @@ A product owner's brief, or their change of mind, becomes a product model they r
   - Given a brief, when the model is written, then it holds intents, features with Intent, Context and Expectation, DATA and an Actions table [15] (proven by [18])
   - Given a citation past the end of its source, when the check runs, then it fails [15] (proven by [19])
   - Given an assumption that time-limits a stated rule, when the check runs, then it warns [15] (proven by [20])
+  - Given something that no source says and that changes what gets built, when the model is written, then it is a question to the owner and no page states it [33] [34] (not proven by a test)
+  - Given an assumption from before 2026-12-30 that a change reaches, when the model is written, then a source backs it, the owner is asked, or it is gone [34] (not proven by a test)
+  - Must never: a new assumption passes the check [33] (not proven by a test)
   - Must never: a page names a technology, a framework, a vendor or a database [15] (proven by [21])
   - Must never: a proposed answer stands with nothing it rests on [15] (proven by [22])
 
@@ -113,3 +116,5 @@ A product owner's brief, or their change of mind, becomes a product model they r
 - [30] code: garura:core/components/commands/specify-product/scripts/set_stage.py:69-70
 - [31] person: statement-2026-12-29.md:26
 - [32] person: statement-2026-12-29.md:12
+- [33] person: statement-2026-12-30-design.md:14
+- [34] person: statement-2026-12-30-design.md:18

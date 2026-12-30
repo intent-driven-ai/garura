@@ -100,6 +100,7 @@
 - Blocking: no
 
 ## Settled
+- Q68 — A capability that serves two business intents: Once, under its first intent, with "also serves" and the other intent beside it, as you decided for a feature. When one of its features stands under the other intent, the capability is named there as well, only to show the place. Decided 2026-12-30
 - Q65 — A defect that ends with nothing to fix: it asks its question, and there is no analysis to approve. Decided 2026-12-30
 - Q63 — A yes in a later run: it holds on the same computer while the analysis is the same; on another computer the person is asked again. Decided 2026-12-30
 - Q62 — The last page of a model written from code: it shows what the yes confirms, what changed, the open questions and the links. Decided 2026-12-30

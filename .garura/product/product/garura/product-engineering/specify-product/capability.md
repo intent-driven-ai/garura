@@ -8,7 +8,10 @@ Serves: bi-38
 
 ## Rules
 
-- Every rule, number and limit cites its line, or carries an assumption tag [2] [3].
+- Every rule, number and limit cites the source line that says it, or carries the tag of an assumption that was there before 2026-12-30 [2] [3] [11].
+- Nothing new is assumed, whether the model is written from a brief or from code [10] [11]. When something is needed and neither the owner, the code, the model nor the context tool says it, it is a question to the owner [12].
+- An assumption from before 2026-12-30 stays until a change reaches it. Then a source backs it, the owner is asked, or it goes [11].
+- The owner is asked only what changes what gets built, and an answer is proposed only when something backs it [10] [11].
 - A feature is written only when a source asks for it or a stated need requires it [2] [3].
 - The check's problems all go to one new author, once in a pass; then the run stops [4].
 
@@ -40,3 +43,6 @@ Messages as the code words them [4] [5] [6] [7] [8] [9].
 - [7] code: garura:core/components/commands/_shared/run_check.py:626-627
 - [8] code: garura:core/components/commands/specify-product/scripts/from_code.py:1063-1101
 - [9] code: garura:core/components/commands/specify-product/scripts/set_stage.py:69-70
+- [10] person: statement-2026-12-30-design.md:14
+- [11] person: statement-2026-12-30-design.md:18
+- [12] person: issue-1282.md:35

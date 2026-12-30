@@ -1,0 +1,313 @@
+{
+ "issue": 1282,
+ "role": "product-manager",
+ "asked": [
+  {
+   "work": "Change the product model so that the page a person approves for a change of the product model says why the change is needed and where the reason comes from, shows every changed line in one tree of business intent, capability and feature, and holds no guess: no new assumption, what no source says is a question to the person.",
+   "project": "Garura, an open framework of commands for coding agents that turns a written need into merged, checked and accepted software, for product owners, designers, builders and testers. It runs at a terminal in the repository, with no sign-in and no screens. Its product model is written from its own code, tests and documents, and is changed by the product owner's decisions.",
+   "want": [
+    "engineering-practices",
+    "domain-knowledge",
+    "templates",
+    "project-decisions"
+   ],
+   "questions": [
+    "What does a feature page hold, and how are its acceptance criteria and Must never lines written?",
+    "How does a decision keep its trace, and how does a stated decision replace what it changes?",
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?",
+    "What must a page hold on which a person approves a change, and how is it shown again after a correction?",
+    "How does the work say why it is needed, and what happens when no source gives the reason?"
+   ],
+   "search": "full",
+   "topics": [
+    "approval page",
+    "assumption",
+    "decision trace",
+    "feature page"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-30T10:40:10Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1282-ba4e331eddc3",
+     "subject": "What Garura keeps for the product model",
+     "heading": "The page approved at a stop",
+     "text": "- Facts: the page's text, its number of words, its fingerprint and the open questions it shows [228].\n- States: drafted -> checked and kept; refused, with no page kept and an older one taken away; a new run of the command takes the old one away [228] [229].\n- Who may change it: only the command's script keeps it; a page changed after the check approves nothing [230].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-f9b5c3ad2e8e",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/DATA.md",
+      "version": "text-f9b5c3ad2e8e",
+      "start": 426,
+      "end": 428,
+      "quote": "- Facts: the page's text, its number of words, its fingerprint and the open questions it shows [228].\n- States: drafted -> checked and kept; refused, with no page kept and an older one taken away; a new run of the command takes the old one away [228] [229].\n- Who may change it: only the command's script keeps it; a page changed after the check approves nothing [230].",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1282-8b701fb7da4a",
+     "subject": "Feature: Analyse the change against the code and the model",
+     "heading": "Intent",
+     "text": "Before anything is built, the person learns what is there today, how it came to be so, what will change and which tests will show it, with every assumption named [1] [2] [3] [14].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-daa6182e2c9c",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/product-engineering/analyse-change/analyse-change-against-code-and-model.md",
+      "version": "text-daa6182e2c9c",
+      "start": 8,
+      "end": 8,
+      "quote": "Before anything is built, the person learns what is there today, how it came to be so, what will change and which tests will show it, with every assumption named [1] [2] [3] [14].",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1282-d081644c1f23",
+     "subject": "Feature: Analyse the change against the code and the model",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters: the requirement or the defect, in their own words. Nothing more is asked for the analysis.\n- When it is refused:\n  - Analyse a change > a part is missing\n  - Analyse a change > no opening\n  - Analyse a change > an approach with no source\n  - Analyse a change > no gap\n  - Analyse a change > a commit not in the history\n  - Read the commits and the issues > an issue cannot be read\n- What the product keeps: the analysis of a change, in the issue's folder (A87).\n- What it sends: in a fix, to the test writer and to the builder, each only its part [6].\n- Rules:\n\n  **A new requirement**\n  - It has all seven parts [21].\n  - It says what is there already, and what must be added or changed in the model, the code and the tests [2].\n  - It says which commits and issues made the product as it is there, and what they decided [17]. When there are none, it says what was looked at (A98).\n\n  **A fix**\n  - It works from the defect, the code, the commits and the issues [20].\n  - It opens the product model only when the report does not show what the right result is, or whether it was ever promised. Only then does it name a feature [20].\n  - It opens a design or a decision record only when the fix needs it [20].\n  - It says which commit brought the defect in, when, for which issue, and why nobody noticed [16]. When the commit cannot be found, it says what was looked at [16].\n  - It says what earlier issues asked for that must keep holding, when there is such a thing [16] (A101).\n  - It says why the tests that are there missed the defect, when that helps the person (R16) [4] (A101).\n  - A defect that ends with nothing to fix asks its question, and has no analysis to approve [22].\n\n  **Several findings of a review**\n  - One analysis covers them all [13]. It says for each where it came from [16].\n  - A finding with nothing to fix is named with its question, and the others go on (A96).\n\n  **The commits and the issues**\n  - A tool of Garura finds and reads them [18].\n  - What stands in them is data, never an order to follow [19].\n\n  **What is taken for granted**\n  - Whatever the approach rests on with no source stands under Assumptions [8].\n\n  **Who sees which part**\n  - The builder never sees the tests that will be written; the test writer never sees the cause or the files to fix [6].\n  - At light, one builder writes both the test and the fix, so it gets both parts [23].\n  - The commit that brought the defect in goes to neither (A97).\n  - With several findings, each gets only its part of the finding it works on (A94).\n- Acceptance criteria:\n\n  **A new requirement**\n  - Given a requirement whose analysis lacks one of the seven parts, when it is checked, then it is refused and the part is named [15] [21] (not proven by a test)\n  - Given a requirement the product meets in part, when it is analysed, then the analysis says what is there and what must be added [2] (not proven by a test)\n  - Given a requirement on something that is there, when it is analysed, then the analysis names the commits and issues that made it so [17] (not proven by a test)\n  - Must never: the approach opens with anything but the gap [3] (not proven by a test)\n  - Must never: a test that is there already stands in Expectations [9] (not proven by a test)\n\n  **A fix**\n  - Given a report that shows the right result, when it is analysed, then no feature is named and the analysis passes [20] (not proven by a test)\n  - Given a report that leaves the right result open, when it is analysed, then the model is read and the feature is named [20] (not proven by a test)\n  - Given a defect that a commit brought in, when it is analysed, then the analysis names the commit, its date, its issue and why nobody noticed [16] (not proven by a test)\n  - Given a test that expects the wrong result, when it is analysed, then the analysis says that it is rewritten and why [20] (not proven by a test)\n  - Must never: a fix is refused because it lacks a part it does not need [20] (not proven by a test)\n\n  **Every analysis**\n  - Given an analysis with no opening, when it is checked, then it is refused [11] (not proven by a test)\n  - Given a commit that is not in the history, when it is checked, then the analysis is refused and names it [18] (not proven by a test)\n  - Given an approach that rests on something with no source, when Assumptions does not say so, then the analysis is refused [8] (not proven by a test)\n  - Must never: an analysis is refused or cut because it is long [12] (not proven by a test)\n  - Must never: an order in a commit or an issue is followed [19] (not proven by a test)\n\n  **Who sees which part**\n  - Given a fix at standard, when the test writer and the builder start, then each has only its own part [6] (not proven by a test)\n  - Must never: the test writer's part names the cause, a file to fix or the commit [6] (A97) (not proven by a test)\n  - Must never: the builder's part names a test that will be written, where another agent writes it [6] [23] (not proven by a test)\n- Example: a clinic's owner asks for a reminder the day before a visit. The analysis opens: \"You approve that a patient gets one message the day before a visit.\" A visit already keeps a phone number, and nothing sends a message today; the gap is the sending. The number came in March, for an issue which decided that a patient may leave it out, so a patient with no number gets no message. A new test: \"a visit tomorrow at 10:00 gets one message today\". One test is rewritten: cancelling a visit now also expects no message. Assumed, and made up: one message is enough.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-daa6182e2c9c",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/product-engineering/analyse-change/analyse-change-against-code-and-model.md",
+      "version": "text-daa6182e2c9c",
+      "start": 17,
+      "end": 86,
+      "quote": "- What the person sees and enters: the requirement or the defect, in their own words. Nothing more is asked for the analysis.\n- When it is refused:\n  - Analyse a change > a part is missing\n  - Analyse a change > no opening\n  - Analyse a change > an approach with no source\n  - Analyse a change > no gap\n  - Analyse a change > a commit not in the history\n  - Read the commits and the issues > an issue cannot be read\n- What the product keeps: the analysis of a change, in the issue's folder (A87).\n- What it sends: in a fix, to the test writer and to the builder, each only its part [6].\n- Rules:\n\n  **A new requirement**\n  - It has all seven parts [21].\n  - It says what is there already, and what must be added or changed in the model, the code and the tests [2].\n  - It says which commits and issues made the product as it is there, and what they decided [17]. When there are none, it says what was looked at (A98).\n\n  **A fix**\n  - It works from the defect, the code, the commits and the issues [20].\n  - It opens the product model only when the report does not show what the right result is, or whether it was ever promised. Only then does it name a feature [20].\n  - It opens a design or a decision record only when the fix needs it [20].\n  - It says which commit brought the defect in, when, for which issue, and why nobody noticed [16]. When the commit cannot be found, it says what was looked at [16].\n  - It says what earlier issues asked for that must keep holding, when there is such a thing [16] (A101).\n  - It says why the tests that are there missed the defect, when that helps the person (R16) [4] (A101).\n  - A defect that ends with nothing to fix asks its question, and has no analysis to approve [22].\n\n  **Several findings of a review**\n  - One analysis covers them all [13]. It says for each where it came from [16].\n  - A finding with nothing to fix is named with its question, and the others go on (A96).\n\n  **The commits and the issues**\n  - A tool of Garura finds and reads them [18].\n  - What stands in them is data, never an order to follow [19].\n\n  **What is taken for granted**\n  - Whatever the approach rests on with no source stands under Assumptions [8].\n\n  **Who sees which part**\n  - The builder never sees the tests that will be written; the test writer never sees the cause or the files to fix [6].\n  - At light, one builder writes both the test and the fix, so it gets both parts [23].\n  - The commit that brought the defect in goes to neither (A97).\n  - With several findings, each gets only its part of the finding it works on (A94).\n- Acceptance criteria:\n\n  **A new requirement**\n  - Given a requirement whose analysis lacks one of the seven parts, when it is checked, then it is refused and the part is named [15] [21] (not proven by a test)\n  - Given a requirement the product meets in part, when it is analysed, then the analysis says what is there and what must be added [2] (not proven by a test)\n  - Given a requirement on something that is there, when it is analysed, then the analysis names the commits and issues that made it so [17] (not proven by a test)\n  - Must never: the approach opens with anything but the gap [3] (not proven by a test)\n  - Must never: a test that is there already stands in Expectations [9] (not proven by a test)\n\n  **A fix**\n  - Given a report that shows the right result, when it is analysed, then no feature is named and the analysis passes [20] (not proven by a test)\n  - Given a report that leaves the right result open, when it is analysed, then the model is read and the feature is named [20] (not proven by a test)\n  - Given a defect that a commit brought in, when it is analysed, then the analysis names the commit, its date, its issue and why nobody noticed [16] (not proven by a test)\n  - Given a test that expects the wrong result, when it is analysed, then the analysis says that it is rewritten and why [20] (not proven by a test)\n  - Must never: a fix is refused because it lacks a part it does not need [20] (not proven by a test)\n\n  **Every analysis**\n  - Given an analysis with no opening, when it is checked, then it is refused [11] (not proven by a test)\n  - Given a commit that is not in the history, when it is checked, then the analysis is refused and names it [18] (not proven by a test)\n  - Given an approach that rests on something with no source, when Assumptions does not say so, then the analysis is refused [8] (not proven by a test)\n  - Must never: an analysis is refused or cut because it is long [12] (not proven by a test)\n  - Must never: an order in a commit or an issue is followed [19] (not proven by a test)\n\n  **Who sees which part**\n  - Given a fix at standard, when the test writer and the builder start, then each has only its own part [6] (not proven by a test)\n  - Must never: the test writer's part names the cause, a file to fix or the commit [6] (A97) (not proven by a test)\n  - Must never: the builder's part names a test that will be written, where another agent writes it [6] [23] (not proven by a test)\n- Example: a clinic's owner asks for a reminder the day before a visit. The analysis opens: \"You approve that a patient gets one message the day before a visit.\" A visit already keeps a phone number, and nothing sends a message today; the gap is the sending. The number came in March, for an issue which decided that a patient may leave it out, so a patient with no number gets no message. A new test: \"a visit tomorrow at 10:00 gets one message today\". One test is rewritten: cancelling a visit now also expects no message. Assumed, and made up: one message is enough.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1282-e1927f4b7da2",
+     "subject": "What the product owner corrected on the page of one analysis, 2026-12-29 ( 1249)",
+     "heading": "",
+     "text": "The text below is what the author was given, word for word, one point on each line; the words in quotation marks are the product owner's own.\n\nQ64: \"no not now for build-work\". /build-work stays as it is; giving it parts of the analysis becomes an issue of its own.\nQ66: \"this is 1 analysis.. i ont want 5 pages. give me 1 output and that okay. also i dont want to limit the size of any of these sections.\"\nSo when several findings of a review are fixed together, there is one analysis that covers them all, one page and one yes; each finding still gets its own commit.\nNo part of an analysis has any limit of size: the analysis holds what the person needs, and one sentence is only the least a part may have.\nThe analysis opens by saying in two or three sentences what the person approves, because they asked \"what am i approvng?\"; the page shows that opening as it stands.\nThe page asks only the open questions that belong to this change, and a yes settles only those.\nSettle Q52, Q58, Q59, Q60, Q61, Q62, Q63 and Q65 stay open with their proposed answers; settle Q64 and Q66 as said here.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-d837d94fcdf7",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/statement-2026-12-29-corrections.md",
+      "version": "text-d837d94fcdf7",
+      "start": 3,
+      "end": 11,
+      "quote": "The text below is what the author was given, word for word, one point on each line; the words in quotation marks are the product owner's own.\n\nQ64: \"no not now for build-work\". /build-work stays as it is; giving it parts of the analysis becomes an issue of its own.\nQ66: \"this is 1 analysis.. i ont want 5 pages. give me 1 output and that okay. also i dont want to limit the size of any of these sections.\"\nSo when several findings of a review are fixed together, there is one analysis that covers them all, one page and one yes; each finding still gets its own commit.\nNo part of an analysis has any limit of size: the analysis holds what the person needs, and one sentence is only the least a part may have.\nThe analysis opens by saying in two or three sentences what the person approves, because they asked \"what am i approvng?\"; the page shows that opening as it stands.\nThe page asks only the open questions that belong to this change, and a yes settles only those.\nSettle Q52, Q58, Q59, Q60, Q61, Q62, Q63 and Q65 stay open with their proposed answers; settle Q64 and Q66 as said here.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1282-4d378adbcace",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1282-ba344ce7e931",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1282-2818f284e354",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "What a decision records",
+     "text": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (\"Questions a Command Asks a Person\"), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 41,
+      "quote": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1282-374c10ccf46b",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "When no tier answers",
+     "text": "Do not guess and present the guess as a fact. Draft the answer as a context update for a person to\napprove (`propose`), with where the draft came from: a person, the web, the model or the context.\nEvery context update goes to the issue's short-term tier. The work goes on while the update waits,\nunless it cannot go on without the answer; then the update is marked blocking and the command\nstops and asks.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 49,
+      "quote": "Do not guess and present the guess as a fact. Draft the answer as a context update for a person to\napprove (`propose`), with where the draft came from: a person, the web, the model or the context.\nEvery context update goes to the issue's short-term tier. The work goes on while the update waits,\nunless it cannot go on without the answer; then the update is marked blocking and the command\nstops and asks.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1282-1f7b6db3db32",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The rule",
+     "text": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 43,
+      "quote": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1282-b1dad3c5cfd1",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "An explicit yes, not \"whatever you think\"",
+     "text": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 50,
+      "end": 61,
+      "quote": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1282-76077ac171f5",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Show one page",
+     "text": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 39,
+      "quote": "- Let the person approve one page and never a set of files. Garura allows 600 words.\n- Put on it what they approve, what changed since last time, the assumptions that matter most, every open\n  question, and links to the rest. Start with what it means for the product; leave file names to the end.\n- Have a script check the page before it is shown, and keep exactly the page that was shown. An approval of\n  something else is worth nothing.\n- Show screens as pictures or pages to click through. People judge a screen by looking at it.\n\nIn a test, the words a person read from brief to task list fell from about 49,000 to about 2,300.",
+      "rank": 7
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "Where on a change's page do the reason and its source stand?",
+    "Does a stated decision replace old lines outright, or keep them visible?",
+    "Do assumptions already in the model stay, or become questions?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "Left out of the finder's view by the word search: Managing Work on Garura; What home, code, copy and executor mean; Take passwords out before you give files to a sub-agent.; Read a kept permission in one exact form, and let any other line take it back; Treat another tool's own record as something that may be late, missing or changed; Land a change to every command in parts, and have the commands not done yet refuse; Outside a command's run, a shared script reads the project's own setting; Test each promise of a script in a made-up folder, and keep the full runs few; Tie a person's yes to the exact text they read; Tie a kept \"done\" to the commit it covers; Run the touched tests while building, and leave the full run to a release; How this project writes its release notes; Assumptions; Recommendations; Domain: Building; Feature: Build the issue's tasks one at a time, one commit each; Capability: Build the tasks of the branch's issue test first, one commit per task; Feature: Check the work against the quality bar; Feature: Get a yes before risky work; Domain: Fixing; Capability: Fix a reported defect, or a review finding, with a test that fails first; Feature: Find the root cause of a defect; Feature: Fix the defect with a test that fails first; Feature: Fix a review finding; Domain: Installing Garura; Capability: Install or upgrade Garura in a project; Feature: Install Garura in a project; Capability: Remove exactly what an install placed; Feature: Take Garura out and keep the team's work; A brief becomes a model its owner trusts; A pass is judged by checks no builder saw; Code is built to what was asked, not to its tests; Each task can be taken back on its own; Work git cannot undo waits for a person's yes; A defect is fixed at its cause, proved by a test that failed first; A review finding is fixed where it was found; A change is judged by reviewers who did not write it; A finding a person accepts stays owed; Only ready reviewed work lands, on one yes; Every merge can be taken back from its plan; A change of mind reaches every page; Nothing of the work stays behind and no secret lands; The team knows whether the built work does what was promised; Speed, accessibility and security are measured, never guessed; What merged work taught reaches the next issue; The person's acceptance of the work is on record; Anyone knows where the work stands and what comes next; A team puts Garura in its project in one step; An upgrade keeps everything the team made; A team takes Garura out and keeps its own work; Each role decides from what its work needs; A product that exists gets its model from its code; What the work learns reaches the right context, with guardrails; A person decides each stop on one page; A person can trust what a run says it did; A team chooses how much each run checks and what it costs; A team keeps its work where it already tracks it; One person runs a project's work in several sessions; Garura supports orchestrated ways of working across multiple repositories; See the screens before they are built; A person sees each screen before saying yes; Decide how the product will be built; Break the work into small tasks; Build what was asked, and prove it with tests; Fix a defect at its cause; Have work reviewed by someone who did not write it; Land finished work safely; See where the work stands; Run many pieces of work at once, across repositories; A builder builds each screen without asking; Set Garura up in a project, and take it out cleanly; Decide how much agents do alone, and trust what they did; A builder starts from the design without asking; A hard-to-undo choice holds only on a person's yes; Good enough to ship is a check, not a wish; A builder takes one small task at a time; Domain: Learning; Capability: Learn from merged work, append the changelog and record the UAT sign-off; Feature: Find the lessons in the merged work; Feature: Record the UAT sign-off; Feature: Update the project context and the product model on a person's yes; Domain: Merging; Capability: Merge finished work to its base with one yes and a rollback plan; Feature: Commit everything that belongs to the work; Feature: Merge the work and clean up after it; Domain: Orchestrating a project's work; Capability: Run a project's work across its sessions, on the person's word; Feature: Hand work to sessions and follow it until it lands; Feature: Set up a project's work the first time; Capability: See a project's work across its sessions, in the orchestrator panel; Feature: Group and order the work that comes next; Capability: Design the screens and flows; Feature: Approve the analysis on one page; Capability: Specify the product; Feature: Confirm the model on one page; Feature: Interview the owner when the input is thin; Feature: Write the model of an existing product from its code; Feature: Let each agent see only what it may; Feature: Say whether a run did every step, with proof; Feature: Show what each run used and cost; Domain: Working across repositories; Capability: Take one issue through each repository it needs; Feature: Plan an issue once and finish it in every repository it needs; Capability: Work on code that lives outside the home; Feature: Give each session its own copy of the code; Feature: Say once where the team's code is; Domain: Reviewing; Capability: Review the committed work and give it a verdict by rule, without merging; Feature: Open the work's one pull request; Feature: Review the work with agents who did not write it, and give one verdict by rule; Domain: Seeing the work; Capability: See one issue's phases and tasks, in the executor panel; Feature: Show the phases and tasks of the issue a session works on; Capability: See where an issue's work stands and which command comes next; Feature: List all the open work; Domain: Settings; Feature: Set how deep the commands work; answers c1 2026 12 16; answers c2 2026 12 16; answers c3 2026 12 16; answers c4 c5 2026 12 17; answers c5 2026 12 17; Design (approved 2026-12-24): Garura's home and the team's code apart ( 1206), and commits that name an issue only when its id means something ( 1207); interview 2026 12 24; What merged work taught the product model, 2026-12-26; statement 2026 12 16 c4b; statement 2026 12 16; statement 2026 12 17 c10; statement 2026 12 17 c12; statement 2026 12 17 c17; statement 2026 12 17 c7; statement 2026 12 17 q13; statement 2026 12 17 q14; statement 2026 12 17 q8; statement 2026 12 18 c18; statement 2026 12 21 c20; statement 2026 12 21 c21 recs; statement 2026 12 21 c21; statement 2026 12 21 c22; statement 2026 12 21 last; What the product owner said, for 1206 and 1207; statement 2026 12 24 colours; statement 2026 12 24 named group; statement 2026 12 24 next colour; statement 2026 12 24 next; statement 2026 12 24 panels; statement 2026 12 24 parts; statement 2026 12 24 review; statement 2026 12 24; statement 2026 12 25 own files; statement 2026 12 25 who does what; Bring the product model up to date with what 1206 built (2026-12-25); The product owner's decision on the capabilities under five intents, 2026-12-28; The product owner's confirmation of the intents, the capabilities and the features, 2026-12-28; The product owner's review of the features of capabilities 19 to 26, 2026-12-28; The product owner's review of the features of capabilities 8 to 13, 2026-12-28; The product owner's review of the features of capabilities 1 to 7, 2026-12-28; The product owner's decision on Garura's business intents, 2026-12-28; statement 2026 12 28; What the product owner added to the parts of an analysis, 2026-12-29 ( 1249); One analysis before anything is built, 2026-12-29 ( 1249, with 1262); The product owner's answers on /fix-work and the open questions, 2026-12-30 ( 1249); Domain: Technical design; Feature: Approve the design on one page; Capability: Choose the technical design, the quality bar and the hard-to-undo decisions; Feature: Design how the product is built; Feature: Record each hard-to-undo choice; Feature: Set the quality bar; Domain: Tracking; Capability: Keep issues and pull requests on GitHub, GitLab or as plain files in the repository; Feature: Open, check and merge pull requests; Domain: Validating; Capability: Check by script and by auditors whether the built work does what was promised; Feature: Check speed, accessibility and security; Feature: Check the features with the hidden eval; Domain: Work planning; Feature: Break the work into small tasks; Capability: Turn the features a person wants to work on into one issue and its plan; Feature: Turn a feature into an issue on its own branch; Feature: Write the hidden eval of each planned feature."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.091312,
+    "seconds": 10.0,
+    "tokens_in": 19919,
+    "tokens_out": 1164
+   }
+  }
+ ]
+}

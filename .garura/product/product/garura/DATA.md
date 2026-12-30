@@ -14,6 +14,7 @@
 
 ## An assumption
 - Facts: one line, with what it rests on [5].
+- States: there since before 2026-12-30 -> backed by a source, asked of the owner, or gone, once a change reaches it; no new one is written [350].
 
 ## The map of a product that exists
 - Facts: each repository with the commit read, each capability with its ways in, the code behind it, its tests and its documents, and what was left out and why [7].
@@ -148,10 +149,11 @@
 - Facts: a short title, a body saying what the person did, saw and expected, in their words, and the type Bug or the label bug [64]; recommended, R71: the story whose work brought it in, as its parent, and its severity [277].
 
 ## An analysis of a change
-- Facts: its opening, two or three sentences on what the person approves [339]; for findings fixed together, which ones [340]; the open questions, after its parts [333].
-- For a new requirement, all seven parts [343] [347]: Expectations; Context; Where it came from, with the commits and issues and what they decided [345]; Changes to the intent; The approach, first the gap; The blast radius; Assumptions, each marked as suggested by a source or made up [332].
-- For a fix: what is wrong and why; where it came from, with the commit, its date, its issue and why nobody noticed, or what was looked at [344]; what will change; the new tests, and each test that is rewritten; what the analyst assumed; any other part only when the fix needs it [348].
-- States: analysed -> shown -> approved, by the person's explicit yes, kept with their words, who and when; shown -> put right -> shown again, when the person says what is wrong (A92); approved -> still approved in a later run, on the same computer, while it is word for word the same (A89) [349]; approved -> asked again, when the analysis changes [334]. With the stop of /specify-product off: analysed -> shown, and the parts of the model stay proposed (A90). A fix always waits [346].
+- Facts: for findings fixed together, which ones [340]; the open questions, after its parts [333].
+- For a change of the model (a new requirement, an enhancement or a change of mind): what is asked, and what kind of ask it is [351]; why it is needed, with the source of the reason and its words, or that nothing says why [352]; what was done and decided about it before [351]; each line of the model that changed, as it was and as it is now [353].
+- For a change of the model that is shown again after a correction: the person's words; each changed line as the person last saw it; and which lines changed since then, each as "after your correction" or, when the change was undone, as "taken back" [354].
+- For a fix: its opening, two or three sentences on what the person approves [339]; what is wrong and why; where it came from, with the commit, its date, its issue and why nobody noticed, or what was looked at [344]; what will change; the new tests, and each test that is rewritten; what the analyst assumed; any other part only when the fix needs it [348].
+- States: analysed -> shown -> approved, by the person's explicit yes, kept with their words, who and when; shown -> put right -> shown again, when the person says what is wrong (A92); approved -> still approved in a later run, on the same computer, while it is word for word the same [349]; approved -> asked again, when the analysis changes [334]. With the stop of /specify-product off: analysed -> shown, and the parts of the model stay proposed (A90). A fix always waits [346].
 - Who may see it: the person, all of it; in a fix, the test writer and the builder, each only its part [336]. The agents of /build-work get none of it [342].
 - Where it is kept: in the issue's folder (A87).
 
@@ -913,7 +915,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [329] person: statement-2026-12-28-features-19-to-26.md:7
 - [330] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:29
 - [331] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:44
-- [332] person: statement-2026-12-29.md:10
 - [333] person: statement-2026-12-29.md:11
 - [334] person: statement-2026-12-29.md:18
 - [335] person: statement-2026-12-29.md:19
@@ -923,10 +924,12 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [339] person: statement-2026-12-29-corrections.md:9
 - [340] person: statement-2026-12-29-corrections.md:7
 - [342] person: statement-2026-12-29-corrections.md:5
-- [343] person: statement-2026-12-29-where-it-came-from.md:6
 - [344] person: statement-2026-12-29-where-it-came-from.md:7
-- [345] person: statement-2026-12-29-where-it-came-from.md:8
 - [346] person: statement-2026-12-30.md:14
-- [347] person: statement-2026-12-30.md:13
 - [348] person: statement-2026-12-30.md:12
 - [349] person: statement-2026-12-30.md:17
+- [350] person: statement-2026-12-30-design.md:14, 18
+- [351] document: garura:df89daaa:docs/adr/086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md:23-27
+- [352] person: statement-2026-12-30-design.md:10-12
+- [353] person: statement-2026-12-30-design.md:13, 19
+- [354] person: statement-2026-12-30-design.md:20

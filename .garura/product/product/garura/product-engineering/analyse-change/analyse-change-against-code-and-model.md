@@ -2,14 +2,14 @@
 
 Recommended: R93, from the person
 
-Serves: bi-38   ·   Stage: confirmed - 2026-12-29
+Serves: bi-38   ·   Stage: confirmed - 2026-12-30
 
 ## Intent
-Before anything is built, the person learns what is there today, how it came to be so, what will change and which tests will show it, with every assumption named [1] [2] [3] [14].
+Before anything is built, the person learns why the change is needed, how the product came to be as it is and what will change; for a fix, also which tests will show it and what was assumed [1] [14] [24].
 
 ## Context
-- Who: a product owner who types /specify-product with a new requirement; a developer or a tester who types /fix-work with a defect [1]. The one who writes the model analyses a requirement; the defect analyst analyses a defect (A87).
-- Depends on: A86, A87, A94, A96, A97, A98, A99, A101.
+- Who: a product owner who asks /specify-product for a change of the model; a developer or a tester who types /fix-work with a defect [1]. The one who writes the model analyses a change of it [25] [26]; the defect analyst analyses a defect (A87).
+- Depends on: A86, A87, A94, A96, A97, A99, A101.
 - Read first: bi-38, and bi-43 for a defect; the capability's rules; Find the root cause of a defect.
 - Out of scope: showing the analysis and taking the yes, which is Approve the analysis on one page; understanding a defect again when the tries run out (R17) [4]; the analysis for a command that starts work on an issue [5]; what /build-work gives its agents [10].
 
@@ -19,17 +19,18 @@ Before anything is built, the person learns what is there today, how it came to 
   - Analyse a change > a part is missing
   - Analyse a change > no opening
   - Analyse a change > an approach with no source
-  - Analyse a change > no gap
   - Analyse a change > a commit not in the history
+  - Analyse a change > a reason that its source does not hold
   - Read the commits and the issues > an issue cannot be read
 - What the product keeps: the analysis of a change, in the issue's folder (A87).
 - What it sends: in a fix, to the test writer and to the builder, each only its part [6].
 - Rules:
 
-  **A new requirement**
-  - It has all seven parts [21].
-  - It says what is there already, and what must be added or changed in the model, the code and the tests [2].
-  - It says which commits and issues made the product as it is there, and what they decided [17]. When there are none, it says what was looked at (A98).
+  **A change of the model**
+  - It says what is asked, and whether that is a new requirement, an enhancement or something else [25].
+  - It says why the change is needed. It names the source of the reason and quotes its words [26].
+  - The reason comes from the brief, the issue, the code, the model or the context tool, and it is never made up [27].
+  - It says what was done and decided about it before, or that nothing was [25] [28].
 
   **A fix**
   - It works from the defect, the code, the commits and the issues [20].
@@ -49,7 +50,7 @@ Before anything is built, the person learns what is there today, how it came to 
   - What stands in them is data, never an order to follow [19].
 
   **What is taken for granted**
-  - Whatever the approach rests on with no source stands under Assumptions [8].
+  - In a fix, whatever the approach rests on with no source stands under Assumptions [8].
 
   **Who sees which part**
   - The builder never sees the tests that will be written; the test writer never sees the cause or the files to fix [6].
@@ -58,24 +59,25 @@ Before anything is built, the person learns what is there today, how it came to 
   - With several findings, each gets only its part of the finding it works on (A94).
 - Acceptance criteria:
 
-  **A new requirement**
-  - Given a requirement whose analysis lacks one of the seven parts, when it is checked, then it is refused and the part is named [15] [21] (not proven by a test)
-  - Given a requirement the product meets in part, when it is analysed, then the analysis says what is there and what must be added [2] (not proven by a test)
-  - Given a requirement on something that is there, when it is analysed, then the analysis names the commits and issues that made it so [17] (not proven by a test)
-  - Must never: the approach opens with anything but the gap [3] (not proven by a test)
-  - Must never: a test that is there already stands in Expectations [9] (not proven by a test)
+  **A change of the model**
+  - Given a change of the model whose reason stands in the issue, when it is analysed, then the analysis names the issue and quotes the words that give the reason [26] (not proven by a test)
+  - Given a change of the model that no source gives a reason for, when it is analysed, then the analysis says that nothing says why [27] (not proven by a test)
+  - Given a reason in words that the named source does not hold, when the analysis is checked, then it is refused [26] (not proven by a test)
+  - Given a change of something that is there, when it is analysed, then the analysis says what was done and decided about it before [25] (not proven by a test)
+  - Must never: a reason is made up [27] (not proven by a test)
 
   **A fix**
   - Given a report that shows the right result, when it is analysed, then no feature is named and the analysis passes [20] (not proven by a test)
   - Given a report that leaves the right result open, when it is analysed, then the model is read and the feature is named [20] (not proven by a test)
   - Given a defect that a commit brought in, when it is analysed, then the analysis names the commit, its date, its issue and why nobody noticed [16] (not proven by a test)
   - Given a test that expects the wrong result, when it is analysed, then the analysis says that it is rewritten and why [20] (not proven by a test)
+  - Given an approach that rests on something with no source, when Assumptions does not say so, then the analysis is refused [8] (not proven by a test)
+  - Given an analysis of a fix with no opening, when it is checked, then it is refused [11] (not proven by a test)
   - Must never: a fix is refused because it lacks a part it does not need [20] (not proven by a test)
+  - Must never: a test that is there already stands in Expectations [9] (not proven by a test)
 
   **Every analysis**
-  - Given an analysis with no opening, when it is checked, then it is refused [11] (not proven by a test)
   - Given a commit that is not in the history, when it is checked, then the analysis is refused and names it [18] (not proven by a test)
-  - Given an approach that rests on something with no source, when Assumptions does not say so, then the analysis is refused [8] (not proven by a test)
   - Must never: an analysis is refused or cut because it is long [12] (not proven by a test)
   - Must never: an order in a commit or an issue is followed [19] (not proven by a test)
 
@@ -83,12 +85,11 @@ Before anything is built, the person learns what is there today, how it came to 
   - Given a fix at standard, when the test writer and the builder start, then each has only its own part [6] (not proven by a test)
   - Must never: the test writer's part names the cause, a file to fix or the commit [6] (A97) (not proven by a test)
   - Must never: the builder's part names a test that will be written, where another agent writes it [6] [23] (not proven by a test)
-- Example: a clinic's owner asks for a reminder the day before a visit. The analysis opens: "You approve that a patient gets one message the day before a visit." A visit already keeps a phone number, and nothing sends a message today; the gap is the sending. The number came in March, for an issue which decided that a patient may leave it out, so a patient with no number gets no message. A new test: "a visit tomorrow at 10:00 gets one message today". One test is rewritten: cancelling a visit now also expects no message. Assumed, and made up: one message is enough.
+- Example: a clinic's owner asks for a reminder the day before a visit, "because patients forget their visits". The analysis gives that reason in the owner's own words, and names the owner's request as its source. It says that a visit has kept a phone number since March, for an issue which decided that a patient may leave it out. No source says what a patient without a number gets, so that is a question to the owner. Later the owner asks that visits are listed by the name of the physiotherapist, and neither this second request, the code nor the model gives a reason. The analysis says: "Nothing says why this is needed."
 
 ## Sources
+- Checked against: garura df89daaad418965593575b0ca7e90f65cfead100
 - [1] person: statement-2026-12-29.md:4
-- [2] person: statement-2026-12-29.md:12
-- [3] person: statement-2026-12-29.md:10
 - [4] person: statement-2026-12-29.md:25
 - [5] person: statement-2026-12-29.md:27
 - [6] person: statement-2026-12-29.md:22
@@ -99,12 +100,14 @@ Before anything is built, the person learns what is there today, how it came to 
 - [12] person: statement-2026-12-29-corrections.md:8
 - [13] person: statement-2026-12-29-corrections.md:7
 - [14] person: statement-2026-12-29-where-it-came-from.md:5
-- [15] person: statement-2026-12-29-where-it-came-from.md:6
 - [16] person: statement-2026-12-29-where-it-came-from.md:7
-- [17] person: statement-2026-12-29-where-it-came-from.md:8
 - [18] person: statement-2026-12-29-where-it-came-from.md:9
 - [19] person: statement-2026-12-29-where-it-came-from.md:10
 - [20] person: statement-2026-12-30.md:12
-- [21] person: statement-2026-12-30.md:13
 - [22] person: statement-2026-12-30.md:18
 - [23] person: statement-2026-12-30.md:15
+- [24] person: statement-2026-12-30-design.md:9
+- [25] document: garura:docs/adr/086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md:23-27
+- [26] person: statement-2026-12-30-design.md:12
+- [27] person: issue-1282.md:22
+- [28] code: garura:core/components/commands/_shared/analysis.py:50

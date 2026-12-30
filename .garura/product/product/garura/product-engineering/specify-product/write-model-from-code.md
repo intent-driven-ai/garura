@@ -1,6 +1,6 @@
 # Feature: Write the model of an existing product from its code
 
-Serves: bi-38   ·   Stage: confirmed - 2026-12-28
+Serves: bi-38   ·   Stage: confirmed - 2026-12-30
 
 ## Intent
 The owner first approves a map of what a user or another system can reach today; each approved capability is then written by a new author, every claim citing its test, code or document line at a recorded commit, and the owner can later learn which pages may no longer say what the product does [1].
@@ -51,6 +51,7 @@ The owner first approves a map of what a user or another system can reach today;
   - Given a rule only a document says, stated as built, when the check runs, then it fails [10] (proven by [20])
   - Given a page that records no commit, when the check runs, then it fails [10] (proven by [21])
   - Must never: a suspected defect is written as fixed [10] (proven by [22])
+  - Must never: a new assumption passes the check [25] (not proven by a test)
   - Must never: an author that handed in its work is woken for the next capability [23] (proven by [17])
 
   **The pages whose cited lines changed**
@@ -87,3 +88,4 @@ The owner first approves a map of what a user or another system can reach today;
 - [22] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:348-352
 - [23] code: garura:core/components/commands/specify-product/scripts/from_code.py:14-31
 - [24] test: garura:core/components/commands/specify-product/scripts/test_from_code.py:381-391
+- [25] person: statement-2026-12-30-design.md:18
