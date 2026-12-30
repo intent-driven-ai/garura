@@ -287,19 +287,26 @@ class ARunThatGoesOn(Case):
         os.rename(stop + ".not-yet", stop)
         self.look()
         yes = self.task("Your yes to the model")
-        self.assertEqual((yes["state"], yes["question"], self.task("Your yes to the features")["state"]), ("yours", "May a patient cancel on the day itself?", "later"))
+        self.assertEqual((yes["state"], yes["question"]), ("yours", "May a patient cancel on the day itself?"))
         self.assertEqual((self.states()["Spec"], self.phase("Spec")["yours"]), ("yours", 1))
         self.run_of("specify-product", stops=[{"stop": "human.specify-product", "at": self.now - 30, "answer": "yes", "page": digest}])
         self.look("--busy")
-        self.assertEqual((self.task("Your yes to the model")["state"], self.task("Your yes to the features")["state"]), ("done", "doing"))
+        self.assertEqual(self.task("Your yes to the model")["state"], "done")
 
-    def test_the_page_of_a_capabilitys_features_takes_the_place_of_the_step(self):
+    def test_one_yes_confirms_the_features_too_so_no_task_asks_for_them(self):
+        """#1283."""
+        self.spec()
+        self.look("--busy")
+        names = [t["name"] for t in self.phase("Spec")["tasks"]]
+        self.assertEqual(("Your yes to the model" in names, "Your yes to the features" in names), (True, False))
+
+    def test_from_code_the_page_of_a_capabilitys_features_is_a_task(self):
         self.spec()
         self.forms("specify-product", {"role": "product-manager", "job": "write"})
         self.page("specify-product", "# Approve: the features of Day list\n\nF1: show the doctor\n", "features-day-list")
         self.look()
         names = [t["name"] for t in self.phase("Spec")["tasks"]]
-        self.assertEqual((names[-1], "Your yes to the features" in names), ("Your yes: the features of Day list", False))
+        self.assertEqual(names[-1], "Your yes: the features of Day list")
         self.assertEqual((self.phase("Spec")["tasks"][-1]["state"], self.phase("Spec")["tasks"][-1]["question"]), ("yours", "The page in the chat waits for your answer."))
 
     def test_what_fresh_eyes_found_is_a_task_until_it_is_put_right(self):

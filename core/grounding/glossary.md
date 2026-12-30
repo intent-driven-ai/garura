@@ -70,7 +70,7 @@ after it; the product the work is on is the one named first after a command, els
 | **Criterion id** | The name of one such line: `<feature-id>/criterion-<n>` or `<feature-id>/never-<n>`, numbered by order on the page. Tests, the hidden eval and verdicts all use it. |
 | **DATA.md** | Each thing the product keeps, its facts, its states and who changes them. |
 | **Stage** | Where a part stands: `proposed`, `confirmed` (only after the person's explicit yes), `superseded` or `dropped`. |
-| **Trace or label** | Every rule, number and limit cites the source line that says it, or carries an assumption tag such as `(A7)`. |
+| **Trace or ask** | Every rule, number and limit of the product model cites the source line that says it. What no source says is a question to the person; a new assumption is refused. A tag such as `(A7)` marks an assumption from before, which stays until a change reaches it. |
 | **Supersede** | When the person states a decision, each part it replaces shrinks to a stub of at most five lines naming what replaced it and why, and every page still stating the old rule is rewritten. |
 | **`_index.yaml`** | Every part of the model, its parent, the intents it serves and its stage. |
 
@@ -125,6 +125,6 @@ after it; the product the work is on is the one named first after a command, els
 | **Status** | Where a run of a command stands, in `.garura/project/issues/<n>/checkpoint/<command>.json`. Local and never committed. |
 | **Run record** | One file per run, `.garura/project/issues/<n>/evidence/<command>-<time>.md`, committed. At `full`: what the run read, what it did, what it decided and what it left open. At `summary`: a short one, in the words of the command. At `off` there is none. |
 | **Approval** | What a person said yes to at a stop, with who, when and their words, in `.garura/project/issues/<n>/evidence/approvals.md`. Kept at every value of `evidence`. |
-| **Decision trace** | What a decision rested on: a source line, an assumption tag, or a line of a practice page, which the run check records with the tool's `cite` at `evidence: full`. |
+| **Decision trace** | What a decision rested on: a source line, the tag of an old assumption, or a line of a practice page, which the run check records with the tool's `cite` at `evidence: full`. |
 | **`_unfiled`** | The issue folder a run uses before `shape-work` has filed the issue. `/learn-work #<n> --unfiled` learns from it under the issue the person names. |
 | **By-hand note** | What work on an issue leaves when no command ran it: each decision, correction and open point, in `<evidence>/by-hand-<time>.md`, written by `keep_note.py`. |

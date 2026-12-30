@@ -45,7 +45,7 @@ The checks:
   [size]             an assumption stands on one line and gives its basis there
   [technology]       no page names a technology (framework, vendor, database, endpoint ...)
   [citation]         every "file.ext:line" names a source file that exists and a line it has
-  [assumption]       every assumption tag (A7) is named in ASSUMPTIONS.md
+  [assumption]       every assumption tag (A7) is named in ASSUMPTIONS.md; in a run also: no assumption is new, and none says something else than before
   [question]         every question tag (Q3) is named in QUESTIONS.md, open or settled
   [unbacked]         a question with a proposed answer says what the proposal rests on
   [question-place]   (warning) an open question stands above "## Settled"; one below it is still asked and settled
@@ -482,7 +482,7 @@ def check(base):
                 continue
             for n in NUM.findall(DATE.sub(" ", line)):
                 if n not in source_numbers and n not in ("0", "1", "2"):
-                    warnings.append("[number] %s:%d: %s is in no source and carries no (A#) tag" % (rel, ln, n))
+                    warnings.append("[number] %s:%d: %s is in no source: cite the line that says it, or ask" % (rel, ln, n))
                     break
 
     # [repeated] (warning)
@@ -505,11 +505,14 @@ def check(base):
 
 def with_analysis(result, issue_dir):
     """The answer with what is wrong in the run's analysis of the change ([analysis]), each time: also after the person's yes, since their
-    answers about the features change pages. A model written from code has none, and neither has a check that no run asked for."""
+    answers about the features change pages. A model written from code has no analysis, and is asked only whether something new was assumed."""
     import features
     run = features.run_check.Run("specify-product", issue_dir)
-    if not run.data.get("started") or from_code.stage(issue_dir) is not None:
+    if not run.data.get("started"):
         return result
+    if from_code.stage(issue_dir) is not None:
+        found = ["[assumption] " + p for p in features.assumption_problems(run)]
+        return dict(result, ok=result["ok"] and not found, errors=result["errors"] + found)
     found = ["[analysis] " + p for p in features.analysis_problems(run)]
     try:
         bug = features.analysis.is_bug(features.analysis.read(features.analysis_file(run)))

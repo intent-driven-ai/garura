@@ -1128,10 +1128,10 @@ class TheLastPageAsItStands(unittest.TestCase):
         approve = page.split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
         self.assertTrue(approve.startswith("**New requirement.** The front desk wants to book, move or cancel a patient's visit on the clinic's own screen.\n"), approve)
         self.assertNotIn("Patients want to book their own visits online", page)  # the first round's words, no longer what the model says
-        changed = page.split("## What changed since last time\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn('You corrected the model 2 times, in your words:\n- "%s"\n- "%s"\nEach stands in full under Full files.' % (first, second), changed)
-        self.assertNotIn("First time.", changed)
-        self.assertIn("1 thing was assumed", page)  # A2 was replaced, so it is not counted
+        changed = page.split("## What changes in the product model\n", 1)[1].split("\n## ", 1)[0]
+        self.assertTrue(changed.startswith('You corrected it, in your words:\n- "%s"\n- "%s"\n' % (first, second)), changed)
+        self.assertNotIn("What changed since last time", page)
+        self.assertIn("A2 \u2014 superseded: a code", changed)  # it was replaced, and stands below the tree as it was and as it is
         self.assertIn("- [what you said, in full](%s/context/corrections/%s.md)" % (p.run.dir, p.run.command), page)
 
     def test_S18_a_long_correction_stands_whole_on_the_page_and_in_its_file(self):

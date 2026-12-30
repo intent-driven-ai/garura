@@ -199,6 +199,15 @@ class IntentsWithTheirCapabilities(unittest.TestCase):
         self.assertIn('a product owner, for business intent bi-1, confirmed with its capabilities cap-booking: "cap-booking: yes, approved"', self.approvals())
 
 
+class OnlyTheStageOfAPart(unittest.TestCase):
+    def test_a_rule_that_speaks_of_a_stage_is_no_stage(self):
+        import set_stage
+        for line in ("Serves: bi-1   \u00b7   Stage: confirmed - 2026-12-01", "**Stage:** confirmed", "**Serves:** bi-1 \u00b7 **Stage:** confirmed", "- **Stage:** confirmed"):
+            self.assertTrue(set_stage.STAGE_LINE.sub(lambda m: m.group(1) + "proposed", line).endswith("proposed"), line)
+        for rule in ("- Sales stage: won deals are never deleted", "- Stage: won deals are never deleted"):
+            self.assertEqual(set_stage.STAGE_LINE.sub("x", rule), rule)
+
+
 class TheLastPageOfAManyPartedProduct(unittest.TestCase):
     """#1247: the last page of a product from a brief names every part its yes confirms, however many there are."""
 
@@ -221,7 +230,8 @@ class TheLastPageOfAManyPartedProduct(unittest.TestCase):
         features = importlib.import_module("features")
         os.makedirs(".garura/project/issues/9/context/specify-product")
         with open(".garura/project/issues/9/context/specify-product/analysis.json", "w", encoding="utf-8") as fh:
-            json.dump({"changes": [{"page": first["page"]}, {"page": "intents/bi-1.md"}]}, fh)  # the pages this change touched
+            json.dump({"kind": "new requirement", "asked": "x", "why": None, "earlier": "y"}, fh)
+        subprocess.run(["git", "init", "-q"], check=True)  # with no commit yet, every page is one this change touched
         said = "\n".join(features.named(".garura/project/issues/9")["approve"]).split("No part of this change")[0]
         for n in range(1, 41):
             self.assertIn("Area %d of the clinic (cap-area-%d)" % (n, n), said)

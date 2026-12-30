@@ -1231,6 +1231,14 @@ class IntentsWithTheirCapabilities(FeaturesByName):
         said = [e for e in features.set_stage.approvals.read(self.p.issue) if "bi-1" in e["by"]]
         self.assertIn("confirmed with its capabilities cap-ordering, cap-settling", said[-1]["by"])
 
+    def test_S12_from_code_nothing_new_is_assumed_either(self):
+        self.at_the_last_page_of_an_earlier_run()
+        self.assertNotIn("[assumption]", " ".join(cpm.with_analysis(cpm.check(PRODUCT), self.p.issue)["errors"]))
+        write(PRODUCT + "/ASSUMPTIONS.md", "# Assumptions\n\n- A7 \u2014 An order is kept for a year. Basis: code: shop:orders/app.py:7-15\n")
+        out = cpm.with_analysis(cpm.check(PRODUCT), self.p.issue)
+        self.assertFalse(out["ok"])
+        self.assertIn("[assumption] A7 is a new assumption", " ".join(out["errors"]))
+
     def test_S5_nothing_left_at_the_last_page_confirms_nothing_new(self):
         self.at_the_last_page_of_an_earlier_run()
         named = features.named(self.p.issue)

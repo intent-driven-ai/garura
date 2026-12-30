@@ -61,7 +61,11 @@ Also open, and asked on another page: Q7, Q8
 - [<what it is>](<path from the project's root>)
 ```
 
-**The page of a change** (`/fix-work`, and the last page of `/specify-product`) has the parts of its analysis in place of the assumptions
+**The last page of `/specify-product`** says why the change is needed, with the source of the reason and its words, and shows every line of the
+product model that changed, in the tree of the model: what was and what is gone in red. It has no part on what changed since last time and none
+on assumptions. When it is shown again, the person's corrections stand above the tree, and each line that changed since has a mark.
+
+**The page of `/fix-work`** has the parts of its analysis in place of the assumptions
 that matter most: Expectations, Context, Where it came from, Changes to the intent, The approach, The blast radius, Assumptions. A fix has only those it needs. A
 script makes it from the analysis (`analysis.py`), whole, and nobody writes or shortens it. A fix that stopped to ask has nothing to approve yet:
 its questions go on the page above, checked with `stop_page.py --ask`.

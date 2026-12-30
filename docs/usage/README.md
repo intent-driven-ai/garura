@@ -74,8 +74,11 @@ a proposed answer, and links to the full files. Your reply is recorded in your o
 
 Before a change is built, you read its analysis. For a fix (`/fix-work`) it is short: what is wrong and why, which commit and issue it came
 from, what will change, the tests, and what the agent assumed by itself. For a new requirement (the last page of `/specify-product`) it says
-what is asked and why, and then what each business intent, capability and feature said and what it says now.
-Say what is wrong in your own words, and the page comes back with what changed.
+what is asked, why it is needed and where that reason stands, and then shows every line that changes, in the tree of the product model: the
+business intent, under it the capability, under that the feature. What a line said before, and what is gone, is red. When no source gives a
+reason, the page says so.
+One yes confirms all of it, the features too. You can refuse a feature in the same reply, with your reason: "yes, but no to fn-x: nobody asked for it".
+Say what is wrong in your own words, and the page comes back with a mark on what changed.
 
 At any point, `/view-work` tells you where the work stands and which command comes next. To keep that in sight while you work,
 open a [side panel](#beside-the-work-view-executor-and-view-orchestrator).
@@ -102,7 +105,7 @@ issue, in its `context/sources/`, and writes:
   their states.
 
 Every number cites its line of the brief, such as `(brief.md:14-15)` for the 24-hour free
-cancellation; anything the brief does not say carries an assumption tag. Nothing names a
+cancellation; what the brief does not say is a question to you, never a guess. Nothing names a
 technology. The command then shows one page with every open question at once, each with a
 proposed answer. A fresh-eyes reviewer compares the model with the brief first, once at `standard` and twice at
 `deep`; at `light` you are the one who checks it:
@@ -110,7 +113,7 @@ proposed answer. A fresh-eyes reviewer compares the model with the brief first, 
 ```
 Q2  How does a patient prove who they are without a password?
     Proposed: a one-time code sent to the phone number they booked with.
-    Rests on: brief.md:22 ("must not make patients create a password"); assumption A3.
+    Rests on: brief.md:22 ("must not make patients create a password").
 ```
 
 The product owner answers and says "yes". Only then do the pages move to `confirmed`.
@@ -484,7 +487,7 @@ project's own tests and says so. Nobody doubts the approach to risky work before
 the change, and the comment on the pull request says what nobody looked at. And nothing shows later that each step
 was done.
 
-**What stays on at every depth.** The product model, a source or an assumption tag behind every rule, tests that fail
+**What stays on at every depth.** The product model, a source behind every rule, tests that fail
 before the code exists, the quality guard unless you turn it off, what each agent may never see, and every stop that
 waits for you. With the quality guard off, the review, the merge page, `/view-work` and the sign-off say that nobody
 looked for a weakened quality bar, and it stays owed.

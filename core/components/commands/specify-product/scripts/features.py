@@ -1,46 +1,42 @@
 #!/usr/bin/env python3
-"""/specify-product: each capability's features, put to the person by name, and nothing confirmed that they did not name
-(#1146, S32). The command holds the workflow; this script makes the feature pages, records what the person says of each
-feature, and names what the last page confirms.
+"""/specify-product: what the last page confirms, a feature the person refuses there, and, from code, each capability's features put to the
+person by name; nothing is confirmed that they did not see and say yes to (#1146, #1283, S32). The command holds the workflow.
 
 Usage (from the project's root; <I> is the issue's folder, <W> its working folder <I>/context/specify-product):
+    python3 features.py refuse --issue-dir <I> --answer "<their words>" --feature fn-x="<why>" [--feature fn-y="<why>" ...]
     python3 features.py next   --issue-dir <I>
-    python3 features.py answer --issue-dir <I> --answer "<their words>" [--feature F3="no, <why>" ...] [--rest yes]
     python3 features.py named  --issue-dir <I>
     python3 features.py kind   --issue-dir <I>
     python3 features.py keep   --issue-dir <I>
 
-next    from a brief, once the person's yes to the last page confirmed the business intents and capabilities it named:
-        one page for each capability. A page lists the
-        capability's proposed features one line each, labelled F1, F2 ...: its title, what it does and, from code,
-        whether a test proves it; each question about a feature is asked under the label of that feature. It prints `ask`
-        with the page, `start` for a new product manager after an answer that changes the model, and `go-on` when every
-        capability's features were put to the person, with `plain` naming each part still not confirmed. From code,
-        from_code.py puts the same pages to the person once the person answered every capability's own page.
-answer  the person's words at the feature page that waits, each feature by its label:
-          --feature F1=yes            confirms it;
-          --feature F3="no, <why>"    drops it, and its page keeps the reason; a no with no reason is refused, and
-                                      nothing is recorded;
-          --feature F2="<words>"      answers the question asked about it: the question is settled with their words, a
-                                      new product manager applies them, and F2 is put to the person again;
-          --rest yes                  they said yes to every feature they did not name; a plain "yes" naming no label
-                                      says the same.
-        A feature neither named nor covered by a yes stays proposed. The labels of a page and the ids they stand for are
-        kept in <page folder>/features.json; what was said in <page folder>/answer.json and <evidence>/approvals.md.
+refuse  from a brief, in place of `run_check.py stop`, when the person says yes to the last page and no to a feature on it. The yes is recorded and
+        confirms every other part the page names. A refused feature that this change added is dropped, and its page keeps why; one that was there
+        before says again what it said, and README's Decisions keep why (Q69). A no with no reason is refused, and nothing is recorded. Then a
+        product manager takes the refused change out of every other page: `start`.
+next    from a brief, after the yes to the last page, again after each agent: `start` or `stop` as handoff.py says; the last page once more
+        (`again`) when any line of the model or word of the analysis is another than the yes was given to; else `go-on`, with `plain` naming each
+        part still not confirmed. The change that only follows from a refusal does not bring the page back: `plain` names its lines.
+From code, from_code.py puts the features of each capability to the person, one page for each capability, once the person answered every
+capability's own page. It uses `step` and `answer` of this script: each proposed feature stands in one line, labelled F1, F2 ...: its title, what
+it does and whether a test proves it; each question about it is asked under its label. Of the person's words, F1=yes confirms it; F3="no, <why>"
+drops it, and its page keeps the reason; F2="<words>" answers the question asked about it, a new product manager applies that, and F2 is put to
+the person again. A yes to the rest, or a plain yes, confirms every feature they do not name. The labels of a page are kept in
+<page folder>/features.json; what was said in <page folder>/answer.json and <evidence>/approvals.md.
 named   what the yes to the last page confirms (handoff.py runs it, the lead's `names`), as JSON {"approve":
         [lines], "files": [{what, path}]}, and <W>/last-named.json with the ids its yes confirms and the questions it settles. It
-        summarises nothing and picks nothing: from a brief all the page says of the change comes from the run's analysis
-        (_shared/analysis.py; `analysis`: true), and the yes confirms only the business intents and capabilities it names, by name,
-        while each part an earlier run left proposed is named as one that stays so (#1262). From code, each capability still proposed, by name, and the
+        summarises nothing and picks nothing: from a brief the page says why the change is needed, from the run's analysis
+        (_shared/analysis.py; `analysis`: true), and shows every line of the model that changed, in one tree (_shared/model_tree.py);
+        the yes confirms the business intents, capabilities and features it names, by name, while each part an earlier run left proposed is named as one that stays so (#1262). From code, each capability still proposed, by name, and the
         page names with them each business intent whose capabilities are then all confirmed (set_stage.py confirms it
         after the yes, with their approvals), and each part the yes leaves proposed. From code it first confirms each
         business intent whose live capabilities are all confirmed, with their approvals as the record (S5), so a run
         that reached its last page earlier lists only what truly waits.
-check   what is wrong with the run's analysis: what is asked and why, and whether it names each business intent, capability and
-        feature this run changed, quoted as the model held it and holds it (check_product_model.py asks it, until the person said yes).
-        It also writes into the analysis every line of the model that changed (`changed`), so that the page counts what it does not quote.
+check   what is wrong with the run's analysis: what is asked, whether the source it names for the reason holds the words it quotes, whether the
+        questions of this change are named, and whether the run assumed something new, which nobody may (check_product_model.py asks it).
+        It also writes into the analysis every line of the model that changed, and the tree it stands in (`changed`).
 keep    what the person gave is copied word for word from <W>/input to <I>/context/sources/, under a free name, so that no earlier source is ever
-        written over (S33). A file that looks like it holds a secret is not kept, and `plain` says so.
+        written over (S33). A file that looks like it holds a secret is not kept, and `plain` says so. It also keeps the whole model
+        as it is before this run writes, in <W>/before.zip: what a run changed, and what a refused feature says again, is measured from that.
 kind    what was asked, once the product manager handed in: `go-on`, or for a bug `stop` with what to say. A bug changes nothing in the
         product model; the lines it breaks are written to <I>/context/model-parts.md, where /fix-work starts its search for the cause (S8).
 
@@ -50,12 +46,16 @@ Python 3 with PyYAML.
 """
 import argparse
 import datetime
+import glob
 import json
 import os
 import re
 import subprocess
 import sys
 import time
+import zipfile
+
+import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
@@ -64,11 +64,14 @@ import analysis  # noqa: E402
 import approvals  # noqa: E402
 import handoff  # noqa: E402
 import issue_id  # noqa: E402
+import model_tree  # noqa: E402
 import places  # noqa: E402
 import run_check  # noqa: E402
 import secret_check  # noqa: E402
 import set_stage  # noqa: E402
 import stop_page  # noqa: E402
+import tracker  # noqa: E402
+import where  # noqa: E402
 import from_code  # noqa: E402
 
 COMMAND = "specify-product"
@@ -159,7 +162,6 @@ def about(blocks, features):
     return out
 
 
-KEPT_BESIDE = ("README.md", "ASSUMPTIONS.md", "QUESTIONS.md", "RECOMMENDATIONS.md")  # what lists the pages, and is none of them
 STAGE_LINE = re.compile(r"(?i)\**Stage:\**[ \t]*(?:proposed|confirmed|dropped|superseded)\b(?:[ \t]+-[ \t]+\d{4}-\d{2}-\d{2})?")
 
 
@@ -168,15 +170,55 @@ def base_of(run):
     return run.data.get("home_head") or run.data.get("head") or "HEAD"
 
 
+BEFORE = "before.zip"  # one file, so that no search of the issue's folder finds an old page
+
+
+def before_file(run):
+    """The model as it was when this run started, or None for a run that kept none."""
+    path = os.path.join(run.root, run.work, BEFORE)
+    try:
+        with zipfile.ZipFile(path) as z:
+            return path if z.comment.decode() == str(run.data.get("started")) else None
+    except (OSError, zipfile.BadZipFile):
+        return None
+
+
+def keep_before(run):
+    """Copy the model as it is, once in a run: also what an earlier run left uncommitted is there."""
+    if before_file(run):
+        return
+    path, product = os.path.join(run.root, run.work, BEFORE), os.path.join(run.root, places.path("product", run.root))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.comment = str(run.data.get("started")).encode()
+        for folder, _, names in os.walk(product):
+            for full in [os.path.join(folder, n) for n in names]:
+                if os.path.isfile(full) and not os.path.islink(full):
+                    z.writestr(os.path.relpath(full, product), open_bytes(full))
+    written = os.path.join(run.root, run.work, set_stage.WRITTEN)
+    if os.path.isfile(written):
+        os.remove(written)  # what a script decided in an earlier run
+
+
 def at_base(run, path):
-    """A file as it was when the run started; "" when it was not there."""
+    """A file as it was when the run started; "" when it was not there. A file outside the model is read from the commit it started from."""
+    kept, inside = before_file(run), os.path.relpath(path, places.path("product", run.root))
+    if kept and not inside.startswith(".."):
+        with zipfile.ZipFile(kept) as z:
+            return z.read(inside).decode("utf-8", errors="replace").replace("\r\n", "\n") if inside in z.namelist() else ""
     done = subprocess.run(["git", "-C", run.root, "show", "%s:./%s" % (base_of(run), path)], capture_output=True, text=True)
     return done.stdout if done.returncode == 0 else ""
 
 
 def files_changed(run):
-    """Every file of the model this run changed or added, under the product. What lay there uncommitted before the run is none of its work."""
-    rel, names = places.path("product", run.root), set()
+    """Every file of the model this run changed, added or took out, under the product. What lay there before the run is none of its work."""
+    rel, names, kept = places.path("product", run.root), set(), before_file(run)
+    product = os.path.join(run.root, rel)
+    if kept:
+        there = {os.path.relpath(os.path.join(d, n), product): os.path.join(d, n) for d, _, found in os.walk(product) for n in found if os.path.isfile(os.path.join(d, n))}
+        with zipfile.ZipFile(kept) as z:
+            then = set(z.namelist())
+            return sorted(n for n in then | set(there) if n not in there or n not in then or z.read(n) != open_bytes(there[n]))
     for args in (("diff", "--name-only", "--no-renames", "--relative", "-z", base_of(run), "--", rel), ("ls-files", "--others", "--exclude-standard", "-z", "--", rel)):
         names |= set(subprocess.run(["git", "-C", run.root, *args], capture_output=True, text=True).stdout.split("\0")) - {""}
     return [os.path.relpath(p, rel) for p in sorted(names)
@@ -184,43 +226,16 @@ def files_changed(run):
 
 
 def pages_changed(run):
-    """The pages of the model whose words this run changed, under the product: a stage a script set is no change of words."""
+    """The pages of the model whose words this run changed, under the product: a stage a script set is no change of words, and an open question
+    stands with the open questions."""
     rel, out = places.path("product", run.root), []
     for name in files_changed(run):
         path = os.path.join(rel, name)
-        if name.startswith("sources") or not name.endswith(".md") or name in KEPT_BESIDE:
+        if name.startswith("sources") or not name.endswith(".md") or name == "QUESTIONS.md":
             continue  # a page that was taken out changed too: all of it went away
         if STAGE_LINE.sub("", at_base(run, path)).split() != STAGE_LINE.sub("", read(os.path.join(run.root, path))).split():
             out.append(name)
     return out
-
-
-def new_in(run, name, ids_of):
-    """The ids a file of the model holds now and did not hold when the run started, in its order."""
-    path = os.path.join(places.path("product", run.root), name)
-    before = set(ids_of(at_base(run, path)))
-    return [i for i in ids_of(read(os.path.join(run.root, path))) if i not in before]
-
-
-def counted(text):
-    """The lines of a page that say something: no heading, no line of its sources, and no stage, which a script sets."""
-    text = re.sub(r"(?ms)^## Sources\b.*?(?=^## |\Z)", "", text)
-    lines = [ln.strip() for ln in analysis.paragraphs(text) if not re.match(r"\s*(?:#|Serves:|\*\*(?:Stage|Source):\*\*|\|[-|: ]+\|?\s*$)", ln)]
-    return [ln for ln in lines if analysis.flat(ln)]
-
-
-def new_lines(run, page):
-    """Those of a page that were not there in the same words when the run started."""
-    path = os.path.join(places.path("product", run.root), page)
-    before = {analysis.flat(ln) for ln in counted(at_base(run, path))}
-    return [ln for ln in counted(read(os.path.join(run.root, path))) if analysis.flat(ln) not in before]
-
-
-def gone_lines(run, page):
-    """Those that were there when the run started and are not there any more in the same words."""
-    path = os.path.join(places.path("product", run.root), page)
-    now = {analysis.flat(ln) for ln in counted(read(os.path.join(run.root, path)))}
-    return [ln for ln in counted(at_base(run, path)) if analysis.flat(ln) not in now]
 
 
 def questions_of_change(run, changed):
@@ -243,28 +258,139 @@ def dropped_pages(product):
     return {e.get("page") for kind, _ in KINDS for e in every[kind] if stage_word(e) == "dropped"}
 
 
+def index_at_base(run):
+    try:
+        return yaml.safe_load(at_base(run, os.path.join(places.path("product", run.root), "_index.yaml"))) or {}
+    except yaml.YAMLError:
+        return {}
+
+
+def index_rows(then, now):
+    """{page: [what only the index says of a part, as it was and as it is]}: its title, what it serves and where it stands."""
+    out = {}
+    for kind, _ in KINDS:
+        old = {e.get("id"): e for e in then.get(kind) or [] if isinstance(e, dict)}
+        for e in now[kind]:
+            was = old.get(e.get("id"))
+            for name, words in (("title", "Title: %s"), ("intents", "Serves: %s"), ("capability", "Under the capability: %s")) if was else ():
+                a, b = (", ".join(map(str, x)) if isinstance(x, list) else str(x or "") for x in (was.get(name), e.get(name)))
+                if a != b:
+                    out.setdefault(e.get("page"), []).append([words % a if a else None, words % b if b else None, ""])
+    return out
+
+
 def fill(run, a):
-    """The analysis with every line of the model this run changed, written into its file, so that the page says how many it does not quote.
-    A page a person dropped since stays as it was shown."""
+    """The analysis with every line of the model this run changed and the tree they stand in, written into its file: the page shows them all. Of a
+    part that this run added and the person dropped only its name is left."""
     product = os.path.join(run.root, places.path("product", run.root))
-    was, gone = analysis.block(analysis.block(a, "changed"), "pages"), dropped_pages(product)
-    replaced = {e.get("page") for kind, _ in KINDS for e in entries(product)[kind] if stage_word(e) == "superseded"}
-    pages = {}
-    for page in pages_changed(run):
-        if page in gone:
-            continue
-        text = read(os.path.join(product, page))
-        was_text = at_base(run, os.path.join(places.path("product", run.root), page))
-        title = "What the product keeps" if page == "DATA.md" else title_of(product, {"page": page, "id": page}) if text else (re.search(r"(?m)^#\s+(.+)$", was_text) or [page, page])[1]
-        pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not was_text, "replaced": page in replaced, "taken_out": not text, "under_then": analysis.under_a_limit(was_text), "under": analysis.under_a_limit(text),
-                       "lines": new_lines(run, page) if text else [], "gone": gone_lines(run, page)}
-    pages.update({p: was[p] for p in was if p in gone})
-    new = new_in(run, "ASSUMPTIONS.md", lambda t: re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b(?! \S superseded)", t))
-    changed = {"pages": dict(sorted(pages.items())), "assumptions": new}
-    if a.get("changed") != changed:
+    dropped = dropped_pages(product)
+    known = [model_tree.key(model_tree.plain(x)) for x in set_stage.written_by_script(os.path.join(run.root, run.work, set_stage.WRITTEN))]  # what a script wrote for the person's own words
+    now, then = entries(product), index_at_base(run)
+    replaced = {e.get("page") for kind, _ in KINDS for e in now[kind] if stage_word(e) == "superseded"}
+    only_index, pages = index_rows(then, now), {}
+    for page in dict.fromkeys(pages_changed(run) + sorted(str(p) for p in only_index)):
+        text, was_text = read(os.path.join(product, page)), at_base(run, os.path.join(places.path("product", run.root), page))
+        rows = [r for r in model_tree.rows(was_text, text) if not (page == "README.md" and r[0] is None and r[2] == "Decisions" and model_tree.key(r[1]) in known)]
+        rows += [r for r in only_index.get(page) or [] if r[1] not in [x[1] for x in rows]]
+        undone = page in dropped and not was_text
+        rows = [r for r in rows if not str(r[1]).startswith(("Title: ", "Dropped on "))] if undone else rows  # of the stub nothing is new to the person
+        if rows or undone:
+            title = model_tree.OUTSIDE.get(page) or title_of(product, {"page": page, "id": page}) if text else (re.search(r"(?m)^#\s+(.+)$", was_text) or [page, page])[1]
+            pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not was_text, "dropped": page in dropped, "replaced": page in replaced, "taken_out": not text, "rows": rows}
+
+    def title(e):
+        return title_of(product, e) if e.get("title") or os.path.isfile(os.path.join(product, str(e.get("page")))) else (pages.get(e.get("page")) or {}).get("title") or str(e.get("id"))
+
+    shown = set(pages) | set(analysis.block(analysis.shown_before(run) or {}, "seen").get("rows") or {}) | set(
+        analysis.block(analysis.shown_before(run, analysis.APPROVED) or {}, "seen").get("rows") or {})  # a change that was taken back still has its place
+    held = {m[1]: model_tree.plain(m[0]) for m in re.finditer(r"(?m)^\s*[-*]\s+\**(A\d+)\b.*$", read(os.path.join(product, "ASSUMPTIONS.md"))) if m[1] in assumptions_in(m[0])}
+    for f in now["features"]:  # what a changed feature rests on that was only assumed, read before it is confirmed (Q70)
+        page = f.get("page")
+        rests = [i for i in dict.fromkeys(re.findall(r"\bA\d+\b", read(os.path.join(product, str(page))))) if i in held] if page in pages and live(f) else []
+        if rests:
+            pages[page]["rests"] = [held[i] for i in rests]
+    changed = {"pages": dict(sorted(pages.items())), "tree": model_tree.grow(now, then, shown, title)}
+    why = analysis.block(a, "why")
+    named = reason_of(run, why)[0] if why else None
+    if a.get("changed") != changed or named and why.get("name") != named:
         a["changed"] = changed
+        if named:
+            why["name"] = named
         write_json(analysis_file(run), a)
     return a
+
+
+def reason_of(run, why):
+    """(what a person calls the source of the reason, its text, or None): what the person gave, an issue, a page of the model, any other file of
+    the project, or a section the context gave in this issue. What this run wrote itself is no source of a reason: a page of the model and a file of the
+    project are read as they were before it."""
+    said, root = str(why.get("from") or "").strip(), os.path.realpath(run.root)
+    found = re.fullmatch(r"(?:issue\s+)?(#\d+|[A-Z][A-Z0-9_]*-\d+)", said, re.I)
+    folders = [places.path("given", run.root, issue_dir=run.dir)] + from_code.given_folders(run.root)
+    began, by_script = run.data.get("started") or 0, (read_json(os.path.join(run.root, run.work, GIVEN)) or {}).values()
+    given = lambda path: os.path.isfile(path) and (os.path.getmtime(path) < began or os.path.relpath(path, root) in by_script)  # and no page a sub-agent wrote  # noqa: E731
+    if not found and re.fullmatch(r"issue-(.+)\.md(?::[\d-]+)?", said) and not any(given(os.path.realpath(os.path.join(root, f, said.split(":")[0]))) for f in folders):
+        return reason_of(run, dict(why, **{"from": issue_id.shown(re.match(r"issue-(.+)\.md", said)[1])}))
+    if found:
+        number = found[1].lstrip("#")
+        for folder in folders:
+            path = os.path.realpath(os.path.join(root, folder, "issue-%s.md" % number))
+            if given(path):
+                return "Issue %s says" % found[1], read(path)
+        try:
+            issue = tracker.Tracker(where.tracker_config(where.of_run(run.root, run.dir))).view_issue(number, comments=True) or {}
+        except (tracker.HostError, tracker.Unsupported, where.Stop, OSError, ValueError):
+            return "Issue %s says" % found[1], None
+        return "Issue %s says" % found[1], "\n".join([str(issue.get(k) or "") for k in ("title", "body")] + [str(c.get("body") or "") for c in issue.get("comments") or []])
+    if re.fullmatch(r"c[\w-]*-[0-9a-f]{6,}", said):
+        for file in sorted(glob.glob(os.path.join(run.root, places.path("asked", run.root, issue_dir=run.dir), "*.json"))):
+            for one in [x for ask in (read_json(file) or {}).get("asked") or [] for x in ask.get("sections") or []]:
+                if one.get("id") == said:
+                    return "What the context says of \"%s\"" % (one.get("subject") or one.get("heading")), str(one.get("text") or "")
+    path = re.sub(r":\d+(?:-\d+)?$", "", said)
+    product = places.path("product", run.root)
+    for folder in folders + [product, "."]:
+        full = os.path.realpath(os.path.join(root, folder, path))
+        inside = os.path.relpath(full, root)
+        if not full.startswith(root + os.sep) or not os.path.isfile(full) or "/eval/" in full.lower() or full.startswith(os.path.join(root, run.work) + os.sep):
+            continue
+        name = re.fullmatch(r"issue-(.+)\.md", os.path.basename(path))
+        if folder in folders and given(full):
+            return "Issue %s says" % issue_id.shown(name[1]) if name else "What was given says (%s)" % os.path.basename(path), read(full)
+        if folder in folders:  # a restatement or a one-pager that a sub-agent wrote: only what the person answered counts, as a script recorded it
+            state = handoff.read(run)
+            return "You answered", "\n".join([str(x.get("chosen") or "") for x in state["settled"] if x.get("by") == "person"] + [str(c["said"]) for c in state.get("corrections") or []]) or None
+        model = inside.startswith(product + os.sep)
+        text = at_base(run, inside) or (None if model or os.path.getmtime(full) >= began else read(full))
+        return "The product model says of \"%s\"" % title_of(os.path.join(root, product), {"page": os.path.relpath(inside, product)}) if model else "%s says" % inside, text or None
+    return said, None
+
+
+def reason_problems(run, a):
+    """A reason is never made up: the source it names is there, and holds the words it quotes."""
+    why = analysis.block(a, "why")
+    if not why:
+        return []
+    _, text = reason_of(run, why)
+    if text is None:
+        return ["The analysis takes the reason from %s, which cannot be read: name what the person gave, an issue, a page of the model, a file of the project or the id of a section of "
+                "the context, or say that nothing gives a reason (why: null)" % why["from"]]
+    words = analysis.flat(why["words"])
+    return [] if len(words.split()) >= 3 and " %s " % words in " %s " % analysis.flat(text) else [
+        "The analysis gives the reason in words that %s does not hold: \"%s\". Quote it word for word, at least three words, or say that nothing gives a reason (why: null)" % (why["from"], why["words"])]
+
+
+def assumptions_in(text):
+    """{A3: what it takes for granted} of each assumption that still stands."""
+    found = re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b\**\s*[\u2014-]*\s*(.*)$", text)
+    return {i: analysis.flat(re.split(r"\bBasis:", said)[0]) for i, said in found if not said.lower().startswith("superseded")}
+
+
+def assumption_problems(run):
+    """Nothing new is assumed, from a brief or from code: what no source says is a question to the person (S12)."""
+    before, now = assumptions_in(at_base(run, os.path.join(places.path("product", run.root), "ASSUMPTIONS.md"))), assumptions_in(read(os.path.join(run.root, places.path("product", run.root), "ASSUMPTIONS.md")))
+    return ["%s %s, and nothing new is assumed: cite the source that says it, ask it as a question in QUESTIONS.md, or leave it out when it changes nothing that gets built" % (
+        i, "says something else than before" if i in before else "is a new assumption") for i in now if now[i] != before.get(i)]
 
 
 def analysis_problems(run):
@@ -276,13 +402,11 @@ def analysis_problems(run):
     out = analysis.ask_problems(a)
     if out:
         return out  # what it says is compared with the model once it says something
-    rel = places.path("product", run.root)
-    product = os.path.join(run.root, rel)
+    product = os.path.join(run.root, places.path("product", run.root))
     if analysis.is_bug(a):
-        return analysis.bug_problems(a, product, files_changed(run))
-    changed = pages_changed(run)
+        return analysis.bug_problems(a, product, files_changed(run)) + reason_problems(run, a)
     fill(run, a)
-    return analysis.change_problems(a, product, changed, lambda page: at_base(run, os.path.join(rel, str(page))), questions_of_change(run, changed), dropped_pages(product))
+    return reason_problems(run, a) + assumption_problems(run) + analysis.question_problems(a, product, questions_of_change(run, pages_changed(run)))
 
 
 MODEL_PARTS, GIVEN = "model-parts.md", "given.json"  # GIVEN: under which name each file of this run's input is kept
@@ -296,6 +420,7 @@ def keep_given(run):
     """What the person gave, copied word for word from <W>/input to <I>/context/sources, where the model cites it. A name that an earlier source
     has gets a number, so nothing that was kept is written over; the same file is never kept twice. A file that looks like it holds a secret stays out.
     What an earlier run was given lies there too, and is no part of this one: only what came after that run ended counts."""
+    keep_before(run)
     given, kept = os.path.join(run.root, run.work, "input"), places.path("given", run.root, issue_dir=run.dir)
     if os.path.isfile(os.path.join(run.root, parts_file(run))):
         os.remove(os.path.join(run.root, parts_file(run)))  # what an earlier run found of another bug
@@ -361,11 +486,11 @@ def kind_step(run):
 
 
 def touched(run):
-    """The ids of the parts whose pages the analysis of this run names, or None when it has none (a model written from code)."""
+    """The ids of the parts whose pages this run changed, or None when it has none (a model written from code)."""
     if from_code.stage(run.dir, run.root) is not None:
         return None
     try:
-        pages = {c.get("page") for c in analysis.read(analysis_file(run)).get("changes") or []}
+        pages = set(fill(run, analysis.read(analysis_file(run)))["changed"]["pages"])
     except analysis.Bad:
         return None
     every = entries(os.path.join(run.root, places.path("product", run.root)))
@@ -428,8 +553,7 @@ def save(run, st):
 def open_group(run, st, key, name, cap_ids, note):
     """The features of one capability (`key`), each with a label of its own, F1, F2 ..., kept for every page of it."""
     product = os.path.join(run.root, places.path("product", run.root))
-    mine = touched(run)
-    feats = [f for f in features_of(product, cap_ids) if mine is None or f["id"] in mine]  # one an earlier run left proposed is no part of this change
+    feats = features_of(product, cap_ids)
     labels = {"F%d" % (n + 1): f["id"] for n, f in enumerate(feats)}
     before = (st["groups"].get(key) or {}).get("pages") or []  # a parked group's pages keep their folders; the next page is a new one
     st["groups"][key] = {"name": name, "caps": list(cap_ids), "labels": labels, "todo": list(labels), "again": [], "state": "ready",
@@ -644,37 +768,132 @@ def fix_job(run, g, ids, said, no, qs):
 
 # --- from a brief: after the last page --------------------------------------------------------------------------
 
+LAST = "last-named.json"
+
+
+def refuse(run, words, refused):
+    """The yes to the last page, less the features the person refuses in the same reply (S32). Returns `start` for the product manager who takes
+    what they refused out of every other page."""
+    kept = os.path.join(run.root, run.work, LAST)
+    last, product = read_json(kept) or {}, os.path.join(run.root, places.path("product", run.root))
+    now = {str(f.get("id")): f for f in entries(product)["features"]}
+    then = {str(f.get("id")): f for f in index_at_base(run).get("features") or [] if isinstance(f, dict)}
+    on_page = [i for i in last.get("confirm") or [] if i in now]
+    unknown = [i for i in refused if i not in on_page]
+    if unknown or not refused:
+        raise Wrong("the page confirms no feature %s: its features are %s" % (", ".join(unknown) or "of that name", ", ".join(on_page) or "none"))
+    for i, why in refused.items():
+        if not run_check.words_of(why):
+            raise Wrong("%s is refused only with a reason: ask the person why, and record nothing until they say" % i)
+    blocks = question_blocks(product)
+    named_by = {q: re.findall(r"(?mi)^\s*[-*]\s+\**Feature:\**\s*(fn-[\w-]+)", b) for q, b in blocks.items()}  # a question belongs to the feature its own line names, before any it only speaks of
+    of = about({q: b for q, b in blocks.items() if not named_by[q]}, list(now.values()))
+    for q in [q for q in blocks if named_by[q]]:
+        of.setdefault(named_by[q][0], []).append(q)
+    asked = {q: "the %s was refused: %s" % ("feature" if not then.get(i) else "change of the feature", refused[i].strip()) for i in refused for q in of.get(i, [])}
+    write_json(kept, dict(last, confirm=[i for i in last["confirm"] if i not in refused], questions=[q for q in last.get("questions") or [] if q not in asked]))
+    said = run_check.record_stop(run, words)
+    if "stop" not in said:
+        write_json(kept, last)
+        return said
+    today = datetime.date.today().isoformat()
+    new, decided = [i for i in refused if i not in then], []
+    for i in refused:
+        if i in new:
+            set_stage.apply(product, "dropped", today, [i], refused[i].strip())
+        else:
+            put_back(run, product, then[i])
+            decided.append("%s: the change of \"%s\" (%s) was refused, and it says what it said before: %s" % (today, title_of(product, then[i]), i, refused[i].strip()))
+    set_stage.decide(product, decided, run.dir)
+    if asked:
+        set_stage.settle(product, today, only=set(asked), answers=asked, issue_dir=run.dir)
+    left = {str(f.get("id")): f for f in entries(product)["features"] if str(f.get("id")) in refused}  # as the person left them: nobody changes them after this
+    st = load(run)
+    before, every = st.get("refused") or {}, {str(f.get("id")): f for f in entries(product)["features"]}
+    kept_left = {i: x for i, x in (before.get("left") or {}).items() if [every.get(i), read(os.path.join(product, str((every.get(i) or {}).get("page"))))] == x}
+    earlier = {i: why for i, why in (before.get("features") or {}).items() if i in kept_left}  # refused on the page before this one, and no correction changed it since
+    st["refused"] = {"forms": len(handoff.read(run)["forms"]), "features": dict(earlier, **refused), "left": {**kept_left, **{i: [e, read(os.path.join(product, str(e.get("page"))))] for i, e in left.items()}}}
+    save(run, st)
+    path = handoff.hand_over(run, handoff.read(run), {"refused": [{"feature": i, "why": why, "now": "dropped, its page is a stub with the reason" if i in new else
+                                                                   "as it was before this change: its page and its entry in the index are put back"} for i, why in refused.items()]}, "the person")
+    say = ("The person said yes to the change and refused what `%s` names. Each refused feature is dropped or put back already: leave its page and its entry as they are. Take the "
+           "refused change out of every other page this work changed for it: the rules, the Actions table, what the product keeps, the README. Change nothing else: the "
+           "person approved every other line, and is not asked again. What the refusal leaves unclear is a question in QUESTIONS.md, which you name in the analysis. Never mark a "
+           "part confirmed. Hand in `done` with only what this round adds." % path)
+    state = handoff.read(run)
+    state["tries"] = 0  # its one round of fixes for the check counts again (S21)
+    handoff.save(run, state)
+    return handoff.start(run, handoff.FIX, say, [("what the person refused", path)], state)
+
+
+def put_back(run, product, entry, text=None):
+    """A feature as it was when the run started, or with `text` as the person's refusal left it: its page and its entry in the index."""
+    path = os.path.join(product, "_index.yaml")
+    with open(path, encoding="utf-8") as fh:
+        index = yaml.safe_load(fh)
+    others = [f for f in index["features"] if not isinstance(f, dict) or f.get("id") != entry.get("id")]
+    at = next((n for n, f in enumerate(index["features"]) if isinstance(f, dict) and f.get("id") == entry.get("id")), len(others))
+    index["features"] = others[:at] + [entry] + others[at:]
+    with open(path, "w", encoding="utf-8") as fh:
+        yaml.safe_dump(index, fh, sort_keys=False, allow_unicode=True)
+    page = os.path.join(product, entry["page"])
+    os.makedirs(os.path.dirname(page), exist_ok=True)
+    with open(page, "w", encoding="utf-8") as fh:
+        fh.write(at_base(run, os.path.join(places.path("product", run.root), entry["page"])) if text is None else text)
+
+
 def next_step(run):
-    """From a brief, after the yes to the last page: each capability's features, one page at a time (S32)."""
+    """From a brief, after the yes to the last page (S32)."""
     if from_code.stage(run.dir, run.root) is not None:
         raise Wrong("from code, from_code.py next puts each capability's features to the person")
     if not any(s.get("answer") for s in run.data.get("stops") or []):
         if not handoff.stops_for_a_person(run):
-            return {"ok": True, "next": "go-on", "plain": "human.%s is off, so nobody is asked: every feature stays proposed." % COMMAND}
+            return {"ok": True, "next": "go-on", "plain": "human.%s is off, so nobody is asked: every part stays proposed." % COMMAND}
         raise Wrong("the last page was not answered yet: show it, and record the person's yes first")
-    st = load(run)
+    st, said = load(run), ""
+    refused = st.get("refused")
     _, form = from_code.lead_form(run)
-    if form is not None and not form.get("used"):
+    if refused and refused.get("forms") is not None and len(handoff.read(run)["forms"]) <= refused["forms"]:
+        raise Wrong("the product manager handed nothing in yet; start it again with the same line")
+    if form is not None and (not form.get("used") or refused and refused.get("forms") is not None):
         out = handoff.next_step(run, form["role"])
         if out.get("next") != "go-on":
             return out
+    if refused:
+        said = after_refusal(run, st)
+        if st["refused"].get("again") == run.data["stops"][-1].get("at"):  # the refusal raised something the person did not read: the page comes again until they answered it
+            return dict(handoff.page(run), again=True, why=said)
     product = os.path.join(run.root, places.path("product", run.root))
-    if analysis_changed(run) and current(st) is None:  # a yes holds for the words it was given to (A89): the page is made again, and its answer is the last page's
+    if analysis_changed(run):  # a yes holds for the words it was given to: the page is made again, and its answer is the last page's
         return dict(handoff.page(run), again=True)
-    for c in entries(product)["capabilities"]:
-        key = str(c.get("id"))
-        if not live(c):
-            continue
-        if key not in st["groups"]:
-            mine = touched(run)
-            if not [f for f in features_of(product, [key]) if mine is None or f["id"] in mine]:
-                continue
-            open_group(run, st, key, title_of(product, c), [key],
-                       "You confirmed the capability %s on the last page. Its features come now, each by name." % title_of(product, c))
-        out = step(run, st, key)
-        if out is not None:
-            return out
-    return {"ok": True, "next": "go-on", "plain": still_open(product)}
+    return {"ok": True, "next": "go-on", "plain": (said + " " + still_open(product)).strip()}
+
+
+def after_refusal(run, st):
+    """What changed only because the person refused a feature belongs to their yes, and nobody is asked again: they are told which lines. The refused
+    features stay as the refusal left them. A new question, or another word on what is asked or why, is something they did not read: `again`."""
+    refused = st["refused"]
+    if refused.get("forms") is None:
+        return refused["said"]
+    product = os.path.join(run.root, places.path("product", run.root))
+    for entry, text in refused["left"].values():
+        put_back(run, product, entry, text)
+    a, last = fill(run, analysis.read(analysis_file(run))), read_json(os.path.join(run.root, run.work, LAST)) or {}
+    approved, pages = analysis.block(analysis.shown_before(run, analysis.APPROVED) or {}, "seen"), a["changed"]["pages"]
+    marked, back = model_tree.marks(analysis.block(approved, "rows"), pages)
+    own = {entry.get("page") for entry, _ in refused["left"].values()}
+    lines = ["%s: %s" % (pages[p]["title"], pages[p]["rows"][n][1] or "gone: " + pages[p]["rows"][n][0]) for p in marked if p not in own for n in marked[p]]
+    lines += ["%s: taken back: %s" % ((pages.get(p) or {}).get("title") or model_tree.OUTSIDE.get(p) or p, r[1] or r[0]) for p in back if p not in own for r in back[p]]
+    new = set(stop_page.open_questions(os.path.join(product, "QUESTIONS.md"))) & (set(a.get("questions") or []) | set(questions_of_change(run, pages_changed(run)))) - set(last.get("questions") or [])
+    refused.update(forms=None, said="You refused %s." % ", ".join(refused["features"]) + (" Because of that these lines changed too: %s." % "; ".join(x.rstrip(".") for x in lines) if lines else ""))
+    if new or analysis.seen(a)["text"] != approved.get("text"):
+        refused["again"] = run.data["stops"][-1].get("at")
+    else:
+        next(s for s in reversed(run.data["stops"]) if s.get("analysis"))["analysis"] = analysis.digest(a)
+        run.save()
+        analysis.keep_shown(run, a, analysis.APPROVED)
+    save(run, st)
+    return refused["said"]
 
 
 def analysis_changed(run):
@@ -727,36 +946,46 @@ def named(issue_dir, root="."):
         left = [x for x in unconfirmed(product) if str(x[1]) not in ids]
         lines += ["Still not confirmed, each by name; this yes does not confirm it, and it stays proposed until you name it:"] + [
             "- the %s %s (%s)" % (w, t, i) for w, i, t in left] if left else []
-        write_json(os.path.join(root, work, "last-named.json"), {"confirm": confirm})
+        write_json(os.path.join(root, work, LAST), {"confirm": confirm})
         return {"ok": True, "approve": lines, "files": []}
     run = run_check.Run(COMMAND, issue_dir, root)
     mine = touched(run)
     if mine is None:
         raise Wrong("this run has no analysis of the change, so there is nothing a person can approve")
-    waits = [(word, e) for kind, word in KINDS[:2] for e in every[kind] if live(e) and proposed(e, kind)]
+    pending = (load(run).get("refused") or {}).get("forms") is not None  # a yes stands, and a sub-agent applies what was refused with it
+    if not pending:
+        then = {str(e.get("id")): (e, at_base(run, os.path.join(places.path("product", root), str(e.get("page"))))) for kind, _ in KINDS for e in index_at_base(run).get(kind) or [] if isinstance(e, dict)}
+        set_stage.reopen(product, mine)
+        set_stage.back_to(product, {i: x for i, x in then.items() if i not in mine and stage_word(x[0]) == "confirmed"})  # its change was taken back, so its yes stands
+        every = entries(product)
+    waits = [(word, e) for kind, word in KINDS for e in every[kind] if live(e) and proposed(e, kind)]
     shown = [(w, e) for w, e in waits if str(e.get("id")) in mine]
     line = lambda w, e: "- the %s %s (%s)" % (w, title_of(product, e), e.get("id"))  # noqa: E731
-    lines = ["This yes confirms the business intents and capabilities below, each by name, and nothing else. It confirms no "
-             "feature: the features of this change come next, on a page of their own, where you answer each by name."] if shown else [
-        "This yes confirms no business intent and no capability: this change touches none that waits for your word."]
+    lines = ["This yes confirms the parts below, each by name, and nothing else." + (" To refuse a feature, say in the same reply which one and why: the yes then holds for the rest."
+             if any(w == "feature" for w, _ in shown) else "")] if shown else ["This yes confirms no part of the model: this change touches none that waits for your word."]
     lines += [line(w, e) for w, e in shown]
     left = [x for x in unconfirmed(product) if str(x[1]) not in mine]
     lines += ["No part of this change, and still proposed after your yes:"] + ["- the %s %s (%s)" % (w, t, i) for w, i, t in left] if left else []
     said = fill(run, analysis.read(analysis_file(run)))
+    yes = next((s["on"][:10] for s in reversed(run.data.get("stops") or []) if s.get("analysis")), None)
+    since = analysis.since_shown(run, said, handoff.changed_lines(handoff.read(run)), yes)
+    if said.get("since") != since:
+        said["since"] = since
+        write_json(analysis_file(run), said)
     asks = said.get("questions") or []
-    write_json(os.path.join(root, work, "last-named.json"), {"confirm": [e.get("id") for _, e in shown], "questions": asks})
+    if not pending:
+        write_json(os.path.join(root, work, LAST), {"confirm": [e.get("id") for _, e in shown], "questions": asks})
     rel = places.path("product", root)
-    files = [{"what": p["title"], "path": os.path.join(rel, page)} for page, p in said["changed"]["pages"].items() if os.path.isfile(os.path.join(root, rel, page)) and page != "DATA.md"]
+    files = [{"what": p["title"], "path": os.path.join(rel, page)} for page, p in said["changed"]["pages"].items() if os.path.isfile(os.path.join(root, rel, page)) and page not in model_tree.OUTSIDE]
     return {"ok": True, "approve": lines, "files": files, "analysis": True, "questions": page_questions(run, "last", asks)}
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="/specify-product: each capability's features, put to the person by name.")
-    p.add_argument("do", choices=("next", "answer", "named", "check", "kind", "keep"))
+    p.add_argument("do", choices=("next", "refuse", "named", "check", "kind", "keep"))
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--answer")
-    p.add_argument("--feature", action="append", default=[], help="F3=no, <why>; F2=<their answer>; F1=yes")
-    p.add_argument("--rest", choices=("yes",))
+    p.add_argument("--feature", action="append", default=[], help="fn-x=<why they refuse it>")
     p.add_argument("--manifest")
     a = p.parse_args(argv)
     if a.do == "named":
@@ -779,10 +1008,8 @@ def main(argv=None):
         elif a.do == "next":
             out = next_step(run)
         else:
-            st = load(run)
-            started = answer(run, st, a.answer, dict(f.split("=", 1) for f in a.feature if "=" in f), bool(a.rest))
-            out = started or next_step(run)
-    except (Wrong, from_code.Wrong, handoff.Wrong, analysis.Bad) as exc:
+            out = refuse(run, a.answer, dict((f.partition("=")[0].strip(), f.partition("=")[2]) for f in a.feature))
+    except (Wrong, from_code.Wrong, handoff.Wrong, analysis.Bad, set_stage.Refused) as exc:
         out = {"ok": False, "plain": str(exc)}
     print(json.dumps(out, ensure_ascii=False))
     return 0 if out.get("ok") else 1

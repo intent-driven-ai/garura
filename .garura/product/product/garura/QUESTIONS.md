@@ -100,6 +100,10 @@
 - Blocking: no
 
 ## Settled
+- Q69 — Refusing a feature that was there before the change: Only this change. The feature says again what it said before, and your reason is kept. A feature that is new goes as a whole. Decided 2026-12-30
+- Q70 — The assumptions a changed feature rests on: Yes. Each assumption that a changed feature rests on stands on the page in full, with the feature that rests on it. Decided 2026-12-30
+- Q71 — A yes and an answer in one reply: With your yes to the page that comes again. It marks each line that your answer changed, and one yes confirms everything on it. Decided 2026-12-30
+- Q68 — A capability that serves two business intents: Once, under its first intent, with "also serves" and the other intent beside it, as you decided for a feature. When one of its features stands under the other intent, the capability is named there as well, only to show the place. Decided 2026-12-30
 - Q65 — A defect that ends with nothing to fix: it asks its question, and there is no analysis to approve. Decided 2026-12-30
 - Q63 — A yes in a later run: it holds on the same computer while the analysis is the same; on another computer the person is asked again. Decided 2026-12-30
 - Q62 — The last page of a model written from code: it shows what the yes confirms, what changed, the open questions and the links. Decided 2026-12-30

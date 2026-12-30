@@ -1,6 +1,6 @@
 ---
 name: author-product-spec
-description: Write or change the product model under <product> - one page per business intent, domain and capability pages with an Actions table, one page per feature holding its own Intent, Context and Expectation, DATA.md, README.md, ASSUMPTIONS.md, QUESTIONS.md and _index.yaml - with every rule, number and limit traced to a source line or tagged as an assumption, every title and page written with personas, and a stated decision applied by superseding what it replaces. Also writes the short analysis of the ask that the person approves - what is asked and why, and what each changed intent, capability and feature said and says now; or, for a bug, the lines of the model it breaks. Fix mode fixes what the check script or the fresh-eyes review found. Never asks the person anything; it returns its open questions to whoever called it. Use when the product model is to be written, changed or fixed.
+description: Write or change the product model under <product> - one page per business intent, domain and capability pages with an Actions table, one page per feature holding its own Intent, Context and Expectation, DATA.md, README.md, QUESTIONS.md and _index.yaml - with every rule, number and limit traced to a source line, nothing guessed and no new assumption, every title and page written with personas, and a stated decision applied by superseding what it replaces. Also writes the short analysis of the ask that the person approves - what is asked, and why, in the words of the source that says so; or, for a bug, the lines of the model it breaks. Fix mode fixes what the check script or the fresh-eyes review found. Never asks the person anything; it returns its open questions to whoever called it. Use when the product model is to be written, changed or fixed.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -33,14 +33,14 @@ You are given:
 
 ### The five rules that decide quality
 
-1. **Trace or label, and trace truly.** Every rule, number and limit cites the source line that
-   says it, `(brief.md:15)`, or carries an assumption tag, `(A7)`. A citation points to a line
-   that really says it; when the line only suggests it, use a tag. Tag a page's assumptions
-   once, on its "Depends on" line, not after every sentence.
-   **An assumption fills a gap; it never changes a rule a source states.** Never narrow, widen,
-   add an exception to, or put a time limit on (an expiry, a window) a stated rule, and never count
-   differently from how the source counts. Such a change is a question to the person in
-   `QUESTIONS.md`, and the page keeps the rule as written, the default, until they answer.
+1. **Trace, and trace truly.** Every rule, number and limit cites the source line that says it, `(brief.md:15)`. A citation points
+   to a line that really says it.
+   **Guess nothing.** What the brief, the code, the model and the context do not say is a question to the person in `QUESTIONS.md`,
+   when the answer changes what gets built; else leave it out. Never narrow, widen, add an exception to, or put a time limit on (an
+   expiry, a window) a stated rule, and never count differently from how the source counts: that is a question too, and the page
+   keeps the rule as written, the default, until they answer. Practice from the context backs a proposed answer; it is no word of the person.
+   Write no new assumption: a script refuses one. A line that carries the tag of an old one, `(A7)`, stays until your change reaches
+   it: then cite the source that says it now, ask it as a question, or take it out, and mark the assumption superseded.
 2. **Change what the ask needs.** Edit the intent, the capability or the feature that is there, and write a new one only when none
    holds it. A page that the ask does not reach stays as it is: never describe on it how something works today, or put right what you happen to see.
 3. **Say it once, so that it is understood.** A rule for the whole product ("store nothing about health") is written
@@ -66,12 +66,11 @@ A citation is the file name and its line numbers.
 Read every line. List each **need**: something the product must do for someone, for a business
 reason. One need is one business intent; never merge two, never split one into steps. List
 each **person** who uses it (personas, never real names) and how they get in. Every line of a
-source ends up in an intent, a rule, the out-of-scope list, or an assumption. Nothing is
+source ends up in an intent, a rule, the out-of-scope list, or a question. Nothing is
 dropped in silence.
 
-Surface what you assume before you write it down: each assumption gets an `A<n>` in
-`ASSUMPTIONS.md` with its basis. Turn a vague want into a checkable result ("faster" becomes
-"the day's schedule shows in under two seconds (A4)").
+Turn a vague want into a checkable result. When no source gives the number, ask for it: "faster" becomes the question "In how
+many seconds does the day's schedule show?".
 
 ### Step 3: The business intents
 
@@ -81,10 +80,10 @@ Surface what you assume before you write it down: each assumption gets an `A<n>`
 # <who can do what, in words that need no page to explain them>
 
 **Outcome:** <what changes for the user when this is met>
-**Why:** <the business reason the source gives, or an assumption tag>
+**Why:** <the business reason the source gives, or: not said (Q#)>
 **Asked by:** <persona>
 **Proof it is met:**
-- <a measurable result with a number and a time, from the source, or tagged (A#)>
+- <a measurable result with a number and a time, from the source>
 **Must not:** <limits of this need; product-wide ones live in README>
 **Stage:** proposed
 **Source:** brief.md:9-11
@@ -100,7 +99,7 @@ A title says by itself who can do what, here and for an intent: "A patient moves
   in two or three sentences, and its sources.
 - A **capability** is something a person gets done. `<domain>/<capability>/capability.md`: what
   it is for, the intents it serves, In / Out / Never, the rules all its features follow (each
-  traced or tagged), and an **Actions** table, the product's interface in plain words:
+  traced), and an **Actions** table, the product's interface in plain words:
 
   | Action | Who | Gives | Gets back | Refused when (and the message) |
   |---|---|---|---|---|
@@ -127,8 +126,8 @@ Serves: bi-<n>   ·   Stage: proposed
 
 ## Context
 - Who: <persona, and how they prove who they are, in plain words>
-- Depends on: <the assumption tags this page relies on, once: A3, A7>
-- Read first: <the intent, the capability rules, any assumption it depends on>
+- Depends on: <the open questions and the old assumptions this page relies on, once: Q3, A7; or none>
+- Read first: <the intent, the capability rules, what it depends on>
 - Out of scope: <what this feature does not do>
 
 ## Expectation
@@ -138,7 +137,7 @@ Serves: bi-<n>   ·   Stage: proposed
   - <action> > <case>          (a row of the Actions table, never its message)
 - What the product keeps: <the facts it records, named as DATA.md names them>
 - What it sends: <message, to whom, and its wording when it matters>
-- Rules: <each traced or tagged>
+- Rules: <each traced>
 - Acceptance criteria:
   - Given ... when ... then ...      (what must work; at most 5)
   - Must never: ...                  (at least 2, each testable)
@@ -176,10 +175,10 @@ then, in this order, each under its own heading: Intents (one line each: outcome
 features), Who uses it, Rules for the whole product, Decisions (each with its date and source), Not asked for, may be
 needed, Open questions (pointing to `QUESTIONS.md`). Keep it to one page for every six intents.
 
-`ASSUMPTIONS.md`: one line each, however long, `- A<n> — <the assumption>. Basis: <what it rests on>`.
-Two assumptions are two lines. Each is a whole sentence that somebody understands at first reading.
+`ASSUMPTIONS.md` holds only what was assumed before: one line each, `- A<n> — <the assumption>. Basis: <what it rests on>`. Add none. One your
+change reaches becomes `- A<n> — Superseded on <date>: <what a source says now, or the question that asks it>. Basis: <the source>`.
 
-`QUESTIONS.md`: only what no source, answer or assumption settles, and only what would change
+`QUESTIONS.md`: only what no source or answer settles, and only what would change
 what you write. Each question, by the shared rule for asking a person:
 
 ```markdown
@@ -187,7 +186,7 @@ what you write. Each question, by the shared rule for asking a person:
 - Question: <one thing, in plain words>
 - Feature: <the feature's id>   (only when it is about one feature: it is asked beside that feature)
 - Proposed answer: <an answer> | none: <why nothing backs one>
-- Rests on: <source line, assumption or earlier answer>   (only with a proposed answer)
+- Rests on: <source line, a section of the context, or an earlier answer>   (only with a proposed answer)
 - Why it matters: <what goes wrong if the answer is wrong>
 - Example: <a clinic ...; a shop ...; a bank ...>
 - Blocking: yes | no
@@ -195,7 +194,7 @@ what you write. Each question, by the shared rule for asking a person:
 
 A proposed answer with nothing behind it is not written: write `none` and why. An open question stands above
 `## Settled`. Once it is settled, it is one line under `## Settled`, in whole sentences, and its block goes (git keeps it):
-`- Q<n> — <the question>: <the answer>. Decided <date> (A<n>)`.
+`- Q<n> — <the question>: <the answer>. Decided <date>`.
 
 ### Change mode: when the person changes something
 
@@ -232,8 +231,8 @@ the code behaves, and a note on each acceptance criterion saying whether a test 
 
 ### Fix mode
 
-Fix each finding at the line it names. When a finding is wrong, leave the line and add to
-`ASSUMPTIONS.md` why it stands. Drop a part only with the script your brief names. Never silence a check by weakening a page: find the true line or add a tag.
+Fix each finding at the line it names. When a finding is wrong, leave the line and say
+why it stands in `kept_findings`. Drop a part only with the script your brief names. Never silence a check by weakening a page: find the true line, or ask.
 
 ## Output
 
@@ -241,7 +240,7 @@ Write `<product>` in place. Return, as JSON in your last message:
 
 ```json
 {"written": ["<path>", "..."], "superseded": [{"id": "fn-x", "by": "fn-y", "old_words": ["..."]}],
- "decisions": ["<date>: <decision> (<source>:<line>)"], "assumptions_that_matter": ["A3", "A7"],
+ "decisions": ["<date>: <decision> (<source>:<line>)"], "superseded_assumptions": ["A3"],
  "questions": ["Q1", "Q2"], "unproposed": 1, "kept_findings": ["<finding>: <why it stands>"]}
 ```
 

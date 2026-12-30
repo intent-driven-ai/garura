@@ -28,11 +28,7 @@ PICKS = {"product-manager": [{"sections": ["interfaces.1"]}], "fresh-eyes-review
 
 ANALYSIS = {  # what the product manager says of the clinic's first model
     "kind": "new requirement", "title": "patients book their own visits", "asked": "Patients want to book their own visits online, without phoning.",
-    "why": "The front desk is swamped with calls.", "earlier": "Nothing was built before.",
-    "changes": [{"page": "intents/bi-1.md", "title": "A patient books a visit without phoning", "said": [], "now": ["a patient books a visit without phoning"]},
-                {"page": "care/booking/capability.md", "title": "Patients book visits", "said": [], "now": ["For patients to book visits."]},
-                {"page": "care/booking/book-visit.md", "title": "A patient books a visit online", "said": [], "now": [
-                    "Given a free slot, when the patient books it, then the slot is theirs", "Must never: two patients hold the same slot"]}],
+    "why": {"says": "The front desk is swamped with calls.", "from": INPUT, "words": "the front desk is swamped"}, "earlier": "Nothing was built before.",
     "questions": ["Q1"]}
 
 
@@ -48,8 +44,14 @@ class ProductProject(RoleProject):
     """A run of /specify-product: what the person gave is kept, the product manager asks one question, then writes the model."""
 
     def start(self, **more):
+        import features
         write(os.path.join(self.run.work, "input", INPUT), model.BRIEF)
-        return super().start(**more)
+        if not os.path.exists(PRODUCT + "/ASSUMPTIONS.md"):  # from before: a run writes no new one (S12)
+            write(PRODUCT + "/ASSUMPTIONS.md", model.ASSUMPTIONS)
+            os.utime(PRODUCT + "/ASSUMPTIONS.md", (1700000000, 1700000000))
+        said = super().start(**more)
+        features.keep_given(self.run)  # as the command does, right after the start
+        return said
 
     def collect(self, said, ask=None):
         call_ = self.ask(self.lead, "How is a feature page written?", work="write down what the clinic wants", project="a clinic's booking service")
@@ -59,7 +61,7 @@ class ProductProject(RoleProject):
     def write_files(self):
         base = model.valid_model()
         for folder, _, names in os.walk(base):
-            for name in names:
+            for name in [n for n in names if n != "ASSUMPTIONS.md"]:
                 with open(os.path.join(folder, name), encoding="utf-8") as fh:
                     text = fh.read()
                 write(os.path.join(PRODUCT, os.path.relpath(os.path.join(folder, name), base)), text if self.passes or name != "README.md" else "# Clinic\n")
@@ -80,21 +82,12 @@ class ProductProject(RoleProject):
         if words is not None:
             self.say(words)
             argv = ("--answer", words) + argv
-        return call(features.main, ["answer" if words is not None else "next", "--issue-dir", self.issue, "--manifest", self.run.manifest_file, *argv])[1]
+        return call(features.main, ["refuse" if words is not None else "next", "--issue-dir", self.issue, "--manifest", self.run.manifest_file, *argv])[1]
 
     def stages(self):
         with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
             idx = yaml.safe_load(fh)
         return {e["id"]: (str(e.get("stage") or "").split() or [None])[0] for k in ("intents", "capabilities", "features") for e in idx[k]}
-
-    def features_page(self, words="yes"):
-        """After the last page, the features of each capability, answered by name (S32)."""
-        page = self.features()
-        assert page["next"] == "ask", page
-        self.show(page["page"])
-        out = self.features(words=words)
-        assert out["next"] == "go-on", out
-        return page, out
 
     def review(self, *findings, n=1):
         text = os.path.join(COMMANDS, self.command, "reference", "review-questions.md")
@@ -117,8 +110,6 @@ class ProductProject(RoleProject):
                 self.review(n=n)
         if leave_out != "stop":
             self.last_page()
-            if leave_out != "features":
-                self.features_page()
         if leave_out == "check":  # the page of an analysis runs the check itself, so it is gone only after that
             os.remove(self.run.work + "/check.json")
         if leave_out != "record":
@@ -169,6 +160,17 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
         self.assertIn("Who books for a patient who cannot?", second["show"])
         self.assertIn("interview mode", self.ice("S2") + self.skill())
 
+    def test_S12_a_hand_in_that_assumes_something_is_refused(self):
+        p = self.project("standard")
+        p.collect(p.started)
+        prompt = p.choices()[1]["prompt"]
+        p.ask(p.lead, work="write down what the clinic wants", project="a clinic's booking service")
+        p.write_files()
+        p.agent(p.lead, prompt, [("Read", {"file_path": prompt.split()[1]})])
+        code, out = p.cli("hand-in", "--role", p.lead, text=p.done(assumptions=[{"says": "Nobody books at night", "rests_on": PRODUCT + "/README.md"}]))
+        self.assertNotEqual(code, 0)
+        self.assertIn("leave `assumptions` out: this work assumes nothing", str(out))
+
     def test_S20_each_start_says_its_model_and_effort(self):
         p = self.project("standard")
         self.assertEqual((p.started["agent"], p.started["model"], p.started["effort"]), ("product-manager", "opus", "xhigh"))
@@ -193,36 +195,28 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
         p.write_it(p.choices()[1]["prompt"])
         out = p.cli("page")[1]
         self.assertEqual(out["next"], "ask")
-        self.assertLessEqual(len(out["show"].split()), 600)
+        self.assertNotRegex(out["show"], r"\d+ more lines?")  # every changed line is shown, whatever the length
         self.assertIn("### Q1: How large is the late cancellation fee?", out["show"])
         self.assertIn("- Answer: none proposed, because no source backs a number", out["show"])
         self.assertNotIn("how it is built", out["show"])
         approve = out["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("It confirms no feature", approve)
+        self.assertIn("To refuse a feature, say in the same reply which one and why", approve)
         self.assertIn("- the business intent Patients book (bi-1)", approve)
         self.assertIn("- the capability Booking (cap-booking)", approve)
-        self.assertNotIn("fn-book-visit", approve)
+        self.assertIn("- the feature Book a visit (fn-book-visit)", approve)
         self.assertTrue(p.last_page()["ok"])
-        self.assertEqual(p.stages(), {"bi-1": "confirmed", "cap-booking": "confirmed", "fn-book-visit": "proposed"})  # S5: only what it named
+        self.assertEqual(p.stages(), {"bi-1": "confirmed", "cap-booking": "confirmed", "fn-book-visit": "confirmed"})  # S5, S32: what it named, its features too
+        self.assertIn("for bi-1, cap-booking, fn-book-visit", open(p.issue + "/evidence/approvals.md", encoding="utf-8").read())
 
-    def test_S32_from_a_brief_each_capabilitys_features_come_after_the_last_page_and_only_a_named_yes_confirms_one(self):
+    def test_S32_from_a_brief_one_yes_confirms_the_features_too_and_no_page_asks_about_them_again(self):
         p = self.project("standard")
         p.collect(p.started)
         p.write_it(p.choices()[1]["prompt"])
-        p.last_page()
-        page = p.features()
-        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "features-cap-booking-1"))
-        self.assertIn("- **F1 Book a visit**: A patient books a free slot with a physiotherapist, and never a slot that is taken.", page["show"])
-        self.assertNotIn("test proves", page["show"])  # from a brief there is no test to speak of
-        p.show(page["page"])
-        out = p.features("--feature", "F1=no", words="F1: no")
-        self.assertFalse(out["ok"])
-        self.assertIn("only with a reason", out["plain"])
-        self.assertEqual(p.stages()["fn-book-visit"], "proposed")
-        out = p.features("--feature", "F1=yes", words="F1: yes")
-        self.assertEqual(out["next"], "go-on")
-        self.assertEqual(p.stages()["fn-book-visit"], "confirmed")
+        self.assertTrue(p.last_page()["ok"])
+        out = p.features()
+        self.assertEqual((out["next"], p.stages()["fn-book-visit"]), ("go-on", "confirmed"))
         self.assertIn("Every part of the model was confirmed or dropped by name", out["plain"])
+        self.assertFalse([f for f in os.listdir(p.work) if f.startswith("features-")])
 
     def test_S10_with_the_stop_off_the_interview_still_asks_and_nothing_is_confirmed(self):
         p = self.project("standard", settings={"specify-product": "off"})

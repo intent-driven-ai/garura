@@ -14,6 +14,7 @@
 
 ## An assumption
 - Facts: one line, with what it rests on [5].
+- States: there since before 2026-12-30 -> backed by a source, asked of the owner, or gone, once a change reaches it; no new one is written [350].
 
 ## The map of a product that exists
 - Facts: each repository with the commit read, each capability with its ways in, the code behind it, its tests and its documents, and what was left out and why [7].
@@ -148,10 +149,11 @@
 - Facts: a short title, a body saying what the person did, saw and expected, in their words, and the type Bug or the label bug [64]; recommended, R71: the story whose work brought it in, as its parent, and its severity [277].
 
 ## An analysis of a change
-- Facts: its opening, two or three sentences on what the person approves [339]; for findings fixed together, which ones [340]; the open questions, after its parts [333].
-- For a new requirement, all seven parts [343] [347]: Expectations; Context; Where it came from, with the commits and issues and what they decided [345]; Changes to the intent; The approach, first the gap; The blast radius; Assumptions, each marked as suggested by a source or made up [332].
-- For a fix: what is wrong and why; where it came from, with the commit, its date, its issue and why nobody noticed, or what was looked at [344]; what will change; the new tests, and each test that is rewritten; what the analyst assumed; any other part only when the fix needs it [348].
-- States: analysed -> shown -> approved, by the person's explicit yes, kept with their words, who and when; shown -> put right -> shown again, when the person says what is wrong (A92); approved -> still approved in a later run, on the same computer, while it is word for word the same (A89) [349]; approved -> asked again, when the analysis changes [334]. With the stop of /specify-product off: analysed -> shown, and the parts of the model stay proposed (A90). A fix always waits [346].
+- Facts: for findings fixed together, which ones [340]; the open questions, after its parts [333].
+- For a change of the model (a new requirement, an enhancement or a change of mind): what is asked, and what kind of ask it is [351]; why it is needed, with the source of the reason and its words, or that nothing says why [352]; what was done and decided about it before [351]; each line of the model that changed, as it was and as it is now [353].
+- For a change of the model that is shown again after a correction: the person's words; each changed line as the person last saw it; and which lines changed since then, each as "after your correction" or, when the change was undone, as "taken back" [354].
+- For a fix: its opening, two or three sentences on what the person approves [339]; what is wrong and why; where it came from, with the commit, its date, its issue and why nobody noticed, or what was looked at [344]; what will change; the new tests, and each test that is rewritten; what the analyst assumed; any other part only when the fix needs it [348].
+- States: analysed -> shown -> approved, by the person's explicit yes, kept with their words, who and when; shown -> put right -> shown again, when the person says what is wrong (A92); approved -> still approved in a later run, on the same computer, while it is word for word the same [349]; approved -> asked again, when the analysis changes [334]. With the stop of /specify-product off: analysed -> shown, and the parts of the model stay proposed (A90). A fix always waits [346].
 - Who may see it: the person, all of it; in a fix, the test writer and the builder, each only its part [336]. The agents of /build-work get none of it [342].
 - Where it is kept: in the issue's folder (A87).
 
@@ -555,7 +557,7 @@ The phases [293]:
 | Phase | Commands | Usual tasks | Found while working |
 |---|---|---|---|
 | 1. Product: what is wanted | /specify-product, its start | Open the issue. Keep what the person gave, word for word. | Each interview question. The choice between options, when it is still an idea. The yes to the restated need. |
-| 2. Spec: what the product must do | /specify-product | Research the subject. Write the needs. Write the capabilities and features. Write the data. Fresh eyes compare it with what was given. Yes to the model. Yes to the features. | One task per capability. One yes per capability's features. Each open question. Fixing what fresh eyes found. |
+| 2. Spec: what the product must do | /specify-product | Research the subject. Write the needs. Write the capabilities and features. Write the data. Fresh eyes compare it with what was given. Yes to the model, with its features. | One task per capability. From code, one yes per capability's features. Each open question. Fixing what fresh eyes found. |
 | 3. Design: how it looks, and how it is built | /design-ux, /design-tech | Screens: design them, fresh eyes check them, draw the pages to click through, yes. Technical: settle what is still open, write the design, set the quality bar, record the decisions that are hard to undo, fresh eyes check it, yes. | One task per flow. One per open area, such as data or sign-in. One per decision record. |
 | 4. Code: built, reviewed and merged | /shape-work, /build-work, /fix-work, /review-work, /merge-work | Plan: cut the branch, commit the model and the design, split the work into tasks, fresh eyes check the plan, write the hidden tests, yes. Build: the tasks of the plan, then all tests and the quality bar. Review: open the pull request, the reviews, the verdict. Merge: commit what is left, write the rollback plan, yes, merge, clean up. | Each build task and checkpoint, with its size. Each finding that must be fixed. Each review the session started itself [308]. |
 | | /fix-work, in place of plan and build | Find the cause. Yes to the analysis. Write the failing test. Fix the cause. Run the checks. Commit. | A question when the cause needs a decision. |
@@ -570,7 +572,7 @@ The steps of each command as they stand today, by their short names; housekeepin
 
 | Command | Step: what the panel calls it | Housekeeping |
 |---|---|---|
-| /specify-product | input: Keep what you gave. model: Write the needs, features and data. map: Map what the product does today. map-stop: Your yes to the map. capabilities: Write each capability. review, second-review: Fresh eyes. stop: Your yes to the model. features: Your yes to the features. | check, record |
+| /specify-product | input: Keep what you gave. model: Write the needs, features and data. map: Map what the product does today. map-stop: Your yes to the map. capabilities: Write each capability. review, second-review: Fresh eyes. stop: Your yes to the model. | check, record |
 | /design-ux | design: Design the screens. no-surface: Say why there is no screen. flows: Write each flow. wires: Draw the screens in text. review, second-review: Fresh eyes. pages-to-open: Draw the pages to click through. stop: Your yes to the screens. | fingerprint, check, record |
 | /design-tech | design: Write the technical design. bar: Set the quality bar. review, second-review: Fresh eyes. stop: Your yes to the design. | fingerprint, check, record |
 | /shape-work | docs: Commit the model and the design. plan: Split the work into tasks. review, second-review: Fresh eyes. eval: Write the hidden tests. stop: Your yes to the plan. | snapshot, guard, check, mark, record |
@@ -580,6 +582,8 @@ The steps of each command as they stand today, by their short names; housekeepin
 | /merge-work | changelog: Write the changelog line [305]. files: Commit what is left. files-yes: Your word on files nobody can place. review: the Review part. ready: Check that it is ready. plan: Write the rollback plan. stop: Your yes to the merge. accept: Record what you accepted. merge: Merge. clean-after: Clean up. | clean, need, record |
 | /validate-work | plan: Choose the checks. functional: Hidden tests. own-tests: The project's own tests. performance, accessibility, security: one task each. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | names, record |
 | /learn-work | collect: Collect what happened. lessons: Draft the lessons. judge: Judge what is worth learning. judge-model: Ask what the product model needs. stop: Your yes to what is learned. write: Save the lessons. decisions: Draft the decision records. model: Put the product model right. uat: Your sign-off [305]. | check, record |
+
+One yes to a change of the model confirms its features too [355]. For a model written from code, one yes per capability's features stays [356].
 
 Six tasks have no step in a command; each is done when what it leaves is there [296]:
 - Open the issue: the issue exists.
@@ -913,7 +917,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [329] person: statement-2026-12-28-features-19-to-26.md:7
 - [330] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:29
 - [331] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:44
-- [332] person: statement-2026-12-29.md:10
 - [333] person: statement-2026-12-29.md:11
 - [334] person: statement-2026-12-29.md:18
 - [335] person: statement-2026-12-29.md:19
@@ -923,10 +926,14 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [339] person: statement-2026-12-29-corrections.md:9
 - [340] person: statement-2026-12-29-corrections.md:7
 - [342] person: statement-2026-12-29-corrections.md:5
-- [343] person: statement-2026-12-29-where-it-came-from.md:6
 - [344] person: statement-2026-12-29-where-it-came-from.md:7
-- [345] person: statement-2026-12-29-where-it-came-from.md:8
 - [346] person: statement-2026-12-30.md:14
-- [347] person: statement-2026-12-30.md:13
 - [348] person: statement-2026-12-30.md:12
 - [349] person: statement-2026-12-30.md:17
+- [350] person: statement-2026-12-30-design.md:14, 18
+- [351] document: garura:df89daaa:docs/adr/086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md:23-27
+- [352] person: statement-2026-12-30-design.md:10-12
+- [353] person: statement-2026-12-30-design.md:13, 19
+- [354] person: statement-2026-12-30-design.md:20
+- [355] person: statement-2026-12-30-one-yes.md:7-9
+- [356] person: issue-1283.md:17

@@ -84,91 +84,97 @@ class ThePartsOfAFix(unittest.TestCase):
 
 
 class WhatWasAsked(unittest.TestCase):
-    """What was asked of the product (#1277): the parts of its page, and what tells it from a fix."""
-    ASK = {"kind": "enhancement", "title": "moving a visit", "asked": "Patients want to move a visit.", "why": "They phone for it.", "earlier": "Nothing was done.",
-           "changes": [{"page": "care/booking/move.md", "title": "A patient moves a visit", "said": ["Given x (brief.md:3), then y [4]"], "now": ["Given x, then z (A3)"]},
-                       {"page": "intents/bi-1.md", "title": "A patient books alone", "said": [], "now": ["a patient books or moves"]}],
-           "changed": {"pages": {"care/booking/move.md": {"title": "x", "new": False, "lines": ["Given x, then z (A3)", "one more"]},
-                                 "DATA.md": {"title": "What the product keeps", "new": False, "lines": ["a fact"]}}, "assumptions": ["A3"]}}
+    """What was asked of the product (#1277, #1282): the parts of its page, and what tells it from a fix."""
+    ASK = {"kind": "enhancement", "title": "moving a visit", "asked": "Patients want to move a visit.", "earlier": "Nothing was done.",
+           "why": {"says": "They phone for it.", "from": "issue-9.md", "name": "Issue #9 says", "words": "the phone rings all morning"},
+           "changed": {"pages": {"care/booking/move.md": {"title": "x", "rows": [["Given x, then y", "Given x, then z", ""]]},
+                                 "DATA.md": {"title": "What the product keeps", "rows": [[None, "a fact", "Visit"]]}},
+                       "tree": [{"id": "bi-1", "title": "A patient books alone", "deep": 0, "page": None, "also": []},
+                                {"id": "fn-move", "title": "Move a visit", "deep": 1, "page": "care/booking/move.md", "also": []}]}}
 
-    def test_the_page_goes_from_intents_to_features_with_what_each_said_and_says_now(self):
+    def test_S33_the_page_says_why_and_then_what_changes_in_a_tree_and_below_it(self):
         parts = analysis.page_parts(self.ASK)
-        self.assertEqual([n for n, _ in parts], ["Changes to business intents", "Changes to features", "What else changed"])
-        self.assertEqual(dict(parts)["Changes to features"], "**A patient moves a visit**\n- It said: Given x, then y.\n- Now it says: Given x, then z.\n- 1 more line of its page changed.")
-        self.assertEqual(dict(parts)["What else changed"], "- What the product keeps: 1 more line changed.\n- 1 thing was assumed, each marked as an assumption in the product model.")
+        self.assertEqual([n for n, _ in parts], ["Why is this needed", "What changes in the product model"])
+        self.assertEqual(parts[0][1], "They phone for it.\n\n- Issue #9 says: \"the phone rings all morning\"")
+        tree, below = parts[1][1].split("### Below the tree\n")
+        self.assertIn("  bi-1  A patient books alone (no change)\n    \u2514\u2500 fn-move  Move a visit\n", tree)
+        self.assertRegex(tree, r"(?m)^-\s+was:  Given x, then y$")
+        self.assertIn("  What the product keeps\n    Visit\n      new:  a fact", below)
 
-    def test_the_opening_says_what_kind_it_is_what_is_asked_and_why(self):
-        self.assertEqual(analysis.opening(self.ASK), "**Enhancement.** Patients want to move a visit.\n\n- Why: They phone for it.\n- Done before: Nothing was done.")
+    def test_S33_when_no_source_says_why_the_page_says_so(self):
+        self.assertEqual(dict(analysis.page_parts(dict(self.ASK, why=None)))["Why is this needed"], "Nothing says why this is needed.")
+        self.assertEqual(analysis.ask_problems(dict(self.ASK, why=None)), [])
 
-    def test_the_yes_covers_each_changed_line_also_one_the_page_only_counts(self):
+    def test_S33_an_analysis_that_is_silent_on_the_reason_or_gives_one_with_no_source_is_refused(self):
+        silent = {k: v for k, v in self.ASK.items() if k != "why"}
+        for a in (silent, dict(self.ASK, why="They phone for it."), dict(self.ASK, why={"says": "They phone for it."})):
+            self.assertIn("does not say why it is needed, where that is said", " ".join(analysis.ask_problems(a)))
+
+    def test_the_opening_says_what_kind_it_is_and_what_is_asked(self):
+        self.assertEqual(analysis.opening(self.ASK), "**Enhancement.** Patients want to move a visit.\n\n- Done before: Nothing was done.")
+
+    def test_S33_the_yes_ends_with_any_changed_line_and_not_with_a_mark_or_another_layout(self):
         other = copy.deepcopy(self.ASK)
-        other["changed"]["pages"]["care/booking/move.md"]["lines"][1] = "another"
-        self.assertEqual(analysis.page_parts(self.ASK), analysis.page_parts(other))
+        other["changed"]["pages"]["DATA.md"]["rows"][0][1] = "another fact"
         self.assertNotEqual(analysis.digest(self.ASK), analysis.digest(other))
+        self.assertNotEqual(analysis.digest(self.ASK), analysis.digest(dict(self.ASK, why=None)))
+        self.assertEqual(analysis.digest(self.ASK), analysis.digest(dict(self.ASK, since={"said": ["- \"x\""], "marks": {"DATA.md": [0]}})))
 
     def test_the_words_a_person_reads_first_name_no_file(self):
-        self.assertIn("name the file book.py", " ".join(analysis.ask_problems(dict(self.ASK, asked="book.py changes."))))
-        for key in ("why", "earlier"):
-            self.assertIn("name the file book.py", " ".join(analysis.ask_problems(dict(self.ASK, **{key: "book.py is slow."}))))
+        for more in ({"asked": "book.py changes."}, {"earlier": "book.py is slow."}, {"why": dict(self.ASK["why"], says="book.py is slow.")}):
+            self.assertIn("name the file book.py", " ".join(analysis.ask_problems(dict(self.ASK, **more))))
 
-    def test_words_in_another_form_are_refused_and_never_left_off_the_page(self):
-        self.assertIn("writes said or now of x.md", " ".join(analysis.ask_problems(dict(self.ASK, changes=[{"page": "x.md", "now": "one text"}]))))
+    def test_S33_nobody_picks_the_lines(self):
+        self.assertIn("leave `changes` out", " ".join(analysis.ask_problems(dict(self.ASK, changes=[]))))
 
 
 class TheSecondPage(unittest.TestCase):
-    """#1280: the page that is shown again says what is different as a person reads it, and no raw line of the model."""
+    """S18: the page that is shown again has the person's words above the tree and a mark on each line that is not as they saw it."""
 
-    def again(self, **more):
-        now = copy.deepcopy(dict(WhatWasAsked.ASK, **more))
-        return "\n".join(analysis.seen_again(analysis.lines_seen(WhatWasAsked.ASK), analysis.lines_seen(now)))
-
-    def test_defect_1280_only_lines_the_person_saw_are_compared_each_with_its_part(self):
-        changes = copy.deepcopy(WhatWasAsked.ASK["changes"])
-        changes[0]["now"] = ["Given x, then w (A3)"]
-        said = self.again(changes=changes)
-        self.assertEqual(said, "- A patient moves a visit. It said: Given x, then z. Now: Given x, then w.")
-        self.assertNotIn("more line", self.again(changed={"pages": {"care/booking/move.md": {"title": "x", "lines": ["a", "b", "c"]}}, "assumptions": []}))
-
-    def test_defect_1280_lines_in_another_order_are_no_change_that_the_page_only_counts(self):
+    def setUp(self):
         folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
-        run = type("Run", (), {"root": folder, "work": "", "data": {"started": 1}})
-        ask = copy.deepcopy(WhatWasAsked.ASK)
-        ask["changes"][0]["now"] = ["Given one, then two", "Given three, then four"]
-        analysis.keep_shown(run, ask)
-        self.assertEqual(analysis.changed_since_shown(run, ask), ["Nothing changed since you saw this page."])
-        ask["changes"][0]["now"].reverse()
-        self.assertEqual(analysis.changed_since_shown(run, ask), [analysis.OTHER_ORDER])
-        ask["changes"][0]["now"].reverse()
-        ask["changed"]["pages"]["DATA.md"]["lines"] = ["another fact"]
-        self.assertEqual(analysis.changed_since_shown(run, ask), [analysis.COUNTS_ONLY])
+        self.run_ = type("Run", (), {"root": folder, "work": "", "data": {"started": 1}})
+        self.ask = copy.deepcopy(WhatWasAsked.ASK)
 
-    def test_defect_1280_a_line_of_a_must_not_list_keeps_its_heading(self):
-        page = "**Must not:**\n- Write to the wall [8].\n- Show the model [1]. It went.\n**Stage:** proposed\n- Expectation:\n  - Rules:\n    - Pay once.\n- Out of scope:\n  - people\n- What it sends: nothing\n\n- When it is refused:\n\n  - no slot\n- Kept: the visit\n"
-        under = analysis.under_a_limit(page)
-        self.assertEqual((under[analysis.flat("Write to the wall [8].")], under[analysis.flat("Show the model.")]), ("Must not", "Must not"))
-        for free in ("Pay once.", "What it sends: nothing", "Kept: the visit"):
-            self.assertNotIn(analysis.flat(free), under)
-        self.assertEqual((under["people"], under["no slot"]), ("Out of scope", "When it is refused"))
-        ask = copy.deepcopy(WhatWasAsked.ASK)
-        ask["changes"][1]["now"] = ["Show the model [1]."]
-        ask["changed"]["pages"]["intents/bi-1.md"] = {"title": "x", "lines": ["- Show the model [1]."], "under": under}
-        self.assertIn("- It says: Must not: Show the model.", dict(analysis.page_parts(ask))["Changes to business intents"])
+    def part(self, *said, yes=None):
+        a = dict(self.ask, since=analysis.since_shown(self.run_, self.ask, list(said), yes))
+        return dict(analysis.page_parts(a))["What changes in the product model"], analysis.opening(a), a
 
-    def test_defect_1280_a_line_that_moved_out_of_such_a_list_has_the_heading_only_where_it_stood(self):
-        ask = copy.deepcopy(WhatWasAsked.ASK)
-        ask["changes"][0].update(said=["Pay by cash."], now=["Pay by cash."])
-        ask["changed"]["pages"]["care/booking/move.md"].update(under_then={"pay by cash": "Out of scope"}, under={})
-        text = dict(analysis.page_parts(ask))["Changes to features"]
-        self.assertIn("- It said: Out of scope: Pay by cash.\n- Now it says: Pay by cash.", text)
+    def test_S18_the_first_page_marks_nothing_and_has_no_part_on_what_changed_since(self):
+        self.assertEqual(analysis.since_shown(self.run_, self.ask), {})
 
-    def test_defect_1280_a_part_that_is_replaced_now_or_an_old_line_quoted_anew_is_said(self):
-        pages = copy.deepcopy(WhatWasAsked.ASK["changed"])
-        pages["pages"]["care/booking/move.md"]["replaced"] = True
-        self.assertEqual(self.again(changed=pages), "- A patient moves a visit. New: This part is replaced.")
-        changes = copy.deepcopy(WhatWasAsked.ASK["changes"])
-        changes[0]["said"] = ["Never do z"]
-        self.assertIn("It said: Never do z.", self.again(changes=changes))
+    def test_S18_the_words_stand_once_above_the_tree_and_the_line_has_its_mark_also_when_it_is_shown_a_third_time(self):
+        analysis.keep_shown(self.run_, self.ask)
+        self.ask["changed"]["pages"]["care/booking/move.md"]["rows"][0][1] = "Given x, then w"
+        self.ask["asked"] = "Patients want to move a visit at once."
+        self.ask["why"]["says"] = "They phone for it each day."
+        for _ in range(2):
+            part, opening, _a = self.part('- "not z, w"')
+            self.assertLess(part.index('- "not z, w"'), part.index("bi-1"))
+            self.assertEqual(part.count("not z, w"), 1)
+            self.assertIn("now (after your correction):  Given x, then w", part)
+            self.assertIn("at once. (after your correction)", opening)
+            self.assertTrue(dict(analysis.page_parts(_a))["Why is this needed"].endswith("(after your correction)"))
+            self.assertNotIn("new (after", part)
+            analysis.keep_shown(self.run_, self.ask)
+
+    def test_S18_a_change_that_went_back_is_marked_taken_back(self):
+        analysis.keep_shown(self.run_, self.ask)
+        self.ask["changed"]["pages"]["DATA.md"]["rows"] = []
+        self.assertIn("taken back: a fact", self.part()[0])
+
+    def test_S18_a_page_shown_in_another_form_is_said_and_marks_nothing(self):
+        with open(os.path.join(self.run_.root, "shown.json"), "w", encoding="utf-8") as fh:
+            json.dump({"started": 1, "analysis": "x", "lines": []}, fh)
+        self.assertIn("had another form", self.part()[0])
+
+    def test_S33_after_a_yes_it_is_compared_with_the_page_the_yes_was_given_to(self):
+        analysis.keep_shown(self.run_, self.ask, analysis.APPROVED)
+        self.ask["changed"]["pages"]["DATA.md"]["rows"][0][1] = "a fact and one more"
+        part = self.part(yes="2026-12-30")[0]
+        self.assertIn("You said yes on 2026-12-30.", part)
+        self.assertIn("new (after your correction):  a fact and one more", part)
 
 
 class WhereItCameFrom(unittest.TestCase):

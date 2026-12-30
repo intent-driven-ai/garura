@@ -62,7 +62,9 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [083](083-garuras-home-and-the-teams-code-may-be-apart-and-an-executor-is-one-issue-in-one-repository.md) | Garura's Home and the Team's Code May Be Apart, and an Executor Is One Issue in One Repository | Accepted |
 | [084](084-an-executor-finishes-its-own-work-and-the-orchestrator-only-orchestrates.md) | An Executor Finishes Its Own Work, and the Orchestrator Only Orchestrates | Accepted |
 | [085](085-a-person-approves-one-analysis-of-a-change-in-seven-parts-before-anything-is-built.md) | A Person Approves One Analysis of a Change, in Seven Parts, Before Anything Is Built | Accepted; amended in part by 086 |
-| [086](086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md) | The Product Manager Hands Over a Short Page of What Changes in the Product Model | Accepted |
+| [086](086-the-product-manager-hands-over-a-short-page-of-what-changes-in-the-product-model.md) | The Product Manager Hands Over a Short Page of What Changes in the Product Model | Accepted; amended in part by 087 |
+| [087](087-the-page-to-approve-says-why-and-shows-every-changed-line-in-the-tree-of-the-product-model.md) | The Page to Approve Says Why, and Shows Every Changed Line in the Tree of the Product Model | Accepted |
+| [088](088-one-yes-to-the-page-with-the-tree-also-confirms-its-features.md) | One Yes to the Page With the Tree Also Confirms Its Features | Accepted |
 
 ## Retired
 

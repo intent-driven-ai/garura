@@ -15,7 +15,7 @@ Garura's rules and practice as the copies gathered for the run: the command give
 
 | Skill | What it writes | Used by |
 |-------|----------------|---------|
-| `author-product-spec` | The product model under `<product>`: business intents, domains, capabilities with Actions tables, feature pages with Intent, Context and Expectation, `DATA.md`, assumptions, questions and `_index.yaml`, every rule traced or labelled, every title and page written with personas; and the short analysis of what was asked, from which a script makes the page a person approves | `specify-product` |
+| `author-product-spec` | The product model under `<product>`: business intents, domains, capabilities with Actions tables, feature pages with Intent, Context and Expectation, `DATA.md`, questions and `_index.yaml`, every rule traced to its source and nothing guessed, every title and page written with personas; and the short analysis of what was asked, from which a script makes the page a person approves | `specify-product` |
 | `propose-intent-options` | For a raw idea: a "How might we" statement and 5 to 8 variations, then 2 or 3 directions, then a one-pager | `specify-product` (refine mode) |
 | `author-ux-design` | The source of each flow, with each screen's four states and the accessibility floor, from which a script draws the pages; the page of screens drawn in text; the design-system page; or the one page that says there is no screen | `design-ux` |
 | `author-tech-design` | `<arch>/DESIGN.md`: stack with sources, structure, storage, one interface per action, error codes, retries, tests, what someone running it will ask and what answers it, and risks | `design-tech` |

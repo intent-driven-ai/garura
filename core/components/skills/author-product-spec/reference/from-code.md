@@ -46,7 +46,7 @@ commit of each repository the page cites:
 - [3] document: shop:docs/ordering.md:4
 ```
 
-Every rule and every acceptance criterion cites at least one number or carries a tag (A3, Q2). A claim from code with no
+Every rule and every acceptance criterion cites at least one number or carries the tag of an open question (Q2) or of an old assumption (A3); you add no new assumption. A claim from code with no
 file and line is not written.
 
 ## Earlier answers hold for the whole model

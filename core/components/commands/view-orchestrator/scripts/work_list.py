@@ -75,6 +75,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
+import approvals  # noqa: E402
 import copies  # noqa: E402
 import issue_id  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
@@ -490,7 +491,9 @@ def recorded(trees, issue, names):
             cause = "\n".join(map(read_text, sorted(glob.glob(os.path.join(glob.escape(folder), places.in_issue("context"), "fix-work*", "analysis.json")))))  # one for each repository
             parts = re.findall(r'"feature"\s*:\s*\{\s*"id"\s*:\s*"(fn-[a-z0-9-]+)"', cause)
         if not parts:
-            parts = re.findall(r"\bfeatures-(cap-[a-z0-9-]+?)-\d+\b", read_text(os.path.join(tree, approvals_of(tree, issue))))
+            yes = [e["by"] for e in approvals.read(text=read_text(os.path.join(tree, approvals_of(tree, issue)))) if e["command"] == "specify-product"]
+            parts = re.findall(r"(?<![\w-])fn-[a-z0-9-]+", "\n".join(yes)) or re.findall(r"\bfeatures-(cap-[a-z0-9-]+?)-\d+\b", "\n".join(yes)) or re.findall(
+                r"(?<![\w-])cap-[a-z0-9-]+", "\n".join(yes))
         if parts:
             return of_product(parts, product, names)
     return []

@@ -32,7 +32,7 @@ address, or UNVERIFIED.
 say otherwise>", "matters": "<what goes wrong otherwise>", "example": "<other kinds of product>", "rests_on": "<what your proposal comes from>"}`. The proposal names a value, never "tell us", a question back or "once it is
 known". A question a person settled is never asked again: work by its answer.
 
-**`assumptions`**: at most three, your own reading of something the files do say and a choice rests on:
+**`assumptions`** (never from the product manager, who assumes nothing): at most three, your own reading of something the files do say and a choice rests on:
 `{"says": "<your reading>", "rests_on": "<product>/x.md:12"}`. What no file says outright and would change a choice (the country, the
 size, who runs it) is a question, never an assumption; a currency, a language or a phone format is no country.
 

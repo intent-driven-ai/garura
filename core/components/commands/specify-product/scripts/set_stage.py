@@ -10,8 +10,8 @@ Usage:
 Nothing is confirmed that the person did not name (S5, S32): there is no way to confirm every proposed part at once.
 
 --approve is the person's yes to the last page (handoff.py runs it). It confirms exactly the parts that page named, as
-features.py kept them in <W>/last-named.json when it made the page: from a brief, the business intents and capabilities
-(their features come next, each by name, on a page of their own); from code, nothing new, since each capability and each
+features.py kept them in <W>/last-named.json when it made the page: from a brief, the business intents, the capabilities and
+the features of the change, less those the person refused in the same reply; from code, nothing new, since each capability and each
 feature was confirmed by name on its own page. Then each business intent whose live capabilities in _index.yaml (its
 `intents:`) are all confirmed is confirmed with them, and recorded in <evidence>/approvals.md with the approvals of those
 capabilities (S5): from code, the person's yes on each capability's page; from a brief, the yes to the last page. An intent
@@ -45,7 +45,7 @@ import places  # noqa: E402
 import stop_page  # noqa: E402
 
 KINDS = ("intents", "capabilities", "features")
-STAGE_LINE = re.compile(r"(\**Stage:\**\s*)[a-z]+(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
+STAGE_LINE = re.compile(r"(?m)^([ \t]*(?:[-*][ \t]+)?(?:\**Serves:[^\n]*?)?\**Stage:\**[ \t]*)(?:proposed|confirmed|dropped|superseded)\b(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
 
 
 class Refused(Exception):
@@ -110,6 +110,47 @@ def apply(product, stage, date, ids, why=""):
         with open(index_path, "w", encoding="utf-8") as fh:
             yaml.safe_dump(idx, fh, sort_keys=False, allow_unicode=True)
     return list(ids)
+
+
+def reopen(product, ids):
+    """A confirmed part whose page a run changed waits for the person's word again: proposed, on its page and in the index. Returns those it changed."""
+    path = os.path.join(product, "_index.yaml")
+    with open(path, encoding="utf-8") as fh:
+        idx = yaml.safe_load(fh) or {}
+    done = [e for k in KINDS for e in idx.get(k) or [] if isinstance(e, dict) and e.get("id") in ids and stage_word(e) == "confirmed"]
+    for e in done:
+        e["stage"] = "proposed"
+        page = os.path.join(product, str(e.get("page")))
+        if os.path.isfile(page):
+            with open(page, encoding="utf-8") as fh:
+                text = fh.read()
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write(STAGE_LINE.sub(lambda m: m.group(1) + "proposed", text, count=1))
+    if done:
+        with open(path, "w", encoding="utf-8") as fh:
+            yaml.safe_dump(idx, fh, sort_keys=False, allow_unicode=True)
+    return [e["id"] for e in done]
+
+
+def back_to(product, then):
+    """{id: (its entry, its page) as they were}: a part that is only proposed because its page had changed, and says what it said again, has its yes back."""
+    path = os.path.join(product, "_index.yaml")
+    with open(path, encoding="utf-8") as fh:
+        idx = yaml.safe_load(fh) or {}
+    done = [e for k in KINDS for e in idx.get(k) or [] if isinstance(e, dict) and e.get("id") in then and stage_word(e) == "proposed"]
+    for e in done:
+        was, text = then[e["id"]]
+        e["stage"] = was["stage"]
+        page, line = os.path.join(product, str(e.get("page"))), STAGE_LINE.search(text)
+        if line and os.path.isfile(page):
+            with open(page, encoding="utf-8") as fh:
+                now = fh.read()
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write(STAGE_LINE.sub(lambda m: m.group(1) + line.group(0)[len(line.group(1)):], now, count=1))
+    if done:
+        with open(path, "w", encoding="utf-8") as fh:
+            yaml.safe_dump(idx, fh, sort_keys=False, allow_unicode=True)
+    return [e["id"] for e in done]
 
 
 def stage_word(entry):
@@ -219,19 +260,52 @@ def main(argv):
             return refuse(str(exc))
     if a.approve:  # the check alone runs after the yes: no agent, and no second review (S5)
         import check_product_model
-        out["settled"] = settle(a.product, a.date, only=asked_on_last_page(a.issue_dir) if a.issue_dir else None)
+        out["settled"] = settle(a.product, a.date, only=asked_on_last_page(a.issue_dir) if a.issue_dir else None, issue_dir=a.issue_dir)
         found = check_product_model.check(a.product)
         out.update(ok=found["ok"], errors=found["errors"])
     print(json.dumps(out))
     return 0 if out["ok"] else 1
 
 
-def settle(product, date, only=None, answers=None):
+WRITTEN = "decided.json"
+
+
+def decide(product, said, issue_dir=None):
+    """One line for each decision under README's Decisions, when it has that part. Of a run (`issue_dir`) they are kept beside it, word for word: the
+    person knows them, so they bring no page back (features.py)."""
+    readme = os.path.join(product, "README.md")
+    if not said or not os.path.isfile(readme):
+        return
+    with open(readme, encoding="utf-8") as fh:
+        words = fh.read()
+    found = re.search(r"(?m)^##\s+Decisions\s*$", words)
+    if found:
+        nxt = re.search(r"(?m)^##\s", words[found.end():])
+        at = found.end() + nxt.start() if nxt else len(words)
+        words = words[:at].rstrip("\n") + "\n" + "".join("- %s\n" % line for line in said) + ("\n" if nxt else "") + words[at:]
+        with open(readme, "w", encoding="utf-8") as fh:
+            fh.write(words)
+        if issue_dir:
+            path = os.path.join(places.path("context", issue_dir=issue_dir.rstrip("/")), "specify-product", WRITTEN)
+            before = written_by_script(path)
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(before + list(said), fh, indent=1, ensure_ascii=False)
+
+
+def written_by_script(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return list(json.load(fh))
+    except (OSError, ValueError):
+        return []
+
+
+def settle(product, date, only=None, answers=None, issue_dir=None):
     """Each open question with a proposed answer, settled as proposed: one line at the top of Settled, and one under README's
     Decisions. A question's block goes from wherever it stands, above or below Settled. `only` limits it to those questions;
     `answers` ({Q4: the person's words}) settles a question as the person answered it."""
     answers = answers or {}
-    path, readme = os.path.join(product, "QUESTIONS.md"), os.path.join(product, "README.md")
+    path = os.path.join(product, "QUESTIONS.md")
     if not os.path.isfile(path):
         return []
     with open(path, encoding="utf-8") as fh:
@@ -258,16 +332,7 @@ def settle(product, date, only=None, answers=None):
     text = body.rstrip("\n") + "\n\n## Settled\n" + "".join(line + "\n" for line in lines) + rest
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text.rstrip("\n") + "\n")
-    if os.path.isfile(readme):
-        with open(readme, encoding="utf-8") as fh:
-            words = fh.read()
-        found = re.search(r"(?m)^##\s+Decisions\s*$", words)
-        if found:
-            nxt = re.search(r"(?m)^##\s", words[found.end():])
-            at = found.end() + nxt.start() if nxt else len(words)
-            words = words[:at].rstrip("\n") + "\n" + "".join(line[2:].join(("- ", "\n")) for line in lines) + ("\n" if nxt else "") + words[at:]
-            with open(readme, "w", encoding="utf-8") as fh:
-                fh.write(words)
+    decide(product, [line[2:] for line in lines], issue_dir)
     return done
 
 
