@@ -129,6 +129,20 @@ class TheSecondPage(unittest.TestCase):
         self.assertEqual(said, "- A patient moves a visit. It said: Given x, then z. Now: Given x, then w.")
         self.assertNotIn("more line", self.again(changed={"pages": {"care/booking/move.md": {"title": "x", "lines": ["a", "b", "c"]}}, "assumptions": []}))
 
+    def test_defect_1280_lines_in_another_order_are_no_change_that_the_page_only_counts(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        run = type("Run", (), {"root": folder, "work": "", "data": {"started": 1}})
+        ask = copy.deepcopy(WhatWasAsked.ASK)
+        ask["changes"][0]["now"] = ["Given one, then two", "Given three, then four"]
+        analysis.keep_shown(run, ask)
+        self.assertEqual(analysis.changed_since_shown(run, ask), ["Nothing changed since you saw this page."])
+        ask["changes"][0]["now"].reverse()
+        self.assertEqual(analysis.changed_since_shown(run, ask), [analysis.OTHER_ORDER])
+        ask["changes"][0]["now"].reverse()
+        ask["changed"]["pages"]["DATA.md"]["lines"] = ["another fact"]
+        self.assertEqual(analysis.changed_since_shown(run, ask), [analysis.COUNTS_ONLY])
+
     def test_defect_1280_a_line_of_a_must_not_list_keeps_its_heading(self):
         page = "**Must not:**\n- Write to the wall [8].\n- Show the model [1]. It went.\n**Stage:** proposed\n- Expectation:\n  - Rules:\n    - Pay once.\n- Out of scope:\n  - people\n- What it sends: nothing\n\n- When it is refused:\n\n  - no slot\n- Kept: the visit\n"
         under = analysis.under_a_limit(page)

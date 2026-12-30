@@ -769,6 +769,7 @@ def seen_again(then, now):
     return out + ["- %s. No longer: %s" % (under, line) for under, line in old]
 
 
+OTHER_ORDER = "- The same lines stand in another order, or a line that stood twice stands once."
 COUNTS_ONLY = "- Only lines that this page counts and does not quote changed. The pages under Full files hold them."
 
 
@@ -786,7 +787,7 @@ def changed_since_shown(run, a, said=None, than=SHOWN):
     if is_ask(a) and "lines" not in before:  # a page that was shown before Garura kept its lines
         return lines or ([] if before.get("analysis") == as_text(a) else ["- The page is not the one you saw before, and what differs cannot be listed line by line."]) or ["Nothing changed since you saw this page."]
     if is_ask(a):
-        differs = seen_again(before["lines"], lines_seen(a))
+        differs = seen_again(before["lines"], lines_seen(a)) or ([OTHER_ORDER] if before["lines"] != lines_seen(a) else [])
         same = before.get("analysis") == as_text(a)
         return lines + (differs or (["Nothing changed since you saw this page."] if same else [COUNTS_ONLY]))
     differs = doubts.difference({"analysis": before.get("analysis")}, {"analysis": as_text(a)})
