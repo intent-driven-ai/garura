@@ -250,7 +250,10 @@ class TheLastPage(unittest.TestCase):
         write(p.work + "/note.md", "The board ordered it at once.\n")
         for source, words in (("care/removing/capability.md", RULE), ("notes.md", "The board ordered it"), (p.work + "/note.md", "The board ordered it"), (p.work + "/analysis.json", ANALYSIS["asked"])):
             self.assertIn("cannot be read", " ".join(features.reason_problems(p.run, {"why": {"says": "x", "from": source, "words": words}})), source)
-        self.assertEqual(features.reason_of(p.run, {"from": "one-pager.md"})[0], "What was written down of your answers says (one-pager.md)")
+        self.assertIn("does not hold", " ".join(features.reason_problems(p.run, {"why": {"says": "x", "from": "one-pager.md", "words": "The board ordered it"}})))
+        name, said = features.reason_of(p.run, {"from": "one-pager.md"})  # of what a sub-agent wrote down, only the person's own recorded answers count
+        self.assertEqual(name, "You answered")
+        self.assertTrue(said and "board" not in said)
 
     def test_S12_a_run_that_is_picked_up_again_does_not_take_its_own_assumption_for_an_old_one(self):
         p, _ = self.page()
@@ -501,6 +504,45 @@ class TheLastPage(unittest.TestCase):
             settled = next(ln for ln in fh if ln.startswith("- Q2 "))
         self.assertIn("the feature was refused: nobody asked for it", settled)
         self.assertNotIn(": No. Decided", settled)
+
+    def test_S32_a_question_of_a_kept_feature_that_only_speaks_of_the_refused_one_stays_and_is_settled_by_the_yes(self):
+        class P(AProductThatIsThere):
+            def write_files(q):
+                super().write_files()
+                q.change(PRODUCT + "/QUESTIONS.md", Q2, Q2.replace("they may wonder", "fn-remove-person makes them wonder").replace("- Blocking: no", "- Feature: fn-book-visit\n- Blocking: no"))
+        self.refusing("fn-remove-person", kind=P)
+        with open(PRODUCT + "/QUESTIONS.md", encoding="utf-8") as fh:
+            self.assertIn(": No. Decided", next(ln for ln in fh if ln.startswith("- Q2 ")))
+
+    CHANGED = type("P", (AProductThatIsThere,), {"write_files": lambda q: (AProductThatIsThere.write_files(q), q.change(
+        PRODUCT + "/care/booking/book-visit.md", "two patients hold the same slot", "three patients hold the same slot"))})
+
+    def test_S32_a_second_refusal_keeps_what_the_first_one_left(self):
+        p, out = self.refusing("fn-book-visit", why="two is right", kind=self.CHANGED)
+        with open(p.work + "/analysis.json", encoding="utf-8") as fh:
+            write(p.work + "/analysis.json", dict(json.load(fh), asked="An administrator wants to remove a person."))
+        p.fixed(out["prompt"])
+        out = p.features()
+        self.assertTrue(out["again"])
+        p.show(out["page"])
+        out = p.features("--feature", "fn-remove-person=nobody asked", words="yes, but not removing")
+        self.assertEqual(out["next"], "start", out)
+        p.change(PRODUCT + "/care/booking/book-visit.md", "two patients hold", "nine patients hold")
+        p.fixed(out["prompt"])
+        p.features()
+        with open(PRODUCT + "/care/booking/book-visit.md", encoding="utf-8") as fh:
+            self.assertIn("two patients hold the same slot", fh.read())
+
+    def test_S32_a_part_whose_change_is_taken_back_has_its_yes_again(self):
+        p, _ = self.written(kind=self.CHANGED)
+        p.cli("page")
+        self.assertEqual(p.stages()["fn-book-visit"], "proposed")
+        p.change(PRODUCT + "/care/booking/book-visit.md", "three patients hold", "two patients hold")
+        page = p.cli("page")[1]["show"]
+        self.assertNotIn("Book a visit (fn-book-visit)", page)
+        self.assertEqual(p.stages()["fn-book-visit"], "confirmed")
+        with open(PRODUCT + "/care/booking/book-visit.md", encoding="utf-8") as fh:
+            self.assertIn("Stage: confirmed - 2026-12-01", fh.read())
 
     def test_S32_when_no_yes_can_be_recorded_the_page_still_names_the_feature(self):
         p, _ = self.page()

@@ -293,7 +293,7 @@ def fill(run, a):
         rows = [r for r in model_tree.rows(was_text, text) if not (page == "README.md" and r[0] is None and r[2] == "Decisions" and model_tree.key(r[1]) in known)]
         rows += [r for r in only_index.get(page) or [] if r[1] not in [x[1] for x in rows]]
         undone = page in dropped and not was_text
-        rows = [] if undone else rows
+        rows = [r for r in rows if not str(r[1]).startswith(("Title: ", "Dropped on "))] if undone else rows  # of the stub nothing is new to the person
         if rows or undone:
             title = model_tree.OUTSIDE.get(page) or title_of(product, {"page": page, "id": page}) if text else (re.search(r"(?m)^#\s+(.+)$", was_text) or [page, page])[1]
             pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not was_text, "dropped": page in dropped, "replaced": page in replaced, "taken_out": not text, "rows": rows}
@@ -355,9 +355,11 @@ def reason_of(run, why):
         if not full.startswith(root + os.sep) or not os.path.isfile(full) or "/eval/" in full.lower() or full.startswith(os.path.join(root, run.work) + os.sep):
             continue
         name = re.fullmatch(r"issue-(.+)\.md", os.path.basename(path))
-        if folder in folders:
-            return "Issue %s says" % issue_id.shown(name[1]) if name else "What %s says (%s)" % (
-                "was given" if given(full) else "was written down of your answers", os.path.basename(path)), read(full)
+        if folder in folders and given(full):
+            return "Issue %s says" % issue_id.shown(name[1]) if name else "What was given says (%s)" % os.path.basename(path), read(full)
+        if folder in folders:  # a restatement or a one-pager that a sub-agent wrote: only what the person answered counts, as a script recorded it
+            state = handoff.read(run)
+            return "You answered", "\n".join([str(x.get("chosen") or "") for x in state["settled"] if x.get("by") == "person"] + [str(c["said"]) for c in state.get("corrections") or []]) or None
         model = inside.startswith(product + os.sep)
         text = at_base(run, inside) or (None if model or os.path.getmtime(full) >= began else read(full))
         return "The product model says of \"%s\"" % title_of(os.path.join(root, product), {"page": os.path.relpath(inside, product)}) if model else "%s says" % inside, text or None
@@ -783,7 +785,11 @@ def refuse(run, words, refused):
     for i, why in refused.items():
         if not run_check.words_of(why):
             raise Wrong("%s is refused only with a reason: ask the person why, and record nothing until they say" % i)
-    of = about(question_blocks(product), [now[i] for i in refused])
+    blocks = question_blocks(product)
+    named_by = {q: re.findall(r"(?mi)^\s*[-*]\s+Feature:\s*(fn-[\w-]+)", b) for q, b in blocks.items()}  # a question belongs to the feature its own line names, before any it only speaks of
+    of = about({q: b for q, b in blocks.items() if not named_by[q]}, list(now.values()))
+    for q in [q for q in blocks if named_by[q]]:
+        of.setdefault(named_by[q][0], []).append(q)
     asked = {q: "the %s was refused: %s" % ("feature" if not then.get(i) else "change of the feature", refused[i].strip()) for i in refused for q in of.get(i, [])}
     write_json(kept, dict(last, confirm=[i for i in last["confirm"] if i not in refused], questions=[q for q in last.get("questions") or [] if q not in asked]))
     said = run_check.record_stop(run, words)
@@ -802,8 +808,10 @@ def refuse(run, words, refused):
     if asked:
         set_stage.settle(product, today, only=set(asked), answers=asked, issue_dir=run.dir)
     left = {str(f.get("id")): f for f in entries(product)["features"] if str(f.get("id")) in refused}  # as the person left them: nobody changes them after this
-    st = load(run)
-    st["refused"] = {"forms": len(handoff.read(run)["forms"]), "features": refused, "left": {i: [e, read(os.path.join(product, str(e.get("page"))))] for i, e in left.items()}}
+    st, corrected = load(run), len(handoff.read(run).get("corrections") or [])
+    before = st.get("refused") or {}
+    before = before if before.get("corrected") == corrected else {}  # what they refused on the page before this one still holds, unless they corrected something since
+    st["refused"] = {"forms": len(handoff.read(run)["forms"]), "corrected": corrected, "features": dict(before.get("features") or {}, **refused), "left": {**(before.get("left") or {}), **{i: [e, read(os.path.join(product, str(e.get("page"))))] for i, e in left.items()}}}
     save(run, st)
     path = handoff.hand_over(run, handoff.read(run), {"refused": [{"feature": i, "why": why, "now": "dropped, its page is a stub with the reason" if i in new else
                                                                    "as it was before this change: its page and its entry in the index are put back"} for i, why in refused.items()]}, "the person")
@@ -944,7 +952,10 @@ def named(issue_dir, root="."):
     if mine is None:
         raise Wrong("this run has no analysis of the change, so there is nothing a person can approve")
     pending = (load(run).get("refused") or {}).get("forms") is not None  # a yes stands, and a sub-agent applies what was refused with it
-    if not pending and set_stage.reopen(product, mine):
+    if not pending:
+        then = {str(e.get("id")): (e, at_base(run, os.path.join(places.path("product", root), str(e.get("page"))))) for kind, _ in KINDS for e in index_at_base(run).get(kind) or [] if isinstance(e, dict)}
+        set_stage.reopen(product, mine)
+        set_stage.back_to(product, {i: x for i, x in then.items() if i not in mine and stage_word(x[0]) == "confirmed"})  # its change was taken back, so its yes stands
         every = entries(product)
     waits = [(word, e) for kind, word in KINDS for e in every[kind] if live(e) and proposed(e, kind)]
     shown = [(w, e) for w, e in waits if str(e.get("id")) in mine]

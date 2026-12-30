@@ -68,7 +68,7 @@ def lines_of(text):
                 out.append(("Title: " + re.sub(r"^(?:Feature|Capability|Domain|Intent|Business intent):\s*", "", said), ""))
             else:
                 head = said
-                out.append(("Heading: " + said, head))
+                out += [("Heading: " + said, head)] if said != "Sources" else []
             continue
         if re.match(r"\s*(?:Serves:|\**Stage:)", ln):
             ln = re.sub(r"[\s\u00b7]+$", "", STAGE.sub("", ln))

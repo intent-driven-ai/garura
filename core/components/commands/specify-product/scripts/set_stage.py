@@ -45,7 +45,7 @@ import places  # noqa: E402
 import stop_page  # noqa: E402
 
 KINDS = ("intents", "capabilities", "features")
-STAGE_LINE = re.compile(r"(\**Stage:\**\s*)[a-z]+(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
+STAGE_LINE = re.compile(r"(?m)^((?:Serves:[^\n]*?)?\**Stage:\**[ \t]*)[a-z]+(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
 
 
 class Refused(Exception):
@@ -126,6 +126,27 @@ def reopen(product, ids):
                 text = fh.read()
             with open(page, "w", encoding="utf-8") as fh:
                 fh.write(STAGE_LINE.sub(lambda m: m.group(1) + "proposed", text, count=1))
+    if done:
+        with open(path, "w", encoding="utf-8") as fh:
+            yaml.safe_dump(idx, fh, sort_keys=False, allow_unicode=True)
+    return [e["id"] for e in done]
+
+
+def back_to(product, then):
+    """{id: (its entry, its page) as they were}: a part that is only proposed because its page had changed, and says what it said again, has its yes back."""
+    path = os.path.join(product, "_index.yaml")
+    with open(path, encoding="utf-8") as fh:
+        idx = yaml.safe_load(fh) or {}
+    done = [e for k in KINDS for e in idx.get(k) or [] if isinstance(e, dict) and e.get("id") in then and stage_word(e) == "proposed"]
+    for e in done:
+        was, text = then[e["id"]]
+        e["stage"] = was["stage"]
+        page, line = os.path.join(product, str(e.get("page"))), STAGE_LINE.search(text)
+        if line and os.path.isfile(page):
+            with open(page, encoding="utf-8") as fh:
+                now = fh.read()
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write(STAGE_LINE.sub(lambda m: m.group(1) + line.group(0)[len(line.group(1)):], now, count=1))
     if done:
         with open(path, "w", encoding="utf-8") as fh:
             yaml.safe_dump(idx, fh, sort_keys=False, allow_unicode=True)
