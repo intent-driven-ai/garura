@@ -256,7 +256,7 @@ def fill(run, a):
         text = read(os.path.join(product, page))
         was_text = at_base(run, os.path.join(places.path("product", run.root), page))
         title = "What the product keeps" if page == "DATA.md" else title_of(product, {"page": page, "id": page}) if text else (re.search(r"(?m)^#\s+(.+)$", was_text) or [page, page])[1]
-        pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not was_text, "replaced": page in replaced, "taken_out": not text,
+        pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not was_text, "replaced": page in replaced, "taken_out": not text, "under_then": analysis.under_a_limit(was_text), "under": analysis.under_a_limit(text),
                        "lines": new_lines(run, page) if text else [], "gone": gone_lines(run, page)}
     pages.update({p: was[p] for p in was if p in gone})
     new = new_in(run, "ASSUMPTIONS.md", lambda t: re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b(?! \S superseded)", t))

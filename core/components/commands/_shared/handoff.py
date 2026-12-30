@@ -1208,8 +1208,8 @@ def last_page(run, state):
     if named["analysis"]:  # shown before in this run: what it said then, and what it says now
         said_yes = next((s["on"][:10] for s in reversed(run.data.get("stops") or []) if s.get("analysis")), None)
         again = analysis.changed_since_shown(run, named["analysis"], than=analysis.APPROVED if said_yes else analysis.SHOWN)
-        head += (["You said yes on %s. The analysis changed since:" % said_yes] if said_yes and again[0].startswith("- It said") else []) + (
-            again if again[0].startswith("- It said") else [])
+        head += (["You said yes on %s. The analysis changed since:" % said_yes] if said_yes and again[0].startswith("- ") else []) + (
+            again if again[0].startswith("- ") else [])
     if head[-1] == "## What changed since last time":
         if named["analysis"]:
             del head[-2:]  # nobody saw the page before, so nothing is said of it

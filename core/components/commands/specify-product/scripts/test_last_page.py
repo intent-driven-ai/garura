@@ -203,6 +203,8 @@ class TheLastPage(unittest.TestCase):
         write(p.work + "/analysis.json", change(changes=[dict(intent, said=[now.replace(new, old)], now=[now])] + ANALYSIS["changes"]))
         self.assertEqual(features.analysis_problems(p.run), [])
         import analysis
+        kept = analysis.read(p.work + "/analysis.json")["changed"]["pages"]["care/removing/remove-person.md"]["under"]
+        self.assertEqual(kept.get("people who come back"), None)  # "Out of scope: people who come back" is one line, and keeps its own words
         part = dict(analysis.page_parts(analysis.read(p.work + "/analysis.json")))["Changes to business intents"]
         self.assertNotIn("more line", part)  # the one line that changed is quoted, and no other line of the page counts
         self.assertIn("- It said: ", part)
@@ -305,6 +307,26 @@ class TheLastPage(unittest.TestCase):
         p.say("yes, approved")
         self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
         self.assertEqual(p.features()["next"], "go-on")
+
+    def test_defect_1280_a_page_shown_before_garura_kept_its_lines_prints_no_raw_block(self):
+        p, _ = self.page()
+        with open(p.work + "/shown.json", encoding="utf-8") as fh:
+            shown = json.load(fh)
+        del shown["lines"]
+        write(p.work + "/shown.json", shown)
+        write(p.work + "/analysis.json", change(asked="An administrator wants to remove a person at once."))
+        changed = p.cli("page")[1]["show"].split("## What changed since last time\n")[1].split("\n## ")[0]
+        self.assertEqual(changed.strip(), "- The page is not the one you saw before, and what differs cannot be listed line by line.")
+
+    def test_defect_1280_a_corrected_page_says_what_is_different_and_prints_no_raw_line_of_the_model(self):
+        p, _ = self.page()
+        write(p.work + "/analysis.json", change(asked="An administrator wants to remove a person who left at once."))
+        out = p.cli("page")[1]
+        changed = out["show"].split("## What changed since last time\n")[1].split("\n## ")[0]
+        self.assertIn("What is asked. It said: **New requirement.** An administrator wants to remove a person who left, and hand", changed)
+        self.assertIn("Now: **New requirement.** An administrator wants to remove a person who left at once.", changed)
+        self.assertNotIn("removal.md", changed)
+        self.assertEqual(len([ln for ln in changed.splitlines() if ln.startswith("- ")]), 1)
 
     def test_S33_after_the_yes_an_analysis_that_no_longer_says_what_the_model_holds_is_refused(self):
         p, _ = self.page()
