@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import features  # noqa: E402
 import from_code  # noqa: E402
+import handoff  # noqa: E402
 import stop_page  # noqa: E402
 import test_check_product_model as model  # noqa: E402
 import test_run_manifest as runs  # noqa: E402
@@ -524,7 +525,8 @@ class TheLastPage(unittest.TestCase):
         p.fixed(out["prompt"])
         out = p.features()
         self.assertTrue(out["again"])
-        p.show(out["page"])
+        handoff.note_correction(p.run, "an administrator is a person of the clinic")  # about something else, so the first refusal still holds
+        p.show(p.cli("page")[1]["page"])
         out = p.features("--feature", "fn-remove-person=nobody asked", words="yes, but not removing")
         self.assertEqual(out["next"], "start", out)
         p.change(PRODUCT + "/care/booking/book-visit.md", "two patients hold", "nine patients hold")

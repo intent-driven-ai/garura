@@ -202,10 +202,10 @@ class IntentsWithTheirCapabilities(unittest.TestCase):
 class OnlyTheStageOfAPart(unittest.TestCase):
     def test_a_rule_that_speaks_of_a_stage_is_no_stage(self):
         import set_stage
-        for line in ("Serves: bi-1   \u00b7   Stage: confirmed - 2026-12-01", "**Stage:** confirmed"):
+        for line in ("Serves: bi-1   \u00b7   Stage: confirmed - 2026-12-01", "**Stage:** confirmed", "**Serves:** bi-1 \u00b7 **Stage:** confirmed", "- **Stage:** confirmed"):
             self.assertTrue(set_stage.STAGE_LINE.sub(lambda m: m.group(1) + "proposed", line).endswith("proposed"), line)
-        rule = "- Sales stage: won deals are never deleted"
-        self.assertEqual(set_stage.STAGE_LINE.sub("x", rule), rule)
+        for rule in ("- Sales stage: won deals are never deleted", "- Stage: won deals are never deleted"):
+            self.assertEqual(set_stage.STAGE_LINE.sub("x", rule), rule)
 
 
 class TheLastPageOfAManyPartedProduct(unittest.TestCase):

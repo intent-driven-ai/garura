@@ -45,7 +45,7 @@ import places  # noqa: E402
 import stop_page  # noqa: E402
 
 KINDS = ("intents", "capabilities", "features")
-STAGE_LINE = re.compile(r"(?m)^((?:Serves:[^\n]*?)?\**Stage:\**[ \t]*)[a-z]+(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
+STAGE_LINE = re.compile(r"(?m)^([ \t]*(?:[-*][ \t]+)?(?:\**Serves:[^\n]*?)?\**Stage:\**[ \t]*)(?:proposed|confirmed|dropped|superseded)\b(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
 
 
 class Refused(Exception):

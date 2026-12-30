@@ -786,7 +786,7 @@ def refuse(run, words, refused):
         if not run_check.words_of(why):
             raise Wrong("%s is refused only with a reason: ask the person why, and record nothing until they say" % i)
     blocks = question_blocks(product)
-    named_by = {q: re.findall(r"(?mi)^\s*[-*]\s+Feature:\s*(fn-[\w-]+)", b) for q, b in blocks.items()}  # a question belongs to the feature its own line names, before any it only speaks of
+    named_by = {q: re.findall(r"(?mi)^\s*[-*]\s+\**Feature:\**\s*(fn-[\w-]+)", b) for q, b in blocks.items()}  # a question belongs to the feature its own line names, before any it only speaks of
     of = about({q: b for q, b in blocks.items() if not named_by[q]}, list(now.values()))
     for q in [q for q in blocks if named_by[q]]:
         of.setdefault(named_by[q][0], []).append(q)
@@ -808,10 +808,11 @@ def refuse(run, words, refused):
     if asked:
         set_stage.settle(product, today, only=set(asked), answers=asked, issue_dir=run.dir)
     left = {str(f.get("id")): f for f in entries(product)["features"] if str(f.get("id")) in refused}  # as the person left them: nobody changes them after this
-    st, corrected = load(run), len(handoff.read(run).get("corrections") or [])
-    before = st.get("refused") or {}
-    before = before if before.get("corrected") == corrected else {}  # what they refused on the page before this one still holds, unless they corrected something since
-    st["refused"] = {"forms": len(handoff.read(run)["forms"]), "corrected": corrected, "features": dict(before.get("features") or {}, **refused), "left": {**(before.get("left") or {}), **{i: [e, read(os.path.join(product, str(e.get("page"))))] for i, e in left.items()}}}
+    st = load(run)
+    before, every = st.get("refused") or {}, {str(f.get("id")): f for f in entries(product)["features"]}
+    kept_left = {i: x for i, x in (before.get("left") or {}).items() if [every.get(i), read(os.path.join(product, str((every.get(i) or {}).get("page"))))] == x}
+    earlier = {i: why for i, why in (before.get("features") or {}).items() if i in kept_left}  # refused on the page before this one, and no correction changed it since
+    st["refused"] = {"forms": len(handoff.read(run)["forms"]), "features": dict(earlier, **refused), "left": {**kept_left, **{i: [e, read(os.path.join(product, str(e.get("page"))))] for i, e in left.items()}}}
     save(run, st)
     path = handoff.hand_over(run, handoff.read(run), {"refused": [{"feature": i, "why": why, "now": "dropped, its page is a stub with the reason" if i in new else
                                                                    "as it was before this change: its page and its entry in the index are put back"} for i, why in refused.items()]}, "the person")
