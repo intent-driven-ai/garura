@@ -5,6 +5,7 @@ Usage:
     python3 fix_run.py issue --typed "<what the person typed>" [--repo .]
     python3 fix_run.py read-issue --issue <n> [--config .garura/core/config.yaml]
     python3 fix_run.py file-issue --title "<a few words>" --body "<the report>" [--config ...]
+    python3 fix_run.py take --issue <n>
     python3 fix_run.py branch --issue <n> --title "<the issue's title>" [--cut] [--code <repository>] [--setup-yes "<their words>"]
     python3 fix_run.py commit --issue <n> --subject "<fix(scope): what now works>" [--analysis <W>/analysis.json] [--body "<more>"]
                               --files <file> ...
@@ -17,7 +18,9 @@ Usage:
 issue         the issue number: "#12" or "12" typed, else the number in the branch name
               (fix/12-..., feature/12-...), else "_unfiled"
 read-issue    the issue's title, text and state, through the shared tracker client
-file-issue    files one issue of type Bug (a "bug" label where the tracker has no types)
+file-issue    files one issue of type Bug (a "bug" label where the tracker has no types). `found` is what /specify-product was asked when it
+              found a bug that had no issue yet
+take          when that is the same bug: moves the lines of the model it kept, and what the person gave for it, to this issue, and nothing else
 branch        fix/<n>-<slug>, the slug made of the title's first five words; with --cut it also cuts that branch from
               the current commit and switches to it, when no branch of that name is here or on origin. It never pushes. With
               the code in a repository of its own it makes the issue's copy there instead (where.py), on a branch that holds
@@ -96,23 +99,39 @@ def file_issue(args, client):
     try:
         made = client.create_issue(args.title.strip(), args.body.strip(), kind="Bug", labels=["bug"])
     except tracker.Waiting as exc:
-        return {"ok": False, "issue": None, "plain": str(exc), "waits": exc.waits()}
-    return {"ok": True, "issue": made, "created": True, **({"moved": moved} if (moved := take_unfiled(made, args.home)) else {})}
+        return {"ok": False, "issue": None, "plain": str(exc), "waits": exc.waits(), **({"found": asked} if (asked := unfiled_bug(getattr(args, "home", "."))) else {})}
+    asked = unfiled_bug(getattr(args, "home", "."))
+    return {"ok": True, "issue": made, "created": True, **({"found": asked} if asked else {})}
+
+
+def unfiled(home):
+    """(the folder of what has no issue yet, the text of what /specify-product found there of a bug, or "")."""
+    old = os.path.join(home, places.path("context", home, issue_dir=places.issue_dir("_unfiled", home)))
+    try:
+        with open(os.path.join(old, "model-parts.md"), encoding="utf-8") as fh:
+            return old, fh.read()
+    except OSError:
+        return old, ""
+
+
+def unfiled_bug(home="."):
+    """What was asked when /specify-product found a bug that had no issue yet, or None: whether it is the bug that is filed now, the command compares."""
+    said = re.search(r"(?m)^What is asked: (.+)$", unfiled(home)[1])
+    return said[1] if said else None
 
 
 def take_unfiled(issue, home="."):
-    """What /specify-product found of this bug before it had an issue goes with it to the new one: the lines of the model, and what the person gave."""
-    old, new = (os.path.join(home, places.path("context", home, issue_dir=places.issue_dir(i, home))) for i in ("_unfiled", issue))
-    moved = []
-    if not os.path.isfile(os.path.join(old, "model-parts.md")):
-        return []
+    """The lines of the model that /specify-product kept of this bug, and what the person gave for it, go to its issue. Nothing else of _unfiled does."""
+    old, text = unfiled(home)
+    new, moved = os.path.join(home, places.path("context", home, issue_dir=places.issue_dir(issue, home))), []
     given = os.path.basename(places.in_issue("given", home))
-    for name in ["model-parts.md"] + [os.path.join(given, n) for n in (sorted(os.listdir(os.path.join(old, given))) if os.path.isdir(os.path.join(old, given)) else [])]:
-        if not os.path.lexists(os.path.join(new, name)):
+    names = [os.path.join(given, os.path.basename(p)) for p in re.findall(r"(?m)^- (\S.*/%s/.+)$" % re.escape(given), text.split("\n## ")[0])]
+    for name in (["model-parts.md"] if text else []) + names:
+        if os.path.isfile(os.path.join(old, name)) and not os.path.lexists(os.path.join(new, name)):
             os.makedirs(os.path.dirname(os.path.join(new, name)), exist_ok=True)
             os.replace(os.path.join(old, name), os.path.join(new, name))
             moved.append(name)
-    return moved
+    return {"ok": bool(moved), "moved": moved, "plain": "What was found of this bug is kept with its issue." if moved else "Nothing was found of a bug that has no issue yet."}
 
 
 def branch_apart(args, slug):
@@ -309,6 +328,8 @@ def main(argv=None, client=None):
     s.add_argument("--body")
     s.add_argument("--analysis")
     s.add_argument("--config", default=".garura/core/config.yaml")
+    s = sub.add_parser("take")
+    s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s = sub.add_parser("branch")
     s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--title", required=True)
@@ -350,6 +371,8 @@ def main(argv=None, client=None):
         elif args.cmd in ("issue", "branch"):
             one = not where.setting(args.home or ".")
             args.repo = args.home = args.home or (args.code if one else None) or "."
+        if args.cmd == "take":
+            return emit(take_unfiled(args.issue))
         if args.cmd in ("read-issue", "file-issue"):
             client = client or tracker.Tracker(tracker.read_config(args.config))
             step = read_issue if args.cmd == "read-issue" else file_issue

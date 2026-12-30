@@ -79,7 +79,8 @@ QUICK = ("expectations", "history", "approach", "assumptions")  # what a fix alw
 PARTS = (("expectations", "Expectations"), ("context", "Context"), ("history", "Where it came from"), ("intent", "Changes to the intent"), ("approach", "The approach"),
          ("blast_radius", "The blast radius"), ("assumptions", "Assumptions"))
 MARKS = re.compile(r"\s*\((?:not )?proven by[^()]*\)|\s*\[\d+(?:\s*,\s*\d+)*\]|\s*\((?:A\d+[,;\s]*)+\)")  # what a page of the model adds to its own words
-CITED = re.compile(r"\s*\((?:[\w./-]+\.\w{1,5}:\d[\d,\s-]*(?:[;,]\s*|(?=\))))+\)")  # a bracket with sources and no other word
+BRACKET = re.compile(r"\s*\(([^()]*\.\w{1,5}:\d[^()]*)\)")
+SOURCE = re.compile(r"[\w./-]+\.\w{1,5}(?::[\d-]+)?|\d[\d-]*|[AQ]\d+")  # what a bracket of sources holds, beside the name of a part of DATA.md
 ITEM = ("finding", "outcome", "summary", "reproduction", "location", "reduced", "cause", "feature", "model", "scope", "guarded", "stop", "new_need", "features_read",
         "tried", "sources", "instructions_seen", "found_on_the_way", "changed_since_earlier")  # what one finding has of its own; the rest is said once, where a person reads it
 LEVELS = (("intents", "Changes to business intents"), ("capabilities", "Changes to capabilities"), ("features", "Changes to features"))
@@ -92,13 +93,22 @@ class Bad(Exception):
     """The analysis, or what it speaks of, cannot be read."""
 
 
+def uncited(text):
+    """A text without its brackets of sources. A bracket that also holds other words stays: it may change what a rule says."""
+    def left(m):
+        parts = [x.strip() for x in re.split(r"[;,]", m[1]) if x.strip()]
+        known = [SOURCE.fullmatch(x) or n and "DATA.md" in parts[:n] and re.fullmatch(r"[A-Z][\w' -]*", x) for n, x in enumerate(parts)]
+        return "" if all(known) else m[0]
+    return BRACKET.sub(left, text)
+
+
 def blank(value):
     return not str(value or "").strip()
 
 
 def flat(text):
     """The words of a text, without the marks of its sources: what two quotes are compared by."""
-    return " ".join(re.findall(r"\w+", CITED.sub("", MARKS.sub("", str(text or ""))).lower()))
+    return " ".join(re.findall(r"\w+", uncited(MARKS.sub("", str(text or ""))).lower()))
 
 
 def read(path):
@@ -258,6 +268,7 @@ def unwrapped(page):
     return out
 
 
+LABEL = re.compile(r"^\s*(?:[-*]\s+)?\*\*[^*]+:\*\*\s*")  # **Outcome:** and the like, before the words of the line
 PLAIN = re.compile(r"\s*(?:[-*]\s|\d+[.)]\s|[#|>`]|\*\*)")  # what begins a line of its own; any other line runs on
 
 
@@ -277,7 +288,7 @@ def whole_lines(page):
     out = set()
     for line in unwrapped(page) + paragraphs(page):
         line = re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", line)
-        for text in (line, re.sub(r"\bR\d+, [^:]{0,60}: ", "", line), re.sub(r"^\*\*[^*]+:\*\*\s*", "", line)):  # a mark of what is not built yet, or a label, is no word of the rule
+        for text in (line, re.sub(r"\bR\d+, [^:]{0,60}: ", "", line), LABEL.sub("", line)):  # a mark of what is not built yet, or a label, is no word of the rule
             out |= {flat(text)} | {flat(s) for s in re.split(r"(?<=[.!?])\s+", text)}
     return out - {""}
 
@@ -357,7 +368,8 @@ def change_problems(a, product, changed, base, new_questions=(), dropped=()):
     out += ["The page to approve names %s as changed, and this run did not change it" % p for p in pages if p not in changed]
     for c in named:
         page, was = c.get("page"), base(c.get("page"))
-        if page in changed and not page_file(product, page):
+        taken_out = not blank(was) and not os.path.lexists(os.path.join(product, str(page)))
+        if page in changed and not page_file(product, page) and not taken_out:
             out.append("%s is no page of the product model" % page)
             continue
         if blank(c.get("title")):
@@ -397,31 +409,42 @@ def opening(a):
 
 def quoted(line):
     """A line of the model as a person reads it, without the marks of its sources."""
-    return stop_page.literal(dot(re.sub(r"\s+([.,;:])", r"\1", CITED.sub("", MARKS.sub("", str(line)))).strip()))
+    return stop_page.literal(dot(re.sub(r"\s+([.,;:])", r"\1", uncited(MARKS.sub("", str(line)))).strip()))
+
+
+def limits_of(gone, stands):
+    """The limits among the lines that went away, which are always read in full."""
+    return [re.sub(r"^[-*]\s+", "", ln) for ln in gone or [] if "must never" in flat(ln) and flat(ln) not in stands]
 
 
 def counts(more, gone, where=""):
     """How many lines the page does not quote: those that are new or say something else, and those that are not there any more."""
     said = lambda n, what: "%d more line%s%s %s" % (n, "" if n == 1 else "s", " " + where if where else "", what)  # noqa: E731
-    return " and ".join(([said(more, "changed")] if more else []) + ([("%d went away" % gone) if more else said(gone, "went away")] if gone else [])) or "it changed"
+    return " and ".join(([said(more, "changed")] if more else []) + ([("%d went away" % gone) if more else said(gone, "went away")] if gone else []))
 
 
 def ask_parts(a):
     """What changes in the product model: business intents, then capabilities, then features, each with what it said and what it says now."""
     parts, by_page = [], block(a, "changed").get("pages") or {}
+    stands = {flat(ln) for p in by_page.values() for ln in p["lines"]}  # a limit that another page of this change now holds did not go away
     for level, name in LEVELS:
         text = []
         for c in [c for c in listed(a.get("changes")) if level_of(c.get("page")) == level]:
             said, now, known = quotes_of(c, "said"), quotes_of(c, "now"), by_page.get(c.get("page")) or {}
-            text += ["", "**%s**%s" % (stop_page.literal(one_line(c.get("title"))), " (new)" if known.get("new") else " (replaced)" if known.get("replaced") else "")]
+            text += ["", "**%s**%s" % (stop_page.literal(one_line(c.get("title"))), " (new)" if known.get("new") else " (replaced)" if known.get("replaced") else " (taken out)" if known.get("taken_out") else "")]
             text += ["- It said: " + quoted(q) for q in said] + ["- %s" % ("Now it says: " if said else "It says: ") + quoted(q) for q in now]
-            gone = [ln for ln in known.get("gone") or [] if flat(ln) not in {flat(q) for q in said}]
-            limits = [ln for ln in gone if "must never" in flat(ln) and not known.get("replaced")]  # a limit that goes away is always read in full
-            text += ["- It no longer says: " + quoted(re.sub(r"^[-*]\s+", "", ln)) for ln in limits]
-            more = [ln for ln in known.get("lines") or [] if flat(ln) not in {flat(q) for q in now}]
+            left = lambda lines, quotes: [ln for ln in lines or [] if not {flat(ln), flat(LABEL.sub("", ln))} & {flat(q) for q in quotes}]  # noqa: E731
+            gone = left(known.get("gone"), said)
+            limits = limits_of(gone, stands)
+            text += ["- It no longer says: " + quoted(ln) for ln in limits]
+            more = left(known.get("lines"), now)
             text += ["- %s." % counts(len(more), len(gone) - len(limits), "of its page")] if more or len(gone) > len(limits) else []
         parts += [(name, "\n".join(text).strip())] if text else []
-    also = ["- %s: %s." % (stop_page.literal(p["title"]), counts(len(p["lines"]), len(p.get("gone") or []))) for page, p in by_page.items() if not level_of(page)]
+    also = []
+    for p in [p for page, p in by_page.items() if not level_of(page)]:
+        limits = limits_of(p.get("gone"), stands)
+        also += ["- %s: %s." % (stop_page.literal(p["title"]), counts(len(p["lines"]), len(p.get("gone") or []))) if p["lines"] or p.get("gone") else "- %s changed." % stop_page.literal(p["title"])]
+        also += ["- %s no longer says: %s" % (stop_page.literal(p["title"]), quoted(ln)) for ln in limits]
     new = block(a, "changed").get("assumptions") or []
     also += ["- %s, each marked as an assumption in the product model." % ("1 thing was assumed" if len(new) == 1 else "%d things were assumed" % len(new))] if new else []
     return parts + ([(ALSO, "\n".join(also))] if also else [])

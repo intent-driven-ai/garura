@@ -188,8 +188,8 @@ def pages_changed(run):
     rel, out = places.path("product", run.root), []
     for name in files_changed(run):
         path = os.path.join(rel, name)
-        if name.startswith("sources") or not name.endswith(".md") or name in KEPT_BESIDE or not os.path.isfile(os.path.join(run.root, path)):
-            continue
+        if name.startswith("sources") or not name.endswith(".md") or name in KEPT_BESIDE:
+            continue  # a page that was taken out changed too: all of it went away
         if STAGE_LINE.sub("", at_base(run, path)).split() != STAGE_LINE.sub("", read(os.path.join(run.root, path))).split():
             out.append(name)
     return out
@@ -254,8 +254,9 @@ def fill(run, a):
         if page in gone:
             continue
         text = read(os.path.join(product, page))
-        title = "What the product keeps" if page == "DATA.md" else title_of(product, {"page": page, "id": page})
-        pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not at_base(run, os.path.join(places.path("product", run.root), page)), "replaced": page in replaced,
+        was_text = at_base(run, os.path.join(places.path("product", run.root), page))
+        title = "What the product keeps" if page == "DATA.md" else title_of(product, {"page": page, "id": page}) if text else (re.search(r"(?m)^#\s+(.+)$", was_text) or [page, page])[1]
+        pages[page] = {"title": re.sub(r"^Domain:\s*", "", title), "new": not was_text, "replaced": page in replaced, "taken_out": not text,
                        "lines": new_lines(run, page) if text else [], "gone": gone_lines(run, page)}
     pages.update({p: was[p] for p in was if p in gone})
     new = new_in(run, "ASSUMPTIONS.md", lambda t: re.findall(r"(?m)^\s*[-*]\s+\**(A\d+)\b(?! \S superseded)", t))
@@ -284,7 +285,7 @@ def analysis_problems(run):
     return analysis.change_problems(a, product, changed, lambda page: at_base(run, os.path.join(rel, str(page))), questions_of_change(run, changed), dropped_pages(product))
 
 
-MODEL_PARTS = "model-parts.md"
+MODEL_PARTS, GIVEN = "model-parts.md", "given.json"  # GIVEN: under which name each file of this run's input is kept
 
 
 def parts_file(run):
@@ -322,7 +323,9 @@ def keep_given(run):
                 fh.write(words)
         out[name] = os.path.join(kept, free)
     if held:
-        return {"ok": False, "kept": out, "plain": "%s looks like it holds a key or a password, and what you give is kept with the issue and committed. Take it out and start again." % ", ".join(held)}
+        return {"ok": False, "kept": out, "plain": "%s looks like it holds a key or a password, and what you give is kept with the issue and committed. Take it out there and start again." % (
+            ", ".join(os.path.join(run.work, "input", n) for n in held))}
+    write_json(os.path.join(run.root, run.work, GIVEN), out)
     return {"ok": True, "kept": out}
 
 
@@ -342,6 +345,8 @@ def kind_step(run):
     rel, lines = places.path("product", run.root), ["# What the product model says of this bug", "", "What is asked: " + analysis.dot(analysis.one_line(a["asked"])), "",
                                                       "Done before: " + analysis.dot(analysis.one_line(a["earlier"]))]
     lines += ["", "The product model does not speak of it: " + analysis.dot(analysis.one_line(a["not_in_model"]))] if not analysis.listed(a.get("model")) else []
+    kept = read_json(os.path.join(run.root, run.work, GIVEN)) or {}
+    lines += ["", "What the person gave:"] + ["- " + p for p in kept.values()] if kept else []
     for m in analysis.listed(a.get("model")):
         lines += ["", "## %s" % analysis.one_line(m["title"]), "", "%s:%d" % (os.path.join(rel, m["page"]), m["line"]), "", "> " + " ".join(str(m["words"]).split())]
     os.makedirs(os.path.join(run.root, os.path.dirname(path)), exist_ok=True)

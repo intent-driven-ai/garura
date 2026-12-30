@@ -285,7 +285,7 @@ class OneYesForSeveral(unittest.TestCase):
         page = call(analysis.main, ["page", "--command", "fix-work", "--issue-dir", p.issue])[1]
         for words in ("It is off the list", "It is not billed", "F1, cause of F1", "F2, src/bill.py"):
             self.assertIn(words, page["show"])
-        p.records.append({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": page["show"]}]}})
+        p.records.append({"type": "assistant", "timestamp": run_check.stamp(p.now()), "message": {"role": "assistant", "content": [{"type": "text", "text": page["show"]}]}})
         p.say("yes, approved")
         self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
 

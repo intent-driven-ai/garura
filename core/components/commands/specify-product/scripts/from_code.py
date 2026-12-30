@@ -717,10 +717,10 @@ def begin_pass(run, job, say, more=()):
 def map_job(run, said=None, check=None):
     w = run.work
     say = ["Map what the product does today, before any page of the model is written. Read the code, the tests and the documents that "
-           "what the person gave (in `%s/input`) names, as the from-code mode of your skill says, and write the map to `%s/map/map.json`. "
+           "what the person gave (in `%s`) names, as the from-code mode of your skill says, and write the map to `%s/map/map.json`. "
            "Find what a user or another system can reach, by the kind of project this is, and follow each through the calls and events "
            "behind it, across every service and every repository named. One capability that spans several services is one entry that "
-           "cites each; a call between services is evidence, never a capability. Count the tests that reach each one." % (w, w), "",
+           "cites each; a call between services is evidence, never a capability. Count the tests that reach each one." % (places.path("given", run.root, issue_dir=run.dir), w), "",
            "What you need to know covers at least:", ""] + ["- " + c for c in MAP_COVER] + ["",
            "Write what you leave out (`left_out`) in the person's words, what it is for and why it is left out: no file name there, "
            "since the person's page shows it; the files go in the entries' sources.", "",

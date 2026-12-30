@@ -835,13 +835,17 @@ class ABugThatSpecifyProductFound(unittest.TestCase):
         home = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, home, ignore_errors=True)
         old, new = (os.path.join(home, ".garura/project/issues", i, "context") for i in ("_unfiled", "12"))
-        self.assertEqual(fix_run.take_unfiled("12", home), [])
-        put(os.path.join(old, "sources/statement.md"), "Two patients got one slot.\n")
-        self.assertEqual(fix_run.take_unfiled("12", home), [])  # what was given for something else stays
-        put(os.path.join(old, "model-parts.md"), "the lines\n")
-        self.assertEqual(fix_run.take_unfiled("12", home), ["model-parts.md", "sources/statement.md"])
-        self.assertEqual(sorted(os.listdir(new)), ["model-parts.md", "sources"])
-        self.assertFalse(os.path.exists(os.path.join(old, "model-parts.md")))
+        self.assertIsNone(fix_run.unfiled_bug(home))
+        self.assertFalse(fix_run.take_unfiled("12", home)["ok"])
+        for name in ("statement.md", "another-idea.md"):
+            put(os.path.join(old, "sources", name), "x\n")
+        put(os.path.join(old, "model-parts.md"), "# What the product model says of this bug\n\nWhat is asked: Two patients got one slot.\n\nWhat the person gave:\n"
+            "- .garura/project/issues/_unfiled/context/sources/statement.md\n\n## A patient books\n\nx.md:1\n\n> - a/sources/another-idea.md\n")
+        self.assertEqual(fix_run.unfiled_bug(home), "Two patients got one slot.")  # the command compares it with the bug it files
+        self.assertEqual(fix_run.take_unfiled("12", home)["moved"], ["model-parts.md", "sources/statement.md"])
+        self.assertEqual(sorted(os.listdir(new + "/sources")), ["statement.md"])
+        self.assertEqual(os.listdir(old + "/sources"), ["another-idea.md"])  # what was given for something else stays
+        self.assertIsNone(fix_run.unfiled_bug(home))
 
     def test_S8_the_command_hands_the_lines_to_the_analyst(self):
         with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:

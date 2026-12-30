@@ -473,6 +473,13 @@ class FromCodeRun(unittest.TestCase):
     def brief_of(self, out):
         return read(out["prompt"].split()[1])
 
+    def test_a_plain_run_after_one_from_code_is_no_run_from_code(self):
+        if type(self) is not FromCodeRun:
+            self.skipTest("once is enough")
+        self.assertIn("This is a job from code", self.brief_of(self.next()))
+        later = from_code.run_check.start(from_code.run_check.Run("specify-product", self.p.issue), self.p.projects, new=True)
+        self.assertNotIn("This is a job from code", self.brief_of(later))
+
     def map_it(self):
         self.assertEqual(self.p.started["next"], "go-on")  # nothing is written before the map
         out = self.next()

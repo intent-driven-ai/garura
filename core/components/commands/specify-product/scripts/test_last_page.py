@@ -351,6 +351,67 @@ class TheLastPage(unittest.TestCase):
         _, page = self.edited(("  - Must never: two patients hold the same slot\n", ""), now=[self.KEPT])
         self.assertIn("- It no longer says: Must never: two patients hold the same slot.", page)
 
+    def shown(self, touch, *changes):
+        """What the page says changes in the model, after `touch` changed it beside the new capability."""
+        class P(AProductThatIsThere):
+            def write_files(q):
+                super().write_files()
+                touch(q)
+        p, _ = self.written(change(changes=ANALYSIS["changes"] + list(changes)), kind=P)
+        import analysis
+        return features.analysis_problems(p.run), "\n".join(t for _, t in analysis.page_parts(analysis.read(p.work + "/analysis.json")))
+
+    GONE = "- It no longer says: Must never: two patients hold the same slot."
+    BOOKING = {"page": "care/booking/book-visit.md", "title": "A patient books a visit online"}
+
+    def test_S33_a_page_that_was_taken_out_is_named_with_its_limits(self):
+        def out(q):
+            os.remove(PRODUCT + "/care/booking/book-visit.md")
+        problems, _ = self.shown(out)
+        self.assertIn("This run changed care/booking/book-visit.md, and the page to approve does not name it", problems)
+        problems, page = self.shown(out, dict(self.BOOKING, said=[self.KEPT], now=[]))
+        self.assertNotIn("book-visit.md", " ".join(problems))
+        self.assertIn("**A patient books a visit online** (taken out)", page)
+        self.assertIn(self.GONE, page)
+
+    def test_S33_a_replaced_page_shows_the_limits_that_no_other_page_holds_now(self):
+        stub = "# Feature: Book a visit\n\n> Superseded on 2026-12-15 by fn-remove-person (brief.md:1): it went.\n"
+        def replaced(q):
+            with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
+                index = yaml.safe_load(fh)
+            next(f for f in index["features"] if f["page"].endswith("book-visit.md"))["stage"] = "superseded"
+            write(PRODUCT + "/_index.yaml", yaml.safe_dump(index, sort_keys=False))
+            write(PRODUCT + "/care/booking/book-visit.md", stub)
+        entry = dict(self.BOOKING, said=[self.KEPT], now=[])
+        _, page = self.shown(replaced, entry)
+        self.assertIn("(replaced)", page)
+        self.assertIn(self.GONE, page)
+        def moved(q):
+            replaced(q)
+            q.change(PRODUCT + "/care/removing/remove-person.md", "  - Must never: a removed", "  - Must never: two patients hold the same slot\n  - Must never: a removed")
+        self.assertNotIn(self.GONE, self.shown(moved, entry)[1])
+
+    def test_S33_a_limit_that_leaves_the_data_page_is_shown(self):
+        with_limit = "\n- Must never: a card number is kept\n"
+        class P(AProductThatIsThere):
+            pass
+        old = AProductThatIsThere.write_files
+        def begin(q):
+            with open(PRODUCT + "/DATA.md", encoding="utf-8") as fh:
+                text = fh.read()
+            write(PRODUCT + "/DATA.md", text + with_limit)
+            q.git("add", "-A")
+            q.git("commit", "-q", "-m", "a limit")
+            import subprocess
+            q.run.data["home_head"] = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+            q.run.save()
+            write(PRODUCT + "/DATA.md", text)
+        P.write_files = lambda q: (begin(q), old(q))
+        p, _ = self.written(kind=P)
+        features.analysis_problems(p.run)
+        import analysis
+        self.assertIn("- What the product keeps no longer says: Must never: a card number is kept.", dict(analysis.page_parts(analysis.read(p.work + "/analysis.json")))["What else changed"])
+
     def test_S33_other_lines_that_were_taken_out_are_counted_and_end_the_yes(self):
         p, page = self.edited(("- What it sends: ", "- What goes out: "), now=[self.KEPT])
         self.assertRegex(page, r"1 more line of its page changed and 1 went away\.")
@@ -363,7 +424,8 @@ class TheLastPage(unittest.TestCase):
         self.assertEqual(features.counted("# F\n\n## Sources\n- a.md:1\n\n## More\n- Must never: x y\n"), ["- Must never: x y"])
         import analysis
         self.assertNotEqual(analysis.flat("Nobody sees it (except admins, see a.md:1)"), analysis.flat("Nobody sees it"))
-        self.assertEqual(analysis.flat("Nobody sees it (a.md:1-3, b.md:4)"), analysis.flat("Nobody sees it"))
+        for sources in ("(a.md:1-3, b.md:4)", "(issue-1087.md:10, A9)", "(issue-1087.md:9; DATA.md, Card)", "(a.md:1, 7)"):
+            self.assertEqual(analysis.flat("Nobody sees it " + sources), analysis.flat("Nobody sees it"), sources)
 
     def test_S33_a_feature_the_person_drops_does_not_bring_the_page_back(self):
         p, _ = self.page()

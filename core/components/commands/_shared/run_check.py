@@ -508,8 +508,10 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_
     run.save()
     if run.command == "shape-work":
         approvals.carry(os.path.join(run.root, run.dir))
-    if mode or evidence != "full":
-        status = read_json(os.path.join(run.root, run.status_file)) or {}
+    status = read_json(os.path.join(run.root, run.status_file)) or {}
+    if mode or evidence != "full" or not resumed and "mode" in status:
+        if not resumed:
+            status.pop("mode", None)  # an earlier run's way of working is not this one's
         status.update({"mode": mode} if mode else {})
         if evidence != "full" and not resumed:
             status.update(step="started", evidence=evidence, updated=datetime.datetime.now().isoformat(timespec="seconds"))

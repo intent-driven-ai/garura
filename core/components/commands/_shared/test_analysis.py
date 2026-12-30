@@ -235,7 +235,7 @@ class ThePageOfAFix(unittest.TestCase):
         self.assertIn("They are left out in the day list too", changed)
 
     def approved(self, p):
-        p.records.append({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": self.page(p)["show"]}]}})
+        p.records.append({"type": "assistant", "timestamp": run_check.stamp(p.now()), "message": {"role": "assistant", "content": [{"type": "text", "text": self.page(p)["show"]}]}})
         p.say("yes, approved")
         return run_check.record_stop(p.run, "yes, approved", projects=p.projects)
 
@@ -273,7 +273,7 @@ class ThePageOfAFix(unittest.TestCase):
         self.assertIn("this fix is risky", " ".join([self.approved(p)["plain"]]))
         out = self.page(p, "--not-risky", "it only leaves a line off the list")
         self.assertIn("it only leaves a line off the list", out["show"])
-        p.records.append({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": out["show"]}]}})
+        p.records.append({"type": "assistant", "timestamp": run_check.stamp(p.now()), "message": {"role": "assistant", "content": [{"type": "text", "text": out["show"]}]}})
         self.assertTrue(run_check.record_stop(p.run, "yes, approved", projects=p.projects)["ok"])
 
     def test_guidance_nobody_could_give_is_said_also_on_a_page_with_no_context(self):
