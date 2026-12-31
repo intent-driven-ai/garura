@@ -100,8 +100,9 @@
 - Blocking: no
 
 ## Settled
+- Q74 — Where a practice is kept: With the work intelligence. A standard is what an industry or a domain agrees to do in the same way, as with coding standards and naming standards. Work intelligence is what a developer can do, and it changes with the people and the work on the project. A practice that only one issue showed waits until a second issue shows it too. Decided 2026-12-31
 - Q72 — Tests and commit messages as a source of lessons: Yes. The tests count, and they are read, never run. The messages do not count: a commit only says which code landed. Decided 2026-12-30
-- Q73 — What a lesson shows: The specific part of the code that this project needs to follow. That part can be a standard, a practice, a design or an architecture. An agent may have written it, but from then on agents need to know that they must follow it. Decided 2026-12-30
+- Q73 — What a lesson shows: The specific part of the code that this project needs to follow. That part can be a standard, a practice, a design or an architecture. An agent may have written it, but from then on agents need to know that they must follow it. Decided 2026-12-30. Replaced in one point on 2026-12-31: that part is saved with the lesson, and the page to approve does not show it.
 - Q69 — Refusing a feature that was there before the change: Only this change. The feature says again what it said before, and your reason is kept. A feature that is new goes as a whole. Decided 2026-12-30
 - Q70 — The assumptions a changed feature rests on: Yes. Each assumption that a changed feature rests on stands on the page in full, with the feature that rests on it. Decided 2026-12-30
 - Q71 — A yes and an answer in one reply: With your yes to the page that comes again. It marks each line that your answer changed, and one yes confirms everything on it. Decided 2026-12-30

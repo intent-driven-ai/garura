@@ -17,20 +17,22 @@ Usage (<I> is the issue's folder, <W> is <I>/context/learn-work):
                                  --stop on|off [--reply "..."]
 
 <W>/lessons.json, by the lessons analyst: {"lessons": [{"id": "L1", "goes_to": "context" | "adr",
-  "rule": "When <situation>, <do this>, because <reason>.", "without_it": "<what the next builder here gets wrong untold>", "evidence": ["E3", "E7"],
+  "learning": "<what the project does from now on, for the person and as the title of the page>", "why_kind": "<why it is this kind, and not another>",
+  "without_it": "<why the project should learn it: what the next builder here gets wrong untold>",
+  "rule": "When <situation>, <do this>, because <reason>.", "evidence": ["E3", "E7"],
   "code": {"file": "<its path from the project's root>", "text": "<the lines to follow, word for word as they stand in that file>"},
-  "context": {"shelf": "standards", "slug": "kebab-name", "title": "...", "draft": "<entry>"},
+  "context": {"shelf": "standards", "slug": "kebab-name", "draft": "<entry>"},
   "adr": {"decision": "...", "reasons": [...], "alternatives": [...], "affects": [...]}}],
- "kinds": {"<each of the five kinds the context tool offers a role>": "<what the work gave of it, or why it gave nothing>"},
+ "kinds": {"<each of the six kinds, by where it is kept: a shelf, or decision>": "<what the work gave of it, or why it gave nothing>"},
  "more": [{"title": "...", "without_it": "..."}],   what was found beyond the MOST_LESSONS of a run; none of it is written
  "questions": [...]}
 
 check    every lesson cites evidence the collector found, and not commits alone; a lesson is a rule, and shows the piece of code of this
          project to follow: its file, and its lines as they stand there, with no character a person cannot see, from a file that holds no
-         secret; a context lesson has one of the five shelves, a slug and a draft
-         in the shape of an entry, says what goes wrong without it, names a file or function of the project in its Recommendation, domain
+         secret; it says its three points for the person, the learning in at most 160 characters; a context lesson has one of the five
+         shelves, a slug and a draft in the shape of an entry, names a file or function of the project in its Recommendation, domain
          knowledge apart, and rests on a file that was built, work intelligence and domain knowledge apart, which may rest on a finding,
-         an answer or a correction; each of the five kinds is accounted for; a run has at most 7 lessons; nothing names a person, a
+         an answer or a correction; each of the six kinds is accounted for; a run has at most 7 lessons; nothing names a person, a
          secret, the hidden eval or the global context (S2, S4).
 judge    this script decides nothing itself. The context tool says of each lesson, a choice for a decision record too: new, out-of-date,
          already-said, seen-once or not-a-lesson (<W>/judged.json). It compares them with the context, and with the decision records and the
@@ -49,9 +51,9 @@ to-phoenix  the lessons of the project's context (pages with provenance learned:
          --reply (a plain yes), each lesson that names nobody is drafted with the context tool's `rule draft` and handed
          to Phoenix context's reviewer with `rule submit`; one that names somebody is refused and named. Nothing is
          written into Phoenix context: its reviewer merges or closes the submission (S17, S18).
-page     what the yes writes where: the lessons by shelf, each with its kind, what to do, what goes wrong without it and the
-         code to follow, each decision record's decision, what is not learned and why (what is said already as a count), the kinds
-         that gave nothing, how much of the changed files was read, the sign-off as it would be posted, what is still owed and what QA
+page     each lesson under a heading of its own, which is the learning, with why it is its kind and why the project should learn it, one
+         for a decision record too; then one list of where each is written, which links the whole text with its code; what is not
+         learned and why (what is said already as a count), the kinds that gave nothing, how much of the changed files was read, the sign-off as it would be posted, what is still owed and what QA
          did not check (<W>/uat-try.json), the points for the person with their proposed answers, and links. Every line stands on it
          whole, however long the page gets (S7, S13, S14).
 status   writes <checkpoint>/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
@@ -83,10 +85,10 @@ import tracker  # noqa: E402
 
 ROLE = "lessons-analyst"
 SHELVES = {"standards": "Standards", "design": "Design", "domain-knowledge": "Domain knowledge", "work-intelligence": "Work intelligence", "templates": "Templates"}
-KINDS = {"engineering-practices": "Engineering practices", "technical-standards": "Technical standards", "domain-knowledge": "Domain knowledge",
-         "templates": "Templates", "project-decisions": "Project decisions"}  # what the context tool offers a role, and no other
-KIND_OF = {"standards": "engineering-practices", "work-intelligence": "engineering-practices", "design": "technical-standards",
-           "domain-knowledge": "domain-knowledge", "templates": "templates", "decision": "project-decisions"}
+KINDS = {"standards": "a standard", "work-intelligence": "a practice", "design": "a design", "domain-knowledge": "the meaning of a word",
+         "templates": "a template", "decision": "an architecture decision"}  # the six kinds as a person reads them, by where each is kept
+MOST_LEARNING = 160  # characters of a learning: it is the title of its page, and the context tool cuts a longer title
+POINTS = {"learning": "the learning", "why_kind": "why it is this kind", "without_it": "why the project should learn it"}  # what the person reads of each lesson
 NOT_FROM_A_FILE = ("work-intelligence", "domain-knowledge")  # shelves whose lessons may rest on what was said, with no file that was built
 DESTINATIONS = ("context", "adr")
 MOST_LESSONS = 7  # of one run, those for a decision record too; what is found beyond them stands in `more`
@@ -94,6 +96,7 @@ TAKEN = ("new", "out-of-date")
 WILL_WRITE = "will-write"  # in <W>: for each thing the yes writes, the file the page links with all of it
 SAID = "already-said"
 RULE = re.compile(r"^\s*When\b.+?,.+\bbecause\b.+\S", re.I | re.S)
+LESSON_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*")  # it names a file of the run and stands in a heading of the page
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ENTRY_HEADINGS = ("Topic", "Conditions", "Recommendation", "Rationale", "Evolve when", "Provenance")
 # phoenix-memory is the older name of the repository phoenix-context (#1103); it leads to the same place. ~/.garura is
@@ -283,11 +286,27 @@ def more_errors(more, names):
 
 
 def kinds_errors(kinds):
-    """What is wrong with the lines that account for each of the five kinds."""
+    """What is wrong with the lines that account for each of the six kinds."""
     kinds = kinds if isinstance(kinds, dict) else {}
     errors = ["[kinds] says nothing of %s: write in `kinds` one line on what the work gave of it, or why it gave nothing" % k
               for k in KINDS if not (isinstance(kinds.get(k), str) and kinds[k].strip())]
-    return errors + ["[kinds] %s is none of the five kinds: %s" % (k, ", ".join(KINDS)) for k in kinds if k not in KINDS]
+    return errors + ["[kinds] %s is none of the six kinds: %s" % (k, ", ".join(KINDS)) for k in kinds if k not in KINDS]
+
+
+def point_errors(lesson):
+    """What is wrong with the three points a person reads of a lesson before they approve it."""
+    missing = [k for k in POINTS if not (isinstance(lesson.get(k), str) and lesson[k].strip())]
+    errors = ["one of its three points is missing: write in `%s` %s" % (k, POINTS[k]) for k in missing]
+    learning = one_line(lesson.get("learning"))
+    if len(learning) > MOST_LEARNING:
+        errors.append("the learning is longer than %d characters (%d): say in `learning` only what the project does from now on" % (MOST_LEARNING, len(learning)))
+    if re.search(r"(?:^|\s)#|#\d", learning) or issue_id.of().named(learning):  # the context tool reads a title only up to a # behind a space
+        errors.append("the learning names an issue, or holds a # behind a space: it has to hold for later work, so leave that out")
+    if learning[:1] in "\"'" or learning[-1:] in "\"'":  # the context tool takes the marks around a title away
+        errors.append("the learning starts or ends with a quotation mark, which its title would lose: put a word before it, and a full stop at the end") if learning else None
+    if any("<!--" in str(lesson.get(k) or "") for k in POINTS):
+        errors.append("one of its three points holds `<!--`, and a person does not see what follows it: leave it out")
+    return errors
 
 
 def check(inp, data, names=None, issue_dir=None):
@@ -306,6 +325,8 @@ def check(inp, data, names=None, issue_dir=None):
     for l in lessons:
         lid = l.get("id") or "?"
         say = lambda msg: errors.append("[%s] %s" % (lid, msg))  # noqa: E731
+        if not LESSON_ID.fullmatch(str(lid)):
+            say("the id is not one word of letters, digits and -, such as L1")
         if lid in seen_ids:
             say("the id is used twice")
         seen_ids.add(lid)
@@ -323,6 +344,8 @@ def check(inp, data, names=None, issue_dir=None):
             say("names Garura's own or the global context; lessons go only to this project's context, and promotion is a person's act")
         for what in unfit(l, names):
             say(what)
+        if found := next((m for x in strings_of({k: v for k, v in l.items() if k != "code"}) if (m := NOT_IN_CODE.search(one_break(x)))), None):
+            say("holds the character U+%04X, which a person does not see, or which changes the order of what they read: write it without" % ord(found[0]))
         for what in code_errors(l.get("code"), folders):
             say(what)
         if l.get("goes_to") not in DESTINATIONS:
@@ -330,6 +353,8 @@ def check(inp, data, names=None, issue_dir=None):
         rule = " ".join(str(l.get("rule", "")).split())
         if not RULE.match(rule):
             say("the rule is not \"When <situation>, <do this>, because <reason>\"")
+        for what in point_errors(l):
+            say(what)
         if rule.lower() in seen_rules:
             say("the same rule is written twice")
         seen_rules.add(rule.lower())
@@ -342,10 +367,6 @@ def check(inp, data, names=None, issue_dir=None):
             slugs.add((c.get("shelf"), c.get("slug")))
             if c.get("shelf") not in SHELVES:
                 say("context.shelf must be one of %s" % ", ".join(SHELVES))
-            if not str(c.get("title") or "").strip():
-                say("context.title is empty")
-            if not str(l.get("without_it") or "").strip():
-                say("does not say in `without_it` what the next builder here would get wrong without it; when that is nothing, it is no lesson")
             if ev and not only_commits and c.get("shelf") not in NOT_FROM_A_FILE and not any((known.get(e) or {}).get("kind") == "file" for e in ev):
                 say("cites no file that was built: %s are learned from the files" % (SHELVES.get(c.get("shelf")) or "they").lower())
             draft = str(c.get("draft", ""))
@@ -472,6 +493,14 @@ def replaced(page, says, words):
     return "\n".join(lines[:says["start"] - 1] + words.strip("\n").split("\n") + lines[says["end"]:])
 
 
+def with_title(draft, learning):
+    """The entry with the learning as its title and its first heading, whatever the draft says there."""
+    head, body = re.match(r"(?s)\A(---\n.*?\n---\n)?(.*)\Z", draft).groups()
+    head = re.sub(r"(?m)^title:.*\n", "", head or "")
+    head = re.sub(r"(?m)^(?=conditions:|provenance:)", lambda _: "title: %s\n" % learning, head, count=1)
+    return "%s\n# %s\n\n%s" % (head, learning, re.sub(r"\A\s*# [^\n]*\n", "", body).lstrip("\n"))
+
+
 def seen_line(draft, issues):
     """The entry with the issues it was seen on in its front matter."""
     front = "seen_on: %s" % ", ".join(issue_id.shown(i) for i in issues)
@@ -527,7 +556,7 @@ def with_code(draft, lesson):
 def shown_text(lesson, answer):
     """The text of a lesson as the page links it: exactly the new page, or the outdated section beside what takes its place (S3)."""
     if answer["verdict"] != "out-of-date":
-        return with_code(seen_line(lesson["context"]["draft"], answer["seen_on"]), lesson)
+        return with_code(seen_line(with_title(lesson["context"]["draft"], one_line(lesson["learning"])), answer["seen_on"]), lesson)
     says = answer["says"]
     return "# What changes in %s, under \"%s\"\n\nOnly these lines change; the rest of the page stays.\n\n# Old\n\n%s\n\n# New\n\n%s\n" % (
         says["path"], says["heading"] or "its first lines", says["text"].strip("\n"), recommendation(lesson))
@@ -557,7 +586,7 @@ def write_context(inp, data, judged, issue, tool, out_path, yes, run=default_run
                 failed.append({"lesson": l["id"], "error": "%s is there already, and it is not written over" % path})
                 continue
             answer = tool_call(run, tool, "propose", {
-                "issue": issue, "missing": "A lesson of merged work for this project's context: %s." % c["title"].rstrip("."), "target_tier": "project",
+                "issue": issue, "missing": "A lesson of merged work for this project's context: %s." % one_line(l["learning"]).rstrip("."), "target_tier": "project",
                 "target_path": path, "draft": draft, "draft_source": "context", "sources": sources_for(dict(l, issue=issue), known, run, tool), "requested_by": "learn-work"})
             if not answer.get("ok"):
                 failed.append({"lesson": l["id"], "error": answer.get("error") or answer})
@@ -891,7 +920,7 @@ def by_the_tool(issue_dir, run, inp, data):
         "issue": home, **kept_folders(run), "work": "Decide which lessons of the merged work of %s this project keeps." % ", ".join(issue_id.shown(i) for i in inp.get("issues") or []),
         "project": held[-1]["project"] if held else handoff.profile(run),
         "lessons": [{"id": l["id"], "shelf": l["context"]["shelf"] if l["goes_to"] == "context" else "decision", "rule": " ".join(l["rule"].split()),
-                     "title": l["context"]["title"] if l["goes_to"] == "context" else l["adr"]["decision"], "seen_on": issues_of(l, known) or [home],
+                     "title": name_of(l), "seen_on": issues_of(l, known) or [home],
                      "text": recommendation(l) if l["goes_to"] == "context" else with_follows("; ".join(strings_of(l["adr"])), l)} for l in lessons]})
     return keep(issue_dir, "judged.json", {"answers": answer["answers"], "cost": answer["cost"], "for": given_for})
 
@@ -939,6 +968,11 @@ def place_of(says):
     return "a decision record of this project" if says["decision"] else "this project's context" if says["path"].startswith(PROJECT_CONTEXT + "/") else "a written standard of this project"
 
 
+def name_of(lesson):
+    """What a lesson is called: its learning, or in a run drafted before #1248 its title or its decision. That run is drafted once more before its page."""
+    return one_line(lesson.get("learning") or (lesson["adr"]["decision"] if lesson["goes_to"] == "adr" else lesson["context"].get("title")))
+
+
 def not_taken(data, judged):
     """(the verdict, a line with the context tool's reason) for each lesson it did not take."""
     out = []
@@ -946,9 +980,9 @@ def not_taken(data, judged):
         a = verdict_of(judged, l["id"])
         if a["verdict"] in TAKEN:
             continue
-        name = l["context"]["title"] if l["goes_to"] == "context" else l["adr"]["decision"]
         where = " It stands in %s, \"%s\"." % (place_of(a["says"]), a["says"]["subject"]) if a.get("says") else ""
-        out.append((a["verdict"], "\"%s\": %s%s" % (name.rstrip("."), a["why"].rstrip(".") + ".", where)))
+        moved = " %s" % moved_words(l, a) if a.get("moved") else ""
+        out.append((a["verdict"], "\"%s\": %s%s%s" % (name_of(l).rstrip("."), a["why"].rstrip(".") + ".", moved, where)))
     return out
 
 
@@ -1048,23 +1082,31 @@ def linked(issue_dir, name):
     return "[%s](%s.md)" % (name, os.path.join(file_in(issue_dir, WILL_WRITE), name))
 
 
-def told(lesson):
-    """What a lesson tells a builder, its reason, and what goes wrong without it."""
-    return "%s Without it: %s." % (one_line(lesson["rule"]), one_line(lesson["without_it"]).rstrip("."))
+def moved_words(lesson, answer):
+    """Why the context tool moved a lesson to another kind, in its words, with nothing in them that a person does not see."""
+    why = NOT_IN_CODE.sub("", one_line(answer["moved"])).replace("<!--", "<! --").rstrip(".")
+    return "%s. It was drafted as %s, and it is %s." % (why, KINDS[shelf_of(lesson)], KINDS[answer["shelf"]])
 
 
-def code_shown(lesson):
-    """The code of a lesson as it stands under its line on the page, as deep as that line, so that nothing in it reads as a part of the page."""
-    code = code_of(lesson)
-    return ["", "  %s`%s`:" % (FOLLOW, code["file"]), ""] + [("  " + line).rstrip() for line in code_block(code).split("\n")] + [""] if code else []
+def points_shown(lesson, answer):
+    """A lesson as a person reads it: the learning as its heading, and the two reasons. The code stands in the text the page links."""
+    kind = KINDS[answer["shelf"]]
+    why = moved_words(lesson, answer) if answer.get("moved") else one_line(lesson["why_kind"])
+    return ["", "### %s. %s" % (lesson["id"], literal(one_line(lesson["learning"]))), "", "**Why it is %s:** %s" % (kind, literal(why)), "",
+            "**Why the project should learn it:** %s" % literal(one_line(lesson["without_it"]))]
 
 
-def gave_nothing(data):
-    """One line on the kinds no lesson was drafted for, each with the analyst's reason."""
-    drafted = {KIND_OF[l["context"]["shelf"] if l["goes_to"] == "context" else "decision"] for l in data.get("lessons") or []}
+def shelf_of(lesson):
+    """Where the analyst put a lesson: a shelf of the project's context, or `decision`."""
+    return lesson["context"]["shelf"] if lesson["goes_to"] == "context" else "decision"
+
+
+def gave_nothing(data, judged):
+    """One line on the kinds no lesson was drafted for, or moved to, each with the analyst's reason."""
+    there = {shelf_of(l) for l in data.get("lessons") or []} | {a["shelf"] for a in judged.get("answers") or []}
     kinds = data.get("kinds") or {}
-    none = ["%s (%s)" % (name.lower(), one_line(kinds[k]).rstrip(".")) for k, name in KINDS.items() if k not in drafted and kinds.get(k)]
-    return ["- The work gave nothing on %s." % literal("; ".join(none))] if none else []
+    none = ["%s (%s)" % (re.sub(r"^\w+", "no", name), one_line(kinds[k]).rstrip(".")) for k, name in KINDS.items() if k not in there and kinds.get(k)]
+    return ["- The work gave %s." % literal("; ".join(none))] if none else []
 
 
 def left_for_later(issue_dir, more):
@@ -1088,27 +1130,30 @@ def how_read(issue_dir, inp):
             "" if whole == len(read) else ": [what was not read whole](%s)" % file_in(issue_dir, "left-out.md"))]
 
 
-def page_parts(issue_dir):
-    """[(heading, [lines])] of what the yes writes, the lines of what is not learned, and the lines of what is said already."""
+def written_where(issue_dir, answer, records):
+    """The line that says where the yes writes one lesson, with a link to all of what is written."""
+    if answer["shelf"] == "decision":
+        where = "a decision record, drafted after your yes from this brief, in `%s`; it stays proposed" % records
+    elif answer["verdict"] == "out-of-date":
+        folder = SHELVES.get(answer["says"]["path"][len(PROJECT_CONTEXT) + 1:].split("/")[0])  # where the outdated page stands, whatever kind the lesson is of
+        where = "the project's context%s: it takes the place of \"%s\", %s" % (", " + folder.lower() if folder else "", answer["says"]["subject"], answer["says"]["heading"] or "its first lines")
+    else:
+        where = "the project's context, %s, as a page of its own" % SHELVES[answer["shelf"]].lower()
+    seen = ". Seen on %s" % ", ".join(issue_id.shown(i) for i in answer["seen_on"]) if answer["shelf"] == "work-intelligence" else ""
+    return "- %s: %s." % (linked(issue_dir, answer["id"]), literal(where + seen))
+
+
+def page_parts(issue_dir, records):
+    """The lines of the lessons, the lines of where each is written, the lines of what is not learned, and those of what is said already."""
     data, judged = (read_json(file_in(issue_dir, n), {}) or {} for n in ("lessons.json", "judged.json"))
-    by_id, parts = {l["id"]: l for l in data.get("lessons") or []}, []
-    taken = [a for a in judged.get("answers") or [] if a["verdict"] in TAKEN]
-    for shelf, name in SHELVES.items():
-        lines = []
-        for a in [a for a in taken if a["shelf"] == shelf]:
-            seen = " Seen on %s." % ", ".join(issue_id.shown(i) for i in a["seen_on"]) if shelf == "work-intelligence" else ""
-            place = " It takes the place of \"%s\", %s." % (a["says"]["subject"], a["says"]["heading"] or "its first lines") if a["verdict"] == "out-of-date" else ""
-            lines += ["- %s: %s (%s)" % (KINDS[KIND_OF[shelf]], literal(told(by_id[a["id"]]) + seen + place), linked(issue_dir, a["id"]))] + code_shown(by_id[a["id"]])
-        if lines:
-            parts.append(("To the project's context, %s:" % name.lower(), lines))
-    records = []
-    for a in [a for a in taken if a["shelf"] == "decision"]:
-        l = by_id[a["id"]]
-        records += ["- %s (%s)" % (literal("%s. %s" % (one_line(l["adr"]["decision"]).rstrip("."), one_line(l["rule"]))), linked(issue_dir, a["id"]))] + code_shown(l)
-    if records:
-        parts.append(("As a decision record, drafted after your yes and staying proposed:", records))
+    by_id, taken = {a["id"]: a for a in judged.get("answers") or [] if a["verdict"] in TAKEN}, []
+    lessons = []
+    for l in data.get("lessons") or []:  # as the analyst ordered them: the mistake that costs most comes first
+        if l["id"] in by_id:
+            taken.append(by_id[l["id"]])
+            lessons += points_shown(l, by_id[l["id"]])
     left = not_taken(data, judged)
-    return parts, ["- %s" % literal(one_line(x)) for v, x in left if v != SAID], [x for v, x in left if v == SAID]
+    return lessons, [written_where(issue_dir, a, records) for a in taken], ["- %s" % literal(one_line(x)) for v, x in left if v != SAID], [x for v, x in left if v == SAID]
 
 
 def page_text(issue_dir):
@@ -1117,11 +1162,11 @@ def page_text(issue_dir):
     run = run_of(issue_dir)
     state, inp, tried = handoff.read(run), read_json(file_in(issue_dir, "lessons-input.json"), {}) or {}, read_json(file_in(issue_dir, "uat-try.json"))
     form = handoff.whole(run, state) or {"role": ROLE}
-    parts, left, said = page_parts(issue_dir)
-    data = read_json(file_in(issue_dir, "lessons.json"), {}) or {}
+    lessons, places_, left, said = page_parts(issue_dir, run.fill("<adr>"))
+    data, judged = (read_json(file_in(issue_dir, n), {}) or {} for n in ("lessons.json", "judged.json"))
     head = ["# Approve: what the merged work taught", "", "## What you approve",
-            "Your yes writes what stands under \"What was learned\", each to the place it names. Nothing goes to Phoenix context: `/learn-work --promote-to-phx` "
-            "submits a lesson there later, for its reviewer to accept. Each id links the whole text that is written. To take none of it, say so; to change a line, name it.",
+            "Your yes writes each learning below to the place that \"Where each one is written\" names. Each id there links the whole text, with the code to follow. "
+            "Nothing goes to Phoenix context: `/learn-work --promote-to-phx` submits a lesson there later, for its reviewer to accept. To take none of it, say so; to change a line, name it.",
             "", "The mark of what it writes: `%s`." % shown_mark(issue_dir), ""]
     if tried and tried.get("ok"):
         head.append("The sign-off is posted on the issue as it stands in the full sign-off below.")
@@ -1129,15 +1174,13 @@ def page_text(issue_dir):
         head.append("Your sign-off is not recorded yet: %s" % literal(one_line(tried.get("plain") or "it was not a plain yes; say \"signed off\" and what you checked.")))
     else:
         head.append("No sign-off was given, so none is recorded.")
-    head += ["", "## What was learned"]
-    for name, lines in parts:
-        head += [name] + lines
+    head += ["", "## What was learned"] + lessons + ["", "## Where each one is written"] + places_
     head += ["", "## Not learned, and why"] + (left or ([] if said or data.get("more") else ["Nothing was left out."]))
     if said:
         write(file_in(issue_dir, "said-already.md"), "# Said already\n\n%s\n" % "\n".join("- %s" % x for x in said))
         head.append("- %s said already, in the context, a decision record or a written standard: [what and where](%s)." % (
             "1 thing is" if len(said) == 1 else "%d things are" % len(said), file_in(issue_dir, "said-already.md")))
-    head += left_for_later(issue_dir, data.get("more") or []) + gave_nothing(data) + how_read(issue_dir, inp)
+    head += left_for_later(issue_dir, data.get("more") or []) + gave_nothing(data, judged) + how_read(issue_dir, inp)
     owed = list(inp.get("owed") or []) + [o for o in (tried or {}).get("owed") or [] if o not in (inp.get("owed") or [])]
     head += ["", "## Still owed", *(["- %s" % literal(one_line(o)) for o in owed] or ["Nothing is owed."])]
     if tried and tried.get("not_checked"):

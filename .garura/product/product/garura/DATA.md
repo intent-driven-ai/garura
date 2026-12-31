@@ -316,8 +316,8 @@
 - Who may change it: only the script that collects it [134].
 
 ## A lesson
-- Facts: its id, its issue, its one place (the project's context or a decision record), its rule, the evidence it cites; the specific part of the code that this project needs to follow [358]; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects [135].
-- States: drafted -> a context update waiting for a person -> written to the project's context, by the person's plain yes [136].
+- Facts: its id, its issue, its one place (the project's context or a decision record), its rule, the evidence it cites; its learning, its kind, why it is this kind, and why the project should learn it [360]; when the context tool moved it to another kind, the reason it gave [361]; the specific part of the code that this project needs to follow [358]; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects [135].
+- States: drafted -> a context update waiting for a person -> written to the project's context, by the person's plain yes [136]. A practice that only one issue showed waits until a second issue shows it too [362].
 - Who may change it: the lessons analyst drafts it; only a script writes it to its place [136].
 
 ## The approval of the lessons
@@ -940,3 +940,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [357] person: statement-2026-12-30-learn-work.md:19
 - [358] person: Q73
 - [359] person: statement-2026-12-30-learn-work.md:23-25
+- [360] person: statement-2026-12-31.md:22-23
+- [361] person: statement-2026-12-31.md:27
+- [362] person: Q74

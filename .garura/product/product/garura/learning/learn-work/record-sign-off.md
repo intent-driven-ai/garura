@@ -67,18 +67,18 @@ The person's acceptance of the work goes on the issue as one comment, only when 
 - Example: Priya signs off #42, "booked and cancelled a visit"; the comment rests on the QA pass and lists F2, accepted "until the next release", as still owed. QA of #43 failed on one speed number; she says she signs off despite the failure, and the comment names it.
 
 ## Sources
-- Checked against: garura 4333345d52f81a1acae4d8f2169e8ad6a2eb1239
+- Checked against: garura 21e120780cba8fbee003d39a531bf6346a76429c
 - [1] person: statement-2026-12-28-features-8-to-13.md:9
 - [2] code: garura:core/components/commands/learn-work/scripts/record_uat.py:177-220
 - [3] code: garura:core/components/commands/learn-work/scripts/record_uat.py:118-127
 - [4] code: garura:core/components/commands/learn-work/scripts/record_uat.py:128-131
 - [5] code: garura:core/components/commands/learn-work/SKILL.md:58-70
-- [6] code: garura:core/components/commands/learn-work/scripts/collect_lessons_input.py:45-46
-- [7] code: garura:core/components/commands/learn-work/scripts/lessons.py:1290-1295
-- [8] code: garura:core/components/commands/learn-work/scripts/lessons.py:1305
+- [6] code: garura:core/components/commands/learn-work/scripts/collect_lessons_input.py:48-49
+- [7] code: garura:core/components/commands/learn-work/scripts/lessons.py:1126-1131
+- [8] code: garura:core/components/commands/learn-work/scripts/lessons.py:1141-1142
 - [9] code: garura:core/components/commands/learn-work/SKILL.md:69-70
 - [10] code: garura:core/components/commands/learn-work/scripts/record_uat.py:217
-- [11] code: garura:core/components/commands/learn-work/scripts/collect_lessons_input.py:606-618
+- [11] code: garura:core/components/commands/learn-work/scripts/collect_lessons_input.py:643-655
 - [12] code: garura:core/components/commands/learn-work/scripts/record_uat.py:118-132
 - [13] code: garura:core/components/commands/learn-work/scripts/record_uat.py:50-77
 - [14] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:43-47
@@ -86,11 +86,11 @@ The person's acceptance of the work goes on the issue as one comment, only when 
 - [16] code: garura:core/components/commands/learn-work/scripts/record_uat.py:97-115
 - [17] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:113-134
 - [18] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:163-170
-- [19] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:179-190
-- [20] document: garura:core/components/commands/learn-work/reference/ice.md:49
-- [21] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:137-149
+- [19] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:196-207
+- [20] document: garura:core/components/commands/learn-work/reference/ice.md:50
+- [21] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:154-166
 - [22] code: garura:core/components/commands/learn-work/scripts/record_uat.py:191-198
-- [23] code: garura:core/components/commands/learn-work/SKILL.md:100-102
+- [23] code: garura:core/components/commands/learn-work/SKILL.md:99-101
 - [24] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:150-161
 - [25] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:72-85
 - [26] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:87-100
@@ -98,5 +98,5 @@ The person's acceptance of the work goes on the issue as one comment, only when 
 - [28] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:145-148
 - [29] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:102-111
 - [30] code: garura:core/components/commands/learn-work/SKILL.md:72-80
-- [31] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:274-288
-- [32] code: garura:core/components/commands/learn-work/SKILL.md:139
+- [31] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:520-534
+- [32] code: garura:core/components/commands/learn-work/SKILL.md:137

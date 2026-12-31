@@ -32,10 +32,10 @@ from test_manifest_support import COMMANDS, COMPONENTS, RoleProject, call, write
 def of_the_lessons():
     """What the tests of the lessons themselves use too: all that DRAFT says to do, a line for each kind, and what goes wrong without it."""
     import test_lessons
-    return test_lessons.DO, test_lessons.KINDS, test_lessons.WITHOUT, test_lessons.CODE
+    return test_lessons.DO, test_lessons.KINDS, test_lessons.WITHOUT, test_lessons.CODE, test_lessons.LEARNING, test_lessons.WHY_KIND
 
 
-DO, KINDS, WITHOUT, CODE = of_the_lessons()
+DO, KINDS, WITHOUT, CODE, LEARNING, WHY_KIND = of_the_lessons()
 ROLE, PRODUCT = "lessons-analyst", ".garura/product/product"
 INPUT = {"ok": True, "issues": [9], "home": 9, "evidence": [
     {"id": "E1", "kind": "file", "issue": 9, "issues": [9], "source": "commit abc", "text": "src/book.py changed", "path": "src/book.py", "line": 1},
@@ -43,9 +43,10 @@ INPUT = {"ok": True, "issues": [9], "home": 9, "evidence": [
          "owed": ["F2 on pull request #4, accepted by the owner until 2027-01-31: the slow query stays for now"], "problems": [], "empty": False}
 LESSONS = {"lessons": [
     {"id": "L1", "goes_to": "context", "rule": "When a form takes a date, parse it before comparing it, because a text comparison let a past date through.", "evidence": ["E1"], "without_it": WITHOUT, "code": CODE,
-     "context": {"shelf": "standards", "slug": "compare-dates-as-dates", "title": "Compare dates as dates", "draft": DRAFT}},
+     "learning": LEARNING, "why_kind": WHY_KIND, "context": {"shelf": "standards", "slug": "compare-dates-as-dates", "draft": DRAFT}},
     {"id": "L2", "goes_to": "adr", "rule": "When the time of a visit is read, read the one clock, because two clocks disagreed.",
-     "evidence": ["E2"], "code": CODE, "adr": {"decision": "The service reads the time from one clock", "reasons": ["E2"], "alternatives": ["each part reads its own"],
+     "learning": "The service reads the time of a visit from one clock.", "why_kind": "It is hard to undo, because every part reads the time.",
+     "without_it": "Two parts disagree on whether a visit has begun.", "evidence": ["E2"], "code": CODE, "adr": {"decision": "The service reads the time from one clock", "reasons": ["E2"], "alternatives": ["each part reads its own"],
                                  "affects": ["the booking interface"]}}],
     "questions": [], "kinds": KINDS}
 # what an older draft still holds beside its lessons: what the product now does that it did not. It is passed over.
@@ -303,7 +304,7 @@ class LearnWorkRun(unittest.TestCase):
                 return
         self.fail("the page does not show this code as it stands:\n%s\n--- the page:\n%s" % (code, page))
 
-    def test_fn_find_lessons_E4_each_lesson_on_the_page_shows_its_code_as_it_stands_also_one_for_a_decision_record(self):
+    def test_S13_the_page_shows_no_code_of_a_lesson_and_links_the_text_that_holds_it_also_for_a_decision_record(self):
         dates = "def read_date(text, *, order=\"ymd\"):\n    parts = text.split(\"-\")\n\n    if __debug__:\n        check[order](parts)  # <three parts> | `year` first\n    return parts"
         clock = "class Clock:\n    def now(self):\n        return self.__source__.read()  # the **one** clock"
         p = self.project()
@@ -316,10 +317,61 @@ class LearnWorkRun(unittest.TestCase):
         self.ready(p, lessons)
         out = p.cli("page")[1]
         self.assertEqual(out.get("next"), "ask", out)
-        for code in (dates, clock):
-            self.assertShows(out["show"], code)
-        for reason in ("because a text comparison let a past date through", "because two clocks disagreed"):
-            self.assertIn(reason, out["show"])
+        for lid, code in (("L1", dates), ("L2", clock)):
+            for line in code.split("\n"):
+                if line.strip():
+                    self.assertNotIn(line.strip(), out["show"])
+            text = p.work + "/will-write/%s.md" % lid
+            self.assertIn("[%s](%s)" % (lid, text), out["show"])
+            self.assertShows(p.text(text), code)
+
+    def test_S13_each_lesson_has_its_learning_as_the_heading_and_only_the_two_reasons_under_it(self):
+        p = self.ready(self.project())
+        page = p.cli("page")[1]["show"]
+        learned = page.split("## What was learned\n", 1)[1].split("\n## ", 1)[0]
+        blocks = [[line for line in block.split("\n") if line] for block in learned.split("### ")[1:]]
+        self.assertEqual(blocks, [["%s. %s" % (l["id"], l["learning"]), "**Why it is %s:** %s" % (kind, l["why_kind"]), "**Why the project should learn it:** %s" % l["without_it"]]
+                                  for l, kind in zip(LESSONS["lessons"], ("a standard", "an architecture decision"))])
+        for l in LESSONS["lessons"]:
+            self.assertNotIn(l["rule"], page)
+        where = page.split("## Where each one is written\n", 1)[1].split("\n## ", 1)[0].strip().split("\n")
+        self.assertEqual(len(where), 2)
+        self.assertRegex(where[0], r"^- \[L1\]\(.*L1\.md\): the project's context, standards")
+        self.assertRegex(where[1], r"^- \[L2\]\(.*L2\.md\): a decision record, .*`\.garura/product/arch/adr`")
+
+    def test_S13_S19_a_lesson_moved_to_another_kind_says_why_and_not_what_the_analyst_said(self):
+        moved = "Only this project reads its dates this way."
+        p = self.ready(self.project(verdicts=dict(SAID, L1=dict(SAID["L1"], shelf="design", shelf_why=moved))))
+        page = p.cli("page")[1]["show"]
+        self.assertIn("**Why it is a design:** %s It was drafted as a standard, and it is a design." % moved, page)
+        self.assertNotIn(WHY_KIND, page)
+        self.assertNotIn("no design", page)  # a kind something was moved to gave something
+        p.last_page()
+        self.assertEqual(p.lessons("write")["written"], ["core/context/design/compare-dates-as-dates.md"])
+
+    def test_S13_S19_a_standard_moved_to_a_practice_that_waits_says_why_it_was_moved(self):
+        moved = "It changes with the people who test the forms."
+        p = self.ready(self.project(verdicts=dict(SAID, L1=dict(SAID["L1"], shelf="work-intelligence", shelf_why=moved))))
+        page = p.cli("page")[1]["show"]
+        left = page.split("## Not learned, and why\n", 1)[1]
+        self.assertIn("Only issue 9 showed it so far", left)
+        self.assertIn("%s It was drafted as a standard, and it is a practice." % moved, left)
+        self.assertNotIn("no practice (", page)
+        self.assertNotIn("### L1", page)
+
+    def test_S13_the_list_names_the_folder_of_the_outdated_page_and_the_issues_a_practice_was_seen_on(self):
+        practice = dict(LESSONS["lessons"][0], id="L3", rule="When dates change, test the time zone first, because the review found it late.", learning="Test the time zone first.",
+                        context=dict(LESSONS["lessons"][0]["context"], shelf="work-intelligence", slug="zone"))
+        p = self.project()
+        write(p.work + "/lessons.json", dict(LESSONS, lessons=[LESSONS["lessons"][0], practice]))
+        says = {"path": "core/context/standards/date-checks.md", "subject": "Date checks", "heading": "Recommendation"}
+        answer = {"id": "L1", "verdict": "out-of-date", "shelf": "work-intelligence", "seen_on": [7, 9], "why": "It is so.", "says": says}
+        write(p.work + "/judged.json", {"answers": [answer, dict(answer, id="L3", verdict="new", says=None)]})
+        where = lessons_py.page_parts(p.issue, "docs/adr")[1]
+        self.assertRegex(where[0], r"the project's context, standards: it takes the place of \"Date checks\", Recommendation. Seen on #7, #9\.$")
+        self.assertRegex(where[1], r"the project's context, work intelligence, as a page of its own. Seen on #7, #9\.$")
+        write(p.work + "/judged.json", {"answers": [dict(answer, shelf="standards", verdict="new", says=None)]})
+        self.assertNotIn("Seen on", lessons_py.page_parts(p.issue, "docs/adr")[1][0])
 
     # --- what the project says already is not learned again --------------------------------------------
 
@@ -337,7 +389,7 @@ class LearnWorkRun(unittest.TestCase):
         first = LESSONS["lessons"][0]
 
         def lesson(i, rule, title):
-            return dict(first, id=i, rule=rule, context=dict(first["context"], slug=i.lower(), title=title, draft=DRAFT.replace(DO, rule + " `parse_date` does it.")))
+            return dict(first, id=i, rule=rule, learning=title, context=dict(first["context"], slug=i.lower(), draft=DRAFT.replace(DO, rule + " `parse_date` does it.")))
         lessons = [lesson("L1", "When a form takes a date, parse it before comparing it, because a text comparison let a past date through.", "Dates in forms"),
                    lesson("L2", "When the time of a visit is read, read it from the one clock, because two clocks disagreed.", "Which clock a visit uses"),
                    lesson("L3", "When a visit slot is made, make it a quarter of an hour long, because a shorter slot ran over.", "How long a slot is"),
@@ -408,7 +460,7 @@ class LearnWorkRun(unittest.TestCase):
             rule = "When a %s is kept, keep the %s whole, because half a %s was lost." % (thing, thing, thing)
             status = "**Status:** Accepted\n\n## Decision\n" if "standards" not in path else "## Keep a %s whole\n" % thing
             write(path, "# How a %s is kept\n\n%sKeep the %s whole. %s\n" % (thing, status, thing, mark))
-            lessons.append(dict(first, id=i, rule=rule, context=dict(first["context"], slug=thing, title="How a %s is kept" % thing, draft=DRAFT.replace(DO, rule + " `parse_date` does it."))))
+            lessons.append(dict(first, id=i, rule=rule, learning="How a %s is kept" % thing, context=dict(first["context"], slug=thing, draft=DRAFT.replace(DO, rule + " `parse_date` does it."))))
         p.git("add", "docs", "standards")
         p.git("commit", "-q", "-m", "docs: how things are kept")
         said = p.draft(p.started["prompt"], lessons=dict(LESSONS, lessons=lessons))
@@ -484,7 +536,14 @@ class LearnWorkRun(unittest.TestCase):
         def code_gone(p):
             write("app/book.py", "def read_date(text):\n    return text.split('/')\n")
             p.git("commit", "-q", "-a", "-m", "refactor: dates are read another way")
-        for name, age in (("they hold no code", no_code), ("their code no longer stands in the file", code_gone)):
+        def no_points(p):
+            data = json.loads(p.text(p.work + "/lessons.json"))
+            for lesson in data["lessons"]:
+                del lesson["learning"], lesson["why_kind"]
+            data["lessons"][0]["context"]["title"] = "Compare dates as dates"  # what an older draft had in their place
+            write(p.work + "/lessons.json", data)
+            p.lessons("judge")
+        for name, age in (("they lack the points a person reads", no_points), ("they hold no code", no_code), ("their code no longer stands in the file", code_gone)):
             with self.subTest(name):
                 p = self.ready(self.project())
                 age(p)
@@ -514,7 +573,8 @@ class LearnWorkRun(unittest.TestCase):
                 self.assertEqual(judged.get("next"), "go-on", judged)
                 page = p.cli("page")[1]
                 self.assertEqual(page.get("next"), "ask", page)
-                self.assertIn(now["text"].splitlines()[0], page["show"])
+                self.assertIn(LEARNING, page["show"])
+                self.assertIn(now["text"].splitlines()[0], p.text(p.work + "/will-write/L1.md"))
                 p.close()
 
     def test_S13_S14_S7_the_page_holds_what_is_learned_what_is_not_and_why_and_what_is_owed(self):
@@ -524,11 +584,11 @@ class LearnWorkRun(unittest.TestCase):
         out = p.cli("page")[1]
         self.assertEqual(out["next"], "ask", out)
         page = out["show"]
-        for part in ("parse it before comparing it", WITHOUT,
+        for part in (LEARNING, WHY_KIND, WITHOUT,
                      "## Not learned, and why", "It only retells how the booking form was fixed.",
                      "F2 on pull request #4", "Is the slow query still wanted for now?", "No sign-off was given"):
             self.assertIn(part, page)
-        self.assertRegex(page, r"(?i)engineering[- ]practices")  # the kind the lesson is of
+        self.assertIn("Why it is a standard:", page)  # the kind the lesson is of
         self.assertNotIn("decision record", page.lower().split("## full files")[0])
         self.assertIn("exactly as it is", self.skill())
         self.assertIn("stop_page.py --command learn-work", self.skill())
@@ -536,16 +596,16 @@ class LearnWorkRun(unittest.TestCase):
     def test_S13_a_long_page_keeps_every_line_whole_and_names_everything_the_yes_writes(self):
         """The trial on #1196 left four changes of the model behind "6 more", and a yes would have written them unseen."""
         many = ["L%d" % n for n in range(1, 8)]
-        rule = "When a form of kind %s takes a date, parse it before comparing it, because a text comparison let a past date through and " + "nobody saw it " * 12
+        rule, why = "When a form of kind %s takes a date, parse it before comparing it, because a text comparison let a past date through.", "A form of kind %s " + "nobody saw it " * 60
         first = LESSONS["lessons"][0]
-        lessons = [dict(first, id=i, rule=rule % i, context=dict(first["context"], slug=i.lower())) for i in many]
+        lessons = [dict(first, id=i, rule=rule % i, why_kind=why % i, context=dict(first["context"], slug=i.lower())) for i in many]
         p = self.project(verdicts={i: SAID["L1"] for i in many})
         self.ready(p, dict(LESSONS, lessons=lessons))
         page = p.cli("page")[1]["show"]
         for i in many:
-            self.assertIn("([%s](" % i, page)
+            self.assertIn("- [%s](" % i, page)
         for i in many:
-            self.assertIn(" ".join((rule % i).split()), page)
+            self.assertIn(" ".join((why % i).split()), page)
         self.assertNotIn(" ...", page)
 
     def test_S11_S21_with_nothing_worth_learning_it_says_why_asks_nobody_and_closes_as_done(self):
@@ -638,7 +698,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertIn("Compare dates as text, always.", shown)
         self.assertIn("Parse the date before comparing it.", shown)
         self.assertLess(shown.index("Compare dates as text"), shown.index("Parse the date"))
-        self.assertIn("takes the place of", out["show"])
+        self.assertIn("takes the place of \"Compare dates as dates\", Recommendation", out["show"])
         p.last_page()
         self.assertEqual(p.lessons("write")["written"], [old.replace(".garura/", "")])
         import test_lessons
@@ -742,18 +802,18 @@ class LearnWorkRun(unittest.TestCase):
         self.assertEqual(said["next"], "go-on")
         p.judge()
         page = p.cli("page")[1]["show"]
-        for part in ["([L1](", "([L2]("] + owed:
+        for part in ["- [L1](", "- [L2]("] + owed:
             self.assertIn(part, page)
         self.assertNotRegex(page, r"And \d+ more")
 
     def test_S13_however_much_the_yes_writes_it_is_all_on_one_page_and_no_smaller_range_is_asked_for(self):
         many, first = ["L%d" % n for n in range(1, 8)], LESSONS["lessons"][0]
-        lessons = [dict(first, id=i, rule=first["rule"].replace("a form", "form " + i), context=dict(first["context"], slug=i.lower(), title="Compare the dates of form %s as dates" % i)) for i in many]
+        lessons = [dict(first, id=i, rule=first["rule"].replace("a form", "form " + i), learning="Compare the dates of form %s as dates" % i, context=dict(first["context"], slug=i.lower())) for i in many]
         p = self.project(verdicts={i: SAID["L1"] for i in many})
         self.ready(p, dict(LESSONS, lessons=lessons))
         out = p.cli("page")[1]
         self.assertEqual(out.get("next"), "ask", out)
-        for part in [x["rule"].rstrip(".") for x in lessons]:
+        for part in [x["learning"] for x in lessons]:
             self.assertIn(part, out["show"])
         self.nothing_written(p)
 
@@ -762,13 +822,13 @@ class LearnWorkRun(unittest.TestCase):
         lessons = [dict(first, id=i, rule="When form %s takes a date, parse it with the one shared parser before any part compares it, because " % i
                         + "a text comparison let a past date through and the front desk found out from the patient " * 3 + "at last.",
                         without_it="A %s visit gets booked on a day long past and nobody notices." % i,
-                        context=dict(first["context"], slug=i.lower(), title="Compare the dates of form %s as dates" % i)) for i in many]
+                        learning="Compare the dates of form %s as dates" % i, context=dict(first["context"], slug=i.lower())) for i in many]
         p = self.project(verdicts={i: SAID["L1"] for i in many})
         self.ready(p, dict(LESSONS, lessons=lessons))
         out = p.cli("page")[1]
         self.assertEqual(out.get("next"), "ask", out)
         for x in lessons:
-            self.assertIn(x["rule"].rstrip("."), out["show"])
+            self.assertIn(x["learning"], out["show"])
             self.assertIn(x["without_it"].rstrip("."), out["show"])
         self.assertNotIn(" ...", out["show"])
 
@@ -780,9 +840,9 @@ class LearnWorkRun(unittest.TestCase):
 
         do = "When a form takes a date, parse it " + said("well", 36)
         self.assertEqual(len(do.split()), 44)
-        lesson = dict(first, rule="%s, because %s." % (do, said("cause", 60)), without_it=said("lost", 45) + ".")
+        lesson = dict(first, rule="%s, because %s." % (do, said("cause", 60)), why_kind=said("kind", 60), without_it=said("lost", 45) + ".")
         decided = dict(record, adr=dict(record["adr"], decision=said("clock", 60)))
-        turned = dict(first, id="L3", rule=first["rule"].replace("a form", "form three"), context=dict(first["context"], slug="three", title="Three"))
+        turned = dict(first, id="L3", rule=first["rule"].replace("a form", "form three"), learning="Three", context=dict(first["context"], slug="three"))
         owed = ["F%d on pull request #4: %s" % (n, said("owed%d-" % n, 55)) for n in range(1, 9)]
         p = self.project(verdicts=dict(SAID, L3=dict(NOT, why=said("retold", 60))))
         drafted = p.draft(p.started["prompt"], lessons=dict(LESSONS, lessons=[lesson, decided, turned]), collected=dict(INPUT, owed=owed))
@@ -790,8 +850,9 @@ class LearnWorkRun(unittest.TestCase):
         self.assertEqual(p.judge()["next"], "go-on")
         out = p.cli("page")[1]
         self.assertEqual(out.get("next"), "ask", out)
-        for part in [do, said("cause", 60), said("lost", 45), said("clock", 60), said("retold", 60)] + owed:
+        for part in [said("kind", 60), said("lost", 45), said("retold", 60)] + owed:
             self.assertIn(part, out["show"])
+        self.assertIn(said("clock", 60), p.text(p.work + "/will-write/L2.md"))
         self.assertNotIn(" ...", out["show"])
 
     def test_defect_a_run_picked_up_again_goes_on_to_its_page_and_nobody_judges_again(self):
@@ -810,21 +871,19 @@ class LearnWorkRun(unittest.TestCase):
                 self.assertFalse(os.path.exists(p.bin + "/asked.txt"), "the lessons were judged again")
                 out = p.cli("page")[1]
                 self.assertEqual(out.get("next"), "ask", out)
-                self.assertIn("parse it before comparing it", out["show"])
+                self.assertIn(LEARNING, out["show"])
 
-    def test_the_rule_of_a_lesson_that_goes_to_a_decision_record_stands_on_the_page(self):
+    def test_the_rule_of_a_lesson_that_goes_to_a_decision_record_stands_in_the_brief_the_page_links(self):
         p = self.ready(self.project())
-        out = p.cli("page")[1]
-        self.assertEqual(out.get("next"), "ask", out)
-        record = out["show"].split("As a decision record", 1)[1].split("\n## ", 1)[0]
-        self.assertIn(LESSONS["lessons"][1]["rule"].rstrip("."), record)
+        self.assertEqual(p.cli("page")[1].get("next"), "ask")
+        self.assertIn(LESSONS["lessons"][1]["rule"], p.text(p.work + "/will-write/L2.md"))
 
     def test_defect_code_in_a_lesson_or_an_owed_point_is_no_link_and_is_shown_as_written(self):
-        kept = "When a name picks a handler, check it before handlers[name](request) is called, because a name nobody checked was run."
-        recorded = "When a handler is added, list it before handlers[name](request) can reach it, because a list kept by hand missed one."
+        kept = "Check a name before handlers[name](request) is called."
+        recorded = "Only a handler on the list is reached, so handlers[name](request) can run nothing else."
         owed = "F3 on pull request #4: handlers[name](request) still takes any name"
         first, record = LESSONS["lessons"]
-        lessons = dict(LESSONS, lessons=[dict(first, rule=kept), dict(record, rule=recorded)])
+        lessons = dict(LESSONS, lessons=[dict(first, learning=kept, without_it=recorded), dict(record, why_kind=recorded)])
         p = self.project()
         self.assertEqual(p.draft(p.started["prompt"], lessons=lessons, collected=dict(INPUT, owed=[owed]))["next"], "go-on")
         self.assertEqual(p.judge()["next"], "go-on")
@@ -857,7 +916,7 @@ class LearnWorkRun(unittest.TestCase):
         (fact,) = [e["id"] for e in json.loads(p.text(p.work + "/lessons-input.json"))["evidence"] if e.get("path") == "src/small_0.py"]
 
         def lesson(i, title):
-            return dict(first, id=i, evidence=[fact], rule=first["rule"].replace("a form", "form " + i), context=dict(first["context"], slug=i.lower(), title=title))
+            return dict(first, id=i, evidence=[fact], rule=first["rule"].replace("a form", "form " + i), learning=title, context=dict(first["context"], slug=i.lower()))
         lessons = [dict(first, evidence=[fact]), dict(LESSONS["lessons"][1], evidence=[fact]), lesson("L3", "ALREADYONE"), lesson("L4", "ALREADYTWO"), lesson("L5", "Fix of the form")]
         self.assertEqual(p.draft(p.started["prompt"], lessons=dict(LESSONS, lessons=lessons), collected=None)["next"], "go-on")
         how = [e["read"] for e in json.loads(p.text(p.work + "/lessons-input.json"))["evidence"] if e.get("read")]
@@ -874,11 +933,11 @@ class LearnWorkRun(unittest.TestCase):
         links = re.findall(r"\]\(([^)]+)\)", read)
         self.assertTrue(any("large_" in p.text(l) for l in links if os.path.isfile(l)), read)  # the list says which files were not read whole
 
-        for kind in ("technical-standards", "domain-knowledge", "templates"):  # nothing was drafted for these three
-            self.assertTrue(self.line_with(page.replace("-", " "), kind.replace("-", " "), KINDS[kind].rstrip(".").lower()), (kind, page))
+        for kind, words in (("work-intelligence", "no practice"), ("design", "no design"), ("domain-knowledge", "no meaning of a word"), ("templates", "no template")):  # nothing was drafted for these
+            self.assertTrue(self.line_with(page, words, KINDS[kind].rstrip(".").lower()), (kind, page))
+        self.assertNotIn("no standard (", page)
 
-        self.assertRegex(page, r"(?i)engineering[- ]practices")
-        for part in ("parse it before comparing it", WITHOUT.rstrip("."), "It only retells how the booking form was fixed."):
+        for part in (LEARNING, "Why it is a standard:", WITHOUT.rstrip("."), "It only retells how the booking form was fixed."):
             self.assertIn(part, page)
         for part in ("ALREADYONE", "ALREADYTWO", "A page says it"):  # these are counted, and get no line
             self.assertNotIn(part, page)
@@ -888,11 +947,12 @@ class LearnWorkRun(unittest.TestCase):
 
     def test_defect_a_lesson_of_domain_knowledge_is_shown_as_that_kind_and_lands_on_its_shelf(self):
         first = LESSONS["lessons"][0]
-        visit = dict(first, rule="When you write about a visit, call it a visit, because the front desk knows no other word.", context=dict(
-            first["context"], shelf="domain-knowledge", slug="what-a-visit-is", title="What a visit is", draft=DRAFT.replace(DO, "A visit belongs to one patient and one doctor.")))
+        visit = dict(first, rule="When you write about a visit, call it a visit, because the front desk knows no other word.", learning="What a visit is", context=dict(
+            first["context"], shelf="domain-knowledge", slug="what-a-visit-is", draft=DRAFT.replace(DO, "A visit belongs to one patient and one doctor.")))
         p = self.ready(self.project(), dict(LESSONS, lessons=[visit, LESSONS["lessons"][1]]))
         page = p.cli("page")[1]["show"]
-        self.assertRegex(page, r"(?i)domain[- ]knowledge")
+        self.assertIn("**Why it is the meaning of a word:**", page)
+        self.assertIn("the project's context, domain knowledge", page)
         p.last_page()
         self.assertEqual(p.lessons("write")["written"], ["core/context/domain-knowledge/what-a-visit-is.md"])
 
@@ -901,12 +961,13 @@ class LearnWorkRun(unittest.TestCase):
         first, others = LESSONS["lessons"][0], ["L%d" % n for n in range(2, 8)]
         long = "When a form of kind %s takes a date, parse it before comparing it, because a text comparison let a past date through and " + "nobody saw it " * 12
         lessons = [dict(first, rule="When a script needs its folders, take them from where.of, because a script that used its own folder changed the wrong one.",
-                        without_it="The wrong folder changes.", context=dict(first["context"], slug="l1", title="One shared answer"))]
+                        without_it="The wrong folder changes.", learning="One shared answer", context=dict(first["context"], slug="l1"))]
         lessons += [dict(first, id=i, rule=long % i, context=dict(first["context"], slug=i.lower())) for i in others]
         p = self.ready(self.project(verdicts={i: SAID["L1"] for i in ["L1"] + others}), dict(LESSONS, lessons=lessons))
         page = p.cli("page")[1]["show"]
         for x in lessons:
-            self.assertIn(" ".join(x["rule"].split()).rstrip("."), page)
+            self.assertIn("### %s. %s" % (x["id"], x["learning"]), page)
+            self.assertIn(x["without_it"], page)
 
     def test_defect_a_page_of_seven_lessons_at_their_longest_says_each_one_whole_and_names_what_was_left_out(self):
         first, ids = LESSONS["lessons"][0], ["L%d" % n for n in range(1, 8)]
@@ -914,7 +975,7 @@ class LearnWorkRun(unittest.TestCase):
         loss = "a %s visit gets booked on a day long past, and nobody there notices it"
         names = dict(zip(ids, ("birth", "travel", "holiday", "payment", "delivery", "vaccine", "insurance")))
         lessons = [dict(first, id=i, rule="When a form takes dates, %s, because a text comparison let a past date through." % (do % names[i]), without_it=loss % names[i] + ".",
-                        context=dict(first["context"], slug="dates-" + names[i], title="Read the %s date" % names[i])) for i in ids]
+                        learning="Read the %s date" % names[i], context=dict(first["context"], slug="dates-" + names[i])) for i in ids]
         self.assertEqual({(len(x["rule"].split(", because ")[0].split()), len(x["without_it"].split())) for x in lessons}, {(25, 15)})
         more = [{"title": "SORTBYNAME of the clinics", "without_it": "The list jumps about."}, {"title": "ONECLOCK for all", "without_it": "Two times disagree."}]
         p = self.ready(self.project(verdicts={i: SAID["L1"] for i in ids}), dict(LESSONS, lessons=lessons, more=more))
@@ -922,7 +983,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertEqual(out["next"], "ask", out)
         page = out["show"]
         for name in names.values():
-            for part in (do % name, loss % name):  # less its first word, which may begin a line
+            for part in ("Read the %s date" % name, loss % name):  # less its first word, which may begin a line
                 self.assertIn(part.split(" ", 1)[1], page)
         lines = [line for line in page.splitlines() if re.search(r"\b2 more\b", stop_page.LINK.sub(r"\1", line))]
         linked = [p.text(f) for line in lines for f in re.findall(r"\]\(([^)]+)\)", line) if os.path.isfile(f)]
@@ -966,10 +1027,10 @@ class LearnWorkRun(unittest.TestCase):
         facts = {e.get("path") or e["kind"]: e["id"] for e in json.loads(p.text(p.work + "/lessons-input.json"))["evidence"]}
         rule = "When a script reads saved records, carry on when an older record lacks a part and tell the person what could not be read, because one old record stopped the whole collection."
         first = LESSONS["lessons"][0]
-        practice = dict(first, rule=rule, evidence=[facts["src/collect_lessons_input.py"]], context=dict(
-            first["context"], slug="old-records-lack-parts", title="An older record that lacks a part", draft=DRAFT.replace("Parse the date before comparing it.", "Carry on, and say what could not be read.")))
+        practice = dict(first, rule=rule, evidence=[facts["src/collect_lessons_input.py"]], learning="An older record that lacks a part", context=dict(
+            first["context"], slug="old-records-lack-parts", draft=DRAFT.replace("Parse the date before comparing it.", "Carry on, and say what could not be read.")))
         retold = dict(first, id="L2", rule="When /learn-work looks for merged work, use git, because it looked at pull requests alone.", evidence=[facts["src/collect_lessons_input.py"]],
-                      context=dict(first["context"], slug="merged-work-from-git", title="Merged work from git"))
+                      learning="Merged work from git", context=dict(first["context"], slug="merged-work-from-git"))
         note = {"id": "L3", "goes_to": "changelog", "evidence": [facts["commit"]], "changelog": {"section": "Changed", "text": "learns from commits"}}
         out = p.draft(p.started["prompt"], lessons={"lessons": [practice, retold, note], "questions": [], "kinds": KINDS}, collected=None)
         self.assertEqual((out["next"], out["agent"]), ("start", ROLE))  # the line for the release notes goes back
