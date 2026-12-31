@@ -86,7 +86,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 - No page of a product model names a technology or says how to build [4].
 - Nothing is confirmed without the person's explicit yes [4].
-- Every text a person reads is written in whole sentences that somebody understands at first reading, with what the person decides first and nothing said twice [212]. It has no limit of words or lines, and nothing is shortened or left out because of its length [211]. One exception: on the page on which a person approves a change of a product model, a long line is cut to the words that changed [283].
+- Every text a person reads is written in whole sentences that somebody understands at first reading, with what the person decides first and nothing said twice [212]. It has no limit of words or lines, and nothing is shortened or left out because of its length [211]. Two exceptions: on the page on which a person approves a change of a product model, a long line is cut to the words that changed [283]; and the learning, which is the heading of a lesson, has at most 160 characters [308].
 
 ## Decisions
 
@@ -175,7 +175,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-26: an issue by somebody who does not run the project starts only after the person has read its whole text as it stands now; a line under the project's checks that cannot be read as a command stops the start; and before the reviews a session runs the tests its change touches, or the whole test suite when the project's settings ask for that (C25) [209].
 - 2026-12-26: for work the project's sessions do, /review-work also reviews a fix that has no plan, and holds it to the defect as it was reported; it still opens the pull request, so it still needs the person's word or standing yes (C25) [210].
 - 2026-12-28: these texts have no limit of words or lines any more: the page at a stop, what stands on it, the pages of the model, the screens and the design, a task, a decision record and the short run record [211]. One rule for the writing stands in place of the numbers [212]. What stays: the limits on how many, such as 7 lessons in a run, 4 decision records, 4 technical areas in one round of questions and 3 assumptions on a page [213], and the limit of words on what agents pass only to each other [214]. The decision names neither the size of a screen drawn in text nor the five to eight lines of an interview's restatement, so both stand as they were (Q53).
-- 2026-12-28: a page never hides something that the yes writes [215]; the page of a review names every finding, the last page of a product model names every part its yes confirms, and all features of one capability stand on one page [217]. A /learn-work run whose lessons were drafted and judged goes on to its page without an agent making them again [216].
+- 2026-12-28: a page never hides something that the yes writes [215]; the page of a review names every finding, the last page of a product model names every part its yes confirms, and all features of one capability stand on one page [217]. A /learn-work run whose lessons were drafted and judged goes on to its page without an agent making them again [216]. One point was replaced on 2026-12-31: the page on which a person approves lessons does not show their code, and links it [311].
 - 2026-12-28: 14 business intents replace the 37 there were, bi-1 to bi-37, and the page of each old one says which took its place, because the product owner found 37 too many and wanted better titles [222] [218]. Each capability serves exactly one intent, and each of its features serves that same one; the proofs and limits of the old intents moved into the ones that replace them [219]. No other text of a capability or a feature changed, and no stage of one [219]. The product owner confirmed all 14 later that day [254].
 - 2026-12-28: no feature is written now for what three of the 14 outcomes ask beyond what Garura does today; the product owner will add that later [221]. The three stand under "Asked for, not built".
 - 2026-12-28: five capabilities are deleted, because the product owner calls them invalid under their intents: giving each role its context (C14), learning while the work runs (C15), keeping the trace of each decision (C16), offering a lesson to Phoenix context (C17), and deciding at a stop on one page (C18) [223]. Their feature pages and the two domains that held nothing else, Context and Human in the loop, went with them. So did their approved recommendations R50, R52, R53 and R55 to R59, and the suspected defects D21 to D24, which only their pages described; git keeps all of it. The proofs and limits of bi-47 that were about these capabilities went too (A80). Garura's code is not changed by this (A79). The capabilities under bi-48, bi-49 and bi-50, and the two others under bi-51, stay as they are [223].
@@ -222,7 +222,9 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-30: /learn-work does not update the product model, and learns nothing related to it [298]. This replaces the decision of 2026-12-24 that it puts the model right (R82), and the answer to Q33. Keeping the model up to date with merged work becomes the work of Argus [299]. What was decided on 2026-12-24 about the orchestrator panel stays, because the product owner spoke of /learn-work alone: the session with that panel notes in its list each page that landed work made untrue [191], and until Argus puts such a page right, /specify-product does.
 - 2026-12-30: the project's context learns, not a specifier, a builder or a designer [297]. It learns patterns, standards and whatever else it can store [300]. It learns from the code and its tests [306], from the decision records and the design for the issue, from the issue's short-term context [301] and from what reviewers wrote on the pull request, and never from docs [302] or from the message of a commit [306]. This replaces what the decision of 2026-12-17 said it learns.
 - 2026-12-30: finding the lessons and writing them to the project's context are one feature, because the product owner called the second redundant [303]. A choice that is hard to undo may still become a decision record [304].
-- 2026-12-30: what the product does, and what the project already says, is no lesson. A run with few lessons or none is a good result [305]. Each lesson shows the specific part of the code that this project needs to follow: a standard, a practice, a design or an architecture [307]. This replaces what the issue asked for, the code that an agent would write by itself beside the code that is written here [305].
+- 2026-12-30: what the product does, and what the project already says, is no lesson. A run with few lessons or none is a good result [305]. Each lesson shows the specific part of the code that this project needs to follow: a standard, a practice, a design or an architecture [307]. This replaces what the issue asked for, the code that an agent would write by itself beside the code that is written here [305]. One point was replaced on 2026-12-31: the page to approve does not show that code.
+- 2026-12-31: for each lesson of /learn-work, the person reads three things before they approve it, and no story of what happened: the learning, which is its heading; why it is this kind, and not another; and why the project should learn it [309]. One short list below the lessons says where each is written, and links the whole text [310]. The code to follow is saved with the lesson, and the page does not show it [311]. That replaces one point of the decision of 2026-12-28 that a page never hides something that the yes writes [215]: for the code of a lesson, a link to it is enough. A learning has at most 160 characters [308]. That is an exception to the decision of 2026-12-28 that nothing on a page a person approves has a limit of words [211].
+- 2026-12-31: a practice is kept with the work intelligence of the project's context, and no longer with the standards. A standard is what an industry or a domain agrees to do in the same way. A practice is what a developer can do, and it changes with the people and the work on the project. A practice that only one issue showed waits until a second issue shows it too [312].
 
 ## Not asked for, may be needed
 
@@ -302,7 +304,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42, Q47 to Q51, Q53, Q56, Q57 and Q69 to Q71 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42, Q47 to Q51, Q53, Q56 and Q57 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -578,3 +580,8 @@ Q28, Q38, Q42, Q47 to Q51, Q53, Q56, Q57 and Q69 to Q71 are open in QUESTIONS.md
 - [305] person: issue-1271.md:28-30
 - [306] person: Q72
 - [307] person: Q73
+- [308] person: statement-2026-12-31.md:26
+- [309] person: statement-2026-12-31.md:7, 22
+- [310] person: statement-2026-12-31.md:24
+- [311] person: statement-2026-12-31.md:11-14
+- [312] person: Q74

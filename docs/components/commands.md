@@ -290,6 +290,8 @@ Teaches the project's context what merged work showed, and records the product o
   requests (`--prs`).
 - **Decides:** nothing itself. The context tool says of each lesson whether it is new, out of date, already said, seen on one issue
   only or no lesson, with the reason. It compares each with the project's context, its accepted decision records, its written standards and Phoenix context.
+- **Shows:** of each lesson the learning, why it is this kind (a standard, a practice, a design, the meaning of a word, a template or an
+  architecture decision) and why the project should learn it; a link leads to the whole text, with the code.
 - **Writes:** on the person's yes, lessons, each with the code to follow, to project context
   (`.garura/core/context/<shelf>/<slug>.md`, on the shelf `standards`, `design`, `domain-knowledge`, `work-intelligence` or
   `templates`; at most 7 in a run) through the context tool; proposed ADRs; one UAT comment on the issue when `--uat` carries an

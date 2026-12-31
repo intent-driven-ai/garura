@@ -24,14 +24,15 @@ A script collects what happened, a lessons analyst drafts lessons citing it, scr
 |Learn from the work|person|issue or pull requests, sign-off words|the lessons, where each went, the sign-off|no issue on the base: no message, because it is asked for; nothing to learn from: "Nothing to learn from yet"|
 |Collect what happened|product|issue, pull requests|the evidence|not a repository: "is not a git repository"; not merged: "not merged; it is left out"; merge commit missing: "pull the base branch and run again"|
 |Draft the lessons|lessons analyst|the evidence|the lessons|none|
-|Check the lessons|product|the lessons, the evidence|every problem at once|no evidence: "cites no evidence"; unknown evidence: "which the collector did not find"; not a rule: "the rule is not When, do, because"; shared context: "names Garura's own or the global context"; an email: "holds an email address"; still failing: no message, because the run stops and shows what fails|
+|Check the lessons|product|the lessons, the evidence|every problem at once|no evidence: "cites no evidence"; unknown evidence: "which the collector did not find"; not a rule: "the rule is not When, do, because"; a point missing: "one of its three points is missing"; the learning too long: "the learning is longer than 160 characters"; shared context: "names Garura's own or the global context"; an email: "holds an email address"; still failing: no message, because the run stops and shows what fails|
+|Judge the lessons|context tool|the lessons|for each lesson, whether the project should learn it and why, and the kind it is moved to when it was drafted as another one [21]|it cannot judge: "nobody could say whether the lessons are worth learning, so nothing is learned"|
 |Approve the lessons|person|their words|the yes|not a plain yes: no message, because Garura asks again and writes nothing|
 |Write the lessons|product|the lessons, the yes|pages written, or updates waiting|the tool refuses one: no message, because the tool's words are shown|
 |Draft the decision records|lessons analyst|each record's brief|records, proposed|none|
 |Record the sign-off|person|their words, who, what was checked|one comment on the issue|no sign-off: "the words hold no sign-off"; a hedge: "it is not a sign-off"; a no: "the words say the work is not signed off"; nothing checked: "does not say what was checked"; no one: "names no person"; verdict not a pass: "sign off despite it"; tracker refused: no message, because the tracker's words are shown|
 |Close the learning run|product|the evidence setting|the run record|its check fails: no message, because the run closes as incomplete|
 
-Messages shortened from the code.
+Messages shortened from the code, except two. The design of 2026-12-31 refuses a lesson with a point missing, and one whose learning is too long, and gives no message for either [20]. The two messages in the table only name what is wrong.
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
@@ -54,3 +55,5 @@ Messages shortened from the code.
 - [17] person: statement-2026-12-30-learn-work.md:25
 - [18] person: statement-2026-12-30-learn-work.md:34
 - [19] person: Q72
+- [20] person: statement-2026-12-31.md:26
+- [21] history: garura:21e120780cba8fbee003d39a531bf6346a76429c:core/components/commands/learn-work/scripts/lessons.py:909-918

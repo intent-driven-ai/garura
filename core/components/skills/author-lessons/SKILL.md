@@ -1,6 +1,6 @@
 ---
 name: author-lessons
-description: 'Draft the lessons of merged work from what a script collected (lessons-input.json, and the change of each file in change.diff) - each what the next builder of this project would get wrong untold, as a rule "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on, naming the part of the project to use and showing the lines of code to follow, on one of five shelves of the project''s context (standards, design, domain-knowledge, work-intelligence, templates) in the shape of an entry, or as the brief of a decision record for a choice that is hard to undo. What the product does is no lesson. Drafts only: never decides whether a lesson is worth learning or already known, never writes context, the product model, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
+description: 'Draft the lessons of merged work from what a script collected (lessons-input.json, and the change of each file in change.diff) - each what the next builder of this project would get wrong untold, as a rule "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on, naming the part of the project to use and the lines of code to follow, with three points for the person who approves it (the learning, why it is this kind, why the project should learn it), on one of five shelves of the project''s context (standards, design, domain-knowledge, work-intelligence, templates) in the shape of an entry, or as the brief of a decision record for a choice that is hard to undo. What the product does is no lesson. Drafts only: never decides whether a lesson is worth learning or already known, never writes context, the product model, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Bash
@@ -9,7 +9,7 @@ allowed-tools: Read, Write, Bash
 
 A project learns from what it built. A lesson is for whoever builds the next part here. They know their trade; what they cannot guess is
 this project: which script already does a thing, what it is called, how it is called, what a word means here. This skill reads what was
-built and writes down what they would get wrong untold, each with the code of this project to follow. A lesson is anything the project's
+built and writes down what they would get wrong untold, each with the code of this project to follow, and says it to the person who has to approve it. A lesson is anything the project's
 context can store: a pattern, a guideline, a standard, a practice, a design, the meaning of a word, a template. Few lessons, or none, is a good result.
 
 You draft. The context says whether a lesson is worth learning, and a person says yes. So draft what the work shows, and never leave a
@@ -72,15 +72,42 @@ the first full month." "When a service sends a text message, hand it to `queue.s
 - **It must hold for the next part, not only for the one that was fixed.** "When /export runs, read the orders from the archive" retells a
   fix. "When a job reads old orders, use `archive.read_orders`, because it goes on without a field that older versions did not write"
   tells the next builder what to use.
-- **Write it for the person who approves it:** in `rule` and `without_it`, whole sentences that somebody understands at first reading, and nothing
-  said twice. Both stand on the page whole. The details go in the Recommendation.
+- **Write it for the builder, and so that it can be compared with what is known already.** The person who approves the lesson reads the three points of step 3 instead.
 - One situation, one action, one reason. Split a rule that needs "and" in its action. The reason names what happened, never "best practice".
 - Cite every evidence id the rule rests on. A rule about standards, design or templates cites the `file` that shows it. One on domain
   knowledge may rest on a question, an answer or a correction.
 - Write roles and personas ("the clinic manager", "the reviewer"), never a person's, a client's or a company's name.
 - A line for the release notes ("a patient can book online") is no lesson. Another command writes those.
 
-### 3. Show the code to follow
+### 3. Say it to the person who approves it
+
+The person reads three things of each lesson, one for a decision record too, and nothing else: no rule, no code, no story of what happened.
+They know the product and did not see the code. Write each so that they understand it at first reading, without opening a file.
+
+1. **`learning`**: what the project does from now on, in one or two short sentences and at most 160 characters. It is the heading on the page
+   and the title of the lesson in the context, so name the thing a later builder will search for. No reason, no number of an issue.
+2. **`why_kind`**: why it is this kind (step 6) and why it is not the kind somebody could take it for.
+3. **`without_it`**: why the project should learn it: what the next builder here does by themselves, and what goes wrong then.
+
+For example, of three projects:
+
+> **learning:** When a script needs to know whether a review still counts, it calls `is_fresh`. It does not compare the commits itself.
+> **why_kind:** It says which part of this project answers that question. It is no standard, because only this project has that part.
+> **without_it:** An agent would compare the two commits by itself. It would then ask for a new review although no code had changed.
+
+> **learning:** Dates are stored and sent as year, month and day, such as 2026-12-31.
+> **why_kind:** Software everywhere agrees on this way to write a date (ISO 8601), and this shop follows it. It is no practice, because it stays the same whoever works here.
+> **without_it:** The next form would send 03/04, and the warehouse would read April as March.
+
+> **learning:** A "visit" is one patient with one doctor. A family that comes together has several visits.
+> **why_kind:** It says what a word means in this clinic. It is no design, because no part of the product was chosen.
+> **without_it:** The next builder would book a family as one visit, and the second child would have no time with the doctor.
+
+Wrong: "Compare a sub-agent's changes with a list, as `what_changed` does, because a feature nobody had approved was confirmed." It squeezes three
+thoughts into one line, uses a name the reader does not know, and tells what happened once in place of what the project does from now on.
+Before you hand in, read the three points again as somebody who has not seen the code. Rewrite what they would have to decode.
+
+### 4. Hold the code to follow
 
 Each lesson has `code`, one for a decision record and one on domain knowledge too: the specific part of this project that later work has to follow, a
 standard, a practice, a design or an architecture as it stands in a file. An agent may have written it; it is a lesson all the same, because from now on
@@ -91,9 +118,9 @@ others have to follow it.
 - `text` is the lines, copied word for word, whole lines with the space before them. The check looks for them in that file, and refuses a lesson
   whose lines are not there. It also refuses a file that may hold a secret, and a character a person cannot see: take other code then.
 - Take the few lines that show it: the call, the shape, the check that must be there. A whole file shows nothing.
-- A person reads it on the page beside the rule, and it is written with the lesson. Do not repeat it in the draft.
+- It is written with the lesson, under its Recommendation, and the page only links it. Do not repeat it in the draft.
 
-### 4. Choose
+### 5. Choose
 
 **Bring at most 7 lessons**, those for a decision record counted too; most changes teach none to three. To choose:
 
@@ -103,35 +130,39 @@ others have to follow it.
 
 What you found beyond the 7 goes in `more`, each with its `title` and `without_it`. The page says how many there are, and none is written.
 
-### 5. Go through the five kinds, and put each lesson on its shelf
+### 6. Go through the six kinds, and put each lesson on its shelf
 
-These are the kinds of context a role can ask for; there is no other. Go through all five.
+There is no other. The kind decides where the lesson is kept. Go through all six.
 
-| Kind | `shelf` | What it answers | Example |
+| Kind | Kept on the `shelf` | What it is | Example |
 |---|---|---|---|
-| `engineering-practices` | `standards` | How do we build here? Practices, naming, tests | Prices are kept in cents, by `money.to_cents` |
-| | `work-intelligence` | What can the developer do better next time? | Date changes failed review twice: test the time zone first, with `clock.at` |
-| `technical-standards` | `design` | How is it put together, and why? Which part to use for what | Reminders go through `queue.send`, because the provider limits calls |
-| `domain-knowledge` | `domain-knowledge` | What does a word or a rule of the business mean here? | A "visit" is one patient with one doctor; a family is several |
-| `templates` | `templates` | What shape does it come back in? | The shape of an incident report |
-| `project-decisions` | none: `goes_to` is `adr` | What was chosen that is hard to undo? | Visits are kept in one store for all clinics |
+| A standard | `standards` | What an industry or a domain agrees to do in the same way, and this project follows: coding, naming, a date format | Dates are written as 2026-12-31 |
+| A practice | `work-intelligence` | What a developer can do. It changes with the people and the work on the project | Date changes failed review twice: test the time zone first, with `clock.at` |
+| A design | `design` | How this project is put together, and why: which part to use for what | Reminders go through `queue.send`, because the provider limits calls |
+| The meaning of a word | `domain-knowledge` | What a word or a rule of the business means here | A "visit" is one patient with one doctor; a family is several |
+| A template | `templates` | The shape something comes back in | The shape of an incident report |
+| An architecture decision | none: `goes_to` is `adr` | What was chosen that is hard to undo | Visits are kept in one store for all clinics |
 
-In `kinds`, write one line for each of the five: what the work gave of it, or, when no lesson is drafted, why it gave nothing. A person
-reads that reason, so it says what you looked at: "no word of the business got a new meaning", never "none".
+A rule that only this project follows is no standard, also when every part of the project follows it: which function to call is a design,
+also when a review finding taught it.
+A standard that every good builder follows untold is no lesson; one is, when a builder could have taken another one.
 
-Work intelligence comes from what went wrong or took long: findings, corrections, fixes. The context keeps one that a single issue
+In `kinds`, write one line for each of the six, named by its shelf, and `decision` for the last: what the work gave of it, or, when no lesson
+is drafted, why it gave nothing. A person reads that reason, so it says what you looked at: "no word of the business got a new meaning", never "none".
+
+A practice comes from what went wrong or took long: findings, corrections, fixes. The context keeps one that a single issue
 showed until another issue shows it too, so draft it all the same.
 
 A choice made in this work that is expensive to reverse (a store, a data shape, a sign-in method, an interface style, a host) goes to
 `adr` instead: `decision` in one sentence, `reasons` each with its evidence id, `alternatives` with what each would have given and why it
 lost, and `affects`. An ADR is for a choice, never for a trap or a fix.
 
-### 6. Write a context lesson as an entry
+### 7. Write a context lesson as an entry
 
-The shape of an entry you were given goes first. Where you were given none, `draft` is: front matter with `id` (`<shelf>/<slug>`), `title`,
+The shape of an entry you were given goes first. Where you were given none, `draft` is: front matter with `id` (`<shelf>/<slug>`),
 `conditions` (when it holds, one `  <what>: <value>` on each line, such as `  part: a script that reads kept records`), `evolve_when` and
 `provenance: learned:<issue>`; then the sections Topic, Conditions, Recommendation, Rationale, Evolve when and Provenance (`learned from
-<issue>`, the issue written `#12`, or as its key, `PAY-123`). `slug` is lower case words joined by `-`.
+<issue>`, the issue written `#12`, or as its key, `PAY-123`). `slug` is lower case words joined by `-`. A script writes `learning` as the title and the first heading, so leave both out.
 
 The **Recommendation** is what a later role is given, so it stands on its own, in this order:
 
@@ -144,13 +175,13 @@ The **Recommendation** is what a later role is given, so it stands on its own, i
 
 When the project's context says something else today, only this section takes the place of the old one.
 
-### 7. Questions
+### 8. Questions
 
 When only the person can settle something (whether a choice was deliberate, whether a "Left open" line is still wanted), write it in
 `questions`: `id`, `question` (one thing, plain words), `proposed_answer` with the evidence id it rests on, or none when nothing backs
 one, and `blocking`. Never ask what the evidence answers. Each question also goes back to whoever asked for the lessons.
 
-### 8. Fix mode
+### 9. Fix mode
 
 With `fix`, change only the lessons each error names, then reread the whole file. With `person`, fold each correction in as they said it,
 and change nothing they did not mention.
@@ -160,12 +191,13 @@ and change nothing they did not mention.
 `lessons.json`; each list may be empty:
 
 ```json
-{"lessons": [{"id": "L1", "goes_to": "context", "rule": "When ..., ..., because ...", "without_it": "...", "evidence": ["E3", "E7"],
+{"lessons": [{"id": "L1", "goes_to": "context", "learning": "...", "why_kind": "...", "without_it": "...",
+              "rule": "When ..., ..., because ...", "evidence": ["E3", "E7"],
               "code": {"file": "app/dates.py", "text": "def parse(text):\n    return date.fromisoformat(text.strip())"},
-              "context": {"shelf": "standards", "slug": "...", "title": "...", "draft": "..."}},
-             {"id": "L2", "goes_to": "adr", "rule": "...", "evidence": ["E4"], "code": {"file": "...", "text": "..."},
+              "context": {"shelf": "standards", "slug": "...", "draft": "..."}},
+             {"id": "L2", "goes_to": "adr", "learning": "...", "why_kind": "...", "without_it": "...", "rule": "...", "evidence": ["E4"], "code": {"file": "...", "text": "..."},
               "adr": {"decision": "...", "reasons": ["..."], "alternatives": ["..."], "affects": ["..."]}}],
- "kinds": {"engineering-practices": "...", "technical-standards": "...", "domain-knowledge": "...", "templates": "...", "project-decisions": "..."},
+ "kinds": {"standards": "...", "work-intelligence": "...", "design": "...", "domain-knowledge": "...", "templates": "...", "decision": "..."},
  "more": [{"title": "...", "without_it": "..."}],
  "questions": [{"id": "Q-lessons-1", "question": "...", "proposed_answer": null, "basis": null, "blocking": false}]}
 ```

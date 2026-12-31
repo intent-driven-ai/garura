@@ -157,8 +157,26 @@ class Judging(Asking):
             self.assertNotIn("SEENONCE", json.dumps(self.ask("ask", self.request(role=role, search="quick", work="dates change"))))
 
     def test_the_shelf_may_be_put_right_and_a_decision_stays_one(self):
-        self.assertEqual(self.judge(Judge(L1=verdict("new", shelf="design")), [PRICE])["answers"][0]["shelf"], "design")
-        self.assertEqual(self.judge(Judge(L1=verdict("new", shelf="design")), [{**PRICE, "shelf": "decision"}])["answers"][0]["shelf"], "decision")
+        why = "Only this shop does it."
+        for shelf, said, want in (("standards", {"shelf": "design", "shelf_why": why}, ("design", why)), ("decision", {"shelf": "design", "shelf_why": why}, ("decision", None)),
+                                  ("standards", {"shelf": "design"}, ("standards", None)),  # no reason, so it is not moved: a person reads why it is its kind
+                                  ("standards", {"shelf": "standards", "shelf_why": why}, ("standards", None))):
+            with self.subTest(shelf=shelf, said=said):
+                a = self.judge(Judge(L1=verdict("new", **said)), [{**PRICE, "shelf": shelf}])["answers"][0]
+                self.assertEqual((a["shelf"], a["moved"]), want)
+
+    def test_a_lesson_moved_to_the_practices_waits_until_a_second_issue_shows_it(self):
+        moved = {"shelf": "work-intelligence", "shelf_why": "It changes with the people."}
+        a = self.judge(Judge(L1=verdict("new", **moved)), [PRICE])["answers"][0]
+        self.assertEqual((a["verdict"], a["moved"]), ("seen-once", moved["shelf_why"]))
+
+    def test_the_judge_is_told_what_a_standard_and_a_practice_are(self):
+        said = " ".join(judging.JUDGE.split())
+        self.assertIn('"standards": what an industry or a domain agrees to do in the same way', said)
+        self.assertIn("It changes with the people and the work on the project", said)
+        self.assertNotIn("how things are built here", said)
+        self.assertIn('with "shelf_why"', said)  # without a reason no lesson moves, so the model has to be asked for one
+        self.assertIn('"shelf_why": "<why it was moved, or null>"', said)
 
     def test_without_a_verdict_nobody_judged_and_nothing_is_taken_as_new(self):
         def down(*_, **__):

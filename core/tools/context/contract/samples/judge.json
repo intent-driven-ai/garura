@@ -39,6 +39,7 @@
           42
         ],
         "why": "The project stores every price in cents already.",
+        "moved": null,
         "says": {
           "from": "this-project",
           "subject": "Prices",
