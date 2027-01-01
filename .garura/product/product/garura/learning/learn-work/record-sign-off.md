@@ -87,7 +87,7 @@ The person's acceptance of the work goes on the issue as one comment, only when 
 - [17] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:113-134
 - [18] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:163-170
 - [19] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:196-207
-- [20] document: garura:core/components/commands/learn-work/reference/ice.md:50
+- [20] history: garura:21e120780cba8fbee003d39a531bf6346a76429c:core/components/commands/learn-work/reference/ice.md:50
 - [21] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:154-166
 - [22] code: garura:core/components/commands/learn-work/scripts/record_uat.py:191-198
 - [23] code: garura:core/components/commands/learn-work/SKILL.md:99-101

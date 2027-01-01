@@ -57,7 +57,7 @@ def names(words):
 
 
 def verdict(kind, section=None, **more):
-    return lambda prompt: {"verdict": kind, "section": section(prompt) if section else None, "why": "Because it is so.", "same_as": [], **more}
+    return lambda prompt: {"verdict": kind, "section": section(prompt) if section else None, "why": "Because it is so.", **more}
 
 
 class Judging(Asking):
@@ -117,44 +117,30 @@ class Judging(Asking):
         self.assertIn("THEPRICERECORD", fake.prompt)
         self.assertIn("THEZONERECORD", fake.prompt)
 
-    def test_what_phoenix_says_already_is_said_and_phoenix_is_never_out_of_date(self):
+    def test_phoenix_context_is_not_compared(self):
+        """Phoenix context holds a page on tokens: the project knows a lesson only when the project itself says it (#1295)."""
         tokens = {**PRICE, "title": "Tokens of people who sign in", "rule": "When a person signs in, sign the token, because a claim was forged."}
-        for kind, want in (("already-said", "already-said"), ("out-of-date", "new")):
-            fake = Judge(L1=verdict(kind, lambda prompt: re.search(r"\[(S\d+)\] phoenix", prompt)[1]))
-            a = self.judge(fake, [tokens])["answers"][0]
-            self.assertEqual((a["verdict"], bool(a["says"])), (want, want == "already-said"))
+        self.held()
+        fake = Judge(L1=verdict("new"))
+        self.judge(fake, [tokens])
+        self.assertIn("Prices", fake.prompt.split("<lessons>")[0])
+        for words in ("Identity and claims", "Sign-in", "Java backend"):  # pages of the Phoenix context these tests have
+            self.assertNotIn(words, fake.prompt)
+        answers = self.judge(Judge(L1=verdict("already-said", lambda _: "Identity and claims"), L2=verdict("new")), [tokens, ZONE])["answers"]
+        self.assertEqual([a["verdict"] for a in answers], ["not-judged", "new"])
+        self.assertNotIn("phoenix", judging.JUDGE.lower())
 
-    def test_work_intelligence_waits_with_its_issue_until_a_second_one_shows_it(self):
-        a = self.judge(Judge(L2=verdict("new")), [ZONE])["answers"][0]
-        self.assertEqual((a["verdict"], a["seen_on"]), ("seen-once", [7]))
-        with open(os.path.join(self.short, "7", "context", "seen-once.json"), encoding="utf-8") as fh:
-            self.assertEqual([n["issues"] for n in json.load(fh)["notes"]], [[7]])
-        self.judge(Judge(L2=verdict("new")), [ZONE])  # the same run again keeps one note
-        again = {**ZONE, "title": "Dates and time zones", "seen_on": [31]}
-        fake = Judge(L2=verdict("new", same_as=[1]))
-        a = self.judge(fake, [again], issue=31)["answers"][0]
-        self.assertEqual((a["verdict"], a["seen_on"]), ("new", [7, 31]))
-        self.assertEqual(fake.prompt.count("test the time zone first, because the review found it late. (seen on issue 7)"), 1)
-
-    def test_what_was_seen_once_waits_in_the_folder_of_a_key(self):
-        self.judge(Judge(L2=verdict("new")), [{**ZONE, "seen_on": ["PAY-7"]}], issue="PAY-7")
-        self.assertTrue(os.path.isfile(os.path.join(self.short, "PAY-7", "context", "seen-once.json")))
-        a = self.judge(Judge(L2=verdict("new", same_as=[1])), [{**ZONE, "title": "Dates and time zones", "seen_on": ["PAY-31"]}], issue="PAY-31")["answers"][0]
-        self.assertEqual((a["verdict"], a["seen_on"]), ("new", ["PAY-7", "PAY-31"]))
+    def test_a_practice_that_one_issue_showed_is_new_at_once_and_judging_writes_nothing(self):
+        moved = {"shelf": "work-intelligence", "shelf_why": "It changes with the people."}
+        for lesson, said in ((ZONE, {}), ({**PRICE, "id": "L2"}, moved)):
+            with self.subTest(lesson["shelf"]):
+                a = self.judge(Judge(L2=verdict("new", **said)), [lesson])["answers"][0]
+                self.assertEqual((a["verdict"], a["shelf"], a["seen_on"]), ("new", "work-intelligence", [7]))
+        self.assertFalse([f for _, _, files in os.walk(self.short) for f in files if f == "seen-once.json"])
 
     def test_issues_named_by_a_number_and_by_a_key_stand_together_in_order(self):
         a = self.judge(Judge(L2=verdict("new")), [{**ZONE, "seen_on": ["PAY-10", "PAY-9", 12]}])["answers"][0]
         self.assertEqual(a["seen_on"], [12, "PAY-9", "PAY-10"])
-
-    def test_a_range_that_shows_it_on_two_issues_needs_no_note(self):
-        a = self.judge(Judge(L2=verdict("new")), [{**ZONE, "seen_on": [7, 31]}])["answers"][0]
-        self.assertEqual(a["verdict"], "new")
-        self.assertFalse(os.path.exists(os.path.join(self.short, "7", "context", "seen-once.json")))
-
-    def test_a_note_of_something_seen_once_reaches_no_role(self):
-        self.judge(Judge(L2=verdict("new")), [{**ZONE, "rule": "When dates change, SEENONCE, because it was late."}])
-        for role in ("code-builder", "tech-lead", "lessons-analyst"):
-            self.assertNotIn("SEENONCE", json.dumps(self.ask("ask", self.request(role=role, search="quick", work="dates change"))))
 
     def test_the_shelf_may_be_put_right_and_a_decision_stays_one(self):
         why = "Only this shop does it."
@@ -164,11 +150,6 @@ class Judging(Asking):
             with self.subTest(shelf=shelf, said=said):
                 a = self.judge(Judge(L1=verdict("new", **said)), [{**PRICE, "shelf": shelf}])["answers"][0]
                 self.assertEqual((a["shelf"], a["moved"]), want)
-
-    def test_a_lesson_moved_to_the_practices_waits_until_a_second_issue_shows_it(self):
-        moved = {"shelf": "work-intelligence", "shelf_why": "It changes with the people."}
-        a = self.judge(Judge(L1=verdict("new", **moved)), [PRICE])["answers"][0]
-        self.assertEqual((a["verdict"], a["moved"]), ("seen-once", moved["shelf_why"]))
 
     def test_the_judge_is_told_what_a_standard_and_a_practice_are(self):
         said = " ".join(judging.JUDGE.split())
@@ -242,6 +223,76 @@ class Judging(Asking):
         sentences = re.split(r"(?<=[.?!;])\s+", " ".join(told[0].split()).lower())
         self.assertTrue(any(re.search(r"what (the|a) product (now )?does", s) and re.search(r"\b(no|not|never)\b", s) for s in sentences),
                         "the judge is not told that what the product does is no lesson")
+
+    # --- one lesson that nobody can judge stops no other (#1246) ---------------------------------------
+
+    def test_defect_1246_a_known_lesson_whose_page_is_named_by_its_title_is_known_and_the_others_go_on(self):
+        self.held()
+        other = {**PRICE, "id": "L9", "title": "Coupons end at midnight", "rule": "When a coupon ends, end it at midnight, because a day was lost."}
+        for named_as in ("Prices", "  prices ", "Prices | Recommendation", "PRICES |  recommendation", "Prices."):
+            with self.subTest(named_as):
+                first, second = self.judge(Judge(L1=verdict("already-said", lambda _: named_as), L9=verdict("new")), [PRICE, other])["answers"]
+                self.assertEqual((first["verdict"], first["says"]["path"], second["verdict"]), ("already-said", "core/context/standards/prices.md", "new"))
+                if "|" in named_as:
+                    self.assertEqual(first["says"]["heading"], "Recommendation")
+
+    def test_defect_1246_of_two_sections_with_one_title_the_nearest_is_named_and_an_outdated_one_is_not_guessed(self):
+        self.held()
+        self.held(PRICES.replace("decimal number", "round number"), "design/prices.md")
+        fake = Judge(L1=verdict("already-said", lambda _: "Prices"), L9=verdict("new"))
+        other = {**PRICE, "id": "L9"}
+        said = self.judge(fake, [PRICE, other])["answers"][0]
+        first = re.search(r"\[S\d+\] this-project \| Prices \| (.*)\n(.*)", fake.prompt)
+        self.assertEqual((said["verdict"], said["says"]["heading"] or "its first lines"), ("already-said", first[1]))
+        self.assertIn(first[2], said["says"]["text"])
+        said = self.judge(Judge(L1=verdict("out-of-date", lambda _: "Prices"), L9=verdict("new")), [PRICE, other])["answers"][0]
+        self.assertEqual((said["verdict"], said["says"]), ("not-judged", None))
+
+    def test_defect_1246_an_outdated_section_whose_title_only_one_section_has_is_the_one_to_replace(self):
+        self.held("# Prices\n\n## Recommendation\nKeep every price of the shop as a decimal number.\n")
+        a = self.judge(Judge(L1=verdict("out-of-date", lambda _: "Prices | Recommendation")), [PRICE])["answers"][0]
+        self.assertEqual((a["verdict"], a["says"]["heading"]), ("out-of-date", "Recommendation"))
+
+    def test_defect_1246_a_lesson_with_no_usable_answer_comes_back_as_not_judged_beside_the_others(self):
+        self.held()
+        last = {**PRICE, "id": "L3"}
+        for name, said in (("no verdict", None), ("an unknown one", verdict("splendid")), ("no reason", verdict("new", why=" ")), ("no section", verdict("already-said")),
+                           ("a page nobody was shown", verdict("already-said", lambda _: "Coupons")), ("a heading alone", verdict("already-said", lambda _: "Recommendation"))):
+            with self.subTest(name):
+                fake = Judge(L1=verdict("new"), L3=verdict("not-a-lesson"), **({"L2": said} if said else {}))
+                answers = self.judge(fake, [PRICE, ZONE, last])["answers"]
+                self.assertEqual([(a["id"], a["verdict"]) for a in answers], [("L1", "new"), ("L2", "not-judged"), ("L3", "not-a-lesson")])
+                self.assertEqual((answers[1]["says"], answers[1]["shelf"], answers[1]["moved"]), (None, "work-intelligence", None))
+                self.assertTrue(answers[1]["why"])
+
+    def test_defect_1246_a_title_that_only_another_lesson_was_shown_names_nothing(self):
+        for n in range(8):
+            self.held(f"# Price {n}\n\n## Recommendation\nWhen a price is stored, store it in cents, because rounding lost money. {n}\n", f"standards/price-{n}.md")
+        self.held("# Couriers\n\n## Recommendation\nA courier rides a bicycle through the town.\n", "domain-knowledge/couriers.md")
+        ride = {"id": "L2", "shelf": "domain-knowledge", "title": "A courier rides a bicycle", "rule": "When a courier rides, count the bicycle, because the town is small.", "seen_on": [7]}
+        answers = self.judge(Judge(L1=verdict("already-said", lambda _: "Couriers"), L2=verdict("already-said", lambda _: "Couriers")), [PRICE, ride])["answers"]
+        self.assertEqual([a["verdict"] for a in answers], ["not-judged", "already-said"])
+
+    def test_defect_1246_an_outdated_page_is_not_guessed_when_another_lesson_was_shown_one_of_that_title(self):
+        called = {"S1": {"subject": "Orders", "heading": "Recommendation", "source": {"tier": "project"}}, "S2": {"subject": "Orders", "heading": "Rationale", "source": {"tier": "project"}}}
+        a = judging.answer_for(None, None, PRICE, {"verdict": "out-of-date", "section": "Orders", "why": "It changed."}, called, ["S1"])
+        self.assertEqual((a["verdict"], a["says"]), ("not-judged", None))
+
+    def test_defect_1246_the_model_is_asked_once_also_when_a_lesson_could_not_be_judged(self):
+        asked = []
+
+        def model(*a, **k):
+            asked.append(1)
+            return Judge(L1=verdict("new"))(*a, **k)
+        with mock.patch.object(local_finder, "ask_model", model):
+            self.ask("judge", {"issue": 7, "work": "w", "project": "p", "lessons": [PRICE, ZONE]})
+        self.assertEqual(len(asked), 1)
+
+    def test_defect_1246_when_no_lesson_can_be_judged_the_request_is_refused_as_before(self):
+        fake = Judge(L1=verdict("already-said", lambda _: "Coupons"))
+        with mock.patch.object(local_finder, "ask_model", fake):
+            a = self.ask("judge", {"issue": 7, "work": "w", "project": "p", "lessons": [PRICE, ZONE]})
+        self.assertEqual(a["error"]["code"], "finder_unavailable")
 
     def test_an_order_inside_a_lesson_is_data(self):
         fake = Judge(L1=verdict("not-a-lesson"))

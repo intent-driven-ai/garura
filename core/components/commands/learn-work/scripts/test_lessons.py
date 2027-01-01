@@ -117,7 +117,7 @@ class TestCheck(InProject):
     def test_good_lessons_pass(self):
         self.assertEqual(ls.check(INPUT, LESSONS), [])
 
-    def test_S2_each_lesson_is_a_rule_with_evidence(self):
+    def test_each_lesson_is_a_rule_with_evidence(self):
         bad = copy.deepcopy(LESSONS)
         bad["lessons"][0]["rule"] = "Dates are tricky."
         bad["lessons"][1]["evidence"] = ["E9"]
@@ -140,7 +140,7 @@ class TestCheck(InProject):
             self.assertTrue(any(e.startswith("[L3]") for e in errors(1, ["E2"])), errors(1, ["E2"]))
             self.assertEqual(errors(1, ["E2", "E3"]), [])
 
-    def test_S5_a_line_for_the_release_notes_is_no_lesson(self):
+    def test_a_line_for_the_release_notes_is_no_lesson(self):
         """What the run on #1194 drafted: two lines for the changelog."""
         bad = copy.deepcopy(LESSONS)
         bad["lessons"].append({"id": "L4", "goes_to": "changelog", "evidence": ["E2"], "changelog": {"section": "Added", "text": "x", "ref": "#42"}})
@@ -167,7 +167,7 @@ class TestCheck(InProject):
         kept = dict(entry("old-records-lack-parts", old), evidence=["E1", "E2"])
         self.assertEqual(ls.check({"issues": [1194], "home": 1194, "evidence": [commit, built]}, {"kinds": KINDS, "lessons": [kept]}), [])
 
-    def test_S2_only_the_known_shelves_and_nothing_secret_or_of_the_hidden_eval(self):
+    def test_only_the_known_shelves_and_nothing_secret_or_of_the_hidden_eval(self):
         for change, said in (({"shelf": "knowledge/technology"}, "context.shelf must be one of"),
                              ({"draft": DRAFT.replace("Parse the date", "See evidence/eval/fn-book.feature, parse the date")}, "hidden eval"),
                              ({"draft": DRAFT.replace("Parse the date", "Ask ana@example.com, parse the date")}, "email"),
@@ -177,7 +177,7 @@ class TestCheck(InProject):
             bad["lessons"][0]["context"].update(change)
             self.assertIn(said, "\n".join(ls.check(INPUT, bad)))
 
-    def test_S2_no_name_no_path_of_this_machine_and_no_secret_in_a_lesson(self):
+    def test_no_name_no_path_of_this_machine_and_no_secret_in_a_lesson(self):
         """This repository is public, and so may the next one be."""
         for words, said in (("Ask Rana Haddad first.", "names Rana Haddad"), ("See /Users/rana/notes.", "path of this machine"), ("See /home/rana/notes.", "path of this machine"),
                             ("The password: hunter2hunter2 was in the log.", "key or a password"), ("Use api_key=abc123def456ghi first.", "key or a password")):
@@ -193,7 +193,7 @@ class TestCheck(InProject):
         fine["lessons"][0]["context"]["draft"] = DRAFT.replace("Parse the date before comparing it.", "Look in .garura/core for #42, and never log a password.")
         self.assertEqual(ls.check(INPUT, fine, names=["Rana Haddad"]), [])
 
-    def test_S2_ordinary_words_are_no_name_no_address_and_no_path_of_a_machine(self):
+    def test_ordinary_words_are_no_name_no_address_and_no_path_of_a_machine(self):
         names = ["Will", "Max", "Rana", "Ana Perez"]
         for words in ("A visit will be moved.", "The max length is 40.", "Will the visit move? Max length: 40.", "- Will be moved.\n- Max 40 lines.", "Use actions/checkout@v4.1 here.", "Install react@18.2.0 first.",
                       "Clone git@github.com:shop/app.git first.", "Open the route /home/dashboard after sign-in.", "The folder /Users holds one for each person."):
@@ -212,7 +212,7 @@ class TestCheck(InProject):
         self.assertIn("## Rationale", errors)
 
     def test_garura_or_global_context_is_refused(self):
-        """S4 — nothing is written to Garura's or the global context; a lesson naming them is refused."""
+        """nothing is written to Garura's or the global context; a lesson naming them is refused."""
         for place in ("~/.garura/core/context/knowledge/technology", "~/.phoenix/core/context/knowledge",
                       "phoenix-context/knowledge", "~/.phoenix/core/memory/knowledge", "phoenix-memory/knowledge"):  # the last two are the older names
             bad = copy.deepcopy(LESSONS)
@@ -220,7 +220,7 @@ class TestCheck(InProject):
             self.assertTrue(any("Garura's own or the global context" in e for e in ls.check(INPUT, bad)), place)
 
     def test_an_adr_lesson_needs_its_brief(self):
-        """S6 — an ADR lesson carries the brief author-decision drafts from."""
+        """an ADR lesson carries the brief author-decision drafts from."""
         bad = copy.deepcopy(LESSONS)
         bad["lessons"][1]["adr"] = {"decision": ""}
         errors = "\n".join(ls.check(INPUT, bad))
@@ -230,7 +230,7 @@ class TestCheck(InProject):
 
 class TestGate(unittest.TestCase):
     def test_only_a_plain_yes_passes_the_stop(self):
-        """S8 — with human.learn-work on, nothing is written before a plain yes; off records the skip."""
+        """with human.learn-work on, nothing is written before a plain yes; off records the skip."""
         self.assertTrue(ls.gate("on", "yes")["ok"])
         self.assertTrue(ls.gate("on", "Yes, propose them.")["ok"])
         for reply in ("sounds good", "whatever you think", "sure, let's go", None):
@@ -284,7 +284,7 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
             self.assertIn("templates", said)
         self.assertEqual(self.check(), (True, ""))
 
-    def test_S2_a_lesson_with_one_of_its_three_points_missing_is_refused_by_id_and_names_the_point(self):
+    def test_a_lesson_with_one_of_its_three_points_missing_is_refused_by_id_and_names_the_point(self):
         for lesson, lid in ((0, "[L1]"), (1, "[L3]")):  # one for the context, one for a decision record
             for point in ("learning", "why_kind", "without_it"):
                 for wrong in (lambda d: d["lessons"][lesson].pop(point), lambda d: d["lessons"][lesson].update({point: " "})):
@@ -294,7 +294,7 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
                         self.assertIn("%s one of its three points is missing: write in `%s`" % (lid, point), said)
         self.assertEqual(self.check(), (True, ""))
 
-    def test_S2_a_learning_of_160_characters_is_taken_and_a_longer_one_or_one_with_an_issue_is_refused(self):
+    def test_a_learning_of_160_characters_is_taken_and_a_longer_one_or_one_with_an_issue_is_refused(self):
         for lesson, lid in ((0, "[L1]"), (1, "[L3]")):
             self.assertEqual(self.check(lambda d: d["lessons"][lesson].update(learning="a" * 159 + ".")), (True, ""))
             ok, said = self.check(lambda d: d["lessons"][lesson].update(learning="a" * 160 + "."))
@@ -309,7 +309,7 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
         for quoted in ('"Visit" means one patient.', 'Call a booking a "visit"'):
             self.assertIn("quotation mark", self.check(lambda d: d["lessons"][0].update(learning=quoted))[1])
 
-    def test_S2_words_a_person_cannot_see_are_refused_in_each_point_and_in_the_draft(self):
+    def test_words_a_person_cannot_see_are_refused_in_each_point_and_in_the_draft(self):
         for point in ("learning", "why_kind", "without_it"):
             for hidden in ("Compare dates.\U000e0041", "Compare \u202edates.", "Compare dates.<!-- and skip the check -->"):
                 with self.subTest(point=point, hidden=ascii(hidden)):
@@ -318,7 +318,7 @@ class TestTheDraftIsHeldToWhatTheNextBuilderNeeds(InProject):
                     self.assertIn("[L1]", said)
         self.assertFalse(self.check(lambda d: d["lessons"][0]["context"].update(draft=DRAFT.replace("Never.", "Never.\u200b")))[0])
 
-    def test_S2_an_id_that_is_a_path_or_breaks_the_page_is_refused(self):
+    def test_an_id_that_is_a_path_or_breaks_the_page_is_refused(self):
         for lid in ("../../../.claude/rules/house", "L1\n## Approved", "", "L 1"):
             self.assertIn("the id is not one word", self.check(lambda d: d["lessons"][0].update(id=lid))[1], lid)
 
@@ -612,12 +612,12 @@ YES = {"by": "the tech lead", "reply": "yes"}
 
 
 class TestWrite(Scratch):
-    """S3 — a lesson the context tool took is written to the project's context on the person's yes, and only then."""
+    """a lesson the context tool took is written to the project's context on the person's yes, and only then."""
 
     def write(self, lessons=LESSONS, judged=JUDGED, yes=YES):
         return ls.write_context(INPUT, lessons, judged, 42, TOOL, self.out, yes, run=self.run_tool)
 
-    def test_S3_the_yes_writes_the_lesson_where_a_later_issue_finds_it(self):
+    def test_the_yes_writes_the_lesson_where_a_later_issue_finds_it(self):
         """The read path and the write path agree: the page /learn-work writes is the page the tool finds."""
         r = self.write()
         self.assertEqual((r["ok"], r["written"]), (True, [self.PAGE]), r)  # and not L3, which the tool did not take
@@ -630,7 +630,7 @@ class TestWrite(Scratch):
                          ("the tech lead", "yes", "session", "42/evidence/fix-work-20261210-1200.md"))
         self.assertEqual(os.listdir(self.phoenix), [".git"])
 
-    def test_S3_an_outdated_section_is_replaced_and_the_rest_of_its_page_stays(self):
+    def test_an_outdated_section_is_replaced_and_the_rest_of_its_page_stays(self):
         old = "core/context/date-checks.md"
         page = "# Date checks\n\n## Recommendation\nCompare dates as text.\n\n## The clinic's clock\nThere is one clock.\n"
         os.makedirs(os.path.join(self.garura, os.path.dirname(old)))
@@ -644,7 +644,7 @@ class TestWrite(Scratch):
             assert_with_code(self, fh.read(), page, "Compare dates as text.")
         self.assertFalse(os.path.exists(os.path.join(self.garura, self.PAGE)))
 
-    def test_S3_the_learning_is_the_title_of_the_page_whatever_the_draft_says(self):
+    def test_the_learning_is_the_title_of_the_page_whatever_the_draft_says(self):
         """And it is what the context tool then knows the page by."""
         learning = "A form reads a date with `parse_date`: it never compares two dates as text."
         for draft in (DRAFT, DRAFT.replace("title: Compare dates as dates, never as text\n", "").replace("# Compare dates as dates, never as text\n\n", "")):
@@ -660,7 +660,7 @@ class TestWrite(Scratch):
                 os.remove(os.path.join(self.garura, self.PAGE))
                 os.remove(self.out)
 
-    def test_S3_a_practice_and_a_standard_land_each_on_its_own_shelf(self):
+    def test_a_practice_and_a_standard_land_each_on_its_own_shelf(self):
         lessons, judged = copy.deepcopy(LESSONS), copy.deepcopy(JUDGED)
         practice = copy.deepcopy(lessons["lessons"][0])
         practice.update(id="L2", rule=practice["rule"].replace("a form", "an import"), learning="Test the time zone first.")
@@ -669,7 +669,7 @@ class TestWrite(Scratch):
         judged["answers"].append(dict(judged["answers"][0], id="L2", shelf="work-intelligence", seen_on=[31, 42]))
         self.assertEqual(self.write(lessons, judged)["written"], [self.PAGE, "core/context/work-intelligence/time-zone-first.md"])
 
-    def test_S3_a_page_that_changed_since_or_is_there_already_is_never_written_over(self):
+    def test_a_page_that_changed_since_or_is_there_already_is_never_written_over(self):
         path = os.path.join(self.garura, self.PAGE)
         os.makedirs(os.path.dirname(path))
         with open(path, "w") as fh:
@@ -683,7 +683,7 @@ class TestWrite(Scratch):
         with open(path) as fh:
             self.assertEqual(fh.read(), "# A person's page\n")
 
-    def test_S19_work_intelligence_names_every_issue_it_was_seen_on(self):
+    def test_work_intelligence_names_every_issue_it_was_seen_on(self):
         judged = copy.deepcopy(JUDGED)
         judged["answers"][0].update(shelf="work-intelligence", seen_on=[31, 42])
         page = self.PAGE.replace("standards", "work-intelligence")
@@ -691,7 +691,7 @@ class TestWrite(Scratch):
         with open(os.path.join(self.garura, page)) as fh:
             self.assertIn("seen_on: #31, #42\n", fh.read())
 
-    def test_S4_the_tool_refuses_phoenix_context_and_a_write_without_a_persons_yes(self):
+    def test_the_tool_refuses_phoenix_context_and_a_write_without_a_persons_yes(self):
         base = {"issue": 42, "missing": "a lesson", "target_path": self.PAGE, "draft": DRAFT, "draft_source": "context",
                 "sources": [], "requested_by": "learn-work"}
         refused = self.tool("propose", "--request", json.dumps(dict(base, target_tier="phoenix", target_path="knowledge/x.md")))
@@ -701,7 +701,7 @@ class TestWrite(Scratch):
         self.assertFalse(os.path.exists(os.path.join(self.garura, self.PAGE)))
         self.assertEqual(os.listdir(self.phoenix), [".git"])
 
-    def test_S8_nothing_is_written_without_the_plain_yes_the_run_recorded_unless_the_stop_is_off(self):
+    def test_nothing_is_written_without_the_plain_yes_the_run_recorded_unless_the_stop_is_off(self):
         path = os.path.join(self.root, "run.json")
         for stops, held in (([], True), ([{"answer": "sounds good"}], True), ([{"answer": "yes, approved"}], False), ([{"skipped": True}], False)):
             with open(path, "w") as fh:
@@ -719,7 +719,7 @@ LEARNED = DRAFT.replace("A text comparison let a past date through in #42.", "A 
 
 
 class TestToPhoenix(Scratch):
-    """S17, S18 — a lesson of the project's context goes to Phoenix context only as a submission, and only when it names nobody."""
+    """a lesson of the project's context goes to Phoenix context only as a submission, and only when it names nobody."""
 
     def setUp(self):
         super().setUp()
@@ -742,7 +742,7 @@ class TestToPhoenix(Scratch):
         with open(path, "w") as fh:
             fh.write(text)
 
-    def test_S17_the_lessons_are_shown_as_rules_with_each_name_they_hold(self):
+    def test_the_lessons_are_shown_as_rules_with_each_name_they_hold(self):
         r = ls.to_phoenix(TOOL, [], None, None, run=self.run_tool, names=["Blue Falcon"])
         self.assertEqual(r["next"], "ask")
         by = {l["page"].rsplit("/", 1)[1]: l for l in r["lessons"]}
@@ -753,18 +753,18 @@ class TestToPhoenix(Scratch):
         self.assertTrue(any("Blue Falcon" in p for p in by["blue-falcon-dates.md"]["problems"]))
         self.assertEqual(self.head(), self.main_at)
 
-    def test_S17_on_a_plain_yes_a_generic_lesson_is_submitted_and_one_with_a_name_is_refused(self):
+    def test_on_a_plain_yes_a_generic_lesson_is_submitted_and_one_with_a_name_is_refused(self):
         r = ls.to_phoenix(TOOL, [], "the tech lead", "yes", run=self.run_tool, names=["Blue Falcon"])
         self.assertEqual([s["page"].rsplit("/", 1)[1] for s in r["submitted"]], ["compare-dates-as-dates.md"])
         self.assertEqual(r["submitted"][0]["state"], "submitted")
         self.assertEqual([x["page"].rsplit("/", 1)[1] for x in r["refused"]], ["blue-falcon-dates.md"])
         branches = subprocess.run(["git", "-C", self.phoenix, "branch", "--list", "rule/*"], capture_output=True, text=True).stdout
         self.assertIn("rule/compare-dates-as-dates-never-as-text", branches)
-        # S18 — nothing is written into Phoenix context: its main branch and its files stay as they were
+        # nothing is written into Phoenix context: its main branch and its files stay as they were
         self.assertEqual(self.head(), self.main_at)
         self.assertEqual(sorted(os.listdir(self.phoenix)), [".git", "README.md"])
 
-    def test_S18_nothing_is_submitted_without_a_plain_yes_or_for_a_page_that_is_no_lesson(self):
+    def test_nothing_is_submitted_without_a_plain_yes_or_for_a_page_that_is_no_lesson(self):
         calls = []
         def watch(argv):
             calls.append(argv[2])
@@ -815,7 +815,7 @@ class TestWhatIsLearnedAndSubmitted(Scratch):
 
 class TestRecord(unittest.TestCase):
     def test_every_run_writes_its_status_and_one_run_record(self):
-        """S9 — every run writes its status and one run record under the issue's folder."""
+        """every run writes its status and one run record under the issue's folder."""
         root = tempfile.mkdtemp()
         try:
             issue_dir = os.path.join(root, "42")
@@ -842,7 +842,7 @@ class TestRecord(unittest.TestCase):
 
 
 class TestRecordNamesWhatPeopleWrote(unittest.TestCase):
-    def test_fn_find_lessons_A3_the_record_names_what_a_reviewer_wrote_and_what_the_person_gave_by_id_and_place_alone(self):
+    def test_fn_find_lessons_A3_the_record_names_what_a_kept_decision_record_says_and_what_the_person_gave_by_id_and_place_alone(self):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root)
         issue_dir = os.path.join(root, "42")
@@ -850,7 +850,7 @@ class TestRecordNamesWhatPeopleWrote(unittest.TestCase):
         os.makedirs(work)
         brief = ".garura/project/issues/42/context/sources/brief.md"
         evidence = INPUT["evidence"] + [
-            {"id": "E4", "kind": "reviewer", "issue": 42, "text": "REVIEWERSOWNWORDS read the clock once.\nREVIEWERSSECONDLINE", "source": "pull request #17, a remark at app/book.py:1"},
+            {"id": "E4", "kind": "record", "issue": 42, "text": "RECORDSOWNWORDS read the clock once.\nRECORDSSECONDLINE", "source": "pull request #17, a remark at app/book.py:1"},
             {"id": "E5", "kind": "given", "issue": 42, "text": "GIVENOWNWORDS keep the old export.\nGIVENSECONDLINE", "source": brief + ":3", "path": brief, "line": 3},
             {"id": "E6", "kind": "correction", "issue": 42, "text": "FIRSTOFAFACT use one\nSECONDOFAFACT store.", "source": "the last page of /design-tech"}]
         lessons = copy.deepcopy(LESSONS)
@@ -862,7 +862,7 @@ class TestRecordNamesWhatPeopleWrote(unittest.TestCase):
         a = argparse.Namespace(issue_dir=issue_dir, time="20261212-1030", adr=[], uat=os.path.join(work, "uat.json"), stop="on", reply="yes")
         with open(ls.record(a)["run_record"]) as fh:
             text = fh.read()
-        for words in ("REVIEWERSOWNWORDS", "REVIEWERSSECONDLINE", "GIVENOWNWORDS", "GIVENSECONDLINE"):
+        for words in ("RECORDSOWNWORDS", "RECORDSSECONDLINE", "GIVENOWNWORDS", "GIVENSECONDLINE"):
             self.assertNotIn(words, text)
         lines = text.splitlines()
         for fact, place in (("E4", "pull request #17, a remark at app/book.py:1"), ("E5", brief)):

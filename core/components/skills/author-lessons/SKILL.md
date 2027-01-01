@@ -1,6 +1,6 @@
 ---
 name: author-lessons
-description: 'Draft the lessons of merged work from what a script collected (lessons-input.json, and the change of each file in change.diff) - each what the next builder of this project would get wrong untold, as a rule "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on, naming the part of the project to use and the lines of code to follow, with three points for the person who approves it (the learning, why it is this kind, why the project should learn it), on one of five shelves of the project''s context (standards, design, domain-knowledge, work-intelligence, templates) in the shape of an entry, or as the brief of a decision record for a choice that is hard to undo. What the product does is no lesson. Drafts only: never decides whether a lesson is worth learning or already known, never writes context, the product model, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
+description: 'Find what merged work can teach a project that its context does not say yet, and draft it, from what a script collected (lessons-input.json, and the change of each file in change.diff) and what the project''s context says already - each lesson what the next builder of this project would get wrong untold, as a rule "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on, naming the part of the project to use and the lines of code to follow, with three points for the person who approves it (the learning, why it is this kind, why the project should learn it), on one of five shelves of the project''s context (standards, design, domain-knowledge, work-intelligence, templates) in the shape of an entry, or as the brief of a decision record for a choice that is hard to undo. What the product does is no lesson. What the project says already is no lesson either. Checks that each lesson is in the right category. Drafts only: never writes context, the product model, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Bash
@@ -12,8 +12,10 @@ this project: which script already does a thing, what it is called, how it is ca
 built and writes down what they would get wrong untold, each with the code of this project to follow, and says it to the person who has to approve it. A lesson is anything the project's
 context can store: a pattern, a guideline, a standard, a practice, a design, the meaning of a word, a template. Few lessons, or none, is a good result.
 
-You draft. The context says whether a lesson is worth learning, and a person says yes. So draft what the work shows, and never leave a
-lesson out because something may say it already. You never write a context file, a page of the product model, an ADR or the changelog,
+It goes wrong in two ways: the work holds something to learn and you do not find it, or you put what you found in the wrong category. So look
+for the gaps between what the work shows and what the project's context says, and check the category of each lesson before you hand in.
+
+You draft. The context says once more whether a lesson is worth learning, and a person says yes. You never write a context file, a page of the product model, an ADR or the changelog,
 and you never ask the person anything: hand your open questions back.
 
 ## Input
@@ -22,6 +24,7 @@ and you never ask the person anything: hand your open questions back.
 |-------|----------|---------|
 | `input` | yes | `lessons-input.json`, from `collect_lessons_input.py`: the issues and the numbered `evidence` (each with `id`, `kind`, `issue`, `source`, `text`; a `file` has its `path`, the `issues` that changed it, `read`, how much of its change you were given (`whole`, `part`, or `named`: the name alone), and `used_by`, how many other files of the project use it) |
 | `change` | yes | `change.diff`, beside it: what the work changed in the files that were read whole or in part; a file that others use has its opening text there too |
+| `held` | yes | What the project's context says already about each part the work made or changed, as the one who loads this skill was told. May be empty |
 | `out` | yes | Where to write `lessons.json` |
 | `fix` | no | The errors `lessons.py check` gave, for fix mode |
 | `person` | no | The person's corrections, in their words, for fix mode |
@@ -46,24 +49,39 @@ answer is a lesson, and the answer itself goes in its field `without_it`, in one
 - **What the product does is no lesson**, such as what it means that a stop is turned off. Leave the product model alone: do not read it, and
   propose nothing for it.
 
-Then read the rest of the evidence, for the reasons and for what went wrong:
+Then read the rest of the evidence, the short-term context of the issue, for the reasons and for what went wrong:
 
 - **Reasons** — what the person gave with the issue (`given`), and a decision record or a page of the design that changed (a `file`): what was
-  chosen, and why.
-- **What reviewers wrote** (`reviewer`) — in a comment, in a review or at a line of the change: what somebody who knows this project would have done here.
-- **Repeats and causes** — a review finding, a QA failure or a fix that came back; a fix-work run's cause and why it was not caught earlier.
+  chosen, and why. One kept with the issue is a `record`.
+- **Repeats and causes** — a fix that came back; a fix-work run's cause and why it was not caught earlier.
 - **Asked and corrected** — a question with its answer (`question`, `answer`), one that nothing answered (`unanswered`), and what a person
   said was wrong (`correction`) or was decided in work done by hand (`decision`).
-- **Set-up, left alone, left open** — a "To set up" item, and work someone saw and did not do.
+- **Left alone, left open** — work someone saw and did not do.
 
 A `commit` only says which code landed: a lesson never rests on commits alone. A README or a page of the docs is no source, and is not
-among the facts. A fact with no evidence item is not a fact here. Never add one from memory or from the web.
+among the facts. What somebody wrote on a pull request, and a verdict on the work, are none either. A fact with no evidence item is not a fact
+here. Never add one from memory or from the web.
 
-### 2. Write each lesson as a rule
+### 2. Find the gaps
+
+Hold each answer of step 1 against `held`, one by one.
+
+- **The project says it already**, in whatever words, also more widely: it is no lesson. Work that follows a pattern the project knows teaches
+  nothing, and that is a good result.
+- **It says part of it**, and the rest would change what the next builder does: the rest is the lesson.
+- **It says something that is no longer so**: that is a lesson, and it takes the place of the old words.
+- **It says nothing of it**: that is a lesson. A new function that follows a new standard or a new pattern is one, also when only one place uses it
+  so far. Before you leave one out, say in one line to yourself where the project says it. When you cannot, draft it.
+- **It means nothing to the person who typed the command**: when you cannot say in plain words what the project does from now on and what goes
+  wrong without it, leave it out.
+
+Only what this project says counts. What Phoenix context or a good builder's experience says, this project has not learned yet.
+
+### 3. Write each lesson as a rule
 
 > When <the situation, specific enough to recognise>, <the action>, because <the reason, from the evidence>.
 
-For example: "When a form takes a date, read it with `dates.parse`, because a comparison as text let a past date through and the review missed
+For example: "When a form takes a date, read it with `dates.parse`, because a comparison as text let a past date through and no test caught
 it." "When a batch job reads more than a day of records, go through them with `store.pages`, because the nightly import ran out of memory on
 the first full month." "When a service sends a text message, hand it to `queue.send`, because the provider limits how many go out in a second."
 
@@ -72,21 +90,21 @@ the first full month." "When a service sends a text message, hand it to `queue.s
 - **It must hold for the next part, not only for the one that was fixed.** "When /export runs, read the orders from the archive" retells a
   fix. "When a job reads old orders, use `archive.read_orders`, because it goes on without a field that older versions did not write"
   tells the next builder what to use.
-- **Write it for the builder, and so that it can be compared with what is known already.** The person who approves the lesson reads the three points of step 3 instead.
+- **Write it for the builder, and so that it can be compared with what is known already.** The person who approves the lesson reads the three points of step 4 instead.
 - One situation, one action, one reason. Split a rule that needs "and" in its action. The reason names what happened, never "best practice".
 - Cite every evidence id the rule rests on. A rule about standards, design or templates cites the `file` that shows it. One on domain
   knowledge may rest on a question, an answer or a correction.
 - Write roles and personas ("the clinic manager", "the reviewer"), never a person's, a client's or a company's name.
 - A line for the release notes ("a patient can book online") is no lesson. Another command writes those.
 
-### 3. Say it to the person who approves it
+### 4. Say it to the person who approves it
 
 The person reads three things of each lesson, one for a decision record too, and nothing else: no rule, no code, no story of what happened.
 They know the product and did not see the code. Write each so that they understand it at first reading, without opening a file.
 
 1. **`learning`**: what the project does from now on, in one or two short sentences and at most 160 characters. It is the heading on the page
    and the title of the lesson in the context, so name the thing a later builder will search for. No reason, no number of an issue.
-2. **`why_kind`**: why it is this kind (step 6) and why it is not the kind somebody could take it for.
+2. **`why_kind`**: why it is this kind (step 7) and why it is not the kind somebody could take it for.
 3. **`without_it`**: why the project should learn it: what the next builder here does by themselves, and what goes wrong then.
 
 For example, of three projects:
@@ -107,7 +125,7 @@ Wrong: "Compare a sub-agent's changes with a list, as `what_changed` does, becau
 thoughts into one line, uses a name the reader does not know, and tells what happened once in place of what the project does from now on.
 Before you hand in, read the three points again as somebody who has not seen the code. Rewrite what they would have to decode.
 
-### 4. Hold the code to follow
+### 5. Hold the code to follow
 
 Each lesson has `code`, one for a decision record and one on domain knowledge too: the specific part of this project that later work has to follow, a
 standard, a practice, a design or an architecture as it stands in a file. An agent may have written it; it is a lesson all the same, because from now on
@@ -120,7 +138,7 @@ others have to follow it.
 - Take the few lines that show it: the call, the shape, the check that must be there. A whole file shows nothing.
 - It is written with the lesson, under its Recommendation, and the page only links it. Do not repeat it in the draft.
 
-### 5. Choose
+### 6. Choose
 
 **Bring at most 7 lessons**, those for a decision record counted too; most changes teach none to three. To choose:
 
@@ -130,34 +148,37 @@ others have to follow it.
 
 What you found beyond the 7 goes in `more`, each with its `title` and `without_it`. The page says how many there are, and none is written.
 
-### 6. Go through the six kinds, and put each lesson on its shelf
+### 7. Go through the six categories, and put each lesson in the right one
 
 There is no other. The kind decides where the lesson is kept. Go through all six.
 
 | Kind | Kept on the `shelf` | What it is | Example |
 |---|---|---|---|
 | A standard | `standards` | What an industry or a domain agrees to do in the same way, and this project follows: coding, naming, a date format | Dates are written as 2026-12-31 |
-| A practice | `work-intelligence` | What a developer can do. It changes with the people and the work on the project | Date changes failed review twice: test the time zone first, with `clock.at` |
+| A practice | `work-intelligence` | What a developer can do. It changes with the people and the work on the project | Date changes were fixed twice: test the time zone first, with `clock.at` |
 | A design | `design` | How this project is put together, and why: which part to use for what | Reminders go through `queue.send`, because the provider limits calls |
 | The meaning of a word | `domain-knowledge` | What a word or a rule of the business means here | A "visit" is one patient with one doctor; a family is several |
 | A template | `templates` | The shape something comes back in | The shape of an incident report |
 | An architecture decision | none: `goes_to` is `adr` | What was chosen that is hard to undo | Visits are kept in one store for all clinics |
 
 A rule that only this project follows is no standard, also when every part of the project follows it: which function to call is a design,
-also when a review finding taught it.
+also when a fix taught it.
 A standard that every good builder follows untold is no lesson; one is, when a builder could have taken another one.
 
 In `kinds`, write one line for each of the six, named by its shelf, and `decision` for the last: what the work gave of it, or, when no lesson
 is drafted, why it gave nothing. A person reads that reason, so it says what you looked at: "no word of the business got a new meaning", never "none".
 
-A practice comes from what went wrong or took long: findings, corrections, fixes. The context keeps one that a single issue
-showed until another issue shows it too, so draft it all the same.
+A practice comes from what went wrong or took long: corrections, fixes. One issue that shows it is enough.
+
+**Check the category of each lesson before you hand in.** Read its `why_kind` beside the table and ask: would this sentence also be true of
+another row? When it would, you have not said yet why it is this kind: find the row that fits best, put the lesson there and say why. A lesson in
+the wrong category is as wrong as one you missed, because the next builder looks for it elsewhere.
 
 A choice made in this work that is expensive to reverse (a store, a data shape, a sign-in method, an interface style, a host) goes to
 `adr` instead: `decision` in one sentence, `reasons` each with its evidence id, `alternatives` with what each would have given and why it
 lost, and `affects`. An ADR is for a choice, never for a trap or a fix.
 
-### 7. Write a context lesson as an entry
+### 8. Write a context lesson as an entry
 
 The shape of an entry you were given goes first. Where you were given none, `draft` is: front matter with `id` (`<shelf>/<slug>`),
 `conditions` (when it holds, one `  <what>: <value>` on each line, such as `  part: a script that reads kept records`), `evolve_when` and
@@ -175,13 +196,13 @@ The **Recommendation** is what a later role is given, so it stands on its own, i
 
 When the project's context says something else today, only this section takes the place of the old one.
 
-### 8. Questions
+### 9. Questions
 
 When only the person can settle something (whether a choice was deliberate, whether a "Left open" line is still wanted), write it in
 `questions`: `id`, `question` (one thing, plain words), `proposed_answer` with the evidence id it rests on, or none when nothing backs
 one, and `blocking`. Never ask what the evidence answers. Each question also goes back to whoever asked for the lessons.
 
-### 9. Fix mode
+### 10. Fix mode
 
 With `fix`, change only the lessons each error names, then reread the whole file. With `person`, fold each correction in as they said it,
 and change nothing they did not mention.

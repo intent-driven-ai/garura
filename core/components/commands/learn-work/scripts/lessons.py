@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the drafted lessons, have the context tool say what is worth learning, write what it took on the person's word, submit
-lessons of the project's context to Phoenix context, and record the run (S2 to S6, S8, S9, S13, S16 to S19, S21, S22).
+lessons of the project's context to Phoenix context, and record the run.
 
 Usage (<I> is the issue's folder, <W> is <I>/context/learn-work):
     python3 lessons.py check     --issue-dir <I>          the check below on the run's own files; kept as <W>/lessons-check.json
@@ -16,7 +16,7 @@ Usage (<I> is the issue's folder, <W> is <I>/context/learn-work):
     python3 lessons.py record    --issue-dir <I> --time 20261212-1030 [--adr <arch>/adr/012-x.md ...] [--uat uat.json]
                                  --stop on|off [--reply "..."]
 
-<W>/lessons.json, by the lessons analyst: {"lessons": [{"id": "L1", "goes_to": "context" | "adr",
+<W>/lessons.json, by the tech lead: {"lessons": [{"id": "L1", "goes_to": "context" | "adr",
   "learning": "<what the project does from now on, for the person and as the title of the page>", "why_kind": "<why it is this kind, and not another>",
   "without_it": "<why the project should learn it: what the next builder here gets wrong untold>",
   "rule": "When <situation>, <do this>, because <reason>.", "evidence": ["E3", "E7"],
@@ -31,34 +31,35 @@ check    every lesson cites evidence the collector found, and not commits alone;
          project to follow: its file, and its lines as they stand there, with no character a person cannot see, from a file that holds no
          secret; it says its three points for the person, the learning in at most 160 characters; a context lesson has one of the five
          shelves, a slug and a draft in the shape of an entry, names a file or function of the project in its Recommendation, domain
-         knowledge apart, and rests on a file that was built, work intelligence and domain knowledge apart, which may rest on a finding,
+         knowledge apart, and rests on a file that was built, work intelligence and domain knowledge apart, which may rest on a fix,
          an answer or a correction; each of the six kinds is accounted for; a run has at most 7 lessons; nothing names a person, a
-         secret, the hidden eval or the global context (S2, S4).
+         secret, the hidden eval or the global context.
 judge    this script decides nothing itself. The context tool says of each lesson, a choice for a decision record too: new, out-of-date,
-         already-said, seen-once or not-a-lesson (<W>/judged.json). It compares them with the context, and with the decision records and the
+         already-said, not-a-lesson or not-judged (<W>/judged.json). It compares them with the context, and with the decision records and the
          written standards of the project, whose folders this script names. Then <W>/outcome.json says what was taken, and `nothing` is
-         true, with every reason in `plain`, when nothing was (S19, S21).
-write    nothing is written unless the answer run_check.py recorded at the stop is a plain yes, or the stop is off (S8): turning the
+         true, with every reason in `plain`, when nothing was. A lesson nobody could judge stops no other: `plain` and the page
+         name it, and it is not written. When none could be judged, the run stops.
+write    nothing is written unless the answer run_check.py recorded at the stop is a plain yes, or the stop is off: turning the
          setting off is the person's standing yes, and the update says so. Each lesson the tool took becomes one context update through the
          tool (`propose`, `decide`, `apply`): a new one on its shelf, core/context/<shelf>/<slug>.md, and an outdated one as the page it
          stands on with only the outdated section replaced. This script never writes a context file itself, and nothing goes to
-         Phoenix context (S3, S4). What is written already (in <W>/proposed.json) is not written again.
-decisions with no choice taken for a decision record, `go-on`. Else, until a lessons analyst handed in the records, `start` with the line
-         to start a new one (job `records`), which drafts each record as proposed; once it did, <W>/adrs.json lists them (S6).
-turned-down  the person said no to all of it: nothing is written, and the run may close as done (S21).
+         Phoenix context. What is written already (in <W>/proposed.json) is not written again.
+decisions with no choice taken for a decision record, `go-on`. Else, until a tech lead handed in the records, `start` with the line
+         to start a new one (job `records`), which drafts each record as proposed; once it did, <W>/adrs.json lists them.
+turned-down  the person said no to all of it: nothing is written, and the run may close as done.
 to-phoenix  the lessons of the project's context (pages with provenance learned:<issue>), or those --page names, each as the
          rule it would be submitted as, with every name of the project, a client or a person found in it. With --by and
          --reply (a plain yes), each lesson that names nobody is drafted with the context tool's `rule draft` and handed
          to Phoenix context's reviewer with `rule submit`; one that names somebody is refused and named. Nothing is
-         written into Phoenix context: its reviewer merges or closes the submission (S17, S18).
+         written into Phoenix context: its reviewer merges or closes the submission.
 page     each lesson under a heading of its own, which is the learning, with why it is its kind and why the project should learn it, one
          for a decision record too; then one list of where each is written, which links the whole text with its code; what is not
          learned and why (what is said already as a count), the kinds that gave nothing, how much of the changed files was read, the sign-off as it would be posted, what is still owed and what QA
          did not check (<W>/uat-try.json), the points for the person with their proposed answers, and links. Every line stands on it
-         whole, however long the page gets (S7, S13, S14).
-status   writes <checkpoint>/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
-record   writes <evidence>/learn-work-<time>.md, with the words of each fact on one line and of a reviewer's remark and what the person gave
-         only the place, and sets the status to recorded (S9).
+         whole, however long the page gets.
+status   writes <checkpoint>/learn-work.json {"step", "updated"}, keeping what else it holds.
+record   writes <evidence>/learn-work-<time>.md, with the words of each fact on one line and of what the person gave
+         only the place, and sets the status to recorded.
 
 Prints one line of JSON. Exit 0 ok, 1 refused or problems found, 2 bad input.
 Python 3 with PyYAML.
@@ -83,7 +84,7 @@ import places  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
 
-ROLE = "lessons-analyst"
+ROLE = "tech-lead"
 SHELVES = {"standards": "Standards", "design": "Design", "domain-knowledge": "Domain knowledge", "work-intelligence": "Work intelligence", "templates": "Templates"}
 KINDS = {"standards": "a standard", "work-intelligence": "a practice", "design": "a design", "domain-knowledge": "the meaning of a word",
          "templates": "a template", "decision": "an architecture decision"}  # the six kinds as a person reads them, by where each is kept
@@ -95,6 +96,7 @@ MOST_LESSONS = 7  # of one run, those for a decision record too; what is found b
 TAKEN = ("new", "out-of-date")
 WILL_WRITE = "will-write"  # in <W>: for each thing the yes writes, the file the page links with all of it
 SAID = "already-said"
+NOT_JUDGED = "not-judged"  # the context tool's word for a lesson nobody could judge: it is not written, and a person reads which one it is
 RULE = re.compile(r"^\s*When\b.+?,.+\bbecause\b.+\S", re.I | re.S)
 LESSON_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*")  # it names a file of the run and stands in a heading of the page
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -134,7 +136,7 @@ def issues_of(entry, known):
     return sorted({i for e in entry.get("evidence") or [] for i in (known.get(e) or {}).get("issues") or [(known.get(e) or {}).get("issue")] if i}, key=issue_id.order)
 
 
-# --- check (S2, S4) ---------------------------------------------------------------------------
+# --- check ---------------------------------------------------------------------------
 
 THIS_MACHINE = re.compile(r"(?<![\w.])/(?:Users|home)/[\w.-]+/[\w.~-]|[A-Za-z]:\\+Users\\+[^\\\s]+\\+\w")  # something in a person's folder; /home/dashboard is a route
 
@@ -392,7 +394,7 @@ def check(inp, data, names=None, issue_dir=None):
     return errors
 
 
-# --- the stop (S8) ----------------------------------------------------------------------------
+# --- the stop ----------------------------------------------------------------------------
 
 def bare_yes(reply):
     return " ".join(re.sub(r"[^a-z ]+", " ", (reply or "").lower()).split()) in YES
@@ -439,7 +441,7 @@ def held_back(run_file):
     return None if answer["ok"] else answer
 
 
-# --- propose (S3, S4) -------------------------------------------------------------------------
+# --- propose -------------------------------------------------------------------------
 
 def default_run(argv):
     done = subprocess.run(argv, capture_output=True, text=True)
@@ -554,7 +556,7 @@ def with_code(draft, lesson):
 
 
 def shown_text(lesson, answer):
-    """The text of a lesson as the page links it: exactly the new page, or the outdated section beside what takes its place (S3)."""
+    """The text of a lesson as the page links it: exactly the new page, or the outdated section beside what takes its place."""
     if answer["verdict"] != "out-of-date":
         return with_code(seen_line(with_title(lesson["context"]["draft"], one_line(lesson["learning"])), answer["seen_on"]), lesson)
     says = answer["says"]
@@ -563,7 +565,7 @@ def shown_text(lesson, answer):
 
 
 def write_context(inp, data, judged, issue, tool, out_path, yes, run=default_run):
-    """Each lesson the context tool took, written to the project's context through the tool (S3)."""
+    """Each lesson the context tool took, written to the project's context through the tool."""
     known, answers = {e["id"]: e for e in inp.get("evidence") or []}, {a["id"]: a for a in judged.get("answers") or []}
     done = read_json(out_path, {"proposed": []})
     kept = {p["lesson"]: p for p in done.get("proposed") or []}
@@ -602,7 +604,7 @@ def write_context(inp, data, judged, issue, tool, out_path, yes, run=default_run
     return {"ok": not failed, "failed": failed, "written": [p["target_path"] for p in made if p["status"] == "applied"]}
 
 
-# --- to Phoenix context, as a submission its reviewer decides (S17, S18) ---------------------------------
+# --- to Phoenix context, as a submission its reviewer decides ---------------------------------
 
 ISSUE_REF = r"\s*\b(?:in|of|from|on|by|see)?\s*\(?(?:#\d+%s)\)?"  # an issue of this project, and the words that lead to it
 HOME_PATH = re.compile(r"(?:/(?:Users|home)/|~/|[A-Za-z]:\\|\.garura/|\.claude/)")
@@ -795,7 +797,7 @@ def to_phoenix(tool, pages, by, reply, run=default_run, names=None):
     return {"ok": not refused, "submitted": submitted, "refused": refused}
 
 
-# --- status and run record (S9) -----------------------------------------------------------------
+# --- status and run record -----------------------------------------------------------------
 
 def status(issue_dir, step, extra=None):
     path = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "learn-work.json")
@@ -807,9 +809,9 @@ def status(issue_dir, step, extra=None):
 
 
 def fact_line(eid, fact):
-    """A fact as the run record names it. The record is committed, so what a reviewer wrote and what the person gave stay where they stand."""
+    """A fact as the run record names it. The record is committed, so what the person gave and a whole decision record stay where they stand."""
     where = "%s, %s" % (eid, fact.get("source", "?"))
-    return where if fact.get("kind") in ("reviewer", "given") else "%s: %s" % (where, one_line(fact.get("text")))
+    return where if fact.get("kind") in ("record", "given") else "%s: %s" % (where, one_line(fact.get("text")))
 
 
 def record(a):
@@ -821,7 +823,7 @@ def record(a):
     lines = ["# learn-work run, %s" % a.time, "",
              "Issues: %s. Pull requests: %s." % (", ".join(issue_id.shown(i) for i in inp.get("issues") or []) or "none",
                                                  ", ".join("#%s" % p["number"] for p in inp.get("pull_requests") or []) or "none"),
-             "Stop: human.learn-work %s (%s)." % (a.stop, "skipped" if a.stop == "off" else "nobody was asked, because nothing was worth learning" if outcome.get("nothing")
+             "Stop: human.learn-work %s (%s)." % (a.stop, "skipped" if a.stop == "off" else "nobody was asked, because %s" % why_nothing(outcome) if outcome.get("nothing")
                                                   else "the person replied: \"%s\"" % (a.reply or "")), "",
              "## What it read", "", "%d facts. %s" % (len(known), inp.get("read") or "")]
     lines += ["- %s" % p for p in inp.get("problems") or []]
@@ -893,7 +895,7 @@ def check_run(issue_dir):
     return keep(issue_dir, "lessons-check.json", result)
 
 
-# --- what is worth learning (S19, S21) ------------------------------------------------------------------
+# --- what is worth learning ------------------------------------------------------------------
 
 def verdict_of(judged, lid):
     return next((a for a in judged.get("answers") or [] if a["id"] == lid), {"id": lid, "verdict": "not judged", "why": "nobody judged it"})
@@ -903,7 +905,7 @@ def by_the_tool(issue_dir, run, inp, data):
     """The context tool's word on each lesson, asked once for each version of the lessons."""
     import handoff
     path, lessons, known = file_in(issue_dir, "judged.json"), data.get("lessons") or [], {e["id"]: e for e in inp.get("evidence") or []}
-    # the verdicts count only for these lessons and what the person said since, and only when they came after the analyst's last hand-in
+    # the verdicts count only for these lessons and what the person said since, and only when they came after the tech lead's last hand-in
     given_for, held = fingerprint([data, inp.get("issues"), said_so_far(run)]), read_json(path) or {}
     drafted = max([f["at"] for f in handoff.read(run)["forms"] if f["role"] == ROLE and f.get("job") != "records"], default=0)
     if held.get("for") == given_for and os.path.getmtime(path) + 1 >= drafted:
@@ -948,13 +950,21 @@ def judge(issue_dir, manifest=None):
     taken = [a for a in judged["answers"] if a["verdict"] in TAKEN]
     records = sum(a["shelf"] == "decision" for a in taken)
     lessons = len(taken) - records
-    out = {"nothing": not taken, "turned_down": False, "context": lessons > 0, "decisions": records > 0}
-    if out["nothing"]:
-        out["plain"] = "There is nothing to learn from %s. %s" % (", ".join(issue_id.shown(i) for i in inp.get("issues") or []),
-                                                                  " ".join(line for _, line in not_taken(data, judged)) or inp.get("plain") or "The work showed nothing that the next builder here has to be told.")
+    left = not_taken(data, judged)
+    unjudged = [line for v, line in left if v == NOT_JUDGED]
+    out = {"nothing": not taken, "turned_down": False, "context": lessons > 0, "decisions": records > 0, "not_judged": len(unjudged)}
+    if out["nothing"]:  # with one that nobody could judge, nobody can say that there was nothing to learn
+        out["plain"] = "%s from %s. %s" % ("Nothing is learned" if unjudged else "There is nothing to learn", ", ".join(issue_id.shown(i) for i in inp.get("issues") or []),
+                                           " ".join(line for _, line in left) or inp.get("plain") or "The work showed nothing that the next builder here has to be told.")
     keep(issue_dir, "outcome.json", out)
-    return {"ok": True, "next": "go-on", "nothing": out["nothing"], "plain": out.get("plain") or "Worth learning: %s." % ", ".join(
-        counted(n, what) for n, what in ((lessons, "lesson"), (records, "decision record")) if n)}
+    return {"ok": True, "next": "go-on", "nothing": out["nothing"], "plain": out.get("plain") or " ".join(["Worth learning: %s." % ", ".join(
+        counted(n, what) for n, what in ((lessons, "lesson"), (records, "decision record")) if n)] + unjudged)}
+
+
+def why_nothing(outcome):
+    """Why a run that took nothing wrote nothing, in a few words."""
+    return "one lesson could not be judged, and no other was worth learning" if outcome.get("not_judged") == 1 else \
+        "%d lessons could not be judged, and no other was worth learning" % outcome["not_judged"] if outcome.get("not_judged") else "nothing was worth learning"
 
 
 def counted(n, what):
@@ -963,8 +973,6 @@ def counted(n, what):
 
 def place_of(says):
     """What holds the words a lesson was compared with, as a person calls it."""
-    if says["from"] != "this-project":
-        return "Phoenix context"
     return "a decision record of this project" if says["decision"] else "this project's context" if says["path"].startswith(PROJECT_CONTEXT + "/") else "a written standard of this project"
 
 
@@ -974,7 +982,7 @@ def name_of(lesson):
 
 
 def not_taken(data, judged):
-    """(the verdict, a line with the context tool's reason) for each lesson it did not take."""
+    """(the verdict, a line with the context tool's reason) for each lesson it did not take, first those nobody could judge."""
     out = []
     for l in data.get("lessons") or []:
         a = verdict_of(judged, l["id"])
@@ -982,12 +990,13 @@ def not_taken(data, judged):
             continue
         where = " It stands in %s, \"%s\"." % (place_of(a["says"]), a["says"]["subject"]) if a.get("says") else ""
         moved = " %s" % moved_words(l, a) if a.get("moved") else ""
-        out.append((a["verdict"], "\"%s\": %s%s%s" % (name_of(l).rstrip("."), a["why"].rstrip(".") + ".", moved, where)))
-    return out
+        unjudged = "nobody could judge it. " if a["verdict"] == NOT_JUDGED else ""
+        out.append((a["verdict"], "\"%s\": %s%s%s%s" % (name_of(l).rstrip("."), unjudged, a["why"].rstrip(".") + ".", moved, where)))
+    return sorted(out, key=lambda x: x[0] != NOT_JUDGED)
 
 
 def turned_down(issue_dir, reply):
-    """The person wants none of it: nothing is written, and the run may close (S21)."""
+    """The person wants none of it: nothing is written, and the run may close."""
     outcome = read_json(file_in(issue_dir, "outcome.json"))
     if not outcome or outcome.get("nothing") or not (reply or "").strip():
         return {"ok": False, "plain": "There is nothing on a page to turn down, or no words of the person."}
@@ -999,7 +1008,7 @@ def turned_down(issue_dir, reply):
 
 def refused_down(issue_dir):
     outcome = read_json(file_in(issue_dir, "outcome.json"), {}) or {}
-    return {"ok": True, "next": "go-on", "plain": "Nothing is written: %s." % ("the person turned it down" if outcome.get("turned_down") else "nothing was worth learning")} \
+    return {"ok": True, "next": "go-on", "plain": "Nothing is written: %s." % ("the person turned it down" if outcome.get("turned_down") else why_nothing(outcome))} \
         if outcome.get("turned_down") or outcome.get("nothing") else None
 
 
@@ -1097,12 +1106,12 @@ def points_shown(lesson, answer):
 
 
 def shelf_of(lesson):
-    """Where the analyst put a lesson: a shelf of the project's context, or `decision`."""
+    """Where the tech lead put a lesson: a shelf of the project's context, or `decision`."""
     return lesson["context"]["shelf"] if lesson["goes_to"] == "context" else "decision"
 
 
 def gave_nothing(data, judged):
-    """One line on the kinds no lesson was drafted for, or moved to, each with the analyst's reason."""
+    """One line on the kinds no lesson was drafted for, or moved to, each with the tech lead's reason."""
     there = {shelf_of(l) for l in data.get("lessons") or []} | {a["shelf"] for a in judged.get("answers") or []}
     kinds = data.get("kinds") or {}
     none = ["%s (%s)" % (re.sub(r"^\w+", "no", name), one_line(kinds[k]).rstrip(".")) for k, name in KINDS.items() if k not in there and kinds.get(k)]
@@ -1110,7 +1119,7 @@ def gave_nothing(data, judged):
 
 
 def left_for_later(issue_dir, more):
-    """One line on what the analyst found beyond the lessons of this run, with a link to the list."""
+    """One line on what the tech lead found beyond the lessons of this run, with a link to the list."""
     if not more:
         return []
     path = file_in(issue_dir, "more.md")
@@ -1148,7 +1157,7 @@ def page_parts(issue_dir, records):
     data, judged = (read_json(file_in(issue_dir, n), {}) or {} for n in ("lessons.json", "judged.json"))
     by_id, taken = {a["id"]: a for a in judged.get("answers") or [] if a["verdict"] in TAKEN}, []
     lessons = []
-    for l in data.get("lessons") or []:  # as the analyst ordered them: the mistake that costs most comes first
+    for l in data.get("lessons") or []:  # as the tech lead ordered them: the mistake that costs most comes first
         if l["id"] in by_id:
             taken.append(by_id[l["id"]])
             lessons += points_shown(l, by_id[l["id"]])
@@ -1218,7 +1227,7 @@ RECORDS_TASK = ("After the person's yes: for each lesson of `%s` that goes to a 
 
 
 def decisions(issue_dir, manifest=None):
-    """Who drafts the decision records, after the yes; then the list of them (S6)."""
+    """Who drafts the decision records, after the yes; then the list of them."""
     import argparse as ap
     import agent_brief
     import handoff

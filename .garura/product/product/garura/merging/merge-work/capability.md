@@ -48,7 +48,7 @@ Finished work goes from its branch to its base with one command and one yes, wit
 - [7] test: garura:core/components/commands/merge-work/scripts/test_run_manifest.py:63-74
 - [8] code: garura:core/config.yaml:164-165
 - [9] document: garura:core/components/commands/merge-work/reference/ice.md:16-17
-- [10] code: garura:core/config.yaml:207-208
+- [10] code: garura:core/config.yaml:205-206
 - [11] document: garura:core/components/commands/merge-work/reference/ice.md:18
 - [12] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:688-723
 - [13] test: garura:core/components/commands/merge-work/scripts/test_merge_work.py:1011-1024

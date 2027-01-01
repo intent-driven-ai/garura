@@ -23,6 +23,15 @@
         "seen_on": [
           42
         ]
+      },
+      {
+        "id": "L3",
+        "shelf": "design",
+        "title": "Refunds go through the till",
+        "rule": "When money goes back, call `till.refund`, because a second way lost a receipt.",
+        "seen_on": [
+          42
+        ]
       }
     ]
   },
@@ -56,12 +65,23 @@
       },
       {
         "id": "L2",
-        "verdict": "seen-once",
+        "verdict": "new",
         "shelf": "work-intelligence",
         "seen_on": [
           42
         ],
-        "why": "Only issue 42 showed it so far.",
+        "why": "Nothing held says it.",
+        "says": null
+      },
+      {
+        "id": "L3",
+        "verdict": "not-judged",
+        "shelf": "design",
+        "seen_on": [
+          42
+        ],
+        "why": "The judge gave no answer with a reason that can be used.",
+        "moved": null,
         "says": null
       }
     ],

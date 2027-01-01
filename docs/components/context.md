@@ -91,11 +91,12 @@ Phoenix context holds these shelves:
 ## How context grows
 
 `/learn-work` turns what merged work taught into lessons, and the tool's `judge` says which are worth learning: new, out
-of date, already said here or in Phoenix context, seen on one issue only, or no lesson. It compares each lesson with the
-project's context, with Phoenix context, and with the project's accepted decision records and written standards, such as
+of date, already said here, or no lesson. It compares each lesson with the
+project's context and with the project's accepted decision records and written standards, such as
 `docs/adr/` and `docs/standards/`: what one of those says is already said, and a lesson against one is new and says so.
-The product model is not compared, because what the product does is no lesson. The lessons stand on five shelves:
-`standards`, `design`, `domain-knowledge`, `work-intelligence` (practices, which wait until a second issue shows them) and
+When it cannot judge one lesson, it says `not-judged` of that one with the reason, and the others keep their verdicts.
+The product model is not compared, because what the product does is no lesson, and Phoenix context is not either. The lessons stand on five shelves:
+`standards`, `design`, `domain-knowledge`, `work-intelligence` (practices) and
 `templates`. The person reads of each what is learned, why it is this kind and why the project should learn it. Their plain yes at its stop is
 the promotion: the context tool writes each approved lesson, with the code to follow, to project context, in
 `core/context/<shelf>/<slug>.md`, where every later issue's lookup finds it, and an outdated section there is replaced

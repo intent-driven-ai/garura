@@ -121,7 +121,7 @@ A team names the model of each job, the rounds a builder gets before a person is
 - [1] person: statement-2026-12-28-features-19-to-26.md:6
 - [2] code: garura:core/config.yaml:170-175
 - [3] code: garura:core/config.yaml:201-205
-- [4] code: garura:core/config.yaml:195-199
+- [4] code: garura:core/config.yaml:193-197
 - [5] code: garura:core/components/commands/_shared/agent_brief.py:498-503
 - [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/model-routing/capability.md:31
 - [7] code: garura:core/config.yaml:176-193

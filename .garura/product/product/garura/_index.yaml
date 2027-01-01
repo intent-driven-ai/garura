@@ -463,7 +463,7 @@ capabilities:
   - bi-47
   page: learning/learn-work/capability.md
   map: C10
-  stage: confirmed - 2026-12-31
+  stage: confirmed - 2027-01-01
 - id: cap-view-work
   domain: dom-seeing-work
   intents:

@@ -77,6 +77,31 @@ agents:
       - "<issues>/*/<context>/learn-work/lessons-input.json"
   tech-lead:
     never: [eval, run-records, working-files, conversation, author-words]
+    jobs:  # of /learn-work: what happened, the notes of the issue too, reaches it as the facts a script collected, never as run records
+      lessons:
+        never: [eval, run-records, working-files, conversation, author-words]
+        may_open:
+          - "<issues>/*/<context>/learn-work/scope.json"
+          - "<issues>/*/<context>/learn-work/lessons-input.json"
+          - "<issues>/*/<context>/learn-work/change.diff"
+          - "<issues>/*/<context>/learn-work/left-out.md"
+          - "<issues>/*/<context>/learn-work/lessons.json"
+      fix:
+        never: [eval, run-records, working-files, conversation, author-words]
+        may_open:  # /design-tech has a job of this name too; what it may open more is only what a run of /learn-work left
+          - "<issues>/*/<context>/learn-work/scope.json"
+          - "<issues>/*/<context>/learn-work/lessons-input.json"
+          - "<issues>/*/<context>/learn-work/change.diff"
+          - "<issues>/*/<context>/learn-work/left-out.md"
+          - "<issues>/*/<context>/learn-work/lessons.json"
+      records:
+        never: [eval, run-records, working-files, conversation, author-words]
+        may_open:
+          - "<issues>/*/<context>/learn-work/scope.json"
+          - "<issues>/*/<context>/learn-work/lessons-input.json"
+          - "<issues>/*/<context>/learn-work/change.diff"
+          - "<issues>/*/<context>/learn-work/left-out.md"
+          - "<issues>/*/<context>/learn-work/lessons.json"
   product-manager:  # it reads the history: which commits and issues made the product as it is there (#1249)
     never: [eval, run-records, working-files, conversation, request-words]
     may_open:
@@ -94,14 +119,6 @@ agents:
   eval-engineer:  # shape-work's writer of the hidden eval: the eval is its own work, and it never sees the plan, the tests or the code reasoning
     never: [tests, run-records, working-files, conversation, author-words]
     may_open: ["<issues>/*/<eval>/**"]
-  lessons-analyst:  # learn-work's role: what happened reaches it as the evidence a script collected, never as run records
-    never: [eval, run-records, working-files, conversation]
-    may_open:
-      - "<issues>/*/<context>/learn-work/scope.json"
-      - "<issues>/*/<context>/learn-work/lessons-input.json"
-      - "<issues>/*/<context>/learn-work/change.diff"
-      - "<issues>/*/<context>/learn-work/left-out.md"
-      - "<issues>/*/<context>/learn-work/lessons.json"
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]
     may_open:  # the plan and the task list name no test; only a project's own specs/ folder is tests

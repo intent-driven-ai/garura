@@ -12,7 +12,8 @@
         "rule": "When a price is stored, store it in cents, because rounding lost money.",
         "seen_on": [
           42
-        ]
+        ],
+        "text": "Store every price in cents."
       },
       {
         "id": "L2",
@@ -32,34 +33,23 @@
     "answers": [
       {
         "id": "L1",
-        "verdict": "already-said",
+        "verdict": "not-judged",
         "shelf": "standards",
         "seen_on": [
           42
         ],
-        "why": "The project stores every price in cents already.",
-        "says": {
-          "from": "this-project",
-          "subject": "Prices",
-          "heading": "Recommendation",
-          "tier": "project",
-          "path": "core/context/standards/prices.md",
-          "version": "text-0123456789ab",
-          "start": 12,
-          "end": 12,
-          "text": "Keep every price in cents.",
-          "fingerprint": "sha256:48a45dcdebdc07864e190d08a9e4372f4238335c488634d4cca4756a47d5c6fd",
-          "decision": false
-        }
+        "why": "The judge gave no answer with a reason that can be used.",
+        "moved": null,
+        "says": null
       },
       {
         "id": "L2",
-        "verdict": "new",
+        "verdict": "not-judged",
         "shelf": "work-intelligence",
         "seen_on": [
           42
         ],
-        "why": "Only issue 42 showed it so far.",
+        "why": "The judge gave no answer with a reason that can be used.",
         "says": null
       }
     ],

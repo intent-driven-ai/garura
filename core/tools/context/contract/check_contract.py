@@ -406,14 +406,14 @@ def check_judged(request, response):
     """What the context tool says of each lesson (answer rule judged_lessons)."""
     problems, answers = [], response.get("answers", [])
     if [a["id"] for a in answers] != [x["id"] for x in request.get("lessons", [])]:
-        problems.append("not every lesson was judged, once and in order")
+        problems.append("not every lesson was answered, once and in order")
+    if answers and all(a["verdict"] == "not-judged" for a in answers):
+        problems.append("nobody judged any of the lessons, so the request is refused")
     for a in answers:
         if (a["says"] is not None) != (a["verdict"] in ("already-said", "out-of-date")):
             problems.append(f"{a['id']} is {a['verdict']}, and says is {'there' if a['says'] else 'missing'}")
         if a["verdict"] == "out-of-date" and a["says"] and a["says"]["tier"] != "project":
             problems.append(f"{a['id']}: only this project's own context can be out of date")
-        if a["shelf"] == "work-intelligence" and a["verdict"] in ("new", "seen-once") and (len(set(a["seen_on"])) > 1) != (a["verdict"] == "new"):
-            problems.append(f"{a['id']} is work intelligence seen on {len(set(a['seen_on']))} issues, and {a['verdict']}")
     return problems
 
 

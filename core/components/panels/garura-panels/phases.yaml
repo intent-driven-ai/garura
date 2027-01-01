@@ -136,7 +136,7 @@ commands:
     usual: [write]
     steps:
       collect: Collect what happened
-      lessons: {name: Draft the lessons, who: the lessons analyst}
+      lessons: {name: Draft the lessons, who: the tech lead}
       judge: Judge what is worth learning
       stop: Your yes to what is learned
       write: Save the lessons

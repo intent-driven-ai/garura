@@ -178,6 +178,12 @@ def asks_a_person(run, role):
     return role in RESEARCH
 
 
+def may_research(run, role):
+    """May the role look outside for what nothing answers? Not the lead of a command that asks nobody: its work rests on what it was given."""
+    lead = lead_or_none(run) or {}
+    return role in RESEARCH and not (role == lead.get("role") and lead.get("asks") == "never")
+
+
 # --- the state ----------------------------------------------------------------------------------
 
 def file_of(run):
@@ -344,7 +350,7 @@ def words(run, agent, job):
     lines = [first, "",
              "- Your role is `%s`; ask in no other." % agent,
              "- %s" % profile(run),
-             "- You %s research what nothing answers." % ("may" if agent in RESEARCH else "may not"),
+             "- You %s research what nothing answers." % ("may" if may_research(run, agent) else "may not"),
              *(["- Before each `needs-person`, write your handoff to `%s` for a new %s to go on from: what you did, what you know that no file holds, "
                 "what you were about to do, which files matter; at most %d words." % (handoff_file(run, agent), agent.replace("-", " "), HANDOFF_WORDS)]
                if asks_a_person(run, agent) and job != FIX else []),
@@ -355,7 +361,7 @@ def words(run, agent, job):
                 "row it reads, and run it again. What still fails after you hand in goes to one new %s, %s, then to a person."
                 % (check_line(run, agent), agent.replace("-", " "), times(tries_of(run.manifest())))] if check_line(run, agent) else []),
              "- Your commands, and no other of the context tool:", "", "```"]
-    for name in ("have", "offers", "ask") + (("answer",) if agent in RESEARCH else ()) + ("rule draft",):
+    for name in ("have", "offers", "ask") + (("answer",) if may_research(run, agent) else ()) + ("rule draft",):
         lines.append("python3 %s %s --role %s%s" % (gather.TOOL, name + ("" if name in ("offers", "rule draft") else flag), agent, " ..." if name in ("ask", "answer", "rule draft") else ""))
     return "\n".join(lines + [HAND_IN % (shown_place(run, "handoff.py"), run.command, run.dir, agent), "```"])
 
@@ -459,7 +465,7 @@ def first_start(run):
     lead, how = lead_of(run.manifest()), asking(run)
     mode = way_asked(run)
     head = [run.fill(lead["task"])] + (["", mode] if mode else []) + ["", "What you need to know covers at least:", ""] + ["- " + c for c in lead["cover"]]
-    if not lead.get("asks") and lead["role"] not in ASKS_FIRST:
+    if not lead.get("asks") and lead["role"] not in ASKS_FIRST or how == "never" and lead.get("page"):
         return start_line(run, lead["job"], "\n".join(head + ["", "Do the whole work now. " + last_page_words(run)]), step="design")
     end = (["", "Ask no person before the end: do the whole work now. " + last_words(run)] if how == "never" else [
         "", "When a person must settle something first, hand in `needs-person` and write nothing. When nothing needs a person, do the whole work now. " + last_words(run),
@@ -481,12 +487,13 @@ def strings_of(value):
     return [t for v in value for t in strings_of(v)] if isinstance(value, list) else [str(value)] if value is not None else []
 
 
-def hand_over(run, state, what, who):
+def hand_over(run, state, what, who, job=None):
     """Write the file an agent is started with, and return its path. Words that name a file the lead may not open are refused:
-    the agent would open it (Wrong)."""
+    the agent would open it (Wrong). What it may open hangs on the `job` it is started for; the lead's first one when left out."""
     import agent_brief
-    role = lead_of(run.manifest())["role"]
-    limits = agent_brief.Limits(role, agent_brief.read_limits(), run.root)
+    lead = lead_of(run.manifest())
+    role = lead["role"]
+    limits = agent_brief.Limits(role, agent_brief.read_limits(), run.root, job=job or lead["job"])
     refused = agent_brief.refusals(limits, [], strings_of(what))
     if refused:
         path = refused[0]["what"]
@@ -629,7 +636,7 @@ def start_after_answers(run, state):
 
 
 def start_to_fix(run, state, problems, who):
-    path = hand_over(run, state, {"problems": problems}, who)
+    path = hand_over(run, state, {"problems": problems}, who, FIX)
     return start(run, FIX, "`%s` names what is wrong, as %s found it: every point, at once. Put all of them right in one pass, each in the file it stands in, and "
                  "change nothing else. A point "
                  "you do not agree with stays as it is: say so in `notes`. Hand in `done` with only what this round adds: new decisions, new points for a person in `ask`, "
@@ -1759,7 +1766,7 @@ def proof(check):
             continue
         for command, verb in [(c, " ".join(v.split())) for c, v in calls]:
             roles = {a or b for a, b in ROLE.findall(command)} - {mine["agent"]}
-            if verb not in MAY_CALL or verb == "answer" and mine["agent"] not in RESEARCH:
+            if verb not in MAY_CALL or verb == "answer" and not may_research(run, mine["agent"]):
                 leak(mine["agent"], "it used `%s` of the context tool, which is not for a role" % verb, command)
             elif verb == "answer" and A_PERSONS.search(command):
                 leak(mine["agent"], "it handed its own words to the context as those of a person", command)

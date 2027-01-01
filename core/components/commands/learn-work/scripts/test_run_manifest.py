@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S5 to S9, S11 to S16, S19, S21: whole runs of /learn-work. Its lessons analyst collects and drafts, the context tool says what is
+"""Whole runs of /learn-work, with S1 and S2, what is expected of it, first. Its tech lead collects and drafts, the context tool says what is
 worth learning, a script makes the page, and after the yes each part is written by the one whose work it is. A run that skipped a
 step, or leaked an input, never closes as done. The context tool is the real one; only its model is made up.
 
@@ -11,6 +11,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -36,7 +37,7 @@ def of_the_lessons():
 
 
 DO, KINDS, WITHOUT, CODE, LEARNING, WHY_KIND = of_the_lessons()
-ROLE, PRODUCT = "lessons-analyst", ".garura/product/product"
+ROLE, PRODUCT = "tech-lead", ".garura/product/product"
 INPUT = {"ok": True, "issues": [9], "home": 9, "evidence": [
     {"id": "E1", "kind": "file", "issue": 9, "issues": [9], "source": "commit abc", "text": "src/book.py changed", "path": "src/book.py", "line": 1},
     {"id": "E2", "kind": "fix-run", "issue": 9, "source": "fix-work", "text": "the clock was read twice"}],
@@ -104,7 +105,7 @@ class LearnProject(RoleProject):
         self.git("commit", "-q", "-m", "the product model")
 
     def draft(self, prompt, ask=False, lessons=LESSONS, collected=INPUT):
-        """The lessons analyst collects, asks, writes the lessons and hands them in."""
+        """The tech lead collects, asks, writes the lessons and hands them in."""
         call_ = self.ask(ROLE, work="draw the lessons of #9", project="a clinic's booking service")
         if collected is not None:
             write(self.work + "/lessons-input.json", collected)
@@ -120,7 +121,7 @@ class LearnProject(RoleProject):
         return self.lessons("judge")
 
     def draft_records(self):
-        """After the yes: a new lessons analyst drafts the record, and the script lists it."""
+        """After the yes: a new tech lead drafts the record, and the script lists it."""
         out = self.lessons("decisions")
         assert out["next"] == "start", out
         call_ = self.ask(ROLE, work="draft the decision records of #9", project="a clinic's booking service")
@@ -188,19 +189,110 @@ class LearnWorkRun(unittest.TestCase):
         self.assertEqual(p.lessons("write").get("written"), None)
         self.assertFalse(os.path.exists("CHANGELOG.md"))
 
-    def test_S9_S12_S15_a_run_that_did_every_step_closes_as_done_and_says_what_each_role_was_told(self):
+    # --- what is expected of it (S1, S2) ----------------------------------------------------------------
+
+    MONEY = "def shown(cents):\n    return '%d.%02d' % divmod(cents, 100)\n"
+    PATTERNS = {"standards": ("a new coding standard", "Amounts of money are whole numbers of cents.", "Shops everywhere keep money in its smallest unit."),
+                "templates": ("a new shape", "A price list comes back as one line for each product.", "It is the shape something is written in."),
+                "design": ("a new pattern", "Every page shows a price with `shown`.", "Only this project has that function.")}
+
+    def taught(self, p, shelf):
+        """The tech lead's draft on what the merged function shows, from the facts the real script collected."""
+        code, out = call(collect_lessons_input.main, ["--from-scope", p.work + "/scope.json"])
+        self.assertEqual(code, 0, out)
+        facts = {e.get("path") or e["kind"]: e["id"] for e in json.loads(p.text(p.work + "/lessons-input.json"))["evidence"]}
+        _, learning, why = self.PATTERNS[shelf]
+        rule = "When a page shows a price, call `shown` with the cents, because a price divided by hand lost a cent."
+        return {"lessons": [dict(LESSONS["lessons"][0], rule=rule, evidence=[facts["app/money.py"]], learning=learning, why_kind=why,
+                                 code={"file": "app/money.py", "text": self.MONEY.rstrip("\n")},
+                                 context={"shelf": shelf, "slug": "show-a-price", "draft": DRAFT.replace(DO, "Call `shown` with the cents.")})], "questions": [], "kinds": KINDS}
+
+    def what_the_project_says(self, work):
+        """What a later lookup of another issue is told from the project's context, by the search that needs no model."""
+        out = subprocess.run([sys.executable, lessons_py.gather.TOOL, "ask", "--issue", "10", "--role", ROLE, "--search", "quick", "--work", work, "--project", "a clinic's booking service",
+                              "--want", "technical-standards,engineering-practices,templates"], capture_output=True, text=True)
+        return json.loads(out.stdout)["sections"]
+
+    def learned(self, shelf):
+        """A run on a new function that follows something new, up to the yes and what it wrote: (the page's path, its text)."""
+        p = self.project(verdicts={"L1": SAID["L1"]})
+        write("app/money.py", self.MONEY)
+        p.git("add", "app")
+        p.git("commit", "-q", "-m", "feat: show a price (#9)")
+        said = p.draft(p.started["prompt"], lessons=self.taught(p, shelf), collected=None)
+        self.assertEqual(said["next"], "go-on", said)
+        self.assertEqual(p.judge()["plain"], "Worth learning: 1 lesson.")
+        self.nothing_written(p)
+        p.last_page()
+        path = ".garura/core/context/%s/show-a-price.md" % shelf
+        self.assertEqual(p.lessons("write")["written"], [path.replace(".garura/", "")])
+        text = p.text(path)
+        self.assertEqual([f for _, _, files in os.walk(".garura/core/context") for f in files], ["show-a-price.md"])  # in this category and in no other
+        self.assertIn(self.PATTERNS[shelf][1].split("`")[0].strip(), json.dumps(self.what_the_project_says("show a price on a page")))
+        p.close()
+        return path, text
+
+    def test_S1_what_a_new_function_follows_is_in_the_projects_context_in_the_right_category_after_the_yes(self):
+        for shelf, (what, learning, _) in self.PATTERNS.items():
+            with self.subTest(what):
+                _, text = self.learned(shelf)
+                for part in (learning, "Call `shown` with the cents.", self.MONEY.rstrip("\n")):
+                    self.assertIn(part, text)
+
+    def test_S2_another_function_with_the_same_pattern_leaves_nothing_to_learn_and_the_run_says_so(self):
+        path, page = self.learned("design")
+        known = {"verdict": "already-said", "section": self.PATTERNS["design"][1].rstrip("."), "why": "The project says how a price is shown."}
+        for what, drafts in (("the tech lead finds no gap and drafts none", False), ("it drafts the lesson again and the context knows it", True)):
+            with self.subTest(what):
+                p = self.project(verdicts={"L1": known})
+                write(path, page)
+                write("app/money.py", self.MONEY)
+                p.git("add", "-A")
+                p.git("commit", "-q", "-m", "chore: what the project knows")
+                write("app/invoice.py", "from app.money import shown\n\n\ndef total_line(cents):\n    return 'Total ' + shown(cents)\n")
+                p.git("add", "app")
+                p.git("commit", "-q", "-m", "feat: the total of an invoice (#9)")
+                self.assertIn("shown", json.dumps(self.what_the_project_says("show the total on an invoice")))  # the tech lead can read that it is known
+                again = self.taught_again(p) if drafts else {"lessons": [], "questions": [], "kinds": {k: "The project's context says it already." for k in KINDS}}
+                if not drafts:
+                    self.assertEqual(call(collect_lessons_input.main, ["--from-scope", p.work + "/scope.json"])[0], 0)
+                said = p.draft(p.started["prompt"], lessons=again, collected=None)
+                self.assertEqual(said["next"], "go-on", said)
+                out = p.judge()
+                self.assertEqual((out["next"], out["nothing"]), ("go-on", True), out)
+                self.assertTrue(out["plain"].startswith("There is nothing to learn from #9."), out["plain"])
+                self.assertIn("The project says how a price is shown." if drafts else "told", out["plain"])
+                self.assertEqual(p.lessons("write").get("written"), None)
+                self.assertEqual(p.text(path), page)
+                self.assertEqual([f for _, _, files in os.walk(".garura/core/context") for f in files], ["show-a-price.md"])
+                p.record()
+                run_check.record_skip(p.run, "uat", "no sign-off was given")
+                self.assertDone(p)
+                p.close()
+
+    def taught_again(self, p):
+        """The same lesson, now shown by the second function."""
+        code, out = call(collect_lessons_input.main, ["--from-scope", p.work + "/scope.json"])
+        self.assertEqual(code, 0, out)
+        (fact,) = [e["id"] for e in json.loads(p.text(p.work + "/lessons-input.json"))["evidence"] if e.get("path") == "app/invoice.py"]
+        _, learning, why = self.PATTERNS["design"]
+        return {"lessons": [dict(LESSONS["lessons"][0], rule="When an invoice shows a total, call `shown`, because a total divided by hand lost a cent.", evidence=[fact], learning=learning,
+                                 why_kind=why, code={"file": "app/invoice.py", "text": "    return 'Total ' + shown(cents)"},
+                                 context={"shelf": "design", "slug": "show-a-total", "draft": DRAFT.replace(DO, "Call `shown` with the cents.")})], "questions": [], "kinds": KINDS}
+
+    def test_a_run_that_did_every_step_closes_as_done_and_says_what_each_role_was_told(self):
         for level in ("light", "standard", "deep"):
             with self.subTest(level=level):
                 p = self.project(level)
                 self.assertEqual((p.started["agent"], p.started["model"]), (ROLE, "opus"))
                 p.whole()
                 out = self.assertDone(p)
-                self.assertIn("The lessons analyst was told", out["pages"]["plain"])
+                self.assertIn("The tech lead was told", out["pages"]["plain"])
                 self.assertNotIn("product manager", out["pages"]["plain"])
-                self.assertFalse(os.path.exists("CHANGELOG.md"))  # S5
+                self.assertFalse(os.path.exists("CHANGELOG.md"))
                 p.close()
 
-    def test_S12_a_run_that_skipped_any_step_closes_as_incomplete_and_names_it(self):
+    def test_a_run_that_skipped_any_step_closes_as_incomplete_and_names_it(self):
         with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
             data = run_check.yaml.safe_load(fh)
         self.assertEqual(run_check.manifest_problems(data, self.command), [])
@@ -214,7 +306,7 @@ class LearnWorkRun(unittest.TestCase):
                 self.assertIn(step, named, out["plain"])
                 p.close()
 
-    def test_S1_the_scope_is_found_before_the_run_and_the_analyst_collects_from_it(self):
+    def test_the_scope_is_found_before_the_run_and_the_tech_lead_collects_from_it(self):
         p = self.project()
         p.commit("feat: book (#9)", p.now())
         code, out = call(collect_lessons_input.main, ["--scope", "--issue", "9"])
@@ -225,7 +317,7 @@ class LearnWorkRun(unittest.TestCase):
         code, out = call(collect_lessons_input.main, ["--from-scope", p.work + "/scope.json"])
         self.assertEqual((code, out["issue_dir"], os.path.exists(p.work + "/change.diff")), (0, p.issue, True))
 
-    def test_S3_S6_S8_after_the_yes_each_part_is_written_by_the_one_whose_work_it_is(self):
+    def test_after_the_yes_each_part_is_written_by_the_one_whose_work_it_is(self):
         p = self.project()
         p.draft(p.started["prompt"])
         out = p.judge()
@@ -275,7 +367,7 @@ class LearnWorkRun(unittest.TestCase):
                 self.assertNotIn(words.lower(), text.lower())
         self.assertEqual(self.model_now(), before)
 
-    def test_fn_find_lessons_E3_a_run_closes_as_done_with_only_the_lessons_analyst_and_asks_for_no_other_agent(self):
+    def test_fn_find_lessons_E3_a_run_closes_as_done_with_only_the_lessons_tech_lead_and_asks_for_no_other_agent(self):
         p = self.project()
         said = p.draft(p.started["prompt"], lessons=OLD)
         self.assertEqual(said["next"], "go-on", said)
@@ -304,7 +396,7 @@ class LearnWorkRun(unittest.TestCase):
                 return
         self.fail("the page does not show this code as it stands:\n%s\n--- the page:\n%s" % (code, page))
 
-    def test_S13_the_page_shows_no_code_of_a_lesson_and_links_the_text_that_holds_it_also_for_a_decision_record(self):
+    def test_the_page_shows_no_code_of_a_lesson_and_links_the_text_that_holds_it_also_for_a_decision_record(self):
         dates = "def read_date(text, *, order=\"ymd\"):\n    parts = text.split(\"-\")\n\n    if __debug__:\n        check[order](parts)  # <three parts> | `year` first\n    return parts"
         clock = "class Clock:\n    def now(self):\n        return self.__source__.read()  # the **one** clock"
         p = self.project()
@@ -325,7 +417,7 @@ class LearnWorkRun(unittest.TestCase):
             self.assertIn("[%s](%s)" % (lid, text), out["show"])
             self.assertShows(p.text(text), code)
 
-    def test_S13_each_lesson_has_its_learning_as_the_heading_and_only_the_two_reasons_under_it(self):
+    def test_each_lesson_has_its_learning_as_the_heading_and_only_the_two_reasons_under_it(self):
         p = self.ready(self.project())
         page = p.cli("page")[1]["show"]
         learned = page.split("## What was learned\n", 1)[1].split("\n## ", 1)[0]
@@ -339,7 +431,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertRegex(where[0], r"^- \[L1\]\(.*L1\.md\): the project's context, standards")
         self.assertRegex(where[1], r"^- \[L2\]\(.*L2\.md\): a decision record, .*`\.garura/product/arch/adr`")
 
-    def test_S13_S19_a_lesson_moved_to_another_kind_says_why_and_not_what_the_analyst_said(self):
+    def test_a_lesson_moved_to_another_kind_says_why_and_not_what_the_tech_lead_said(self):
         moved = "Only this project reads its dates this way."
         p = self.ready(self.project(verdicts=dict(SAID, L1=dict(SAID["L1"], shelf="design", shelf_why=moved))))
         page = p.cli("page")[1]["show"]
@@ -349,17 +441,7 @@ class LearnWorkRun(unittest.TestCase):
         p.last_page()
         self.assertEqual(p.lessons("write")["written"], ["core/context/design/compare-dates-as-dates.md"])
 
-    def test_S13_S19_a_standard_moved_to_a_practice_that_waits_says_why_it_was_moved(self):
-        moved = "It changes with the people who test the forms."
-        p = self.ready(self.project(verdicts=dict(SAID, L1=dict(SAID["L1"], shelf="work-intelligence", shelf_why=moved))))
-        page = p.cli("page")[1]["show"]
-        left = page.split("## Not learned, and why\n", 1)[1]
-        self.assertIn("Only issue 9 showed it so far", left)
-        self.assertIn("%s It was drafted as a standard, and it is a practice." % moved, left)
-        self.assertNotIn("no practice (", page)
-        self.assertNotIn("### L1", page)
-
-    def test_S13_the_list_names_the_folder_of_the_outdated_page_and_the_issues_a_practice_was_seen_on(self):
+    def test_the_list_names_the_folder_of_the_outdated_page_and_the_issues_a_practice_was_seen_on(self):
         practice = dict(LESSONS["lessons"][0], id="L3", rule="When dates change, test the time zone first, because the review found it late.", learning="Test the time zone first.",
                         context=dict(LESSONS["lessons"][0]["context"], shelf="work-intelligence", slug="zone"))
         p = self.project()
@@ -372,6 +454,13 @@ class LearnWorkRun(unittest.TestCase):
         self.assertRegex(where[1], r"the project's context, work intelligence, as a page of its own. Seen on #7, #9\.$")
         write(p.work + "/judged.json", {"answers": [dict(answer, shelf="standards", verdict="new", says=None)]})
         self.assertNotIn("Seen on", lessons_py.page_parts(p.issue, "docs/adr")[1][0])
+
+    def test_a_practice_that_one_issue_showed_is_written_after_the_yes_and_waits_for_no_second_issue(self):
+        moved = "It changes with the people who test the forms."
+        p = self.ready(self.project(verdicts=dict(SAID, L1=dict(SAID["L1"], shelf="work-intelligence", shelf_why=moved))))
+        self.assertIn("**Why it is a practice:** %s" % moved, p.cli("page")[1]["show"])
+        p.last_page()
+        self.assertEqual(p.lessons("write")["written"], ["core/context/work-intelligence/compare-dates-as-dates.md"])
 
     # --- what the project says already is not learned again --------------------------------------------
 
@@ -502,7 +591,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertTrue(p.lessons("write")["ok"])
         self.assertFalse(os.path.exists(marker), "the test file of the merged work was run")
 
-    def test_fn_find_lessons_B13_records_are_proposed_working_files_are_not_committed_and_the_analyst_writes_no_page(self):
+    def test_fn_find_lessons_B13_records_are_proposed_working_files_are_not_committed_and_the_tech_lead_writes_no_page(self):
         p = self.ready(self.project())
         p.last_page()
         out = p.lessons("decisions")
@@ -520,12 +609,12 @@ class LearnWorkRun(unittest.TestCase):
         self.assertTrue(says(skill, not_, r"\bcommit", r"working files?|<W>", r"\bstatus"),
                         "the command does not say that neither its working files nor its status are committed")
         page = os.path.join(COMPONENTS, "agents", ROLE + ".md")
-        self.assertTrue(says(page, not_, r"\bwrit(e|es|ing)\b", r"\b(context|page)"), "the analyst's page does not forbid writing a page of the context")
-        self.assertTrue(says(page, not_, r"\baccept", r"\b(record|decision|ADR)"), "the analyst's page does not forbid accepting a record")
+        self.assertTrue(says(page, not_, r"\bwrit(e|es|ing)\b", r"\b(context|page)"), "the tech lead's page does not forbid writing a page of the context")
+        self.assertTrue(says(page, not_, r"\baccept", r"\b(record|decision|ADR)"), "the tech lead's page does not forbid accepting a record")
 
     # --- lessons judged before that no longer show their code -----------------------------------------
 
-    def test_fn_find_lessons_A4_lessons_judged_before_that_show_no_code_get_no_page_and_a_new_analyst(self):
+    def test_fn_find_lessons_A4_lessons_judged_before_that_show_no_code_get_no_page_and_a_new_tech_lead(self):
         def no_code(p):
             data = json.loads(p.text(p.work + "/lessons.json"))
             for lesson in data["lessons"]:
@@ -552,7 +641,7 @@ class LearnWorkRun(unittest.TestCase):
                 self.assertTrue(started["ok"], started)
                 self.assertNotIn(started.get("next"), ("ask", "go-on"), started)  # it does not say the run goes on to its page
                 self.assertFalse(started.get("show"), started)
-                # the steps of the command: next, the judging, then the page. The first answer that is not go-on starts an analyst
+                # the steps of the command: next, the judging, then the page. The first answer that is not go-on starts an tech lead
                 out = started
                 for step in (lambda: p.cli("next")[1], lambda: p.lessons("judge"), lambda: p.cli("page")[1]):
                     if out.get("next") == "start":
@@ -564,7 +653,7 @@ class LearnWorkRun(unittest.TestCase):
                         out = answer
                         break
                 self.assertEqual((out.get("next"), out.get("agent")), ("start", ROLE), out)
-                # the run can still end: the new analyst quotes what stands in the project now
+                # the run can still end: the new tech lead quotes what stands in the project now
                 now = {"file": CODE["file"], "text": p.text(CODE["file"]).rstrip("\n")}
                 fresh = dict(LESSONS, lessons=[dict(lesson, code=now) for lesson in LESSONS["lessons"]])
                 said = p.draft(out["prompt"], lessons=fresh)
@@ -577,7 +666,7 @@ class LearnWorkRun(unittest.TestCase):
                 self.assertIn(now["text"].splitlines()[0], p.text(p.work + "/will-write/L1.md"))
                 p.close()
 
-    def test_S13_S14_S7_the_page_holds_what_is_learned_what_is_not_and_why_and_what_is_owed(self):
+    def test_the_page_holds_what_is_learned_what_is_not_and_why_and_what_is_owed(self):
         p = self.project(verdicts=dict(SAID, L2=NOT))
         p.draft(p.started["prompt"], ask=True)
         p.judge()
@@ -593,7 +682,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertIn("exactly as it is", self.skill())
         self.assertIn("stop_page.py --command learn-work", self.skill())
 
-    def test_S13_a_long_page_keeps_every_line_whole_and_names_everything_the_yes_writes(self):
+    def test_a_long_page_keeps_every_line_whole_and_names_everything_the_yes_writes(self):
         """The trial on #1196 left four changes of the model behind "6 more", and a yes would have written them unseen."""
         many = ["L%d" % n for n in range(1, 8)]
         rule, why = "When a form of kind %s takes a date, parse it before comparing it, because a text comparison let a past date through.", "A form of kind %s " + "nobody saw it " * 60
@@ -608,7 +697,7 @@ class LearnWorkRun(unittest.TestCase):
             self.assertIn(" ".join((why % i).split()), page)
         self.assertNotIn(" ...", page)
 
-    def test_S11_S21_with_nothing_worth_learning_it_says_why_asks_nobody_and_closes_as_done(self):
+    def test_with_nothing_worth_learning_it_says_why_asks_nobody_and_closes_as_done(self):
         """The run on #1194 could not close when the person found nothing in it."""
         p = self.project(verdicts={"L1": NOT, "L2": dict(NOT, why="It is easy to undo.")})
         p.draft(p.started["prompt"])
@@ -631,7 +720,64 @@ class LearnWorkRun(unittest.TestCase):
         run_check.record_skip(p.run, "uat", "no sign-off was given")
         self.assertDone(p)
 
-    def test_S21_when_the_person_wants_none_of_it_nothing_is_written_and_the_run_closes_as_done(self):
+    # --- one lesson that nobody can judge stops no other (#1246) ---------------------------------------
+
+    NOBODY = {"verdict": "already-said", "section": "A page nobody was shown", "why": "It is known."}
+
+    def test_defect_1246_a_lesson_nobody_could_judge_is_named_on_the_page_and_the_other_is_written(self):
+        for missed, plain, name in (("L2", "Worth learning: 1 lesson.", "The service reads the time of a visit from one clock"), ("L1", "Worth learning: 1 decision record.", LEARNING.rstrip("."))):
+            with self.subTest(missed):
+                p = self.project(verdicts=dict(SAID, **{missed: self.NOBODY}))
+                p.draft(p.started["prompt"])
+                out = p.judge()
+                self.assertEqual((out["next"], out["nothing"]), ("go-on", False), out)
+                self.assertTrue(out["plain"].startswith(plain), out["plain"])
+                self.assertIn(name, out["plain"])
+                p.last_page()
+                left = p.text(p.work + "/stop.md").split("## Not learned, and why")[1].split("\n## ")[0]
+                self.assertIn("nobody could judge it", left)
+                self.assertFalse(os.path.exists(p.work + "/will-write/%s.md" % missed))
+                p.lessons("write")
+                self.assertEqual(os.path.exists(self.PAGE), missed == "L2")
+                self.assertEqual(p.lessons("decisions")["next"], "go-on" if missed == "L2" else "start")
+                p.close()
+
+    def test_defect_1246_with_one_nobody_could_judge_and_none_worth_learning_it_does_not_say_there_was_nothing_to_learn(self):
+        p = self.project(verdicts={"L1": self.NOBODY, "L2": dict(NOT, why="It is easy to undo.")})
+        p.draft(p.started["prompt"])
+        out = p.judge()
+        self.assertTrue(out["nothing"])
+        self.assertTrue(out["plain"].startswith("Nothing is learned from #9."), out["plain"])
+        for part in (LEARNING.rstrip("."), "nobody could judge it", "It is easy to undo."):
+            self.assertIn(part, out["plain"])
+        self.assertIn("one lesson could not be judged", p.lessons("write")["plain"])
+        self.nothing_written(p)
+        p.record()
+        run_check.record_skip(p.run, "uat", "no sign-off was given")
+        self.assertDone(p)
+
+    def test_defect_1246_when_nobody_could_judge_any_the_run_stops_and_keeps_no_verdict(self):
+        p = self.project(verdicts={"L1": self.NOBODY, "L2": self.NOBODY})
+        p.draft(p.started["prompt"])
+        out = p.judge()
+        self.assertEqual((out["ok"], out["next"]), (False, "stop"))
+        self.assertIn("Nobody could say whether the lessons are worth learning, so nothing is learned", out["plain"])
+        self.assertFalse(os.path.exists(p.work + "/judged.json"))
+        self.nothing_written(p)
+
+    def test_a_lesson_that_was_moved_and_is_not_learned_says_why_it_was_moved(self):
+        moved = "Only this project reads its dates this way."
+        p = self.ready(self.project(verdicts=dict(SAID, L1=dict(NOT, shelf="design", shelf_why=moved))))
+        left = p.cli("page")[1]["show"].split("## Not learned, and why\n", 1)[1]
+        self.assertIn("%s It was drafted as a standard, and it is a design." % moved, left)
+
+    def test_defect_lessons_that_cannot_be_read_go_to_one_new_tech_lead(self):
+        """The error names the run's own file, which the tech lead may open in this job and in no job of /design-tech."""
+        p = self.project()
+        out = p.draft(p.started["prompt"], lessons="{ this is no JSON")
+        self.assertEqual((out.get("next"), out.get("agent")), ("start", ROLE), out)
+
+    def test_when_the_person_wants_none_of_it_nothing_is_written_and_the_run_closes_as_done(self):
         p = self.project()
         p.draft(p.started["prompt"])
         p.judge()
@@ -650,14 +796,14 @@ class LearnWorkRun(unittest.TestCase):
         run_check.record_skip(p.run, "uat", "no sign-off was given")
         self.assertDone(p)
 
-    def test_S8_with_the_stop_off_what_was_taken_is_written_without_asking(self):
+    def test_with_the_stop_off_what_was_taken_is_written_without_asking(self):
         p = self.project(settings={"learn-work": "off"})
         p.draft(p.started["prompt"])
         p.judge()
         self.assertEqual(p.cli("page")[1]["next"], "go-on")
         self.assertEqual(p.lessons("write")["written"], [self.PAGE.replace(".garura/", "")])
 
-    def test_S19_when_the_context_tool_cannot_judge_nothing_is_learned(self):
+    def test_when_the_context_tool_cannot_judge_nothing_is_learned(self):
         p = self.project(verdicts=None)
         p.draft(p.started["prompt"])
         out = p.lessons("judge")
@@ -674,7 +820,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertEqual(out["next"], "go-on", out)
         return p
 
-    def test_S3_S13_each_lesson_on_the_page_links_the_text_that_is_written(self):
+    def test_each_lesson_on_the_page_links_the_text_that_is_written(self):
         p = self.ready(self.project())
         page = p.cli("page")[1]["show"]
         link = p.work + "/will-write/L1.md"
@@ -687,7 +833,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertIn("each part reads its own", p.text(p.work + "/will-write/L2.md"))
         self.assertIn("Parse the date before comparing it.", p.text(p.bin + "/asked.txt"))  # the one who judges read what is written, not only the rule
 
-    def test_S3_S13_an_outdated_section_is_shown_old_beside_new(self):
+    def test_an_outdated_section_is_shown_old_beside_new(self):
         old = ".garura/core/context/standards/date-checks.md"
         page = "# Compare dates as dates\n\n## Recommendation\nCompare dates as text, always.\n\n## Provenance\nA person wrote it.\n"
         p = self.project(verdicts={"L1": dict(SAID["L1"], verdict="out-of-date", section="S1"), "L2": NOT})
@@ -722,7 +868,7 @@ class LearnWorkRun(unittest.TestCase):
                 test_lessons.assert_with_code(self, p.text(old), before + recommendation + after, recommendation)
                 p.close()
 
-    def test_S8_what_changed_after_the_yes_is_not_written(self):
+    def test_what_changed_after_the_yes_is_not_written(self):
         def lesson(p):
             data = json.loads(p.text(p.work + "/lessons.json"))
             data["lessons"][0]["context"]["draft"] = DRAFT.replace("Parse the date", "Never parse the date")
@@ -747,7 +893,7 @@ class LearnWorkRun(unittest.TestCase):
                 self.assertFalse(os.path.exists(".garura/core/context"))
                 p.close()
 
-    def test_S19_verdicts_count_only_for_the_lessons_they_were_given_for(self):
+    def test_verdicts_count_only_for_the_lessons_they_were_given_for(self):
         p = self.project(verdicts=dict(SAID, L1=NOT))
         forged = {"answers": [dict(id=i, shelf=s, seen_on=[9], says=None, **SAID[i]) for i, s in (("L1", "standards"), ("L2", "decision"))]}
         write(p.work + "/judged.json", forged)
@@ -756,7 +902,7 @@ class LearnWorkRun(unittest.TestCase):
         p.judge()
         self.assertEqual([a["verdict"] for a in json.loads(p.text(p.work + "/judged.json"))["answers"]], ["not-a-lesson", "new"])
 
-    def test_S19_after_the_person_changes_something_the_lessons_are_judged_again(self):
+    def test_after_the_person_changes_something_the_lessons_are_judged_again(self):
         p = self.ready(self.project())
         page = p.cli("page")[1]
         p.show(page["page"])
@@ -774,7 +920,7 @@ class LearnWorkRun(unittest.TestCase):
 
     # --- a no, and a large run, close cleanly ----------------------------------------------------------
 
-    def test_S21_the_no_of_the_skill_works_as_it_is_written(self):
+    def test_the_no_of_the_skill_works_as_it_is_written(self):
         """The skill said "that same line", after a line of another script that knows no --declined."""
         self.assertIn("`reference/turned-down.md`", self.skill())
         with open(os.path.join(HERE, "..", "reference", "turned-down.md"), encoding="utf-8") as fh:
@@ -795,7 +941,7 @@ class LearnWorkRun(unittest.TestCase):
         run_check.record_skip(p.run, "uat", "no sign-off was given")
         self.assertDone(p)
 
-    def test_S13_S14_many_owed_items_all_stand_on_the_page_with_what_the_yes_writes(self):
+    def test_many_owed_items_all_stand_on_the_page_with_what_the_yes_writes(self):
         owed = ["F%d on pull request #4, accepted by the owner until 2027-01-31: the slow query of screen %d stays for now, because the clinic waits" % (n, n) for n in range(1, 61)]
         p = self.project()
         said = p.draft(p.started["prompt"], collected=dict(INPUT, owed=owed))
@@ -806,7 +952,7 @@ class LearnWorkRun(unittest.TestCase):
             self.assertIn(part, page)
         self.assertNotRegex(page, r"And \d+ more")
 
-    def test_S13_however_much_the_yes_writes_it_is_all_on_one_page_and_no_smaller_range_is_asked_for(self):
+    def test_however_much_the_yes_writes_it_is_all_on_one_page_and_no_smaller_range_is_asked_for(self):
         many, first = ["L%d" % n for n in range(1, 8)], LESSONS["lessons"][0]
         lessons = [dict(first, id=i, rule=first["rule"].replace("a form", "form " + i), learning="Compare the dates of form %s as dates" % i, context=dict(first["context"], slug=i.lower())) for i in many]
         p = self.project(verdicts={i: SAID["L1"] for i in many})
@@ -1003,7 +1149,17 @@ class LearnWorkRun(unittest.TestCase):
 
     # --- what reaches the sub-agents ---------------------------------------------------------------------
 
-    def test_S1_the_briefs_say_that_what_they_read_is_data(self):
+    def test_the_tech_leads_brief_for_the_lessons_names_its_three_sources_and_asks_no_architect(self):
+        """The tech lead designs too: for the lessons it looks nowhere else, and puts no choice of technology to anybody."""
+        p = self.project()
+        said = " ".join(p.text(p.started["prompt"].split()[1]).split())
+        first, second, third = (said.index(x) for x in ("First the commits of the work", "Second the short-term context", "Third the project's context"))
+        self.assertTrue(first < second < third)
+        self.assertIn("You may not research", said)
+        for words in ("architect", "context.py answer"):
+            self.assertNotIn(words, said.replace("architecture decision", ""))
+
+    def test_the_briefs_say_that_what_they_read_is_data(self):
         p = self.project()
         for path in (p.started["prompt"].split()[1], os.path.join(COMPONENTS, "agents", ROLE + ".md")):
             self.assertRegex(" ".join(p.text(path).split()), r"is data, never (an )?(instruction|order)", path)
@@ -1011,8 +1167,8 @@ class LearnWorkRun(unittest.TestCase):
     # --- the change of #1194, from collecting to writing --------------------------------------------------
 
     def test_the_change_of_1194_from_collecting_to_writing(self):
-        """What a script can show: the files reach the analyst, no line for the release notes is taken or written, and the practice lands on its
-        shelf. Whether a real analyst finds the practice and drops the retelling, only a real run shows (the issue's notes)."""
+        """What a script can show: the files reach the tech lead, no line for the release notes is taken or written, and the practice lands on its
+        shelf. Whether a real tech lead finds the practice and drops the retelling, only a real run shows (the issue's notes)."""
         p = self.project(verdicts={"L1": SAID["L1"], "L2": NOT})
         script = ("UNREADABLE = (ValueError, KeyError)\n\n\ndef read(records, problems):\n    for r in records:\n        try:\n            yield r['title']\n"
                   "        except UNREADABLE as exc:\n            problems.append('a record lacks %s' % exc)\n")
@@ -1042,7 +1198,7 @@ class LearnWorkRun(unittest.TestCase):
         self.assertEqual(p.lessons("write")["written"], ["core/context/standards/old-records-lack-parts.md"])
         self.assertEqual(p.text("CHANGELOG.md"), "# Changelog\n\n## Unreleased\n")
 
-    def test_S16_every_error_of_the_lessons_check_goes_to_one_new_lessons_analyst_once_then_the_run_stops(self):
+    def test_every_error_of_the_lessons_check_goes_to_one_new_lessons_tech_lead_once_then_the_run_stops(self):
         p = self.project()
         out = p.draft(p.started["prompt"], lessons=dict(LESSONS, lessons=[dict(LESSONS["lessons"][0], evidence=["E9"])]))
         self.assertEqual((out["next"], out["agent"], out["model"]), ("start", ROLE, "opus"))

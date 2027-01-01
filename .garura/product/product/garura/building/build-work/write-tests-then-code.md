@@ -99,9 +99,9 @@ Before any code, one test for each line the task covers is written and seen to f
 - Checked against: garura 4333345d52f81a1acae4d8f2169e8ad6a2eb1239
 - [1] person: statement-2026-12-28-features.md:9
 - [2] code: garura:core/components/commands/build-work/SKILL.md:82-90
-- [3] code: garura:core/config.yaml:190
+- [3] code: garura:core/config.yaml:188
 - [4] code: garura:core/components/commands/build-work/SKILL.md:92-98
-- [5] code: garura:core/config.yaml:191
+- [5] code: garura:core/config.yaml:189
 - [6] code: garura:core/components/commands/build-work/SKILL.md:89-90
 - [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:14
 - [8] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:11

@@ -72,23 +72,6 @@ class Fake:
         return 1, "", "unexpected"
 
 
-def fake_with_remarks(prs, remarks, **more):
-    """A Fake that also answers what stands at the lines of a pull request: `remarks` maps a number to it,
-    as GitHub's API gives it. Called the same way as a Fake, with the same list of calls."""
-    fake = Fake(prs, **more)
-
-    def answer_with_remarks(argv):
-        if argv[:2] == ["gh", "api"]:
-            found = next((m for m in (re.search(r"pulls/(\d+)/comments", a) for a in argv) if m), None)
-            if found:
-                fake.calls.append(argv)
-                return 0, json.dumps(remarks.get(found.group(1), [])), ""
-        return fake(argv)
-
-    answer_with_remarks.calls = fake.calls
-    return answer_with_remarks
-
-
 class TestCollect(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -151,8 +134,8 @@ class TestCollect(unittest.TestCase):
             out.setdefault(e["kind"], []).append(e)
         return out
 
-    def test_S1_with_no_run_records_it_says_what_is_not_kept_and_the_approvals_are_there(self):
-        """S1, S14: evidence off leaves the commits, the tasks, the verdicts and the approvals; a guard that was off is owed."""
+    def test_with_no_run_records_it_says_what_is_not_kept_and_the_approvals_are_there(self):
+        """evidence off leaves the commits, the tasks, the verdicts and the approvals; a guard that was off is owed."""
         runs = os.path.join(self.root, ".garura/project/issues/42/evidence")
         shutil.rmtree(runs)
         self.write(".garura/project/issues/42/evidence/approvals.md", '- 2026-12-13T10:00:00Z, /merge-work, the owner: "yes, merge"\n')
@@ -165,36 +148,25 @@ class TestCollect(unittest.TestCase):
                          ['the owner approved at /merge-work on 2026-12-13: "yes, merge"'])
         self.assertEqual(data["owed"], [cli.rr.GUARD_OFF])
 
-    def test_S1_a_verdict_of_someone_who_may_not_write_is_no_evidence(self):
-        pr = self.pr()
-        for c in pr["comments"]:
-            c["authorAssociation"] = "NONE"
-        _, data, _ = self.collect(Fake({"17": pr}), "--issue", "42")
-        self.assertFalse([k for k in ("review", "qa") if any("pull request #17" in e["source"] for e in self.kinds(data).get(k, []))])
-
     def test_one_issue_collects_everything(self):
-        """S1 — commits and tasks, review and validate verdicts, fix-work runs, noticed lists, To set up."""
+        """commits and tasks, fix-work runs and noticed lists; what reviewers wrote and the verdicts are no fact."""
         code, data, line = self.collect(Fake({"17": self.pr()}), "--issue", "42")
         self.assertEqual(code, 0)
         self.assertFalse(data["empty"])
         k = self.kinds(data)
         self.assertTrue(any("book a visit" in e["text"] for e in k["commit"]))
         self.assertEqual([e["text"] for e in k["task"]], ["Task 1: Book a visit (done)", "Task 2: Refuse a past date (open)"])
-        self.assertIn("Review verdict: changes requested", [e["text"] for e in k["review"]])
-        self.assertTrue(any("past date" in e["text"] for e in k["review"]))
-        self.assertIn("QA verdict: pass", [e["text"] for e in k["qa"]])
         self.assertTrue(any("compared dates as text" in e["text"] for e in k["fix-run"]))
         self.assertEqual([e["text"] for e in k["noticed"]], ["The clinic list sorts by id, not by name."])
         self.assertEqual([e["text"] for e in k["left-open"]], ["The slot length waits on the clinic manager."])
-        self.assertTrue(any("ruff" in e["text"] for e in k["to-set-up"]))
-        self.assertTrue(any("Overall verdict: pass" in e["text"] for e in k["run"]))
+        self.assertEqual(set(k), {"commit", "file", "task", "fix-run", "noticed", "left-open"})
         noticed = k["noticed"][0]
         self.assertEqual(noticed["path"], ".garura/project/issues/42/evidence/build-work-20261210-0900.md")
         self.assertEqual(noticed["line"], 4)
         self.assertEqual(len({e["id"] for e in data["evidence"]}), len(data["evidence"]))
 
     def test_what_a_person_accepted_is_collected_as_owed_once(self):
-        """S14 — from the pull request's comment and the issue's record, one line for each finding."""
+        """from the pull request's comment and the issue's record, one line for each finding."""
         rr = cli.rr
         entry = {"pr": 17, "by": "the owner", "at": "2026-12-13T10:00:00Z", "why": "it ships", "until": "2020-01-01",
                  "findings": [{"id": "F1", "severity": "Required", "file": "a.py", "line": 3, "what": "the total is wrong"}]}
@@ -204,22 +176,22 @@ class TestCollect(unittest.TestCase):
         _, data, _ = self.collect(Fake({"17": pr}), "--issue", "42")
         self.assertEqual(data["owed"], ["F1, `a.py:3`: the total is wrong. Accepted by the owner on 2026-12-13, because it "
                                         "ships; the acceptance ended on 2020-01-01."])
-        self.assertEqual([e["text"] for e in self.kinds(data)["owed"]], data["owed"])
+        self.assertNotIn("owed", self.kinds(data))  # it is for the sign-off, and no lesson rests on it
 
     def test_a_range_of_pull_requests_leaves_out_the_unmerged(self):
-        """S1 — a range of merged pull requests; one not merged is named and left out."""
+        """a range of merged pull requests; one not merged is named and left out."""
         fake = Fake({"17": self.pr(), "18": self.pr(18, state="OPEN", merge=False)})
         code, data, line = self.collect(fake, "--prs", "17-18")
         self.assertEqual(data["issues"], [42])
         self.assertTrue(any("#18 is open" in p for p in data["problems"]))
 
-    def test_S10_a_doc_naming_changed_code_is_no_evidence(self):
+    def test_a_doc_naming_changed_code_is_no_evidence(self):
         code, data, _ = self.collect(Fake({"17": self.pr()}), "--issue", "42")
         self.assertEqual(self.kinds(data).get("drift", []), [])
         self.assertFalse([e for e in data["evidence"] if "README.md" in json.dumps(e)])
 
     def test_nothing_merged_and_no_run_record_says_so(self):
-        """S11 — with nothing to learn from, the answer says so plainly."""
+        """with nothing to learn from, the answer says so plainly."""
         shutil.rmtree(os.path.join(self.root, ".garura"))
         code, data, line = self.collect(Fake({}), "--issue", "43", "--pr", "99")
         self.assertEqual(code, 0)
@@ -227,7 +199,7 @@ class TestCollect(unittest.TestCase):
         self.assertIn("Nothing to learn from yet", line["plain"])
 
     def test_the_tracker_finds_the_merged_pull_request_of_the_issue(self):
-        """S1 — the tracker names the issue's merged pull request; the status files are not needed."""
+        """the tracker names the issue's merged pull request; the status files are not needed."""
         os.remove(os.path.join(self.root, ".garura/project/issues/42/checkpoint/merge-work.json"))
         fake = Fake({"17": self.pr()}, listed=[self.pr(), self.pr(16, state="CLOSED", merge=False)])
         code, data, _ = self.collect(fake, "--issue", "42")
@@ -235,60 +207,28 @@ class TestCollect(unittest.TestCase):
         self.assertTrue(any("book a visit" in e["text"] for e in self.kinds(data)["commit"]))
 
     def test_a_tracker_that_cannot_list_falls_back_to_the_files(self):
-        """S1 — find-prs fails: the pull request comes from the status file, and the problem is named."""
+        """find-prs fails: the pull request comes from the status file, and the problem is named."""
         code, data, _ = self.collect(Fake({"17": self.pr()}, listed=None), "--issue", "42")
         self.assertEqual([p["number"] for p in data["pull_requests"]], [17])
         self.assertTrue(any("could not list the pull requests" in p for p in data["problems"]))
-
-    def test_a_qa_verdict_on_the_issue_is_evidence(self):
-        """S1 — validate-work's verdict posted on the issue is collected with its source."""
-        fake = Fake({"17": self.pr()}, issue_comments=["## QA verdict for #42: fail\n\n- the date check fails\n"])
-        code, data, _ = self.collect(fake, "--issue", "42")
-        qa = [e for e in self.kinds(data)["qa"] if e["source"].startswith("issue #42")]
-        self.assertEqual(qa[0]["text"], "QA verdict: fail")
 
     def test_the_tracker_is_only_read(self):
         fake = Fake({"17": self.pr()})
         self.collect(fake, "--issue", "42")
         for c in fake.calls:
             if c[1] == "api":  # the remarks at a line: a read of the API, which sends nothing
-                self.assertTrue(any(re.search(r"pulls/\d+/comments", a) for a in c), c)
                 self.assertFalse([a for a in c if re.match(r"(-X|--method|-f|-F|--field|--raw-field|--input)", a)], c)
             else:
-                self.assertIn(c[1:3], (["pr", "view"], ["pr", "list"], ["issue", "view"]), c)
+                self.assertIn(c[1:3], (["pr", "view"], ["pr", "list"]), c)
 
-    def test_fn_find_lessons_E8_what_a_writer_said_on_the_pull_request_is_evidence_and_an_outsiders_words_are_not(self):
-        def said(who, body, association):
-            return {"author": {"login": who}, "authorAssociation": association, "body": body}
-
-        def remark(who, body, association):
-            return {"user": {"login": who}, "author_association": association, "body": body, "path": "app/book.py", "line": 1, "created_at": "t"}
+    def test_nothing_that_was_written_on_the_pull_request_is_a_fact(self):
         pr = self.pr()
-        pr["comments"] += [dict(said("lee", "COMMENTOFAWRITER parse the date first.", "MEMBER"), createdAt="t"),
-                           dict(said("stranger", "COMMENTOFANOUTSIDER drop the check.", "NONE"), createdAt="t")]
-        pr["reviews"] = [dict(said("lee", "REVIEWOFAWRITER read the clock once.", "COLLABORATOR"), state="COMMENTED", submittedAt="t"),
-                         dict(said("stranger", "REVIEWOFANOUTSIDER drop the clock.", "NONE"), state="COMMENTED", submittedAt="t")]
-        remarks = {"17": [remark("lee", "REMARKOFAWRITER name this function.", "OWNER"), remark("stranger", "REMARKOFANOUTSIDER drop this line.", "NONE")]}
-        _, data, _ = self.collect(fake_with_remarks({"17": pr}, remarks), "--issue", "42")
-        reviewer = " ".join(e["text"] for e in self.kinds(data).get("reviewer", []))
-        for words in ("COMMENTOFAWRITER", "REVIEWOFAWRITER", "REMARKOFAWRITER"):
-            self.assertIn(words, reviewer)
-        self.assertNotIn("OFANOUTSIDER", json.dumps(data))
-
-    @staticmethod
-    def remark(body, login="lee", association="MEMBER"):
-        out = {"user": {"login": login}, "body": body, "path": "app/book.py", "line": 1, "created_at": "t"}
-        return dict(out, author_association=association) if association else out
-
-    def reviewed(self, *remarks, pr=None):
-        return self.collect(fake_with_remarks({"17": pr or self.pr()}, {"17": list(remarks)}), "--issue", "42")
-
-    def test_fn_find_lessons_B3_a_members_remark_that_names_the_hidden_eval_is_no_fact(self):
-        _, data, _ = self.reviewed(self.remark("KEPTREMARK name this function."),
-                                   self.remark("HIDDENREMARK .garura/project/issues/42/evidence/eval/fn-book.feature expects a refusal."))
+        pr["comments"] += [{"author": {"login": "lee"}, "authorAssociation": "MEMBER", "body": "COMMENTWORDS parse the date first.", "createdAt": "t"}]
+        pr["reviews"] = [{"author": {"login": "lee"}, "authorAssociation": "MEMBER", "state": "COMMENTED", "submittedAt": "t", "body": "REVIEWWORDS one clock."}]
+        _, data, _ = self.collect(Fake({"17": pr}, issue_comments=[QA.replace("pass", "fail")]), "--issue", "42")
         said = json.dumps(data)
-        self.assertIn("KEPTREMARK", said)
-        self.assertNotIn("HIDDENREMARK", said)
+        for words in ("COMMENTWORDS", "REVIEWWORDS", "accepts a past date", "QA verdict"):
+            self.assertNotIn(words, said)
 
     def test_fn_find_lessons_B4_each_paragraph_the_person_gave_with_the_issue_is_a_fact_and_a_heading_is_none(self):
         brief = ".garura/project/issues/42/context/sources/brief.md"
@@ -299,26 +239,6 @@ class TestCollect(unittest.TestCase):
         self.assertIn("GIVENONE", given[0]["text"])
         self.assertIn("GIVENTWO", given[1]["text"])
         self.assertFalse([e for e in given if "HEADINGOFTHEBRIEF" in e["text"]])
-
-    def test_fn_find_lessons_B5_no_login_of_a_reviewer_stands_anywhere_in_what_is_collected(self):
-        pr = self.pr()
-        pr["comments"] += [{"author": {"login": "zed-commenter"}, "authorAssociation": "MEMBER", "body": "COMMENTWORDS parse first.", "createdAt": "t"}]
-        pr["reviews"] = [{"author": {"login": "zed-approver"}, "authorAssociation": "MEMBER", "state": "COMMENTED", "submittedAt": "t", "body": "REVIEWWORDS one clock."}]
-        _, data, _ = self.reviewed(self.remark("REMARKWORDS name it.", "zed-remarker"), pr=pr)
-        said = json.dumps(data)
-        for words in ("COMMENTWORDS", "REVIEWWORDS", "REMARKWORDS"):
-            self.assertIn(words, said)
-        for login in ("zed-commenter", "zed-approver", "zed-remarker"):
-            self.assertNotIn(login, said)
-
-    def test_fn_find_lessons_B11_remarks_that_cannot_be_read_and_a_remark_of_unknown_standing_are_each_a_problem(self):
-        usual = self.reviewed()[1]["problems"]
-        fake = Fake({"17": self.pr()})  # this one answers nothing about the remarks at a line
-        _, data, _ = self.collect(fake, "--issue", "42")
-        self.assertEqual(len([p for p in data["problems"] if p not in usual]), 1, data["problems"])
-        _, data, _ = self.reviewed(self.remark("UNKNOWNSTANDING drop the check.", association=None))
-        self.assertEqual(len([p for p in data["problems"] if p not in usual]), 1, data["problems"])
-        self.assertNotIn("UNKNOWNSTANDING", json.dumps(data["evidence"]))
 
     def test_parse_prs(self):
         self.assertEqual(cli.parse_prs("#17, 19-21"), [17, 19, 20, 21])
@@ -382,13 +302,13 @@ class TestWithoutPullRequests(unittest.TestCase):
     def subjects(self, data):
         return sorted(e["text"] for e in self.kinds(data).get("commit", []))
 
-    def test_S1_an_issue_finds_its_commits_with_git_alone_and_a_passing_mention_does_not_count(self):
+    def test_an_issue_finds_its_commits_with_git_alone_and_a_passing_mention_does_not_count(self):
         code, data, line = self.collect(Fake({}), "--issue", "42")
         self.assertEqual((code, data["empty"]), (0, False))
         self.assertEqual(self.subjects(data), ["The slots are 15 minutes", "feat: book a visit (#42) (#50)", "remind the patient"])
         self.assertEqual(sum("No pull request could be read" in p for p in line["problems"]), 1)
 
-    def test_S1_a_commit_is_kept_with_its_title_and_no_message_under_it(self):
+    def test_a_commit_is_kept_with_its_title_and_no_message_under_it(self):
         _, data, _ = self.collect(Fake({}), "--issue", "42")
         first = next(e for e in data["evidence"] if e["text"].startswith("feat: book"))
         self.assertEqual((first["text"], first["source"]), ("feat: book a visit (#42) (#50)", "commit " + self.sha["first"][:12]))
@@ -416,7 +336,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         _, data, _ = self.collect(Fake({}), "--issue", "70")
         self.assertEqual(sorted(e["path"] for e in self.kinds(data).get("file", [])), sorted(paths))
 
-    def test_S1_a_range_takes_both_ends_each_commit_with_its_issue_and_is_kept_under_the_newest_issue(self):
+    def test_a_range_takes_both_ends_each_commit_with_its_issue_and_is_kept_under_the_newest_issue(self):
         _, data, line = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["first"], self.sha["last"]))
         self.assertEqual({e["text"]: e["issue"] for e in self.kinds(data)["commit"]},
                          {"feat: book a visit (#42) (#50)": 42, "fix: the clinic list (#43) (#51)": 43, "The slots are 15 minutes": 42,
@@ -426,18 +346,18 @@ class TestWithoutPullRequests(unittest.TestCase):
         _, data, line = self.collect(Fake({}), "--issue", "43", "--commits", "%s..%s" % (self.sha["first"], self.sha["last"]))
         self.assertTrue(line["issue_dir"].endswith("/issues/43"))
 
-    def test_S1_a_range_may_start_at_the_first_commit_of_the_repository(self):
+    def test_a_range_may_start_at_the_first_commit_of_the_repository(self):
         _, data, _ = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["base"], self.sha["first"]))
         self.assertEqual(self.subjects(data), ["chore: start", "feat: book a visit (#42) (#50)"])
 
-    def test_S1_a_range_that_cannot_be_read_says_so_and_collects_nothing(self):
+    def test_a_range_that_cannot_be_read_says_so_and_collects_nothing(self):
         for text, why in ((self.sha["last"] + ".." + self.sha["first"], "does not come before"), ("nope..HEAD", "is not a commit"),
                           ("--all..HEAD", "is not a commit"), (self.sha["base"], "no issue is named")):
             code, data, line = self.collect(Fake({}), "--commits=" + text)
             self.assertEqual((code, data, line["ok"]), (2, None, False), text)
             self.assertIn(why, line["plain"])
 
-    def test_S1_a_commit_found_in_git_and_through_its_pull_request_counts_once_and_the_verdict_is_there(self):
+    def test_a_commit_found_in_git_and_through_its_pull_request_counts_once(self):
         self.write(".garura/core/config.yaml", "platform: github\n")
         raw = {"number": 50, "title": "Book a visit", "body": "Closes #42", "url": "u", "state": "MERGED", "isDraft": False,
                "mergeable": "UNKNOWN", "reviewDecision": "", "headRefName": "feature/42-x", "headRefOid": "abc", "baseRefName": "main",
@@ -447,10 +367,9 @@ class TestWithoutPullRequests(unittest.TestCase):
         for args in (["--issue", "42"], ["--commits", self.sha["first"] + ".." + self.sha["closes"]]):
             _, data, _ = self.collect(Fake({"50": raw, "51": other}, listed=[raw, other]), *args)
             self.assertEqual(self.subjects(data).count("feat: book a visit (#42) (#50)"), 1)
-            self.assertIn("Review verdict: changes requested", [e["text"] for e in self.kinds(data)["review"]])
             self.assertEqual("fix: the clinic list (#43) (#51)" in self.subjects(data), args[0] == "--commits")
 
-    def test_S1_a_tracker_out_of_reach_is_tried_once_over_a_range_and_said_once(self):
+    def test_a_tracker_out_of_reach_is_tried_once_over_a_range_and_said_once(self):
         self.write(".garura/core/config.yaml", "platform: github\n")
         calls = []
 
@@ -464,7 +383,84 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual(len([c for c in calls if c[1] == "pr"]), 1)
         self.assertEqual(sum("No pull request could be read" in p for p in line["problems"]), 1)
 
-    def test_S1_an_old_record_the_tracker_cannot_read_does_not_stop_the_collection(self):
+    # --- a range of issues (#1295) ----------------------------------------------------------------------
+
+    def test_a_range_of_issues_reads_the_commits_of_each_and_is_kept_under_the_newest(self):
+        for typed in ("42-44", "#42-#44", "44,42..43"):
+            with self.subTest(typed):
+                code, data, _ = self.collect(Fake({}), "--issues", typed)
+                self.assertEqual((code, data["issues"], data["home"]), (0, [42, 43, 44], 44))
+                self.assertEqual(len(self.subjects(data)), 5)
+        _, data, _ = self.collect(Fake({}), "--issues", "43,42")
+        self.assertEqual((data["issues"], data["home"], len(self.subjects(data))), ([42, 43], 42, 4))  # the work on #42 landed last
+        _, data, _ = self.collect(Fake({}), "--issues", "42-43", "--issue", "43")
+        self.assertEqual(data["home"], 43)
+
+    def test_an_issue_of_the_range_where_nothing_landed_is_named_and_the_notes_of_each_are_read(self):
+        self.write(".garura/project/issues/43/context/sources/brief.md", "GIVENFORTYTHREE sort by name.\n")
+        _, data, line = self.collect(Fake({}), "--issues", "40-43")
+        self.assertEqual(data["issues"], [42, 43])
+        self.assertIn("GIVENFORTYTHREE", json.dumps(data))
+        self.assertTrue(any(p.startswith("Nothing landed for #40, #41") for p in line["problems"]), line["problems"])
+        for i in ("80", "90"):
+            self.write(".garura/project/issues/%s/context/sources/brief.md" % i, "Patients move a visit.\n")
+        self.assertEqual(self.collect(Fake({}), "--issues", "90,80")[1]["home"], 90)  # notes alone are kept under the newest too
+        code, _, line = self.collect(Fake({}), "--issues", "91-92")
+        self.assertEqual((code, line["ok"]), (2, False))
+
+    def test_a_number_of_the_range_that_is_a_pull_requests_brings_in_no_other_work(self):
+        self.write(".garura/core/config.yaml", "platform: github\n")
+        self.save("alone", "chore: dust (#53)", ("app/dust.py", "1"))
+        raw = {"number": 53, "title": "chore: dust", "body": "", "url": "u", "state": "MERGED", "isDraft": False, "mergeable": "UNKNOWN", "reviewDecision": "",
+               "headRefName": "dust", "headRefOid": "abc", "baseRefName": "main", "mergeCommit": {"oid": self.sha["alone"]}, "comments": []}
+        _, data, _ = self.collect(Fake({"53": raw}), "--issues", "42,53")
+        self.assertEqual(data["issues"], [42])
+        self.assertNotIn("chore: dust (#53)", self.subjects(data))
+        self.assertTrue(any("#53 is the number of a pull request" in p for p in data["problems"]), data["problems"])
+
+    def test_a_range_that_names_no_issues_says_how_to_write_one(self):
+        for typed in ("soon", "44-42", "PAY-7..ABC-9", "1-5000"):
+            code, _, line = self.collect(Fake({}), "--issues", typed)
+            self.assertEqual((code, line["ok"]), (2, False), typed)
+            self.assertIn("12-15,18", line["plain"])
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+        os.chdir(self.root)  # what an issue is called is read from the settings of the folder at hand
+        self.write(".garura/core/config.yaml", "tracker:\n  platform: local\n  issues: jira\njira:\n  project: PAY\n")
+        self.assertEqual(cli.parse_issues("PAY-7..PAY-9,PAY-12"), ["PAY-7", "PAY-8", "PAY-9", "PAY-12"])
+
+    def test_the_scope_of_a_range_of_issues_is_what_the_tech_lead_collects_from(self):
+        scope = os.path.join(self.root, "scope.json")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cli.main(["--scope", "--issues", "42-43", "--repo", self.root, "--out", scope], run=Fake({}))
+        self.assertEqual(json.loads(buf.getvalue())["issues"], [42, 43])
+        _, data, _ = self.collect(Fake({}), "--from-scope", scope)
+        self.assertEqual((data["issues"], len(self.subjects(data))), ([42, 43], 4))
+
+    def test_what_a_person_gave_or_a_record_says_of_the_hidden_eval_is_no_fact(self):
+        names_it = "HIDDENWORDS .garura/project/issues/42/evidence/eval/fn-book.feature expects a refusal.\n"
+        self.write(self.ISSUE + "context/sources/brief.md", "KEPTWORDS patients move a visit themselves.\n\n" + names_it)
+        self.write(self.ISSUE + "context/decisions/003-clock.md", "# ADR 003\n\nKEPTRECORD read one clock.\n")
+        self.write(self.ISSUE + "context/decisions/004-refusal.md", "# ADR 004\n\n" + names_it)
+        with open(os.path.join(self.root, self.ISSUE, "context/decisions/005-old.md"), "wb") as fh:
+            fh.write(b"# ADR 005\n\ncaf\xe9\n")
+        _, data, line = self.collect(Fake({}), "--issue", "42")
+        said = json.dumps(data["evidence"])
+        for words in ("KEPTWORDS", "KEPTRECORD"):
+            self.assertIn(words, said)
+        self.assertNotIn("HIDDENWORDS", said)
+        self.assertTrue(any("005-old.md" in p for p in line["problems"]), line["problems"])  # one file that is no text stops nothing
+
+    def test_a_decision_record_kept_with_the_issue_is_a_fact(self):
+        self.write(self.ISSUE + "context/decisions/003-clock.md", "# ADR 003\n\nRECORDWORDS read one clock.\n")
+        self.write(self.ISSUE + "evidence/eval/adr/001-x.md", "EVALSECRET\n")
+        _, data, _ = self.collect(Fake({}), "--issue", "42")
+        (fact,) = self.kinds(data)["record"]
+        self.assertIn("RECORDWORDS", fact["text"])
+        self.assertNotIn("EVALSECRET", json.dumps(data))
+
+    def test_an_old_record_the_tracker_cannot_read_does_not_stop_the_collection(self):
         self.write(self.ISSUE + "review/pr.json", '{"number": 7, "branch": "feature/42-x", "state": "merged"}')
         code, data, _ = self.collect(Fake({}), "--issue", "42")
         self.assertEqual((code, len(self.subjects(data))), (0, 3))
@@ -481,7 +477,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.write(self.ISSUE + "context/design-tech/corrections.md", '# What you said, in full\n\n- 2026-12-20 10:00, on the last page: "Use one\nstore."\n'
                    '- 2026-12-20 11:00, on the last page: "Say why."\n')
 
-    def test_S1_the_questions_answers_and_corrections_are_facts_with_their_file_and_line(self):
+    def test_the_questions_answers_and_corrections_are_facts_with_their_file_and_line(self):
         self.keep_notes()
         _, data, line = self.collect(Fake({}), "--issue", "42")
         k = self.kinds(data)
@@ -496,7 +492,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertNotRegex(json.dumps(data), "NOTAPPROVED|PRACTICE")
         self.assertNotIn("short-term context", " ".join(line["problems"]))
 
-    def test_S1_nothing_of_the_hidden_eval_is_ever_collected(self):
+    def test_nothing_of_the_hidden_eval_is_ever_collected(self):
         self.keep_notes()
         self.write(self.ISSUE + "evidence/eval/fn-book.feature", "EVALSECRET")
         self.write(self.ISSUE + "context/asked/eval-engineer.json", json.dumps({"asked": [{"unanswered": ["EVALSECRET"]}]}))
@@ -518,7 +514,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         with open(os.path.join(self.root, "change.diff"), encoding="utf-8") as fh:
             return fh.read()
 
-    def test_S1_each_file_the_work_changed_is_one_fact_with_its_whole_change(self):
+    def test_each_file_the_work_changed_is_one_fact_with_its_whole_change(self):
         self.save("docs", "docs: how (#42) (#53)", ("docs/how.md", "Book with app/book.py.\n"), ("package-lock.json", "{}\n"), ("CHANGELOG.md", "- x\n"),
                   (".garura/product/product/book.md", "# Book\n"), (".garura/core/tools/x.py", "x\n"))
         _, data, line = self.collect(Fake({}), "--issue", "42")
@@ -530,7 +526,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertNotIn("tidy", self.change())  # another issue's file
         self.assertIn("3 changed files", line["read"])
 
-    def test_S1_a_big_range_hands_over_what_most_issues_changed_and_says_what_it_left_out(self):
+    def test_a_big_range_hands_over_what_most_issues_changed_and_says_what_it_left_out(self):
         self.save("again", "feat: slots (#44) (#54)", ("app/slot.py", "2"))
         most, cli.MOST_CHANGE = cli.MOST_CHANGE, 400
         self.addCleanup(setattr, cli, "MOST_CHANGE", most)
@@ -712,17 +708,20 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.link("app/latest", "visit_dates.py")
         self.assertEqual(self.used_beside_one_real_user("app/latest"), 1)
 
-    def test_S1_what_an_earlier_run_of_this_command_left_is_no_fact_of_the_work(self):
+    def test_what_an_earlier_run_of_this_command_left_is_no_fact_of_the_work(self):
         """The person's "nothing to learn" on #1194 came back as an approval, and the analyst's own questions as unanswered."""
         self.write(self.ISSUE + "context/asked/lessons-analyst.json", json.dumps({"asked": [{"unanswered": ["OWNWORDS"]}]}))
+        self.write(self.ISSUE + "context/asked/tech-lead.json", json.dumps({"asked": [  # the tech lead asks for the design too, before the work lands
+            {"at": "2020-01-01T00:00:00Z", "unanswered": ["DESIGNWORDS"]}, {"at": "2099-01-01T00:00:00Z", "unanswered": ["OWNWORDS"]}]}))
         self.write(self.ISSUE + "evidence/learn-work-20261224-0928.md", "# /learn-work\n\nVerdict: OWNWORDS\n## Left open\n- OWNWORDS\n")
         self.write(self.ISSUE + "evidence/approvals.md", '- 2026-12-24T04:04:44Z, /learn-work, the owner: "OWNWORDS nothing to learn"\n'
                    '- 2026-12-23T04:04:44Z, /shape-work, the owner: "yes, build it"\n')
         _, data, _ = self.collect(Fake({}), "--issue", "42")
         self.assertNotIn("OWNWORDS", json.dumps(data))
+        self.assertIn("DESIGNWORDS", json.dumps(data))
         self.assertEqual(len(self.kinds(data)["approval"]), 1)
 
-    def test_S1_a_hidden_eval_that_was_committed_is_in_no_change_that_is_handed_over(self):
+    def test_a_hidden_eval_that_was_committed_is_in_no_change_that_is_handed_over(self):
         self.save("eval", "docs(plan): the plan (#42) (#55)", (self.ISSUE + "evidence/eval/fn-book.feature", "EVALSECRET"), ("tools/eval/case.txt", "EVALSECRET"),
                   (self.ISSUE + "specs/plan.md", "EVALSECRET"))
         for args in (["--issue", "42"], ["--commits", self.sha["first"] + ".." + self.sha["eval"]]):
@@ -730,7 +729,7 @@ class TestWithoutPullRequests(unittest.TestCase):
             self.assertNotIn("EVALSECRET", json.dumps(data) + self.change())
             self.assertNotIn("eval", " ".join(e.get("path", "") for e in data["evidence"]))
 
-    def test_S1_what_an_earlier_run_committed_is_no_fact_of_the_work(self):
+    def test_what_an_earlier_run_committed_is_no_fact_of_the_work(self):
         self.save("learned", "docs(learn): lessons of #42 (#60)\n\nOWNWORDS", (".garura/product/product/book.md", "OWNWORDS\n"),
                   (".garura/product/product/sources/learned-42-2026-12-24.md", "OWNWORDS\n"), ("docs/adr/002-x.md", "OWNWORDS\n"))
         self.save("with", "feat: more (#42) (#61)", ("app/more.py", "1"), (".garura/product/product/sources/learned-42-2026-12-25.md", "OWNWORDS\n"))
@@ -739,7 +738,7 @@ class TestWithoutPullRequests(unittest.TestCase):
             self.assertNotIn("OWNWORDS", json.dumps(data) + self.change())
             self.assertIn("app/more.py", [e["path"] for e in self.kinds(data)["file"]])
 
-    def test_S1_a_link_brings_in_nothing_from_elsewhere(self):
+    def test_a_link_brings_in_nothing_from_elsewhere(self):
         outside = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, outside)
         secret = os.path.join(outside, "notes.md")
@@ -762,7 +761,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         os.makedirs(os.path.dirname(full), exist_ok=True)
         os.symlink(to, full)
 
-    def test_S1_no_secret_is_handed_over_also_one_that_was_taken_out_since(self):
+    def test_no_secret_is_handed_over_also_one_that_was_taken_out_since(self):
         key = "AKIA" + "ABCDEFGH12345678"
         block = "-----BEGIN RSA " + "PRIVATE KEY-----\nMIIBOgIBAAJBAKj34\nSECONDLINEOFIT\n-----END RSA " + "PRIVATE KEY-----\n"
         self.save("in", "feat: a key (#42) (#63)\n\nIt used password=hunter2hunter2 for a while.", ("app/conf.yaml", "db_password: s3cretvalue9\nregion: eu\n"),
@@ -775,7 +774,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         for part in ("region: eu", "after = 1", "looks like a key or a password"):
             self.assertIn(part, self.change())
 
-    def test_S1_the_scope_says_the_issues_and_collects_nothing(self):
+    def test_the_scope_says_the_issues_and_collects_nothing(self):
         code, data, line = self.collect(Fake({}), "--scope", "--commits", self.sha["first"] + ".." + self.sha["last"])
         self.assertEqual((code, line["issues"], data["home"]), (0, [42, 43, 44], 44))
         self.assertNotIn("evidence", data)
@@ -784,7 +783,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         code, facts, line = self.collect(Fake({}), "--from-scope", "scope.json")
         self.assertEqual((code, len(self.subjects(facts)), line["issue_dir"]), (0, 5, data["issue_dir"]))
 
-    def test_S1_context_that_was_not_kept_is_said_once(self):
+    def test_context_that_was_not_kept_is_said_once(self):
         _, _, line = self.collect(Fake({}), "--issue", "42")
         self.assertEqual(sum("No short-term context was kept for #42" in p for p in line["problems"]), 1)
         self.keep_notes()
@@ -792,7 +791,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual([p for p in line["problems"] if "hort-term" in p],
                          ["Short-term context was kept for #42 only; for the other issues the lessons rest on the commits."])
 
-    def test_S1_work_done_by_hand_is_read_as_keep_note_writes_it(self):
+    def test_work_done_by_hand_is_read_as_keep_note_writes_it(self):
         import keep_note
         keep_note.keep(self.root, 42, ["Which clinics?"], ["All of them."], [("Decided", "one store, because the clinics share visits"),
                        ("Corrected", "no reminder on Sundays"), ("Left open", "the old export")])
@@ -805,7 +804,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertTrue(all(e["line"] and "/evidence/by-hand-" in e["path"] for e in k["decision"] + k["correction"] + k["left-open"]))
         self.assertNotIn("No short-term context", " ".join(line["problems"]))
 
-    def test_S1_corrections_kept_with_the_issue_are_read(self):
+    def test_corrections_kept_with_the_issue_are_read(self):
         self.write(self.ISSUE + "context/corrections/design-ux.md", '# What you said, in full\n\n- 2026-12-20 10:00, on the last page: "Bigger buttons."\n')
         self.write(self.ISSUE + "context/corrections/shape-work.md", '- 2026-12-20 10:00, on the last page: "EVALSECRET"\n')
         self.write(self.ISSUE + "evidence/by-hand-20261220-1000.md", "- Decided: see evidence/eval/fn-book.feature EVALSECRET\n")
@@ -813,7 +812,7 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual([e["text"] for e in self.kinds(data)["correction"]], ['The person said, on the last page of /design-ux: "Bigger buttons."'])
         self.assertNotIn("EVALSECRET", json.dumps(data))
 
-    def test_S1_notes_without_an_issue_number_wait_until_the_person_says_whose_they_are(self):
+    def test_notes_without_an_issue_number_wait_until_the_person_says_whose_they_are(self):
         bare = ".garura/project/issues/_unfiled/"
         self.write(bare + "context/grounding-questions.md", NOTES)
         self.write(bare + "context/corrections/specify-product.md", '- 2026-12-20 10:00, on the last page: "Clinics, not shops."\n')
@@ -834,12 +833,12 @@ class TestWithoutPullRequests(unittest.TestCase):
         _, data, _ = self.collect(Fake({}), "--issue", "77", "--unfiled")  # nothing else is there to learn from
         self.assertFalse(data["empty"])
 
-    def test_S11_short_term_context_alone_is_something_to_learn_from(self):
+    def test_short_term_context_alone_is_something_to_learn_from(self):
         self.assertTrue(self.collect(Fake({}), "--issue", "60")[1]["empty"])
         self.write(".garura/project/issues/60/context/grounding-questions.md", NOTES)
         self.assertFalse(self.collect(Fake({}), "--issue", "60")[1]["empty"])
 
-    def test_S10_a_doc_is_no_fact_and_a_changed_decision_record_is_one(self):
+    def test_a_doc_is_no_fact_and_a_changed_decision_record_is_one(self):
         self.save("record", "docs: the record (#42) (#65)", ("docs/adr/001-files.md", "We keep visits in one file, app/book.py.\n"), ("docs/how.md", "Read app/book.py.\n"))
         _, data, _ = self.collect(Fake({}), "--issue", "42")
         self.assertEqual(self.kinds(data).get("drift", []), [])
@@ -914,6 +913,18 @@ class TestCodeApartThatWasFetchedAndNotPulled(unittest.TestCase):
             self.facts = [e for e in json.load(fh)["evidence"] if e["kind"] == "file"]
         with open(os.path.join(team.home, folder, "context/learn-work/change.diff"), encoding="utf-8") as fh:
             self.given = fh.read()
+
+    def test_a_range_of_issues_reads_what_each_ones_record_says_landed(self):
+        team, folder = merged_on_the_remote_alone(self)
+        with open(os.path.join(team.home, folder, "evidence/code/web-app.json"), encoding="utf-8") as fh:
+            record = fh.read()
+        team.write(team.home, folder.replace("PAY-200", "PAY-201") + "/evidence/code/web-app.json", record)
+        team.script("l", "learn-work/scripts/collect_lessons_input.py", "--issues", "PAY-200..PAY-202")
+        with open(os.path.join(team.home, folder.replace("PAY-200", "PAY-201"), "context/learn-work/lessons-input.json"), encoding="utf-8") as fh:
+            data = json.load(fh)
+        self.assertEqual((data["issues"], data["home"]), (["PAY-200", "PAY-201"], "PAY-201"))
+        files = [e for e in data["evidence"] if e["kind"] == "file" and e["text"].startswith("app/visit_dates.py changed")]
+        self.assertEqual([e["issues"] for e in files], [["PAY-200"]])  # one file is one fact, however many issues the same merge stands for
 
     def used_by(self, path):
         (fact,) = [e for e in self.facts if e["text"].startswith(path + " changed")]

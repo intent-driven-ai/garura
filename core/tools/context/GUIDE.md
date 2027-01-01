@@ -79,5 +79,4 @@ source no longer says what it said.
   a lesson there, as a context update with the target tier `project`, decided and applied.
 - Never write to Phoenix context. `/learn-work --promote-to-phx` submits a lesson of project context as a draft
   (`rule draft`, `rule submit`); Phoenix context's reviewer accepts or refuses it.
-- Never decide from another issue's folder (only `judge` reads there, the notes of what was seen once), from an update that still waits, or from an earlier decision
-  record.
+- Never decide from another issue's folder, from an update that still waits, or from an earlier decision record.

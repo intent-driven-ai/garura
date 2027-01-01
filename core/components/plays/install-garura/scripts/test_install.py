@@ -502,7 +502,7 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         text, names = config_system.add_missing(self.OLD, self.source_config())
         steps = ["tech-lead-ask", "tech-lead-design", "tech-lead-fix", "product-manager-ask", "product-manager-design", "product-manager-fix",
                  "ux-designer-ask", "ux-designer-fix", "delivery-lead-design", "delivery-lead-fix", "eval-engineer-design",
-                 "lessons-analyst-design", "lessons-analyst-fix", "defect-analyst-design"]
+                 "defect-analyst-design"]
         self.assertEqual([n for n in names if n.startswith("models.")], ["models." + k for k in steps])
         models = tracker.parse_config(text)["models"]
         self.assertEqual(models, {"writer": "sonnet", **{k: "opus" for k in steps}})  # writer stays as the person left it; nothing reads it

@@ -1,31 +1,33 @@
 #!/usr/bin/env python3
-"""Collect what happened in merged work, as numbered evidence a lesson can cite (S1, S11, S14, S22).
+"""Collect what happened in merged work, as numbered evidence a lesson can cite: the commits of the work,
+and the issue's short-term context.
 
 Usage:
     python3 collect_lessons_input.py --issue 42 [--pr 17] [--repo .] [--config C] [--out lessons-input.json]
     python3 collect_lessons_input.py --commits 0d7692d..57b653d [--issue 42] ...
     python3 collect_lessons_input.py --prs 17,18,20-22 [--issue 42] ...
+    python3 collect_lessons_input.py --issues 12-15,18 [--issue 42] ...        also PAY-7,PAY-9 and PAY-7..PAY-9
     any of them with --unfiled: also what was kept before the work had an issue number (_unfiled)
     any of them with --scope: only say which issues the run is about, and keep that as <context>/learn-work/scope.json
-    python3 collect_lessons_input.py --from-scope <context>/learn-work/scope.json      the lessons analyst collects (S1)
+    python3 collect_lessons_input.py --from-scope <context>/learn-work/scope.json      the tech lead collects
 
 The merged commits come from git alone; no pull request is needed. For an issue they are the commits of the main
 branch whose title names #<n>, whose message closes it, or which a merge of its branch (<kind>/<n>-...) brought in;
 naming it elsewhere in a message does not count. --commits takes the first and the last commit, and both are
-included. In a squash title such as "... (#12) (#15)" the last number is the pull request's; a number that stands alone
+included. --issues takes the commits of each issue it names; one where nothing landed is passed over, and `problems` says so. In a squash title such as "... (#12) (#15)" the last number is the pull request's; a number that stands alone
 is taken as the issue's, unless the tracker says it is a pull request.
 
-Pull requests add their verdicts when the tracker can read them: for an issue the --pr typed, else the merged ones the
-tracker finds (find-prs), else the `pr` in the issue's status files (merge-work.json, review-work.json) or "pull
+A pull request says which commits it merged, and what a person accepted in its review (`owed`), when the tracker can read it: for an issue the --pr
+typed, else the merged ones the tracker finds (find-prs), else the `pr` in the issue's status files (merge-work.json, review-work.json) or "pull
 request #<n>" in its run records; for --commits the numbers the commits name; for --prs each in turn, and one that is not
-merged is listed and left out. It collects:
+merged is listed and left out. What people wrote on a pull request, and the verdicts on the work, are no fact: no lesson rests on them (#1295). It collects:
   - each merged commit once, however it was found, by its title: it says which code landed, and its message is no source of a lesson;
   - the issue's short-term context, by a fixed list and nothing outside it: what the person gave with the issue
     (<context>/sources/, a paragraph each), the questions and the person's answers
     (<context>/grounding-questions.md), the answers from outside a person approved (<context>/answers/), what a
     role asked the context and nothing answered (<context>/asked/<role>.json), and what the person said was wrong
-    while the product or the design was written (<context>/corrections/ of specify-product, design-ux and design-tech). The
-    hidden eval is never read, nor what its author asked or was told;
+    while the product or the design was written (<context>/corrections/ of specify-product, design-ux and design-tech), and each
+    decision record kept in the issue's folder. The hidden eval is never read, nor what its author asked or was told;
   - each file the commits changed, as one fact, with its whole change in <context>/learn-work/change.diff beside the facts: the code, the
     tests, the screens, the design and the decision records. Never a README or a page of a docs folder, except a decision record kept there;
     never the product model or what else sits under .garura/ (so never the hidden eval), a file an install of Garura laid, the changelog, a
@@ -40,24 +42,17 @@ merged is listed and left out. It collects:
     correction and what was left open;
   - the tasks of the issue's <specs>/todo.md as they stood in the merge, done and open, read by the shared
     reader _shared/tasks.py;
-  - review-work's verdict comments (marked "<!-- review-work:verdict ... -->") and validate-work's
-    ("## QA verdict for #n: ...") on the pull request, with their finding lines, and the same
-    comments on the issue (validate-work posts there when no pull request is open);
-  - what else was said on the pull request, in a comment, in a review and at a line of the change (`reviewer`): the words, and never whose
-    they are. What somebody wrote who may not write to the repository is no fact, and `problems` says what could not be read;
-  - each review finding a person accepted instead of fixing, as `owed`: what, who, why and until when,
-    from the pull request and the issue's <review>/accepted.md (S14);
-  - the issue's run records: every command's "Seen, left alone" and "Left open" lists, the
-    verdict lines, and each fix-work run whole;
+  - the issue's run records: every command's "Seen, left alone" and "Left open" lists, and each fix-work run whole;
   - what the person approved at each stop, from the issue's <evidence>/approvals.md;
-  - the "To set up" items of the quality bar, <arch>/CONSTRAINTS.md;
+Beside the facts, for the sign-off only: `owed`, each review finding a person accepted instead of fixing (what, who, why and until when), from the
+pull request and the issue's <review>/accepted.md, and a quality guard that was off.
 What an earlier run of /learn-work left (what its analyst asked, its record, what the person said at its stop) is no fact of the work
 and is never collected.
 Every fact becomes an evidence item {id, kind, issue, source, text} (and `path`, `line` when it
 comes from a file), so each lesson names the lines it rests on. Nothing is written but --out; without it, that is
 <context>/learn-work/lessons-input.json of the run's issue: the --issue typed, else the newest issue of the range.
 `problems` says in one line each what is not there to learn from; `read` says what was read. With no merged commit,
-no merged pull request, no run record and no short-term context, the answer says so: {"empty": true, "plain": ...} (S11).
+no merged pull request, no run record and no short-term context, the answer says so: {"empty": true, "plain": ...}.
 
 Prints one line of JSON, with `issue_dir`, the folder of the run's issue. Exit 0 ok (also when empty), 2 when the
 repository or the range cannot be read, or no issue is known. Python 3 with PyYAML.
@@ -71,6 +66,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 import yaml
 
@@ -90,10 +86,7 @@ import tasks as tasklist  # noqa: E402
 
 ISSUES = places.path("issues")
 RUN_NAME = re.compile(r"^([a-z]+-[a-z]+)-(\d{8}-\d{4,6})\.md$")
-REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
-QA_HEAD = re.compile(r"^##\s+QA verdict for (?:%s|[a-z0-9-]+):\s*(\w+)" % issue_id.ANY, re.M)
 LISTS = {"noticed": re.compile(r"(?i)seen, left alone"), "left-open": re.compile(r"(?i)^#*\s*left open\b")}
-VERDICT_LINE = re.compile(r"(?i)(overall verdict|verdict)\s*:")
 TITLE_PR = re.compile(r"\(#(\d+)\)\s*$")  # a squash title ends with its pull request's number
 MERGE_PR = re.compile(r"(?i)\bmerge pull request #(\d+)|\bsee merge request \S*!(\d+)")
 TRAILER = re.compile(r"(?i)^\s*(?:(?:co-authored|signed-off|reviewed|acked|tested)-by\s*:|\W*generated with\b)")
@@ -109,7 +102,9 @@ CORRECTION = re.compile(r'(?ms)^- (\d{4}-\d\d-\d\d \d\d:\d\d), on (.*?): "(.*?)"
 OWN = "learn-work"  # what this command itself left is no fact of the work
 OWN_COMMIT = re.compile(r"^docs\(learn\): lessons of ")
 LINK_MODE = re.compile(r"(?m)^(?:(?:new|deleted) file mode|old mode|new mode|index \S+) 120000$")
-OWN_ROLE = "lessons-analyst"
+OWN_ROLE = "tech-lead"  # it asks for the design too, and that is a fact of the work: only what it asked after the work landed was for this command
+OWN_ROLE_BEFORE = "lessons-analyst"  # who asked for this command in a run before #1295
+MOST_ISSUES = 100  # one run may name: each asks the tracker
 MOST_CHANGE = 200000  # characters of the change that one run hands over
 KEPT_FOR_TESTS = 4  # one part in so many of it is kept for tests; what they do not use goes to the other files
 LEFT_OUT = "left-out.md"  # beside the facts: every changed file that was not read whole
@@ -119,7 +114,6 @@ MOST_OF_AN_OPENING = 1500  # characters of the start of a file that others use: 
 DESIGN = tuple(places.top(w) + "/" for w in ("ux", "arch"))  # every product's: the only parts of .garura/ that are the work. What the product does is no lesson
 DOC = re.compile(r"(?i)(^|/)README(\.\w+)?$|(^|/)docs?/(.*/)?[^/]+\.(md|mdx|rst|adoc|txt|html?)$")
 GIVEN = "sources"  # in an issue's context: what the person gave with it
-REVIEW_BLOCK = re.compile(r"<!--\s*review-work:")  # a comment of Garura's own, read elsewhere
 NO_TEXT = re.compile(r"(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Cargo\.lock|composer\.lock|Gemfile\.lock|go\.sum|uv\.lock|CHANGELOG\.md)$|"
                      r"\.(min\.(js|css)|map|svg|snap)$|(^|/)(node_modules|vendor|dist|build)/")
 CODE_SKIP = (".garura/", "docs/", "CHANGELOG.md", "README.md")
@@ -144,6 +138,8 @@ class Collector:
         self.ids = issue_id.of(repo)  # what an issue is called here: a number or a key
         self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
         self.shas, self.tasked, self.unread = set(), set(), None
+        self.unlisted = False  # the tracker could not say which pull requests an issue has
+        self.landed = {}  # issue -> when its newest commit landed, as the context tool writes a time
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
         self.how_read = {}  # path -> how much of its change is handed over: whole, part or named
         self.name, self.remote, self.others = None, "origin", []  # a repository of its own, and the collectors of each (#1206)
@@ -273,6 +269,11 @@ class Collector:
             return
         self.shas.add(c["sha"])
         self.add("commit", issue, "commit %s" % c["sha"][:12], c["subject"])
+        seconds = (self.git("show", "-s", "--format=%ct", c["sha"]) or "").strip()
+        if seconds.isdigit():
+            when = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(int(seconds)))
+            for i in c.get("issues") or [issue]:
+                self.landed[i] = max(self.landed.get(i, ""), when)
         for name in git_plain.names(self.git("diff-tree", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", c["sha"])):
             at = self.touched.setdefault(name, {"issues": [], "commits": []})
             at["commits"].append(c["sha"])
@@ -316,7 +317,7 @@ class Collector:
         return "# How %s starts today, beside what the work changed in it\n%s\n" % (path, start.rstrip("\n"))
 
     def files(self, home):
-        """Each file the work changed as one fact, and the changes that are handed over as one text (S1)."""
+        """Each file the work changed as one fact, and the changes that are handed over as one text."""
         import pick_tests
         laid = garura_install.read(self.repo, self.main_refs()[0])
         mine = [p for p in self.touched if (p.startswith(DESIGN) or not p.startswith(".garura/")) and not is_doc(p) and not re.search(r"(^|/)eval/", p)
@@ -387,13 +388,21 @@ class Collector:
             merged = [p["number"] for p in self.client.find_prs(issue=issue)
                       if p["state"] == "merged" and belongs(p, issue, self.ids)]
         except UNREADABLE as exc:
-            self.problems.append("The tracker could not list the pull requests of %s (%s); the status files "
-                                 "and run records answer instead." % (issue_id.shown(issue), why_unread(exc)))
-            merged = []
+            if not self.unlisted:  # said once, also over a range of issues
+                self.problems.append("The tracker could not list the pull requests of %s (%s); the status files "
+                                     "and run records answer instead." % (issue_id.shown(issue), why_unread(exc)))
+            self.unlisted, merged = True, []
         if merged:
             return sorted(merged)
         found = self.pr_from_files(issue)
         return [found] if found else []
+
+    def is_request(self, number):
+        """True when the tracker says that a number is a pull request's."""
+        try:
+            return isinstance(number, int) and bool(self.client.view_pr(number))
+        except UNREADABLE:
+            return False
 
     def pr_from_files(self, issue):
         folder = os.path.join(ISSUES, str(issue))
@@ -440,26 +449,7 @@ class Collector:
             self.tasks(issue, mid)
         self.accepted += rr.acceptances(pr.get("comments"))
         self.unguarded = self.unguarded or rr.guard_off(pr.get("comments"))
-        self.said_on(pr, issue, number)
         return out
-
-    def said_on(self, pr, issue, number):
-        """What people said on a pull request, in a comment, in a review and at a line: only of those who may write to the repository."""
-        at, unsure = "pull request #%s" % number, 0
-        for kind, name in (("comments", "comment"), ("reviews", "review"), ("line_comments", "remark")):
-            for i, c in enumerate(pr.get(kind) or [], 1):
-                body, source = c.get("body") or "", "%s, %s %d" % (at, name, i)
-                if c not in rr.trusted([c]):
-                    unsure += c["member"] is None
-                elif REVIEW_MARK.search(body) or QA_HEAD.search(body):
-                    self.comment(issue, number, i, body)
-                elif not REVIEW_BLOCK.search(body):
-                    place = "%s:%s" % (c["path"], c["line"]) if c.get("line") else c.get("path")
-                    self.words("reviewer", issue, source + (", at %s" % place if place else ""), body)
-        self.problems += pr.get("unread") or []
-        if unsure:
-            self.problems.append("%s on %s left out: the host does not say whether the one who wrote it may write to the repository." % (
-                counted(unsure, "remark"), at + (" is" if unsure == 1 else " are")))
 
     def words(self, kind, issue, source, text, path=None, line=None):
         """What a person wrote as one fact, without the notes a page hides and without anything of the hidden eval."""
@@ -482,30 +472,6 @@ class Collector:
             self.add("task", issue, "%s:%d (in the merge)" % (todo_path, it["line"]),
                      "%s (%s)" % (tasklist.label(it), "done" if it["done"] else "open"))
 
-    def issue_comments(self, issue):
-        try:
-            found = self.client.view_issue(issue, comments=True)
-        except UNREADABLE as exc:
-            self.unread = why_unread(exc)
-            return
-        for i, c in enumerate((found or {}).get("comments") or [], 1):
-            if c in rr.trusted([c]):
-                self.comment(issue, None, i, c.get("body") or "")
-
-    def comment(self, issue, pr, index, body):
-        source = ("pull request #%s, comment %d" % (pr, index)) if pr else ("issue %s, comment %d" % (issue_id.shown(issue), index))
-        if REVIEW_MARK.search(body):
-            verdict = "approved" if "## Review: approved" in body else "changes requested"
-            self.add("review", issue, source, "Review verdict: %s" % verdict)
-            for line in body.splitlines():
-                if re.match(r"^\s*(\d+\.|[-*])\s+\S", line):
-                    self.add("review", issue, source, line)
-        elif QA_HEAD.search(body):
-            self.add("qa", issue, source, "QA verdict: %s" % QA_HEAD.search(body).group(1))
-            for line in body.splitlines():
-                if line.startswith("|") and "fail" in line.lower() or re.match(r"^\s*[-*]\s+\S", line):
-                    self.add("qa", issue, source, line)
-
     # -- the issue's short-term context: a fixed list, and nothing outside it
     def note(self, issue, rel):
         """(path, text) of one file of the issue's context; no text when it is not there or a link leads out of that folder."""
@@ -521,6 +487,7 @@ class Collector:
         self.questions(issue)
         self.answers(issue)
         self.unanswered(issue)
+        self.decided(issue)
         for command in CORRECTED_IN:
             for rel in ("corrections/%s.md" % command, command + "/corrections.md"):  # the second is where an older Garura kept them
                 path, text = self.note(issue, rel)
@@ -579,17 +546,31 @@ class Collector:
                 line = line_of(text, m.start(1)) if m else 1
                 self.add("answer", issue, "%s:%d" % (path, line), "Asked: %s Approved answer: %s" % (update.get("missing") or "", said), path, line)
 
+    def decided(self, issue):
+        """Each decision record that is kept in the issue's own folder, whole."""
+        home = os.path.join(ISSUES, str(issue))
+        for folder, _, names in sorted(os.walk(os.path.join(self.repo, home))):
+            for name in sorted(names):
+                path = os.path.relpath(os.path.join(folder, name), self.repo).replace(os.sep, "/")
+                if name.endswith(".md") and RECORDS.search(path[len(home) + 1:]) and not re.search(r"(^|/)eval/", path) and not secret_check.why(path):
+                    try:
+                        self.words("record", issue, path, self.read(path) or "", path, 1)
+                    except ValueError:  # it is no text
+                        self.problems.append("%s, a decision record kept with %s, could not be read as text." % (name, issue_id.shown(issue)))
+
     def unanswered(self, issue):
         folder = os.path.join(self.repo, places.path("asked", issue_dir=os.path.join(ISSUES, str(issue))))
         for name in sorted(os.path.basename(p) for p in glob.glob(os.path.join(folder, "*.json"))):
             role = name[:-len(".json")]
-            if role in (EVAL_AUTHOR, OWN_ROLE):
+            if role in (EVAL_AUTHOR, OWN_ROLE_BEFORE):
                 continue
             path, text = self.note(issue, "asked/" + name)
             try:
                 records = json.loads(text)["asked"]
             except (ValueError, KeyError, TypeError):
                 continue
+            if role == OWN_ROLE and issue in self.landed:
+                records = [r for r in records if str(r.get("at") or "") <= self.landed[issue]]
             for q in dict.fromkeys(str(q) for r in records for q in r.get("unanswered") or []):
                 at = max(text.find(json.dumps(q, ensure_ascii=False)), 0)
                 self.add("unanswered", issue, "%s:%d" % (path, line_of(text, at)),
@@ -636,22 +617,18 @@ class Collector:
                     continue
                 if current and (line.startswith("#") or (line.strip() and not line.startswith(" "))):
                     current = None
-                if VERDICT_LINE.search(line):
-                    self.add("run", issue, src, "%s: %s" % (m.group(1), line.strip()), rel, n)
         return records
 
     def owed(self, issues):
-        """What a person accepted in the review and is still owed, each once."""
+        """What a person accepted in the review and is still owed, each once: for the sign-off, and no fact a lesson may rest on."""
         texts = [self.read(os.path.join(ISSUES, str(i), rr.ACCEPTED)) for i in issues]
         found = {json.dumps(a, sort_keys=True): a for t in texts if t for a in rr.acceptances(text=t)}
         found.update({json.dumps(a, sort_keys=True): a for a in self.accepted})
         lines = []
         for row in rr.owed(sorted(found.values(), key=lambda a: a["at"])):
             lines.append(rr.owed_line(row))
-            self.add("owed", issues[0] if issues else None, "pull request #%s, accepted %s" % (row["pr"], row["at"][:10]), lines[-1])
         if self.unguarded:
             lines.append(self.unguarded)
-            self.add("owed", issues[0] if issues else None, "the review's comment", self.unguarded)
         return lines
 
     def waiting(self):
@@ -666,17 +643,6 @@ class Collector:
         for n, line in enumerate((self.read(path) or "").splitlines(), 1):
             for said in approvals.lines([a for a in approvals.read(text=line) if a["command"] != OWN]):
                 self.add("approval", issue, "%s:%d" % (path, n), said, path, n)
-
-    def to_set_up(self, issue):
-        bar = places.path("constraints", self.repo)
-        text = self.read(bar) or ""
-        inside = False
-        for n, line in enumerate(text.splitlines(), 1):
-            if line.startswith("## "):
-                inside = line[3:].strip().lower() == "to set up"
-                continue
-            if inside and re.match(r"^\s*[-*]\s+\S", line):
-                self.add("to-set-up", issue, "%s:%d" % (bar, n), line.strip()[2:], bar, n)
 
 
 def is_doc(path):
@@ -753,6 +719,26 @@ def some(issues, of):
     return ", ".join(issue_id.shown(i) for i in issues) if len(issues) <= 5 else "%d of the %d issues" % (len(issues), len(of))
 
 
+def parse_issues(text):
+    """The issues a person named together: 12-15,18, or with a tracker's keys PAY-7,PAY-9 and PAY-7..PAY-9. None when a part names none."""
+    out = []
+    for part in [p.strip().lstrip("#") for p in text.split(",") if p.strip()]:
+        first, _, last = part.partition("..")
+        if not last and re.fullmatch(r"\d+\s*-\s*#?\d+", part):
+            first, last = re.split(r"\s*-\s*", part)
+        try:
+            a, b = (issue_id.argument(x.strip().lstrip("#")) for x in (first, last or first))
+        except (ValueError, argparse.ArgumentTypeError):
+            return None
+        lead, ends = (str(a).rpartition("-")[0], str(b).rpartition("-")[0]), [int(str(x).rpartition("-")[2]) for x in (a, b)]
+        if lead[0] != lead[1] or ends[0] > ends[1]:
+            return None
+        if len(out) + ends[1] - ends[0] >= MOST_ISSUES:
+            return None
+        out += [issue_id.argument("%s-%d" % (lead[0], n) if lead[0] else str(n)) for n in range(ends[0], ends[1] + 1)]
+    return list(dict.fromkeys(out)) or None
+
+
 def parse_prs(text):
     out = []
     for part in [p.strip().lstrip("#") for p in text.split(",") if p.strip()]:
@@ -764,13 +750,27 @@ def parse_prs(text):
     return out
 
 
-def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run, commits=None):
+def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run, commits=None, named_issues=None):
     """What the run is about: (the collector, the commits found, the pull requests, the issues, the run's own issue)."""
     c = Collector(repo, client, run)
     if c.git("rev-parse", "--git-dir") is None:
         raise CannotRead("%s is not a git repository" % repo)
-    found, tried = [], {}
-    if commits:
+    found, tried, of_pr = [], {}, {}
+    if named_issues:
+        bare = []
+        for i in named_issues:
+            mine, his = c.commits_of_issue(i), c.prs_of_issue(i)
+            if mine and all(named(x, c.ids)[2] == i for x in mine) and not his and c.is_request(i):
+                c.problems.append("%s is the number of a pull request here, and no issue, so it is passed over." % issue_id.shown(i))
+                continue
+            found += [x for x in mine if x["sha"] not in {y["sha"] for y in found}]
+            tried.update(dict.fromkeys(his, True))
+            of_pr.update(dict.fromkeys(his, i))
+            if not mine and not his and not os.path.isdir(os.path.join(repo, ISSUES, str(i))):
+                bare.append(i)
+        if bare:
+            c.problems.append("Nothing landed for %s, so there is nothing of %s to learn from." % (some(bare, named_issues), "it" if len(bare) == 1 else "them"))
+    elif commits:
         found, tried = c.commits_of_range(commits)
     elif prs:
         tried = dict.fromkeys(prs, True)
@@ -780,7 +780,7 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     pulls = []
     for n in tried:
         by = next((x["issue"] for x in found if n not in x.get("issues", [n]) and "(#%d)" % n in x["subject"]), None)
-        got = c.pull_request(n, issue if not commits else by)
+        got = c.pull_request(n, of_pr.get(n) or (issue if not commits else by))
         if got:
             pulls.append(got)
         elif c.unread and commits:
@@ -788,18 +788,25 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     read = {p["number"] for p in pulls}
     missing = [n for n, sure in tried.items() if sure and n not in read]
     if missing and pulls:
-        c.problems.append("Pull requests %s could not be read, so no verdict from them is here." % some(missing, tried))
+        c.problems.append("Pull requests %s could not be read, so what a person accepted in their reviews is not here for the sign-off." % some(missing, tried))
     elif not pulls:
-        c.problems.append("No pull request could be read%s, so no review verdict from one is here; the commits come from git."
+        c.problems.append("No pull request could be read%s, so what a person accepted in a review is not here for the sign-off; the commits come from git."
                           % (" (%s)" % c.unread if c.unread else ""))
     for x in found:  # a number that stands alone and is a pull request is no issue
-        x["issues"] = [i for i in x.get("issues", [x["issue"]]) if i and (i not in read or i == issue)]
+        x["issues"] = [i for i in x.get("issues", [x["issue"]]) if i and (i not in read or i == issue or i in (named_issues or ()))]
         x["issue"] = x["issues"][0] if x["issues"] else next((p["issue"] for p in pulls if x["sha"] in {k["sha"] for k in p["commits"]}), None)
+    if named_issues and found:  # the newest first, whatever order the issues were named in
+        at = {s: n for n, s in enumerate((c.git("log", "--format=%H", *c.main_refs(), "--") or "").split())}
+        found.sort(key=lambda x: at.get(x["sha"], len(at)))
     newest = [x["issue"] for x in found if x["issue"]] or [p["issue"] for p in sorted(pulls, key=lambda p: -p["number"]) if p["issue"]]
     home = issue if issue else newest[0] if newest else None
+    kept = [i for i in named_issues or () if os.path.isdir(os.path.join(repo, ISSUES, str(i)))]  # notes alone are something to learn from
+    home = home or max(kept, key=issue_id.order, default=None)
+    if home is None and named_issues:
+        raise CannotRead("nothing landed for any of those issues")
     if home is None:
         raise CannotRead("no issue is named by those commits or pull requests; type the issue to keep the lessons under beside them, such as #42")
-    return c, found, pulls, sorted({p["issue"] for p in pulls if p["issue"]} | {i for x in found for i in x["issues"]} | {home}, key=issue_id.order), home
+    return c, found, pulls, sorted({p["issue"] for p in pulls if p["issue"]} | {i for x in found for i in x["issues"]} | set(kept) | {home}, key=issue_id.order), home
 
 
 def clone_of(place, client, run=tracker.default_run):
@@ -809,67 +816,77 @@ def clone_of(place, client, run=tracker.default_run):
     return one
 
 
-def located_apart(home, client, issue, run=tracker.default_run):
+def kept_of(repo, issue, named_issues):
+    """(the issues of a range that have a folder here, the run's own issue): with the code apart, an issue's folder is what knows its work."""
+    if not named_issues:
+        return [issue], issue
+    kept = [i for i in named_issues if os.path.isdir(os.path.join(repo, ISSUES, str(i)))]
+    if not kept:
+        raise CannotRead("nothing is kept here for any of those issues")
+    return kept, issue or max(kept, key=issue_id.order)
+
+
+def located_apart(home, client, issues, main_issue, run=tracker.default_run):
     """The same with the code in repositories of its own: what landed in each comes from the issue's record, since a title there may name no issue."""
-    c, folder, pulls = Collector(home, client, run), places.issue_dir(issue, home), []
+    c, pulls, ones = Collector(home, client, run), [], {}
     known = where.entries(where.setting(home), home)
-    for name in where.parts(home, folder):
-        if name not in known:
-            c.problems.append("%s is no longer set under `code:`, so what landed there is not here." % name)
-            continue
-        place = where.Place(home, None, folder, name, known[name])
-        kept = where.record(place)
-        one = clone_of(place, client, run)
-        one.name, one.ids, one.evidence, one.problems, one.accepted = name, c.ids, c.evidence, c.problems, c.accepted
-        landed = [(l, (l.get("request") or {}).get("number")) for l in kept.get("landed_before") or []] + ([(kept["landed"], (kept["request"] or {}).get("number"))] if kept["landed"] else [])
-        if not landed:
-            c.problems.append("Nothing of %s has landed yet." % name)
-        for at, number in landed:
-            merge = at.get("merge")
-            if merge and one.git("cat-file", "-e", merge + "^{commit}") is None:
-                one.git("fetch", "--quiet", one.remote, "+refs/heads/%s:refs/remotes/%s/%s" % (kept["base"], one.remote, kept["base"]))
-            if not merge or one.git("cat-file", "-e", merge + "^{commit}") is None:
-                c.problems.append("The merge commit of %s is not in its clone, so its change is not here." % name)
-            else:
-                brought = [x for x in one.log("%s^1..%s" % (merge, merge)) if len(x["parents"]) < 2 or x["body"]]
-                for x in brought:
-                    one.commit(dict(x, issues=[issue]), issue)
-                pulls.append({"number": number, "title": brought[0]["subject"] if brought else "", "state": "merged", "issue": issue, "repository": name,
-                              "merge_id": merge, "commits": [{"sha": x["sha"], "subject": x["subject"]} for x in brought], "changed": sorted(one.touched)})
-            if number:
-                try:
-                    pr = tracker.Tracker(where.tracker_config(place), run=run).view_pr(number) or {}
-                except (*UNREADABLE, where.Stop) as exc:
-                    c.problems.append("The request of %s could not be read (%s)." % (name, why_unread(exc)))
-                    pr = {}
-                one.accepted += rr.acceptances(pr.get("comments"))
-                c.unguarded = c.unguarded or rr.guard_off(pr.get("comments"))
-                one.said_on(pr, issue, number)
-        c.others.append(one)
-    c.tasks(issue, "HEAD")
-    return c, [], pulls, [issue], issue
+    for issue in issues:
+        folder = places.issue_dir(issue, home)
+        for name in where.parts(home, folder):
+            if name not in known:
+                c.problems.append("%s is no longer set under `code:`, so what landed there is not here." % name)
+                continue
+            place = where.Place(home, None, folder, name, known[name])
+            kept = where.record(place)
+            one = ones[name] = ones.get(name) or clone_of(place, client, run)
+            one.name, one.ids, one.evidence, one.problems, one.accepted, one.landed = name, c.ids, c.evidence, c.problems, c.accepted, c.landed
+            landed = [(l, (l.get("request") or {}).get("number")) for l in kept.get("landed_before") or []] + ([(kept["landed"], (kept["request"] or {}).get("number"))] if kept["landed"] else [])
+            if not landed:
+                c.problems.append("Nothing of %s has landed yet%s." % (name, " for %s" % issue_id.shown(issue) if len(issues) > 1 else ""))
+            for at, number in landed:
+                merge = at.get("merge")
+                if merge and one.git("cat-file", "-e", merge + "^{commit}") is None:
+                    one.git("fetch", "--quiet", one.remote, "+refs/heads/%s:refs/remotes/%s/%s" % (kept["base"], one.remote, kept["base"]))
+                if not merge or one.git("cat-file", "-e", merge + "^{commit}") is None:
+                    c.problems.append("The merge commit of %s is not in its clone, so its change is not here." % name)
+                else:
+                    brought = [x for x in one.log("%s^1..%s" % (merge, merge)) if len(x["parents"]) < 2 or x["body"]]
+                    for x in brought:
+                        one.commit(dict(x, issues=[issue]), issue)
+                    pulls.append({"number": number, "title": brought[0]["subject"] if brought else "", "state": "merged", "issue": issue, "repository": name,
+                                  "merge_id": merge, "commits": [{"sha": x["sha"], "subject": x["subject"]} for x in brought], "changed": sorted(one.touched)})
+                if number:
+                    try:
+                        pr = tracker.Tracker(where.tracker_config(place), run=run).view_pr(number) or {}
+                    except (*UNREADABLE, where.Stop) as exc:
+                        c.problems.append("The request of %s could not be read (%s)." % (name, why_unread(exc)))
+                        pr = {}
+                    one.accepted += rr.acceptances(pr.get("comments"))
+                    c.unguarded = c.unguarded or rr.guard_off(pr.get("comments"))
+        c.tasks(issue, "HEAD")
+    c.others = list(ones.values())
+    return c, [], pulls, sorted(issues, key=issue_id.order), main_issue
 
 
-def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run, commits=None, unfiled=False):
+def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run, commits=None, unfiled=False, named_issues=None):
     """(the facts, the change of the files as one text)."""
-    c, found, pulls, issues, home = located_apart(repo, client, issue, run) if where.setting(repo) else located(repo, client, issue, pr, prs, run, commits)
+    if where.setting(repo):
+        c, found, pulls, issues, home = located_apart(repo, client, *kept_of(repo, issue, named_issues), run)
+    else:
+        c, found, pulls, issues, home = located(repo, client, issue, pr, prs, run, commits, named_issues)
     for x in found:
         c.commit(x, x["issue"] or home)
         for i in x["issues"]:
             c.tasks(i, x["sha"])
     for e in c.evidence:
         e["issue"] = e["issue"] or home
-    records, kept, c.unread = {}, [], None
+    records, kept = {}, []
     for i in issues:
-        if not c.unread:
-            c.issue_comments(i)
         noted = c.notes(i)
         records[i] = c.run_records(i)
         if noted or any(r["command"] == "by-hand" for r in records[i]):
             kept.append(i)
         c.approved(i)
-    if c.unread:
-        c.problems.append("The comments on the issues could not be read (%s)." % c.unread)
     if not kept:
         c.problems.append("No short-term context was kept for %s (nothing given with it, no question, answer or correction), so the lessons rest on the files "
                           "that changed and what else is listed." % some(issues, issues))
@@ -890,7 +907,6 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
         c.problems.append("Notes kept before their work had an issue number are waiting, and are not read here. If they belong to %s, type "
                           "/learn-work %s --unfiled." % (issue_id.shown(home), issue_id.shown(home)))
     owed = c.owed(issues)
-    c.to_set_up(home)
     change, left = c.files(home)
     how_read = dict(c.how_read)
     for one in c.others:
@@ -901,10 +917,9 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     merged = [p for p in pulls if p["state"] == "merged"]
     count = lambda kinds: sum(e["kind"] in kinds for e in c.evidence)  # noqa: E731
     in_part = sum(h != "whole" for h in how_read.values())
-    read_line = "Read: %s, %s%s, %s, %s and %s." % (
+    read_line = "Read: %s, %s%s, %s and %s." % (
         counted(len(c.shas), "commit"), counted(count(("file",)), "changed file"), " (%d of them not whole)" % in_part if in_part else "", counted(len(merged), "merged pull request"),
-        counted(count(("reviewer",)), "remark of a review", "remarks of reviews"),
-        counted(count(("given", "question", "answer", "unanswered", "correction", "decision")), "note of what was given, asked, answered, decided or corrected",
+        counted(count(("given", "question", "answer", "unanswered", "correction", "decision", "record")), "note of what was given, asked, answered, decided or corrected",
                 "notes of what was given, asked, answered, decided or corrected"))
     out = {"ok": True, "issues": issues, "home": home, "read": read_line, "pull_requests": pulls, "run_records": records,
            "owed": owed, "evidence": c.evidence, "problems": c.problems, "left_out": len(left), "how_read": how_read}
@@ -923,6 +938,7 @@ def main(argv, run=tracker.default_run):
     many = p.add_mutually_exclusive_group()
     many.add_argument("--commits")
     many.add_argument("--prs")
+    many.add_argument("--issues")
     p.add_argument("--unfiled", action="store_true")
     p.add_argument("--scope", action="store_true")
     p.add_argument("--from-scope")
@@ -940,23 +956,28 @@ def main(argv, run=tracker.default_run):
             with open(os.path.join(a.repo, a.from_scope), encoding="utf-8") as fh:
                 said = json.load(fh)
             a.issue, a.pr, a.prs, a.commits, a.unfiled, a.issue_dir = (said[k] for k in ("issue", "pr", "prs", "commits", "unfiled", "issue_dir"))
+            a.issues = said.get("named")
         except (OSError, ValueError, KeyError) as exc:
             print(json.dumps({"ok": False, "plain": "Nothing was collected: %s says not what the run is about (%s)." % (a.from_scope, exc)}))
             return 2
-    if not a.issue and not a.prs and not a.commits:
-        print(json.dumps({"ok": False, "plain": "Name an issue, or a range of commits or pull requests."}))
+    if not a.issue and not a.prs and not a.commits and not a.issues:
+        print(json.dumps({"ok": False, "plain": "Name an issue, or a range of issues, commits or pull requests."}))
         return 2
-    if where.setting(a.repo) and (a.commits or a.prs or a.pr or not a.issue):
-        print(json.dumps({"ok": False, "plain": "The code is in repositories of its own, so name the issue alone: its record knows what landed in each."}))
+    named_issues = parse_issues(a.issues) if a.issues else None
+    if a.issues and not named_issues:
+        print(json.dumps({"ok": False, "plain": "%s names no issues: write a list or a range, such as 12-15,18 or PAY-7..PAY-9, of at most %d." % (a.issues, MOST_ISSUES)}))
+        return 2
+    if where.setting(a.repo) and (a.commits or a.prs or a.pr or not (a.issue or named_issues)):
+        print(json.dumps({"ok": False, "plain": "The code is in repositories of its own, so name the issue, or a range of issues: its record knows what landed in each."}))
         return 2
     client = tracker.Tracker(tracker.read_config(os.path.join(a.repo, a.config)), run=run)
     prs, change = parse_prs(a.prs) if a.prs else None, None
     try:
         if a.scope:
-            _, _, _, issues, home = (None, None, None, [a.issue], a.issue) if where.setting(a.repo) else located(a.repo, client, a.issue, a.pr, prs, run, a.commits)
-            result = {"home": home, "issues": issues, **{k: getattr(a, k) for k in ("issue", "pr", "prs", "commits", "unfiled")}}
+            issues, home = kept_of(a.repo, a.issue, named_issues) if where.setting(a.repo) else located(a.repo, client, a.issue, a.pr, prs, run, a.commits, named_issues)[3:]
+            result = {"home": home, "issues": issues, **{k: getattr(a, k) for k in ("issue", "pr", "prs", "commits", "unfiled")}, "named": a.issues}
         else:
-            result, change = collect(a.repo, client, a.issue, a.pr, prs, run, a.commits, a.unfiled)
+            result, change = collect(a.repo, client, a.issue, a.pr, prs, run, a.commits, a.unfiled, named_issues)
     except (CannotRead, where.Stop) as exc:
         print(json.dumps({"ok": False, "plain": "Nothing was collected: %s." % exc}))
         return 2

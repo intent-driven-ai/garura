@@ -3,8 +3,9 @@
 ## Unreleased
 
 **Changed**
-- `/learn-work` says of each learning three things before you approve it: what the project does from now on, why it is a standard, a practice or another kind, and why the project should learn it. The code to follow is saved with the learning, and the page links it. A practice is kept with the work intelligence, and waits until a second issue shows it too (#1248)
-- `/learn-work` teaches the project's context only and leaves the product model alone. Each lesson shows the piece of code to follow. It learns from the code and its tests, the decision records, the design, the issue's notes and what reviewers wrote, and it no longer offers what a decision record or a standard says already (#1271)
+- `/learn-work` does one thing: it finds what the work can teach the project that the project's context does not say yet, and puts it in the right category. The tech lead reads the commits, then the issue's notes, then the project's context. A practice is learned from one issue, and what is written on a pull request is no source any more. You can name a range of issues: `--issues 12-15` (#1295)
+- `/learn-work` says of each learning three things before you approve it: what the project does from now on, why it is a standard, a practice or another kind, and why the project should learn it. The code to follow is saved with the learning, and the page links it. A practice is kept with the work intelligence (#1248)
+- `/learn-work` teaches the project's context only and leaves the product model alone. Each lesson shows the piece of code to follow. It learns from the code and its tests, the decision records, the design and the issue's notes, and it no longer offers what a decision record or a standard says already (#1271)
 - /learn-work finds what the next builder must know, kind by kind, and not general rules (#1240)
 - No limit of words on what a person approves or reads: a page holds everything in full, and a judged `/learn-work` run goes on to its page (#1247)
 - Before anything is built you read one analysis of the change, and say yes to it. For a fix it is short: what is wrong and why, which commit and issue it came from, what will change, and the tests. No setting skips it, and `human.fix-work` is no longer read. At the last page of `/specify-product` it has seven parts (#1249)
@@ -13,6 +14,7 @@
 - One yes to that page also confirms its features, and you can refuse one in the same reply, with your reason (#1283)
 
 **Fixed**
+- One lesson that the project knows already no longer stops a whole `/learn-work` run. When nobody can judge a lesson, the page names it and the others are learned (#1246)
 - `/fix-work` no longer refuses an analysis because the name of a script stands inside the name of its test (#1286)
 - The last page of `/specify-product` shows the change you approve, and no other part of the product (#1262)
 - A page of `/specify-product` that is shown again says in plain lines what is different, a line of a "Must not" list keeps its heading, and a correction no longer gets stuck (#1280)
