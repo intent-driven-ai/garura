@@ -402,7 +402,10 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual(data["issues"], [42, 43])
         self.assertIn("GIVENFORTYTHREE", json.dumps(data))
         self.assertTrue(any(p.startswith("Nothing landed for #40, #41") for p in line["problems"]), line["problems"])
-        code, _, line = self.collect(Fake({}), "--issues", "90-91")
+        for i in ("80", "90"):
+            self.write(".garura/project/issues/%s/context/sources/brief.md" % i, "Patients move a visit.\n")
+        self.assertEqual(self.collect(Fake({}), "--issues", "90,80")[1]["home"], 90)  # notes alone are kept under the newest too
+        code, _, line = self.collect(Fake({}), "--issues", "91-92")
         self.assertEqual((code, line["ok"]), (2, False))
 
     def test_a_number_of_the_range_that_is_a_pull_requests_brings_in_no_other_work(self):
