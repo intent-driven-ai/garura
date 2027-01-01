@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20270101-007",
+    "status": "applied",
+    "issue": 1246,
+    "missing": "A lesson of merged work for this project's context: Before a review, a script that takes a change back is tested with a second refusal, with older work not committed yet, and with a yes that fails.",
+    "target_tier": "project",
+    "target_path": "core/context/work-intelligence/test-taking-back-twice-and-beside-older-work.md",
+    "draft": "---\nid: work-intelligence/test-taking-back-twice-and-beside-older-work\ntitle: Before a review, a script that takes a change back is tested with a second refusal, with older work not committed yet, and with a yes that fails.\nconditions:\n  part: a script that puts files back as they were, or takes part of a change out\nevolve_when: One shared script takes changes back for every command, with these tests of its own.\nprovenance: learned:1283\nseen_on: #1247, #1282, #1283\n---\n\n# Before a review, a script that takes a change back is tested with a second refusal, with older work not committed yet, and with a yes that fails.\n\n## Topic\n\nWhich cases to test when a script takes something back.\n\n## Conditions\n\nAny script that undoes part of a change after a person refused it.\n\n## Recommendation\n\nIn Garura, `refuse` and `put_back` in `core/components/commands/specify-product/scripts/features.py` take a refused feature back. Their tests in `test_last_page.py` show the cases that one clean run does not reach. Write these before the review:\n\n1. **Older work that is not committed.** An earlier run left a page changed and no commit holds it. Taking the new change back must bring that text back, not the text of the last commit. `keep_before` keeps a copy at the start of the run for this.\n2. **A second refusal.** The person refuses one thing, then another on the next page. What the first one left must still stand.\n3. **A yes that cannot be recorded.** The script puts back what it had written already, so that the next try starts from the same place.\n4. **Somebody changes the part again after the refusal.** It must still say what the person left it at.\n\nIn general: whoever takes something back has to ask first what else lies in the same file, and whose it is.\n\nThe code to follow, in `core/components/commands/specify-product/scripts/features.py`:\n\n```\n    said = run_check.record_stop(run, words)\n    if \"stop\" not in said:\n        write_json(kept, last)\n        return said\n```\n\n## Rationale\n\nThe first version passed its tests. Reviewers then found that a refusal could lose earlier work, and two refusals in a row had faults of their own.\n\n## Evolve when\n\nOne shared script takes changes back for every command, with these tests of its own.\n\n## Provenance\n\nlearned from #1283\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2027-01-01T08:30:02Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2027-01-01T08:30:02Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}
