@@ -141,7 +141,7 @@ The merge lands exactly the commit that was checked, in the project's style, wit
 - [2] code: garura:core/components/commands/merge-work/SKILL.md:99-114
 - [3] code: garura:core/components/commands/merge-work/scripts/merge_run.py:28-33
 - [4] code: garura:core/components/commands/merge-work/SKILL.md:122-135
-- [5] code: garura:core/config.yaml:207-208
+- [5] code: garura:core/config.yaml:205-206
 - [6] person: statement-2026-12-28-features-8-to-13.md:21
 - [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:40-42
 - [8] code: garura:core/components/commands/merge-work/scripts/merge_run.py:433-464

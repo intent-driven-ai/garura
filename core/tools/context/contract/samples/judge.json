@@ -65,12 +65,12 @@
       },
       {
         "id": "L2",
-        "verdict": "seen-once",
+        "verdict": "new",
         "shelf": "work-intelligence",
         "seen_on": [
           42
         ],
-        "why": "Only issue 42 showed it so far.",
+        "why": "Nothing held says it.",
         "says": null
       },
       {

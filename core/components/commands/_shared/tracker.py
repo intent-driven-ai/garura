@@ -47,18 +47,13 @@ Every call to a CLI goes through `run`, which is injected: tests pass their own 
     pr     {"number", "state": "open"|"merged"|"closed", "draft", "title", "body", "url",
             "head", "base", "head_sha", "mergeable": "yes"|"no"|"unknown", "merge_id",
             "review": "approved"|"changes_requested"|"none", "review_note": why an approval does
-            not count or None, "fork": true|false, "comments": [{author, body, at, member}],
-            "reviews": the words of each review, in the same shape; none for one given without words,
-            "line_comments": the remarks at a line of the change, in the same shape with "path" and "line",
-            "unread": one line for each of these that could not be read; it stops nothing}
-           find_prs gives the same shape with "comments": [] and no "reviews", "line_comments", "unread"
-           (view_pr reads them), and no review
+            not count or None, "fork": true|false, "comments": [{author, body, at, member}]}
+           find_prs gives the same shape with "comments": [] (view_pr reads them) and no review
     An approval on the host counts only when it was given on the commit that is the head now: GitHub
     names the commit of each review; on GitLab the project resets approvals on a push, or the approval is
     newer than the last push. `member` is true when the one who wrote the comment may write to the
-    repository, or is the account this runs under; null when the host does not say. On GitLab every author on
-    a merge request is looked up, and on an issue only one whose comment holds a block of review-work or a
-    verdict of validate-work. GitLab keeps the words of a review as comments, so "reviews" is empty there.
+    repository, or is the account this runs under; null when the host does not say. On GitLab only a
+    comment that holds a block of review-work or a verdict of validate-work is looked up.
     A read the host refuses is an error; only its "there is none" reads as none.
     checks {"state": "pass"|"fail"|"pending"|"none", "checks": [{"name", "state"}]}
 
@@ -224,16 +219,6 @@ def moment(text):
         return None
 
 
-def pages_of(out):
-    """The rows of a list `gh api --paginate` gave: one array, or, from an older gh, one after another for each page."""
-    rows, at, text = [], 0, out.strip()
-    while at < len(text):
-        page, end = json.JSONDecoder().raw_decode(text, at)
-        rows += page
-        at = end + len(text[end:]) - len(text[end:].lstrip())
-    return rows
-
-
 def gated(empty, issues=False):
     """A verb of the client: a tracker not built yet stops with one plain line, an `issues` verb also when only the issues
     are on it. `empty` is what a read would give where there is nothing to read, and stays for the verbs' sake."""
@@ -338,40 +323,13 @@ class Tracker:
                  "member": True if c.get("viewerDidAuthor") or c.get("authorAssociation") in WRITERS
                  else False if c.get("authorAssociation") else None} for c in rows or []]
 
-    @staticmethod
-    def _gh_reviews(rows):
-        return Tracker._gh_comments([dict(r, createdAt=r.get("submittedAt")) for r in rows or [] if (r.get("body") or "").strip()])
-
-    def _gh_line_comments(self, number):
-        """(the remarks at a line of the change, the lines that say what could not be read)."""
-        try:
-            out = self._call(["gh", "api", "--paginate", "repos/%s/pulls/%s/comments" % (self.code_slug or "{owner}/{repo}", number)], "line comments")
-            return [{"author": (c.get("user") or {}).get("login"), "body": c.get("body") or "", "at": c.get("created_at"),
-                     "member": c["author_association"] in WRITERS if c.get("author_association") else None,
-                     "path": c.get("path"), "line": c.get("line") or c.get("original_line")} for c in pages_of(out)], []
-        except (HostError, ValueError, TypeError, AttributeError) as exc:
-            return [], ["The remarks at a line of pull request #%s could not be read (%s)." % (number, exc)]
-
-    def _gl_said(self, notes):
-        """(the comments, the remarks at a line of the change) of a merge request, each with whether its author may write."""
-        notes = [n for n in notes if not n.get("system")]
-        comments, lines = [], []
-        for note, said in zip(notes, self._gl_comments(notes, work=False, everyone=True)):
-            at = note.get("position")
-            if at:
-                lines.append(dict(said, path=at.get("new_path") or at.get("old_path"), line=at.get("new_line") or at.get("old_line")))
-            else:
-                comments.append(said)
-        return comments, lines
-
-    def _gl_comments(self, rows, work, everyone=False):
-        """The comments; who may write is looked up of `everyone`, else only of the author of one a command acts on."""
+    def _gl_comments(self, rows, work):
         known, out = {}, []
         for n in rows:
             if n.get("system"):
                 continue
             who, body, comment = n.get("author") or {}, n.get("body") or "", {}
-            if everyone or COUNTS.search(body):
+            if COUNTS.search(body):
                 if who.get("id") not in known:
                     known[who.get("id")] = self._gl_member(who.get("id"), work)
                 comment["member"] = known[who.get("id")]
@@ -650,8 +608,7 @@ class Tracker:
     def view_pr(self, ref=None):
         """The pull request by number, or by its branch name; None when there is none."""
         if self.code == "local":
-            found = self.local.view_pr(ref)
-            return found and dict(found, reviews=[], line_comments=[], unread=[])
+            return self.local.view_pr(ref)
         ref = [str(ref)] if ref else []   # none: the current branch's pull request
         if self.code == "github":
             code, out, err = self.run(["gh", "pr", "view"] + ref + ["--json", self.GH_PR_FIELDS] + self._gh_code_repo())
@@ -664,12 +621,10 @@ class Tracker:
         except ValueError as exc:
             raise HostError("view-pr gave no JSON: %s" % out.strip()[:200]) from exc
         if self.code == "github":
-            said, unread = self._gh_line_comments(raw.get("number"))
-            return dict(self._gh_pr(raw), reviews=self._gh_reviews(raw.get("reviews")), line_comments=said, unread=unread)
+            return self._gh_pr(raw)
         path = "projects/%s/merge_requests/%s" % (self._gl_project(work=False), raw.get("iid"))
         notes = self._gl_pages(path + "/notes?sort=asc", "view-pr comments")
-        comments, lines = self._gl_said(notes)
-        return dict(self._gl_pr(raw, comments, self._gl_approval(raw, notes, path)), reviews=[], line_comments=lines, unread=[])
+        return self._gl_pr(raw, self._gl_comments(notes, work=False), self._gl_approval(raw, notes, path))
 
     @staticmethod
     def _gh_review(raw):

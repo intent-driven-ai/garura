@@ -463,7 +463,7 @@ class Part:
             if time_of(path) + rc.SLACK >= self.run.data["started"]:
                 title = re.search(r"(?m)^#\s+(?:ADR\s+\S+\s*[—:-]\s*)?(.+)$", read_text(path))
                 out.append(self.task("record-" + os.path.basename(path)[:3], "Record: " + sentence(title.group(1) if title else os.path.basename(path), 70),
-                                     "done", "the " + ("tech lead" if self.command == "design-tech" else "lessons analyst"), ended=time_of(path), stays=True,
+                                     "done", "the tech lead", ended=time_of(path), stays=True,
                                      proof=os.path.basename(path)))
 
     def findings(self, out):

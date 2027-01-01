@@ -352,14 +352,14 @@ the change.
 /learn-work #42 --uat "Signed off. I booked, moved and cancelled visits as a patient and as the front desk."
 ```
 
-A sub-agent collects what happened (the files that were built, what reviewers wrote, fixes, your corrections, what the
-builder noticed but did not touch) and drafts each lesson as a rule, such as "When a refusal has no quoted message in
+The tech lead, as a sub-agent, reads the commits of the work, then the issue's notes (what was asked and answered, fixes, your corrections, what
+the builder noticed but did not touch), then what your project's context says already. It drafts only what is missing there, each lesson as a rule, such as "When a refusal has no quoted message in
 the feature page, propose one in design-ux, because the builder will otherwise invent it", and holds the code of your
 project to follow. Garura's context tool then says which are worth learning and why; what your decision records or
 written standards say already is not. One page shows you of each lesson what is learned, why it is this kind and why the
 project should learn it, then where each is written, with a link to its whole text and code, and what was left out with the reason. On your yes, lessons go to the project's context on one of five shelves
 (standards, design, domain knowledge, work intelligence, templates), and a choice that is hard to undo becomes a
-proposed ADR. When nothing is worth learning, it says why and asks you nothing. It leaves the product model alone: a
+proposed ADR. When there is nothing to learn, it says so and asks you nothing. To learn from several issues at once, type `/learn-work --issues 42-45`. It leaves the product model alone: a
 change of what the product must do goes through `/specify-product`. With `human.learn-work: off` it learns without
 asking. With `--uat`, it records the product owner's sign-off on the issue, with what they checked, the QA verdict and
 every review finding that was accepted and is still owed.
@@ -497,7 +497,7 @@ looked for a weakened quality bar, and it stays owed.
 their own models. Each role that thinks has a model for each step of its job, `models.<role>-<step>`: `ask` when it collects
 and hands back what you must settle, `design` when it decides and writes, and `fix` when it puts right what a review, a check
 or you found. The roles are the tech lead (`/design-tech`), the product manager (`/specify-product`), the UX designer
-(`/design-ux`), the delivery lead and the eval engineer (`/shape-work`), the lessons analyst (`/learn-work`) and the defect
+(`/design-ux`), the delivery lead and the eval engineer (`/shape-work`) and the defect
 analyst (`/fix-work`). Each is opus unless you name another; the install adds the ones your config lacks. An older config's
 `models.think` or `models.writer` is left as it is, and nothing reads it.
 

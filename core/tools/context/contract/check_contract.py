@@ -414,8 +414,6 @@ def check_judged(request, response):
             problems.append(f"{a['id']} is {a['verdict']}, and says is {'there' if a['says'] else 'missing'}")
         if a["verdict"] == "out-of-date" and a["says"] and a["says"]["tier"] != "project":
             problems.append(f"{a['id']}: only this project's own context can be out of date")
-        if a["shelf"] == "work-intelligence" and a["verdict"] in ("new", "seen-once") and (len(set(a["seen_on"])) > 1) != (a["verdict"] == "new"):
-            problems.append(f"{a['id']} is work intelligence seen on {len(set(a['seen_on']))} issues, and {a['verdict']}")
     return problems
 
 

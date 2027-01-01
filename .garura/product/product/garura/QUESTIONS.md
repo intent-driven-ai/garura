@@ -100,7 +100,10 @@
 - Blocking: no
 
 ## Settled
-- Q74 — Where a practice is kept: With the work intelligence. A standard is what an industry or a domain agrees to do in the same way, as with coding standards and naming standards. Work intelligence is what a developer can do, and it changes with the people and the work on the project. A practice that only one issue showed waits until a second issue shows it too. Decided 2026-12-31
+- Q75 — Who may type /learn-work: Anyone. The role that was named for it, the tech lead, is the sub-agent that does the work. Decided 2027-01-01
+- Q76 — Learning from a range: Yes. A person may name a range of issues, and also a range of pull requests or commits. Then only the commits in that range are read, with the short-term context of the issues they belong to. Decided 2027-01-01
+- Q77 — Who must find a lesson meaningful: The person who runs /learn-work, which is the one who typed it. Decided 2027-01-01
+- Q74 — Where a practice is kept: With the work intelligence. A standard is what an industry or a domain agrees to do in the same way, as with coding standards and naming standards. Work intelligence is what a developer can do, and it changes with the people and the work on the project. A practice that only one issue showed waits until a second issue shows it too. Decided 2026-12-31. Replaced in one point on 2027-01-01: a practice that one issue showed is learned at once, after the person's yes.
 - Q72 — Tests and commit messages as a source of lessons: Yes. The tests count, and they are read, never run. The messages do not count: a commit only says which code landed. Decided 2026-12-30
 - Q73 — What a lesson shows: The specific part of the code that this project needs to follow. That part can be a standard, a practice, a design or an architecture. An agent may have written it, but from then on agents need to know that they must follow it. Decided 2026-12-30. Replaced in one point on 2026-12-31: that part is saved with the lesson, and the page to approve does not show it.
 - Q69 — Refusing a feature that was there before the change: Only this change. The feature says again what it said before, and your reason is kept. A feature that is new goes as a whole. Decided 2026-12-30

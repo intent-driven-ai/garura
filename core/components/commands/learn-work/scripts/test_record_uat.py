@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of record_uat.py: a UAT sign-off is recorded on the issue only on an explicit yes (S7).
+"""Tests of record_uat.py: a UAT sign-off is recorded on the issue only on an explicit yes.
 
 The tracker is never reached: a fake runner stands in for gh.
 """
@@ -41,7 +41,7 @@ class TestClassify(unittest.TestCase):
             self.assertEqual(ru.classify(words)[0], "yes", words)
 
     def test_sounds_good_and_whatever_are_not_a_yes(self):
-        """S7 — "sounds good" and "whatever you think" are refused as a yes."""
+        """"sounds good" and "whatever you think" are refused as a yes."""
         for words in ("sounds good", "whatever you think", "Sounds good, signed off I guess", "sure",
                       "lgtm", "not signed off yet", "I can't approve this", "", "the page loads"):
             self.assertEqual(ru.classify(words)[0], "not-a-yes", words)
@@ -70,7 +70,7 @@ class TestRecord(unittest.TestCase):
         return tracker.Tracker({"platform": "github", "work": {"platform": "github"}}, run=fake)
 
     def test_an_explicit_yes_posts_one_comment_with_who_when_what_and_the_verdict(self):
-        """S7 — recorded as one issue comment: who, when, what was checked, the validate-work verdict."""
+        """recorded as one issue comment: who, when, what was checked, the validate-work verdict."""
         self.verdict("pass")
         fake = Fake()
         r = ru.record(self.args("Signed off: I booked and cancelled a visit on the test site"), self.client(fake))
@@ -84,7 +84,7 @@ class TestRecord(unittest.TestCase):
                      "QA verdict **pass**", "validate-work-20261211-1000.md"):
             self.assertIn(part, body)
 
-    def test_S7_the_sign_off_says_what_qa_did_not_check(self):
+    def test_the_sign_off_says_what_qa_did_not_check(self):
         left = "what each feature does, by hidden tests the builder never saw (not run: hidden tests are off at light)."
         words = "Signed off: I booked a visit on the test site"
         os.makedirs(os.path.join(self.issue_dir, "checkpoint"))
@@ -100,7 +100,7 @@ class TestRecord(unittest.TestCase):
         self.assertNotIn("did not check", ru.record(self.args(words), self.client(Fake()))["body"])
 
     def test_the_sign_off_says_what_is_still_owed(self):
-        """S14 — a finding accepted in the review is named in the sign-off."""
+        """a finding accepted in the review is named in the sign-off."""
         self.verdict("pass")
         entry = {"pr": 17, "by": "the owner", "at": "2026-12-13T10:00:00Z", "why": "it ships", "until": None,
                  "findings": [{"id": "F1", "severity": "Required", "file": "a.py", "line": 3, "what": "the total is wrong"}]}
@@ -110,7 +110,7 @@ class TestRecord(unittest.TestCase):
         r = ru.record(self.args("Signed off: I booked a visit on the test site"), self.client(Fake()))
         self.assertIn("- Still owed, accepted in the review and not fixed:\n  - F1, `a.py:3`: the total is wrong.", r["body"])
 
-    def test_S7_a_newer_verdict_that_left_no_run_record_is_the_one_it_rests_on(self):
+    def test_a_newer_verdict_that_left_no_run_record_is_the_one_it_rests_on(self):
         self.verdict("pass")
         os.makedirs(os.path.join(self.issue_dir, "checkpoint"))
         with open(os.path.join(self.issue_dir, "checkpoint", "validate-work.json"), "w") as fh:
@@ -118,7 +118,7 @@ class TestRecord(unittest.TestCase):
         r = ru.record(self.args("Signed off: I booked a visit on the test site"), self.client(Fake()))
         self.assertEqual((r["posted"], r["verdict"]), (False, "fail"), r)
 
-    def test_S14_with_no_run_record_the_verdict_is_the_posted_comment_and_a_guard_that_was_off_is_owed(self):
+    def test_with_no_run_record_the_verdict_is_the_posted_comment_and_a_guard_that_was_off_is_owed(self):
         path = os.path.join(self.dir, "lessons-input.json")
         with open(path, "w") as fh:
             json.dump({"owed": [ru.rr.GUARD_OFF]}, fh)
@@ -134,7 +134,7 @@ class TestRecord(unittest.TestCase):
         self.assertIn("- Not checked, and owed: The quality guard was off", r["body"])
 
     def test_sounds_good_posts_nothing(self):
-        """S7 — "sounds good" is refused and nothing reaches the tracker."""
+        """"sounds good" is refused and nothing reaches the tracker."""
         self.verdict("pass")
         fake = Fake()
         r = ru.record(self.args("sounds good", checked="the booking flow"), self.client(fake))
@@ -178,7 +178,7 @@ class TestRecord(unittest.TestCase):
 
 
 class SeveralRepositories(unittest.TestCase):
-    def test_S22_the_sign_off_rests_on_the_worst_verdict_and_names_what_nobody_checked(self):
+    def test_the_sign_off_rests_on_the_worst_verdict_and_names_what_nobody_checked(self):
         said = {"api": {"overall": "pass"}, "web-app": {}}
         with mock.patch.object(ru.where, "parts", return_value=said), mock.patch.object(ru, "read_json", side_effect=lambda p: said[p.split("@")[1][:-5]]):
             got = ru.verdicts_apart(".garura/project/issues/12")

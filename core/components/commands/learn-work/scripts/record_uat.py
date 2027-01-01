@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record a person's UAT sign-off on the issue, only on an explicit yes (S7).
+"""Record a person's UAT sign-off on the issue, only on an explicit yes.
 
 Usage:
     python3 record_uat.py --issue 42 --issue-dir .garura/project/issues/42 --words "<the person's words>"

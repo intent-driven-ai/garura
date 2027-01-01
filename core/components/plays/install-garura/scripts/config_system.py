@@ -33,7 +33,7 @@ import tracker  # noqa: E402
 
 SETTINGS = ("places", "depth", "evidence", "checks", "screen-flows")
 # the roles that think, each with a model for each step of its job (models.<role>-<step>), read by _shared/handoff.py
-ROLES = ("tech-lead", "product-manager", "ux-designer", "delivery-lead", "eval-engineer", "lessons-analyst", "defect-analyst")
+ROLES = ("tech-lead", "product-manager", "ux-designer", "delivery-lead", "eval-engineer", "defect-analyst")
 # blocks whose missing keys are added one by one: every check, and the model of each step of each role. The other models
 # stay as a person left them, and a step with no model runs on opus
 NESTED = {"checks": lambda k: True, "models": lambda k: k.startswith(tuple(r + "-" for r in ROLES))}

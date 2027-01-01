@@ -1,4 +1,4 @@
-# When the person wants none of it (S21)
+# When the person wants none of it
 
 The person read the page and said no to all of it. `<S>`, `<C>` and `<I>` are as in `SKILL.md`.
 

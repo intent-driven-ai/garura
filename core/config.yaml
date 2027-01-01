@@ -173,7 +173,7 @@ models:
   # file names (sonnet); the roles do the work on these. Steps: ask, collecting what it must know and handing back what a
   # person must settle first; design, deciding and writing; fix, putting right what a review, a check or a person found.
   # A step with none runs on opus
-  tech-lead-ask: opus             # design-tech
+  tech-lead-ask: opus             # design-tech, and learn-work: the lessons and the decision records
   tech-lead-design: opus
   tech-lead-fix: opus
   product-manager-ask: opus       # specify-product
@@ -184,8 +184,6 @@ models:
   delivery-lead-design: opus      # shape-work: the plan
   delivery-lead-fix: opus
   eval-engineer-design: opus      # shape-work: the hidden eval
-  lessons-analyst-design: opus    # learn-work
-  lessons-analyst-fix: opus
   defect-analyst-design: opus     # fix-work: the cause, the scope, and the approach to a risky fix
   test-writer: sonnet      # build-work and fix-work: the agent that writes the failing tests
   builder: opus            # build-work and fix-work: the agent that writes the code

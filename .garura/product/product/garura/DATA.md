@@ -312,13 +312,13 @@
 - Facts: who walked, the surface, each step, the way it was walked, what was found at each step, a pass or a fail for each part, and each part not walked with its reason [133].
 - Who may see it: never a part that builds the work [133].
 ## The evidence of merged work
-- Facts: each fact numbered, with its kind (a commit, a task, a review or QA verdict line, what a reviewer wrote on the pull request [359], a fix run line, a noticed or left-open line, an approval, a question with the person's answer, what the person corrected, anything else in the issue's short-term context [357], a "To set up" item, an owed line, the code and the tests the work changed [142], a decision record or a part of the design for the issue [357]), its issue, where it came from and its words, with file and line when it came from a file [141]; the issues, the pull requests, the files changed, what is owed, the problems, whether the changelog has an unreleased part, and whether it is empty [134].
+- Facts: each fact numbered, with its kind (a commit, a task, a review or QA verdict line read for the sign-off only [363], a fix run line, a noticed or left-open line, an approval, a question with the person's answer, what the person corrected, anything else in the issue's short-term context [357], an owed line read for the sign-off only [363], the code and the tests the work changed [142], a decision record or a part of the design that the commits of the work changed or that the issue's short-term context holds [357] [363]), its issue, where it came from and its words, with file and line when it came from a file [141]; the issues, the pull requests, the files changed, what is owed, the problems, whether the changelog has an unreleased part, and whether it is empty [134].
 - Who may change it: only the script that collects it [134].
 
 ## A lesson
 - Facts: its id, its issue, its one place (the project's context or a decision record), its rule, the evidence it cites; its learning, its kind, why it is this kind, and why the project should learn it [360]; when the context tool moved it to another kind, the reason it gave [361]; the specific part of the code that this project needs to follow [358]; for the context its shelf, name, title, draft and the page it supersedes; for a decision record its decision, reasons, alternatives and what it affects [135].
-- States: drafted -> a context update waiting for a person -> written to the project's context, by the person's plain yes [136]. A practice that only one issue showed waits until a second issue shows it too [362].
-- Who may change it: the lessons analyst drafts it; only a script writes it to its place [136].
+- States: drafted -> a context update waiting for a person -> written to the project's context, by the person's plain yes [136], or by the standing yes of a project that turned the stop off [364]. A lesson that nobody could judge is not written [365].
+- Who may change it: the tech lead drafts it [366]; only a script writes it to its place [136].
 
 ## The approval of the lessons
 - Facts: the person's words as typed, who and when; or that the stop was skipped [137].
@@ -939,7 +939,9 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [356] person: issue-1283.md:17
 - [357] person: statement-2026-12-30-learn-work.md:19
 - [358] person: Q73
-- [359] person: statement-2026-12-30-learn-work.md:23-25
 - [360] person: statement-2026-12-31.md:22-23
 - [361] person: statement-2026-12-31.md:27
-- [362] person: Q74
+- [363] person: statement-2027-01-01.md:20
+- [364] person: approved-ice-2027-01-01.md:13
+- [365] person: statement-2027-01-01.md:22
+- [366] person: statement-2027-01-01.md:19
