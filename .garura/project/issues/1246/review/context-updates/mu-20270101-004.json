@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20270101-004",
+    "status": "applied",
+    "issue": 1246,
+    "missing": "A lesson of merged work for this project's context: An update removes a file that an older Garura left in a project, by its exact path, and says so. It touches nothing a person may have written.",
+    "target_tier": "project",
+    "target_path": "core/context/design/an-update-removes-what-an-older-install-left.md",
+    "draft": "---\nid: design/an-update-removes-what-an-older-install-left\ntitle: An update removes a file that an older Garura left in a project, by its exact path, and says so. It touches nothing a person may have written.\nconditions:\n  part: a change that stops writing or moves a file Garura keeps in a project\nevolve_when: The install keeps a list of every file each version wrote, and removes by that list.\nprovenance: learned:1224\nseen_on: #1224, #1246\n---\n\n# An update removes a file that an older Garura left in a project, by its exact path, and says so. It touches nothing a person may have written.\n\n## Topic\n\nWhat becomes of a file that Garura wrote in a project and no longer writes.\n\n## Conditions\n\nAny change that takes away, renames or moves a file that an installed Garura laid or wrote in a project.\n\n## Recommendation\n\nIn Garura, both ways to install call `lay` in `core/components/plays/install-garura/scripts/context_system.py`, so the removal goes there, in the same change that stops writing the file:\n\n1. **Put it after the new tool is in place,** beside the other leftovers. An install that stops half way then loses nothing.\n2. **Name the one exact path,** check it with `os.path.isfile`, remove it, and say so with `info(...)`. Never use a pattern, and never remove the folder around it unless it is empty.\n3. **Could a person have written a file of that name?** Then remove it only when the record of the last install names it, as `retire_previous_guide` does.\n4. **Take the name out of every other place that allows it,** such as the lint rule `layout.js` and its test.\n5. **Test an update** in `test_install.py`: the old file is gone, files of the person beside it are as they were, and a second update works too. `test_defect_an_update_removes_the_old_project_wide_usage_file_and_nothing_else` is the example.\n\nIn general: a change that stops writing a file is done only when the copies that exist are dealt with.\n\nThe code to follow, in `core/components/plays/install-garura/scripts/context_system.py`:\n\n```\n    usage = os.path.join(target, \".garura\", \"project\", \"agent-usage.json\")\n    if os.path.isfile(usage):\n        os.remove(usage)\n        info(\"  removed the usage numbers an older install kept at .garura/project/agent-usage.json\")\n```\n\n## Rationale\n\nThree roles asked how an old file is removed safely while this was built, and nothing answered them.\n\n## Evolve when\n\nThe install keeps a list of every file each version wrote, and removes by that list.\n\n## Provenance\n\nlearned from #1224\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2027-01-01T08:30:01Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2027-01-01T08:30:01Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

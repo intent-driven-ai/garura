@@ -1,0 +1,30 @@
+{
+  "update": {
+    "id": "mu-20270101-003",
+    "status": "applied",
+    "issue": 1246,
+    "missing": "A lesson of merged work for this project's context: When a model answers for a list, a script checks each answer alone. One it cannot use is marked with the reason, and the others stand.",
+    "target_tier": "project",
+    "target_path": "core/context/design/one-bad-answer-of-a-model-stops-no-other.md",
+    "draft": "---\nid: design/one-bad-answer-of-a-model-stops-no-other\ntitle: When a model answers for a list, a script checks each answer alone. One it cannot use is marked with the reason, and the others stand.\nconditions:\n  part: a script that asks a model about several items in one call\nevolve_when: Each item is asked about in a call of its own.\nprovenance: learned:1246\nseen_on: #1240, #1246, #1247\n---\n\n# When a model answers for a list, a script checks each answer alone. One it cannot use is marked with the reason, and the others stand.\n\n## Topic\n\nWhat a script does when a model's answer for one of several items cannot be used.\n\n## Conditions\n\nAny script that hands a model a list and reads one answer for each item.\n\n## Recommendation\n\nIn Garura, `judge`, `answer_for` and `not_judged` in `core/tools/context/judging.py` show it. Do the same for another list:\n\n1. **Check each answer in a function that raises nothing,** as `answer_for` does. An answer that is missing, has an unknown verdict or no reason, or names something the model was not shown, comes back as `not-judged` with the reason in `why`.\n2. **Never guess what was meant,** and never count such an item as good. When a name fits two things, it is `not-judged` too.\n3. **Refuse the whole request only when no answer can be used.**\n4. **Ask the model once.** Do not ask again for the one that failed.\n5. **Name the item to the person,** with the reason, and write nothing for it. `lessons.py` of `/learn-work` does this with `NOT_JUDGED`.\n\nTest one bad answer between two good ones, for each way in which it can be bad, and a request in which all are bad. `test_judging.py` has both.\n\nIn general: an answer that breaks a rule is no answer for that item, and it says nothing about the others.\n\nThe code to follow, in `core/tools/context/judging.py`:\n\n```\n    answers = [answer_for(engine, finder, lesson, said.get(lesson[\"id\"]), called, shown.get(lesson[\"id\"], [])) for lesson in lessons]\n    if all(a[\"verdict\"] == \"not-judged\" for a in answers):\n        raise unavailable(\" \".join(f\"{a['id']}: {a['why']}\" for a in answers))\n```\n\n## Rationale\n\nA model named a page by a title with other capitals and a full stop. The script found no such page and refused the answers for every lesson of the run.\n\n## Evolve when\n\nEach item is asked about in a call of its own.\n\n## Provenance\n\nlearned from #1246\n",
+    "draft_source": "context",
+    "sources": [
+      {
+        "tier": "short-term",
+        "path": "1246/evidence/by-hand-20270101-1253.md",
+        "start": 3,
+        "end": 3,
+        "fingerprint": "sha256:d3c3c38d26e55007da7e81484905774a8c229de2cd8a61f051fa0287c247fe41"
+      }
+    ],
+    "requested_by": "learn-work",
+    "requested_at": "2027-01-01T08:30:00Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2027-01-01T08:30:00Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}

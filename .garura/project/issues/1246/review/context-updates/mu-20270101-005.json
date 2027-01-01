@@ -1,0 +1,22 @@
+{
+  "update": {
+    "id": "mu-20270101-005",
+    "status": "applied",
+    "issue": 1246,
+    "missing": "A lesson of merged work for this project's context: A script that changes how it writes a record still reads the older form. Records that were kept are never rewritten.",
+    "target_tier": "project",
+    "target_path": "core/context/design/a-script-still-reads-the-older-form-of-a-record.md",
+    "draft": "---\nid: design/a-script-still-reads-the-older-form-of-a-record\ntitle: A script that changes how it writes a record still reads the older form. Records that were kept are never rewritten.\nconditions:\n  part: a script that changes the form of something kept with an issue or on the host\nevolve_when: A record carries the version of its form, and an update rewrites the older ones.\nprovenance: learned:1247\nseen_on: #1247, #1282\n---\n\n# A script that changes how it writes a record still reads the older form. Records that were kept are never rewritten.\n\n## Topic\n\nWhat happens to records that were written before their form changed.\n\n## Conditions\n\nAny change to what a script writes into an issue's folder, such as `approvals.md`, or into a comment on the host, and reads again later.\n\n## Recommendation\n\nGarura never rewrites what it kept. So the reader has to know both forms:\n\n1. **Find every reader first.** Search for the file's name and for the words the old form held, in all commands and the side panels, not only in the script you change.\n2. **Accept both forms in the comparison.** `is_same` in `core/components/commands/review-work/scripts/merge_findings.py` takes a finding for the same one when the kept text is the whole text or the text an older Garura cut, and the constant `SHORT` stays for that reason alone.\n3. **Look for the new form first, then the older one.** `recorded` in `core/components/commands/view-orchestrator/scripts/work_list.py` reads the features an approval names and, when there are none, the older name of a page of features.\n4. **Say in a comment that the line is for records of an older Garura,** so that nobody takes it out as unused.\n5. **Test with a record in the old form,** written out in the test, beside one in the new form.\n\nIn general: changing what is written is half of the work. What was written before is read for as long as the issue is there.\n\nThe code to follow, in `core/components/commands/review-work/scripts/merge_findings.py`:\n\n```\n        return f[\"file\"] == old.get(\"file\") and f.get(\"move\") == old.get(\"move\") and \\\n            (f.get(\"move\") == 2 or old[\"what\"] in (f[\"what\"], f[\"what\"][:SHORT]))\n```\n\n## Rationale\n\nFindings were no longer cut at 400 letters, and the approvals began to name each part. Both are compared with, or read from, records that were written before.\n\n## Evolve when\n\nA record carries the version of its form, and an update rewrites the older ones.\n\n## Provenance\n\nlearned from #1247\n",
+    "draft_source": "context",
+    "sources": [],
+    "requested_by": "learn-work",
+    "requested_at": "2027-01-01T08:30:01Z",
+    "decided_by": "kapilvirenahuja",
+    "reply": "yes",
+    "decided_at": "2027-01-01T08:30:01Z",
+    "applied_version": null,
+    "blocking": false,
+    "decided_in": "session"
+  },
+  "target_fingerprint_at_propose": null
+}
