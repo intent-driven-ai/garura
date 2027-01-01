@@ -51,7 +51,7 @@ run, and when it still fails the loop says `stop` with what fails (S16).
 ## Step 4: What is worth learning (S11, S19, S21)
 
 `python3 <C>/scripts/lessons.py judge --issue-dir <I>`, and the loop. It asks the context about each lesson, which compares it with
-what the project holds, its decision records and written standards too (S19). Say its `plain` line. With `nothing: true` nobody is asked anything:
+what the project holds, its decision records and written standards too (S19). Say its `plain` line; it names a lesson that nobody could judge, and the others go on. With `nothing: true` nobody is asked anything:
 `plain` holds every reason, also that there was nothing to learn from (S11). With no `--uat`, go to Step 8 (S21).
 
 ## Step 5: The sign-off words (S7)

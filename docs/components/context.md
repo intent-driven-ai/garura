@@ -94,6 +94,7 @@ Phoenix context holds these shelves:
 of date, already said here or in Phoenix context, seen on one issue only, or no lesson. It compares each lesson with the
 project's context, with Phoenix context, and with the project's accepted decision records and written standards, such as
 `docs/adr/` and `docs/standards/`: what one of those says is already said, and a lesson against one is new and says so.
+When it cannot judge one lesson, it says `not-judged` of that one with the reason, and the others keep their verdicts.
 The product model is not compared, because what the product does is no lesson. The lessons stand on five shelves:
 `standards`, `design`, `domain-knowledge`, `work-intelligence` (practices, which wait until a second issue shows them) and
 `templates`. The person reads of each what is learned, why it is this kind and why the project should learn it. Their plain yes at its stop is

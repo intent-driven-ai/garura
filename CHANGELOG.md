@@ -13,6 +13,7 @@
 - One yes to that page also confirms its features, and you can refuse one in the same reply, with your reason (#1283)
 
 **Fixed**
+- One lesson that the project knows already no longer stops a whole `/learn-work` run. When nobody can judge a lesson, the page names it and the others are learned (#1246)
 - `/fix-work` no longer refuses an analysis because the name of a script stands inside the name of its test (#1286)
 - The last page of `/specify-product` shows the change you approve, and no other part of the product (#1262)
 - A page of `/specify-product` that is shown again says in plain lines what is different, a line of a "Must not" list keeps its heading, and a correction no longer gets stuck (#1280)

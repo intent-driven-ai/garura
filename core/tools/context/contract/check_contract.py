@@ -406,7 +406,9 @@ def check_judged(request, response):
     """What the context tool says of each lesson (answer rule judged_lessons)."""
     problems, answers = [], response.get("answers", [])
     if [a["id"] for a in answers] != [x["id"] for x in request.get("lessons", [])]:
-        problems.append("not every lesson was judged, once and in order")
+        problems.append("not every lesson was answered, once and in order")
+    if answers and all(a["verdict"] == "not-judged" for a in answers):
+        problems.append("nobody judged any of the lessons, so the request is refused")
     for a in answers:
         if (a["says"] is not None) != (a["verdict"] in ("already-said", "out-of-date")):
             problems.append(f"{a['id']} is {a['verdict']}, and says is {'there' if a['says'] else 'missing'}")

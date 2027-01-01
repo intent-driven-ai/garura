@@ -631,6 +631,51 @@ class LearnWorkRun(unittest.TestCase):
         run_check.record_skip(p.run, "uat", "no sign-off was given")
         self.assertDone(p)
 
+    # --- one lesson that nobody can judge stops no other (#1246) ---------------------------------------
+
+    NOBODY = {"verdict": "already-said", "section": "A page nobody was shown", "why": "It is known."}
+
+    def test_defect_1246_a_lesson_nobody_could_judge_is_named_on_the_page_and_the_other_is_written(self):
+        for missed, plain, name in (("L2", "Worth learning: 1 lesson.", "The service reads the time of a visit from one clock"), ("L1", "Worth learning: 1 decision record.", LEARNING.rstrip("."))):
+            with self.subTest(missed):
+                p = self.project(verdicts=dict(SAID, **{missed: self.NOBODY}))
+                p.draft(p.started["prompt"])
+                out = p.judge()
+                self.assertEqual((out["next"], out["nothing"]), ("go-on", False), out)
+                self.assertTrue(out["plain"].startswith(plain), out["plain"])
+                self.assertIn(name, out["plain"])
+                p.last_page()
+                left = p.text(p.work + "/stop.md").split("## Not learned, and why")[1].split("\n## ")[0]
+                self.assertIn("nobody could judge it", left)
+                self.assertFalse(os.path.exists(p.work + "/will-write/%s.md" % missed))
+                p.lessons("write")
+                self.assertEqual(os.path.exists(self.PAGE), missed == "L2")
+                self.assertEqual(p.lessons("decisions")["next"], "go-on" if missed == "L2" else "start")
+                p.close()
+
+    def test_defect_1246_with_one_nobody_could_judge_and_none_worth_learning_it_does_not_say_there_was_nothing_to_learn(self):
+        p = self.project(verdicts={"L1": self.NOBODY, "L2": dict(NOT, why="It is easy to undo.")})
+        p.draft(p.started["prompt"])
+        out = p.judge()
+        self.assertTrue(out["nothing"])
+        self.assertTrue(out["plain"].startswith("Nothing is learned from #9."), out["plain"])
+        for part in (LEARNING.rstrip("."), "nobody could judge it", "It is easy to undo."):
+            self.assertIn(part, out["plain"])
+        self.assertIn("one lesson could not be judged", p.lessons("write")["plain"])
+        self.nothing_written(p)
+        p.record()
+        run_check.record_skip(p.run, "uat", "no sign-off was given")
+        self.assertDone(p)
+
+    def test_defect_1246_when_nobody_could_judge_any_the_run_stops_and_keeps_no_verdict(self):
+        p = self.project(verdicts={"L1": self.NOBODY, "L2": self.NOBODY})
+        p.draft(p.started["prompt"])
+        out = p.judge()
+        self.assertEqual((out["ok"], out["next"]), (False, "stop"))
+        self.assertIn("Nobody could say whether the lessons are worth learning, so nothing is learned", out["plain"])
+        self.assertFalse(os.path.exists(p.work + "/judged.json"))
+        self.nothing_written(p)
+
     def test_S21_when_the_person_wants_none_of_it_nothing_is_written_and_the_run_closes_as_done(self):
         p = self.project()
         p.draft(p.started["prompt"])

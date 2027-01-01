@@ -35,9 +35,10 @@ check    every lesson cites evidence the collector found, and not commits alone;
          an answer or a correction; each of the six kinds is accounted for; a run has at most 7 lessons; nothing names a person, a
          secret, the hidden eval or the global context (S2, S4).
 judge    this script decides nothing itself. The context tool says of each lesson, a choice for a decision record too: new, out-of-date,
-         already-said, seen-once or not-a-lesson (<W>/judged.json). It compares them with the context, and with the decision records and the
+         already-said, seen-once, not-a-lesson or not-judged (<W>/judged.json). It compares them with the context, and with the decision records and the
          written standards of the project, whose folders this script names. Then <W>/outcome.json says what was taken, and `nothing` is
-         true, with every reason in `plain`, when nothing was (S19, S21).
+         true, with every reason in `plain`, when nothing was (S19, S21). A lesson nobody could judge stops no other: `plain` and the page
+         name it, and it is not written. When none could be judged, the run stops.
 write    nothing is written unless the answer run_check.py recorded at the stop is a plain yes, or the stop is off (S8): turning the
          setting off is the person's standing yes, and the update says so. Each lesson the tool took becomes one context update through the
          tool (`propose`, `decide`, `apply`): a new one on its shelf, core/context/<shelf>/<slug>.md, and an outdated one as the page it
@@ -95,6 +96,7 @@ MOST_LESSONS = 7  # of one run, those for a decision record too; what is found b
 TAKEN = ("new", "out-of-date")
 WILL_WRITE = "will-write"  # in <W>: for each thing the yes writes, the file the page links with all of it
 SAID = "already-said"
+NOT_JUDGED = "not-judged"  # the context tool's word for a lesson nobody could judge: it is not written, and a person reads which one it is
 RULE = re.compile(r"^\s*When\b.+?,.+\bbecause\b.+\S", re.I | re.S)
 LESSON_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*")  # it names a file of the run and stands in a heading of the page
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -821,7 +823,7 @@ def record(a):
     lines = ["# learn-work run, %s" % a.time, "",
              "Issues: %s. Pull requests: %s." % (", ".join(issue_id.shown(i) for i in inp.get("issues") or []) or "none",
                                                  ", ".join("#%s" % p["number"] for p in inp.get("pull_requests") or []) or "none"),
-             "Stop: human.learn-work %s (%s)." % (a.stop, "skipped" if a.stop == "off" else "nobody was asked, because nothing was worth learning" if outcome.get("nothing")
+             "Stop: human.learn-work %s (%s)." % (a.stop, "skipped" if a.stop == "off" else "nobody was asked, because %s" % why_nothing(outcome) if outcome.get("nothing")
                                                   else "the person replied: \"%s\"" % (a.reply or "")), "",
              "## What it read", "", "%d facts. %s" % (len(known), inp.get("read") or "")]
     lines += ["- %s" % p for p in inp.get("problems") or []]
@@ -948,13 +950,21 @@ def judge(issue_dir, manifest=None):
     taken = [a for a in judged["answers"] if a["verdict"] in TAKEN]
     records = sum(a["shelf"] == "decision" for a in taken)
     lessons = len(taken) - records
-    out = {"nothing": not taken, "turned_down": False, "context": lessons > 0, "decisions": records > 0}
-    if out["nothing"]:
-        out["plain"] = "There is nothing to learn from %s. %s" % (", ".join(issue_id.shown(i) for i in inp.get("issues") or []),
-                                                                  " ".join(line for _, line in not_taken(data, judged)) or inp.get("plain") or "The work showed nothing that the next builder here has to be told.")
+    left = not_taken(data, judged)
+    unjudged = [line for v, line in left if v == NOT_JUDGED]
+    out = {"nothing": not taken, "turned_down": False, "context": lessons > 0, "decisions": records > 0, "not_judged": len(unjudged)}
+    if out["nothing"]:  # with one that nobody could judge, nobody can say that there was nothing to learn
+        out["plain"] = "%s from %s. %s" % ("Nothing is learned" if unjudged else "There is nothing to learn", ", ".join(issue_id.shown(i) for i in inp.get("issues") or []),
+                                           " ".join(line for _, line in left) or inp.get("plain") or "The work showed nothing that the next builder here has to be told.")
     keep(issue_dir, "outcome.json", out)
-    return {"ok": True, "next": "go-on", "nothing": out["nothing"], "plain": out.get("plain") or "Worth learning: %s." % ", ".join(
-        counted(n, what) for n, what in ((lessons, "lesson"), (records, "decision record")) if n)}
+    return {"ok": True, "next": "go-on", "nothing": out["nothing"], "plain": out.get("plain") or " ".join(["Worth learning: %s." % ", ".join(
+        counted(n, what) for n, what in ((lessons, "lesson"), (records, "decision record")) if n)] + unjudged)}
+
+
+def why_nothing(outcome):
+    """Why a run that took nothing wrote nothing, in a few words."""
+    return "one lesson could not be judged, and no other was worth learning" if outcome.get("not_judged") == 1 else \
+        "%d lessons could not be judged, and no other was worth learning" % outcome["not_judged"] if outcome.get("not_judged") else "nothing was worth learning"
 
 
 def counted(n, what):
@@ -974,7 +984,7 @@ def name_of(lesson):
 
 
 def not_taken(data, judged):
-    """(the verdict, a line with the context tool's reason) for each lesson it did not take."""
+    """(the verdict, a line with the context tool's reason) for each lesson it did not take, first those nobody could judge."""
     out = []
     for l in data.get("lessons") or []:
         a = verdict_of(judged, l["id"])
@@ -982,8 +992,9 @@ def not_taken(data, judged):
             continue
         where = " It stands in %s, \"%s\"." % (place_of(a["says"]), a["says"]["subject"]) if a.get("says") else ""
         moved = " %s" % moved_words(l, a) if a.get("moved") else ""
-        out.append((a["verdict"], "\"%s\": %s%s%s" % (name_of(l).rstrip("."), a["why"].rstrip(".") + ".", moved, where)))
-    return out
+        unjudged = "nobody could judge it. " if a["verdict"] == NOT_JUDGED else ""
+        out.append((a["verdict"], "\"%s\": %s%s%s%s" % (name_of(l).rstrip("."), unjudged, a["why"].rstrip(".") + ".", moved, where)))
+    return sorted(out, key=lambda x: x[0] != NOT_JUDGED)
 
 
 def turned_down(issue_dir, reply):
@@ -999,7 +1010,7 @@ def turned_down(issue_dir, reply):
 
 def refused_down(issue_dir):
     outcome = read_json(file_in(issue_dir, "outcome.json"), {}) or {}
-    return {"ok": True, "next": "go-on", "plain": "Nothing is written: %s." % ("the person turned it down" if outcome.get("turned_down") else "nothing was worth learning")} \
+    return {"ok": True, "next": "go-on", "plain": "Nothing is written: %s." % ("the person turned it down" if outcome.get("turned_down") else why_nothing(outcome))} \
         if outcome.get("turned_down") or outcome.get("nothing") else None
 
 
