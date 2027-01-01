@@ -13,7 +13,6 @@
       ".claude/agents/delivery-lead.md",
       ".claude/agents/eval-engineer.md",
       ".claude/agents/fresh-eyes-reviewer.md",
-      ".claude/agents/lessons-analyst.md",
       ".claude/agents/performance-auditor.md",
       ".claude/agents/product-manager.md",
       ".claude/agents/security-auditor.md",
@@ -52,7 +51,7 @@
       ".claude/skills/_shared"
     ],
     "counts": {
-      "agents": 16,
+      "agents": 15,
       "skills": 15,
       "commands": 12,
       "panels": 1
@@ -75,7 +74,6 @@
       ".claude/agents/delivery-lead.md": "agent",
       ".claude/agents/eval-engineer.md": "agent",
       ".claude/agents/fresh-eyes-reviewer.md": "agent",
-      ".claude/agents/lessons-analyst.md": "agent",
       ".claude/agents/performance-auditor.md": "agent",
       ".claude/agents/product-manager.md": "agent",
       ".claude/agents/security-auditor.md": "agent",
@@ -145,6 +143,8 @@
       }
     },
     "tools_gitignore": ".garura/core/tools/.gitignore",
-    "retired": []
+    "retired": [
+      ".claude/agents/lessons-analyst.md"
+    ]
   }
 }
