@@ -487,12 +487,13 @@ def strings_of(value):
     return [t for v in value for t in strings_of(v)] if isinstance(value, list) else [str(value)] if value is not None else []
 
 
-def hand_over(run, state, what, who):
+def hand_over(run, state, what, who, job=None):
     """Write the file an agent is started with, and return its path. Words that name a file the lead may not open are refused:
-    the agent would open it (Wrong)."""
+    the agent would open it (Wrong). What it may open hangs on the `job` it is started for; the lead's first one when left out."""
     import agent_brief
-    role = lead_of(run.manifest())["role"]
-    limits = agent_brief.Limits(role, agent_brief.read_limits(), run.root)
+    lead = lead_of(run.manifest())
+    role = lead["role"]
+    limits = agent_brief.Limits(role, agent_brief.read_limits(), run.root, job=job or lead["job"])
     refused = agent_brief.refusals(limits, [], strings_of(what))
     if refused:
         path = refused[0]["what"]
@@ -635,7 +636,7 @@ def start_after_answers(run, state):
 
 
 def start_to_fix(run, state, problems, who):
-    path = hand_over(run, state, {"problems": problems}, who)
+    path = hand_over(run, state, {"problems": problems}, who, FIX)
     return start(run, FIX, "`%s` names what is wrong, as %s found it: every point, at once. Put all of them right in one pass, each in the file it stands in, and "
                  "change nothing else. A point "
                  "you do not agree with stays as it is: say so in `notes`. Hand in `done` with only what this round adds: new decisions, new points for a person in `ask`, "

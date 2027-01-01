@@ -553,7 +553,10 @@ class Collector:
             for name in sorted(names):
                 path = os.path.relpath(os.path.join(folder, name), self.repo).replace(os.sep, "/")
                 if name.endswith(".md") and RECORDS.search(path[len(home) + 1:]) and not re.search(r"(^|/)eval/", path) and not secret_check.why(path):
-                    self.words("record", issue, path, self.read(path) or "", path, 1)
+                    try:
+                        self.words("record", issue, path, self.read(path) or "", path, 1)
+                    except ValueError:  # it is no text
+                        self.problems.append("%s, a decision record kept with %s, could not be read as text." % (name, issue_id.shown(issue)))
 
     def unanswered(self, issue):
         folder = os.path.join(self.repo, places.path("asked", issue_dir=os.path.join(ISSUES, str(issue))))
@@ -758,7 +761,8 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
         for i in named_issues:
             mine, his = c.commits_of_issue(i), c.prs_of_issue(i)
             if mine and all(named(x, c.ids)[2] == i for x in mine) and not his and c.is_request(i):
-                continue  # one counter for both: this number is a pull request's, and the work is another issue's
+                c.problems.append("%s is the number of a pull request here, and no issue, so it is passed over." % issue_id.shown(i))
+                continue
             found += [x for x in mine if x["sha"] not in {y["sha"] for y in found}]
             tried.update(dict.fromkeys(his, True))
             of_pr.update(dict.fromkeys(his, i))
@@ -784,9 +788,9 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     read = {p["number"] for p in pulls}
     missing = [n for n, sure in tried.items() if sure and n not in read]
     if missing and pulls:
-        c.problems.append("Pull requests %s could not be read, so no verdict from them is here." % some(missing, tried))
+        c.problems.append("Pull requests %s could not be read, so what a person accepted in their reviews is not here for the sign-off." % some(missing, tried))
     elif not pulls:
-        c.problems.append("No pull request could be read%s, so no review verdict from one is here; the commits come from git."
+        c.problems.append("No pull request could be read%s, so what a person accepted in a review is not here for the sign-off; the commits come from git."
                           % (" (%s)" % c.unread if c.unread else ""))
     for x in found:  # a number that stands alone and is a pull request is no issue
         x["issues"] = [i for i in x.get("issues", [x["issue"]]) if i and (i not in read or i == issue or i in (named_issues or ()))]
@@ -797,7 +801,7 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     newest = [x["issue"] for x in found if x["issue"]] or [p["issue"] for p in sorted(pulls, key=lambda p: -p["number"]) if p["issue"]]
     home = issue if issue else newest[0] if newest else None
     kept = [i for i in named_issues or () if os.path.isdir(os.path.join(repo, ISSUES, str(i)))]  # notes alone are something to learn from
-    home = home or (kept[-1] if kept else None)
+    home = home or max(kept, key=issue_id.order, default=None)
     if home is None and named_issues:
         raise CannotRead("nothing landed for any of those issues")
     if home is None:

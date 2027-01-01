@@ -56,7 +56,7 @@ Then read the rest of the evidence, the short-term context of the issue, for the
 - **Repeats and causes** — a fix that came back; a fix-work run's cause and why it was not caught earlier.
 - **Asked and corrected** — a question with its answer (`question`, `answer`), one that nothing answered (`unanswered`), and what a person
   said was wrong (`correction`) or was decided in work done by hand (`decision`).
-- **Set-up, left alone, left open** — a "To set up" item, and work someone saw and did not do.
+- **Left alone, left open** — work someone saw and did not do.
 
 A `commit` only says which code landed: a lesson never rests on commits alone. A README or a page of the docs is no source, and is not
 among the facts. What somebody wrote on a pull request, and a verdict on the work, are none either. A fact with no evidence item is not a fact

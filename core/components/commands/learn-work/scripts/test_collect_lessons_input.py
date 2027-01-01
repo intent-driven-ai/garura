@@ -216,7 +216,10 @@ class TestCollect(unittest.TestCase):
         fake = Fake({"17": self.pr()})
         self.collect(fake, "--issue", "42")
         for c in fake.calls:
-            self.assertIn(c[1:3], (["pr", "view"], ["pr", "list"]), c)
+            if c[1] == "api":  # the remarks at a line: a read of the API, which sends nothing
+                self.assertFalse([a for a in c if re.match(r"(-X|--method|-f|-F|--field|--raw-field|--input)", a)], c)
+            else:
+                self.assertIn(c[1:3], (["pr", "view"], ["pr", "list"]), c)
 
     def test_nothing_that_was_written_on_the_pull_request_is_a_fact(self):
         pr = self.pr()
@@ -410,12 +413,17 @@ class TestWithoutPullRequests(unittest.TestCase):
         _, data, _ = self.collect(Fake({"53": raw}), "--issues", "42,53")
         self.assertEqual(data["issues"], [42])
         self.assertNotIn("chore: dust (#53)", self.subjects(data))
+        self.assertTrue(any("#53 is the number of a pull request" in p for p in data["problems"]), data["problems"])
 
     def test_a_range_that_names_no_issues_says_how_to_write_one(self):
         for typed in ("soon", "44-42", "PAY-7..ABC-9", "1-5000"):
             code, _, line = self.collect(Fake({}), "--issues", typed)
             self.assertEqual((code, line["ok"]), (2, False), typed)
             self.assertIn("12-15,18", line["plain"])
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+        os.chdir(self.root)  # what an issue is called is read from the settings of the folder at hand
+        self.write(".garura/core/config.yaml", "tracker:\n  platform: local\n  issues: jira\njira:\n  project: PAY\n")
         self.assertEqual(cli.parse_issues("PAY-7..PAY-9,PAY-12"), ["PAY-7", "PAY-8", "PAY-9", "PAY-12"])
 
     def test_the_scope_of_a_range_of_issues_is_what_the_tech_lead_collects_from(self):
@@ -426,6 +434,20 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual(json.loads(buf.getvalue())["issues"], [42, 43])
         _, data, _ = self.collect(Fake({}), "--from-scope", scope)
         self.assertEqual((data["issues"], len(self.subjects(data))), ([42, 43], 4))
+
+    def test_what_a_person_gave_or_a_record_says_of_the_hidden_eval_is_no_fact(self):
+        names_it = "HIDDENWORDS .garura/project/issues/42/evidence/eval/fn-book.feature expects a refusal.\n"
+        self.write(self.ISSUE + "context/sources/brief.md", "KEPTWORDS patients move a visit themselves.\n\n" + names_it)
+        self.write(self.ISSUE + "context/decisions/003-clock.md", "# ADR 003\n\nKEPTRECORD read one clock.\n")
+        self.write(self.ISSUE + "context/decisions/004-refusal.md", "# ADR 004\n\n" + names_it)
+        with open(os.path.join(self.root, self.ISSUE, "context/decisions/005-old.md"), "wb") as fh:
+            fh.write(b"# ADR 005\n\ncaf\xe9\n")
+        _, data, line = self.collect(Fake({}), "--issue", "42")
+        said = json.dumps(data["evidence"])
+        for words in ("KEPTWORDS", "KEPTRECORD"):
+            self.assertIn(words, said)
+        self.assertNotIn("HIDDENWORDS", said)
+        self.assertTrue(any("005-old.md" in p for p in line["problems"]), line["problems"])  # one file that is no text stops nothing
 
     def test_a_decision_record_kept_with_the_issue_is_a_fact(self):
         self.write(self.ISSUE + "context/decisions/003-clock.md", "# ADR 003\n\nRECORDWORDS read one clock.\n")

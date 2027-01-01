@@ -79,7 +79,7 @@ agents:
     never: [eval, run-records, working-files, conversation, author-words]
     jobs:  # of /learn-work: what happened, the notes of the issue too, reaches it as the facts a script collected, never as run records
       lessons:
-        never: [eval, run-records, working-files, conversation]
+        never: [eval, run-records, working-files, conversation, author-words]
         may_open:
           - "<issues>/*/<context>/learn-work/scope.json"
           - "<issues>/*/<context>/learn-work/lessons-input.json"
@@ -95,7 +95,7 @@ agents:
           - "<issues>/*/<context>/learn-work/left-out.md"
           - "<issues>/*/<context>/learn-work/lessons.json"
       records:
-        never: [eval, run-records, working-files, conversation]
+        never: [eval, run-records, working-files, conversation, author-words]
         may_open:
           - "<issues>/*/<context>/learn-work/scope.json"
           - "<issues>/*/<context>/learn-work/lessons-input.json"

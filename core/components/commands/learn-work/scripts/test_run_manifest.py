@@ -193,6 +193,7 @@ class LearnWorkRun(unittest.TestCase):
 
     MONEY = "def shown(cents):\n    return '%d.%02d' % divmod(cents, 100)\n"
     PATTERNS = {"standards": ("a new coding standard", "Amounts of money are whole numbers of cents.", "Shops everywhere keep money in its smallest unit."),
+                "templates": ("a new shape", "A price list comes back as one line for each product.", "It is the shape something is written in."),
                 "design": ("a new pattern", "Every page shows a price with `shown`.", "Only this project has that function.")}
 
     def taught(self, p, shelf):
@@ -209,7 +210,7 @@ class LearnWorkRun(unittest.TestCase):
     def what_the_project_says(self, work):
         """What a later lookup of another issue is told from the project's context, by the search that needs no model."""
         out = subprocess.run([sys.executable, lessons_py.gather.TOOL, "ask", "--issue", "10", "--role", ROLE, "--search", "quick", "--work", work, "--project", "a clinic's booking service",
-                              "--want", "technical-standards,engineering-practices"], capture_output=True, text=True)
+                              "--want", "technical-standards,engineering-practices,templates"], capture_output=True, text=True)
         return json.loads(out.stdout)["sections"]
 
     def learned(self, shelf):
@@ -763,6 +764,18 @@ class LearnWorkRun(unittest.TestCase):
         self.assertIn("Nobody could say whether the lessons are worth learning, so nothing is learned", out["plain"])
         self.assertFalse(os.path.exists(p.work + "/judged.json"))
         self.nothing_written(p)
+
+    def test_a_lesson_that_was_moved_and_is_not_learned_says_why_it_was_moved(self):
+        moved = "Only this project reads its dates this way."
+        p = self.ready(self.project(verdicts=dict(SAID, L1=dict(NOT, shelf="design", shelf_why=moved))))
+        left = p.cli("page")[1]["show"].split("## Not learned, and why\n", 1)[1]
+        self.assertIn("%s It was drafted as a standard, and it is a design." % moved, left)
+
+    def test_defect_lessons_that_cannot_be_read_go_to_one_new_tech_lead(self):
+        """The error names the run's own file, which the tech lead may open in this job and in no job of /design-tech."""
+        p = self.project()
+        out = p.draft(p.started["prompt"], lessons="{ this is no JSON")
+        self.assertEqual((out.get("next"), out.get("agent")), ("start", ROLE), out)
 
     def test_when_the_person_wants_none_of_it_nothing_is_written_and_the_run_closes_as_done(self):
         p = self.project()

@@ -172,7 +172,8 @@ def answer_for(engine, finder, lesson, said, called, shown):
     if verdict in ("already-said", "out-of-date") and not section:
         return not_judged(lesson, "The judge said that %s, and named no page that it was shown for this lesson." % (
             "the lesson is known already" if verdict == "already-said" else "a page is out of date"))
-    if verdict == "out-of-date" and len(found) > 1:  # the yes would replace its words, so nobody guesses which
+    if verdict == "out-of-date" and len(sections_named(said.get("section"), called, called)) > 1:  # the yes would replace its words, so nobody guesses which: not
+        # between two parts shown for this lesson, and not when another lesson was shown a part of that title too
         return not_judged(lesson, f"The judge said that \"{section['subject']}\" is out of date, and more than one part goes by that title.")
     if verdict == "out-of-date" and section["source"].get("home") in library.OF_RECORDS:
         verdict, why = "new", f"It goes against an accepted decision record, so a new record has to replace that one. {why}"

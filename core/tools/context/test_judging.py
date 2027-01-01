@@ -123,8 +123,11 @@ class Judging(Asking):
         self.held()
         fake = Judge(L1=verdict("new"))
         self.judge(fake, [tokens])
-        places = re.findall(r"(?m)^\[S\d+\] ([^|]+) \|", fake.prompt)
-        self.assertEqual(set(places), {"this-project"}, fake.prompt)
+        self.assertIn("Prices", fake.prompt.split("<lessons>")[0])
+        for words in ("Identity and claims", "Sign-in", "Java backend"):  # pages of the Phoenix context these tests have
+            self.assertNotIn(words, fake.prompt)
+        answers = self.judge(Judge(L1=verdict("already-said", lambda _: "Identity and claims"), L2=verdict("new")), [tokens, ZONE])["answers"]
+        self.assertEqual([a["verdict"] for a in answers], ["not-judged", "new"])
         self.assertNotIn("phoenix", judging.JUDGE.lower())
 
     def test_a_practice_that_one_issue_showed_is_new_at_once_and_judging_writes_nothing(self):
@@ -269,6 +272,21 @@ class Judging(Asking):
         ride = {"id": "L2", "shelf": "domain-knowledge", "title": "A courier rides a bicycle", "rule": "When a courier rides, count the bicycle, because the town is small.", "seen_on": [7]}
         answers = self.judge(Judge(L1=verdict("already-said", lambda _: "Couriers"), L2=verdict("already-said", lambda _: "Couriers")), [PRICE, ride])["answers"]
         self.assertEqual([a["verdict"] for a in answers], ["not-judged", "already-said"])
+
+    def test_defect_1246_an_outdated_page_is_not_guessed_when_another_lesson_was_shown_one_of_that_title(self):
+        called = {"S1": {"subject": "Orders", "heading": "Recommendation", "source": {"tier": "project"}}, "S2": {"subject": "Orders", "heading": "Rationale", "source": {"tier": "project"}}}
+        a = judging.answer_for(None, None, PRICE, {"verdict": "out-of-date", "section": "Orders", "why": "It changed."}, called, ["S1"])
+        self.assertEqual((a["verdict"], a["says"]), ("not-judged", None))
+
+    def test_defect_1246_the_model_is_asked_once_also_when_a_lesson_could_not_be_judged(self):
+        asked = []
+
+        def model(*a, **k):
+            asked.append(1)
+            return Judge(L1=verdict("new"))(*a, **k)
+        with mock.patch.object(local_finder, "ask_model", model):
+            self.ask("judge", {"issue": 7, "work": "w", "project": "p", "lessons": [PRICE, ZONE]})
+        self.assertEqual(len(asked), 1)
 
     def test_defect_1246_when_no_lesson_can_be_judged_the_request_is_refused_as_before(self):
         fake = Judge(L1=verdict("already-said", lambda _: "Coupons"))

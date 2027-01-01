@@ -119,8 +119,8 @@ The project's context learns the patterns, the standards and whatever else it ca
 - Acceptance criteria:
 
   **The project's context learned what there was to learn**
-  - Given a new function that follows a new coding standard or a new pattern, when /learn-work has run and the person has said yes, then that standard or pattern is in the project's context, in the right category [148] (not proven by a test)
-  - Given another function with the same pattern, when /learn-work runs again, then there is nothing to learn, and it says so [149] (not proven by a test)
+  - Given a new function that follows a new coding standard or a new pattern, when /learn-work has run and the person has said yes, then that standard or pattern is in the project's context, in the right category [148] (proven by [157])
+  - Given another function with the same pattern, when /learn-work runs again, then there is nothing to learn, and it says so [149] (proven by [158])
   - Must never: the work holds something to learn, and /learn-work does not find it [150] (not proven by a test)
   - Must never: a learning or a fact is put in the wrong category [150] (not proven by a test)
 
@@ -150,9 +150,9 @@ The project's context learns the patterns, the standards and whatever else it ca
 - [17] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:237-241
 - [18] person: statement-2026-12-17-c10.md:1
 - [19] history: garura:21e120780cba8fbee003d39a531bf6346a76429c:core/components/commands/learn-work/reference/ice.md:38
-- [20] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:175-194
+- [20] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:151-166
 - [21] code: garura:core/components/commands/learn-work/scripts/collect_lessons_input.py:446-455
-- [22] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:168-173
+- [22] test: garura:core/components/commands/learn-work/scripts/test_record_uat.py:33-36
 - [27] test: garura:core/components/commands/learn-work/scripts/test_collect_lessons_input.py:221-227
 - [28] code: garura:core/components/commands/learn-work/scripts/collect_lessons_input.py:59
 - [29] person: Q5
@@ -257,3 +257,5 @@ The project's context learns the patterns, the standards and whatever else it ca
 - [154] person: approved-ice-2027-01-01.md:17
 - [155] person: Q76
 - [156] person: Q77
+- [157] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:235-240
+- [158] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:242-271
