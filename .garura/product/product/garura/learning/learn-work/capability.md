@@ -30,7 +30,7 @@ A script collects what happened, the tech lead drafts lessons citing it, scripts
 |Write the lessons|product|the lessons, the yes|pages written, or updates waiting|the tool refuses one: no message, because the tool's words are shown|
 |Draft the decision records|tech lead|each record's brief|records, proposed|none|
 |Record the sign-off|person|their words, who, what was checked|one comment on the issue|no sign-off: "the words hold no sign-off"; a hedge: "it is not a sign-off"; a no: "the words say the work is not signed off"; nothing checked: "does not say what was checked"; no one: "names no person"; verdict not a pass: "sign off despite it"; tracker refused: no message, because the tracker's words are shown|
-|Close the learning run|product|the evidence setting|the run record|its check fails: no message, because the run closes as incomplete|
+|Close the learning run|product|the issues of the run, the evidence setting|the run record, and the mark in the folder of each issue of the run [33]|its check fails: no message, because the run closes as incomplete, and its mark is left all the same [34]|
 
 Messages shortened from the code, except two. The design of 2026-12-31 refuses a lesson with a point missing, and one whose learning is too long, and gives no message for either [20]. The two messages in the table only name what is wrong.
 
@@ -67,3 +67,5 @@ Messages shortened from the code, except two. The design of 2026-12-31 refuses a
 - [30] history: garura:21e120780cba8fbee003d39a531bf6346a76429c:core/components/commands/learn-work/scripts/lessons.py:145-153
 - [31] person: Q75
 - [32] person: Q76
+- [33] person: statement-2027-01-01-2.md:13, 22
+- [34] person: Q81

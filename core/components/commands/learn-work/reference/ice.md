@@ -29,7 +29,7 @@ What it reads, in this order:
 2. The issue's short-term context. The work, the evidence and any ADR made for the issue are kept there.
 3. The project context. It shows what the project already knows, so that the tech lead can find the gaps.
 
-What it writes: the lessons in the project context, proposed decision records, one UAT comment on the issue, and its own run record.
+What it writes: the lessons in the project context, proposed decision records, one UAT comment on the issue, its own run record, and its mark in the folder of each issue it learned from.
 
 ## Expectation
 
@@ -37,3 +37,4 @@ We expect `/learn-work` to find facts in the work just done that are not in the 
 
 - Scenario: S1 — we create a new function that follows a new coding standard or a new pattern. When `/learn-work` has run and the person has said yes, that standard or pattern is in the project context, in the right category. If it is not, `/learn-work` has failed.
 - Scenario: S2 — we then write another function with the same pattern and run `/learn-work` again. There is nothing to learn, and it says so.
+- Scenario: S3 — we run `/learn-work` over several issues, and it finishes: the lessons were written, there was nothing to learn, or the person turned them down. Each of those issues then counts as learned from. A run that stopped before that leaves every issue as it was.

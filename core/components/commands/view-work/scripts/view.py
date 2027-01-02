@@ -45,6 +45,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
 import issue_id  # noqa: E402
 import keep_note  # noqa: E402
+import learned  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
 import review_record as rr  # noqa: E402
@@ -401,14 +402,15 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
             qa = m.group(1).lower() if m else qa
     unguarded = rr.guard_off(pr["comments"] if pr else (), config)
     given = approvals.read(text=repo.file("%s/%s" % (folder, approvals.FILE)) or (repo.file("%s/%s" % (folder, approvals.FILE), ref) if ref else None) or "")
-    # at evidence off learn-work leaves no run record: the yes a person gave it says that it was done
-    signed = any(a["command"].lstrip("/") == "learn-work" for a in given)
+    # the mark /learn-work leaves in each issue of its run, here or on the branch; a yes given there is not enough, since the run can still stop
+    mark = learned.path(repo.root, folder)
+    is_learned = repo.file(mark) is not None or ref is not None and repo.file(mark, ref) is not None
     folder_of_fix = os.path.join(repo.root, where.mine(os.path.join(places.path("context", repo.root, issue_dir=folder), "fix-work"), repo.root, here))
     fix = plan is None and ((where.record(repo.place)["branch"] if repo.place else branch) or "").startswith("fix/") and (
         "fix-work" in runs or os.path.isfile(os.path.join(folder_of_fix, "analysis.json")))
     facts = {"has_plan": plan is not None, "fix": fix, "open_tasks": sum(1 for t in tasks if not t["done"]),
              "pr": None if pr is None else {k: pr.get(k) for k in ("number", "state", "review", "url", "to_fix")},
-             "validate": qa, "not_checked": left_out, "learned": "learn-work" in runs or signed}
+             "validate": qa, "not_checked": left_out, "learned": is_learned}
     command, reason, row = next_command(facts)
     plan_back = where.mine("%s/%s" % (folder, rollback.FILE), repo.root, here)
     questions = open_questions(repo.file(places.path("context", repo.root, issue_dir=folder) + "/grounding-questions.md") or "", plan or "")

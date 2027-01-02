@@ -253,7 +253,8 @@ class Issues(unittest.TestCase):
     def test_latest_gives_what_is_open_and_what_was_finished_newest_first(self):
         run, seen = runner([ok([{"number": 9, "title": "Open", "state": "OPEN", "labels": [], "body": "b", "url": "u"}]),
                             ok([{"number": 5, "title": "Fixed", "closedAt": "2026-12-20T10:00:00Z", "stateReason": "COMPLETED", "body": "Serves: clinic fn-a"},
-                                {"number": 6, "title": "Not wanted", "closedAt": "2026-12-21T10:00:00Z", "stateReason": "NOT_PLANNED"}]),
+                                {"number": 6, "title": "Not wanted", "closedAt": "2026-12-21T10:00:00Z", "stateReason": "NOT_PLANNED"},
+                                {"number": 8, "title": "Said twice", "closedAt": "2026-12-21T11:00:00Z", "stateReason": "DUPLICATE"}]),
                             ok([{"number": 7, "title": "fix: it (#5)", "mergedAt": "2026-12-20T09:00:00Z", "body": "Closes #4. See #3."}])])
         found = tracker.Tracker(GITHUB, run=run).latest()
         self.assertEqual([i["number"] for i in found["open"]], [9])

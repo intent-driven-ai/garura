@@ -15,16 +15,16 @@ const REPORTED = 7
 const DONE = 7
 const SCRIPT = 'view-orchestrator/scripts/work_list.py'
 const EMPTY: Board = {
-  now: [], idle: [], groups: [], unjudged: [], later: [], done: [], reported: [], drift: [], notes: [], hasModel: false, isOwnOrder: false,
+  now: [], idle: [], groups: [], unjudged: [], later: [], done: [], reported: [], drift: [], driftSays: '', notes: [], hasModel: false, isOwnOrder: false,
 }
-const board = atom({ plugin: 'garura-panels', key: 'board' } as const, EMPTY, { shape: 'board-1' })
+const board = atom({ plugin: 'garura-panels', key: 'board' } as const, EMPTY, { shape: 'board-2' })
 /** The piece of work that is open on the panel, by its key; '' is the whole board. */
 const open = atom({ plugin: 'garura-panels', key: 'open' } as const, '', { shape: 'open-1' })
 
 type Session = { id?: string; pid?: number; sessionId: string; cwd?: string; name?: string; status?: string; state?: string; startedAt?: number }
 type Issue = { number: number | string; title: string; hurts: string | null; serves: string[]; says: string[] }
 /** What the script found in the tracker and the model, once a minute. */
-type Minute = { ok: boolean; open: Issue[]; done: { number: number | string; title: string; is_part?: boolean }[]; drift: string[]; notes: string[]; code?: string[] }
+type Minute = { ok: boolean; open: Issue[]; done: { number: number | string; title: string }[]; drift: { number: number | string; title: string | null }[]; drift_says?: string; notes: string[]; code?: string[] }
 
 let place: Place | undefined
 let minute: Minute | undefined
@@ -90,7 +90,7 @@ async function look($: EngineInterface): Promise<Board> {
   const parts = await modelNow($, list)
   const issues = new Map((minute?.open ?? []).map(one => [String(one.number), one]))
   // its own lists: what is kept in the state cannot be written to
-  const got: Board = { ...EMPTY, now: [], idle: [], isOwnOrder: list.order === 'project', hasModel: parts.size > 0, drift: minute?.drift ?? [], notes: [...(minute?.notes ?? [])] }
+  const got: Board = { ...EMPTY, now: [], idle: [], isOwnOrder: list.order === 'project', hasModel: parts.size > 0, drift: (minute?.drift ?? []).map(one => `${one.title ? short(one.title, 60) : 'Its title was not read'} (${shownId(one.number)})`), driftSays: minute?.drift_says ?? '', notes: [...(minute?.notes ?? [])] }
   if (isAnothers && got.notes.length === 0) got.notes.push(`The list of this folder's name is of another project, ${kept.project}, so it is not shown.`)
 
   /** The person's words, or the title of the model's intent that says the same: one intent, and never two of it. */
@@ -137,7 +137,6 @@ async function look($: EngineInterface): Promise<Board> {
     else got.now[at_] = { ...(urgent.indexOf(one.stands) < urgent.indexOf(other.stands) ? one : other), ...bothOf(other, one), session: `${other.session}" and "${one.session}`, reviews: [...(other.reviews ?? []), ...(one.reviews ?? [])] }
   }
 
-  const finished: string[] = []
   const under = new Map(Object.entries(list.under ?? {}).map(([child, parent]) => [child, String(parent)]))
   // what waits for other work, and what other work waits for, has not landed either
   const inList = new Set([...[...strings(list.next), ...strings(list.later)].map(idIn), ...under.keys(), ...under.values()])
@@ -153,10 +152,7 @@ async function look($: EngineInterface): Promise<Board> {
     const has = numbers.length > 0 ? numbers : [String(list.sessions?.[called] ?? '')]
     const kept = one.id ? parse(await read($, `${at.profile}/jobs/${one.id}/state.json`)) : undefined
     const says = String(kept?.needs ?? kept?.detail ?? '')
-    if (one.state === 'done' && one.pid === undefined && !has.some(isOwed)) {
-      finished.push(called)
-      continue
-    }
+    if (one.state === 'done' && one.pid === undefined && !has.some(isOwed)) continue
     const reviews = await reviewsOf($, one, kept)
     for (const issue of has) {
       const own_ = codeOf(called)
@@ -233,9 +229,7 @@ async function look($: EngineInterface): Promise<Board> {
   got.unjudged = free.filter(one => !got.groups.some(group => group.pieces.some(other => other.key === one.key)))
   got.later = later.filter(one => !isNested(one)).map(one => ({ ...one, needs: needsOf(one) }))
 
-  const landed = (minute?.done ?? []).map(one => `${one.is_part ? 'part of ' : ''}${short(list.names?.[one.number] ?? one.title, 60)} (${shownId(one.number)})`)
-  const known = new Set((minute?.done ?? []).map(one => String(one.number)))
-  got.done = [...landed, ...finished.filter(called => !idsIn(called).some(issue => known.has(issue)))].slice(0, DONE)
+  got.done = (minute?.done ?? []).map(one => `${short(list.names?.[one.number] ?? one.title, 60)} (${shownId(one.number)})`).slice(0, DONE)
   got.reported = (minute?.open ?? []).filter(one => !all.has(String(one.number))).slice(0, REPORTED).map((one): Report => ({
     number: one.number, title: short(list.names?.[one.number] ?? one.title, 60), stops: one.hurts === 'stops',
   }))
@@ -281,7 +275,8 @@ async function askTracker($: EngineInterface) {
       minute = found
       useKeys(found.key)
     }
-    else minute = { ...(minute ?? { open: [], done: [], drift: [] }), ok: false, notes: strings(found?.notes).length ? found.notes : ["Garura's list could not be read."] }
+    // Drift asks no tracker, so it is as new as ever.
+    else minute = { ...(minute ?? { open: [], done: [], drift: [] }), ...(Array.isArray(found?.drift) && { drift: found.drift, drift_says: found.drift_says }), ok: false, notes: strings(found?.notes).length ? found.notes : ["Garura's list could not be read."] }
     listAsked = await read($, place.list)
   } finally {
     isAsking = false
@@ -435,9 +430,10 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
             </Box>
           )}
         </Box>
-        {now.drift.length > 0 && (
+        {(now.drift.length > 0 || now.driftSays) && (
           <Box flexDirection="column">
-            {title('Drift: the model is behind, needs /specify-product', now.drift.length, 'error')}
+            {title('Drift: finished, not learned from yet, needs /learn-work', now.drift.length, 'error')}
+            {now.driftSays && <Text>{now.driftSays}</Text>}
             {now.drift.map(text => <Text>≠ {text}</Text>)}
           </Box>
         )}

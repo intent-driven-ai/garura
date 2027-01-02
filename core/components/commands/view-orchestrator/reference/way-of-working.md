@@ -76,9 +76,8 @@ code that has not landed waits (`work_list.py waits`), and the panel says so and
 
 **When it has landed:**
 
-1. For each page of the model it says it made untrue: `work_list.py landed --issue 17 --says "<what is true now>" --page <the page>`; with
-   none, `landed --issue 17`. It stands in Drift until the page changed. A line of Drift that an older list kept as words goes only when the
-   person says that the model has it: `work_list.py settled --issue 17`.
+1. `work_list.py landed --issue 17`. It stands in Drift, by itself, until `/learn-work` has finished on it and its mark has landed; nobody takes a
+   line out by hand. The pages of the model it says it made untrue stand in no list: name them to the person.
 2. `python3 <C>/scripts/copies.py clear --session <its id> --issues 17 19` closes the session you opened, keeps its conversation and
    removes its worktree when all of it has landed; `--code <repository>` when the issue has copies in several repositories. When it refuses, tell the person what it says, and never force it.
 3. Tell the person what is different for them, what now can go on, and the next command: `/validate-work`.

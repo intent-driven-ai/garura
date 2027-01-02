@@ -301,3 +301,8 @@ models:
   lessons-analyst-design: opus    # learn-work
   lessons-analyst-fix: opus
   defect-analyst-design: opus     # fix-work: the cause, the scope, and the approach to a risky fix
+
+# Drift, in the panel of /view-orchestrator, lists each finished issue on which nobody has run /learn-work. Its folders from before this
+# day do not count (the product owner, 2027-01-01).
+drift:
+  since: 2026-12-24

@@ -37,7 +37,8 @@ with a line that starts `needs input:` and asks for their yes, and wait.
 - {copy}
 - Use Garura's own command for each phase: /specify-product for what the product must do, /design-ux and /design-tech for the
   design, /shape-work and /build-work to plan and build, /fix-work for a defect. When none fits, say why in one line, and keep a
-  note of what was decided with `python3 .claude/skills/_shared/keep_note.py --issue {first}`.
+  note of what was decided with `python3 .claude/skills/_shared/keep_note.py --issue {first}`. Say once for each issue
+  what it is about, in a few words of your own, with `--about`: the panel calls it that under Drift.
 - Never open `evidence/eval/` in the issue's folder: it is the hidden check of this work, and neither you nor a reviewer may know it.
 - One commit for each issue, so that each can be taken back alone.
 - {others}

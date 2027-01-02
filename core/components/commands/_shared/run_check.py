@@ -156,6 +156,7 @@ import handoff  # noqa: E402
 import issue_id  # noqa: E402
 import issue_name  # noqa: E402
 import places  # noqa: E402
+import secret_check  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -545,9 +546,9 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_
                 k: out["first"][k] for k in ("needs", "show") if k in out["first"]})
             return out
         out.update({k: v for k, v in handoff.begin(run, resumed).items()})
-        out["named"], out["places"] = issue_name.said(os.path.basename(run.dir), run.root), places.words(run.root, run.dir)
+        out["named"], out["places"] = named(run), places.words(run.root, run.dir)
         return {k: v for k, v in out.items() if k != "pages"}
-    out["named"], out["places"] = issue_name.said(os.path.basename(run.dir), run.root), places.words(run.root, run.dir)
+    out["named"], out["places"] = named(run), places.words(run.root, run.dir)
     asked = gatherer(run)
     out["gather"] = asked["prompt"]
     if asked.get("effort"):
@@ -1453,6 +1454,31 @@ def close(run, result, record=None):
             fh.write(places.shown("%s\n\n## Run check\n\n%s\n" % (text, result["plain"]), run.root))
 
 
+def issues_of(run):
+    """The issues a run is about: of a run of /learn-work over several, each one its scope names (#1303); else the one of its folder."""
+    kept = (read_json(os.path.join(run.root, run.work, "scope.json")) or {}).get("issues") if run.command == "learn-work" else None
+    return kept or [os.path.basename(run.dir)]
+
+
+def listed(names):
+    return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]])) if names else ""
+
+
+def named(run):
+    """How a commit names them (issue_name.py)."""
+    return listed([n for n in (issue_name.said(i, run.root) for i in issues_of(run)) if n])
+
+
+def about(run):
+    """The line that says what a fix is about, from the first line of the report it started with; [] when there is none."""
+    try:
+        with open(os.path.join(run.root, run.work, "report.md"), encoding="utf-8") as fh:
+            first = next((line.strip("# \n") for line in fh if line.strip("# \n")), "")
+    except OSError:
+        first = ""
+    return ["About: %s" % first[:200]] if run.command == "fix-work" and first and not secret_check.in_words(first) else []
+
+
 def summary_file(run):
     """The short run record of this run: one file, however often the run is checked."""
     at = datetime.datetime.fromtimestamp(run.data["started"]).strftime("%Y%m%d-%H%M%S")
@@ -1462,7 +1488,7 @@ def summary_file(run):
 def write_summary(run, words, result, decided):
     """The run record at `summary`: what the command says, the settings and what the check found."""
     raised = ", ".join(r["part"] for r in decided["raised"])
-    lines = ["# /%s, %s" % (run.command, issue_id.shown(os.path.basename(run.dir))), " ".join(words.split()),
+    lines = ["# /%s, %s" % (run.command, listed([issue_id.shown(i) for i in issues_of(run)])), " ".join(words.split()), *about(run),
              "Depth: %s%s." % (decided["depth"], ", and standard for %s" % raised if raised else "")]
     if result.get("turned_off"):
         lines.append("Turned off: %s." % ", ".join(result["turned_off"]))

@@ -46,7 +46,7 @@ Garura gives a coding agent commands that take software from a written need to m
   - See where an issue's work stands and which command comes next (C11): show where an issue stands and which command comes next; list all the open work.
   - See one issue's phases and tasks, in the executor panel (C23), built (R80): show the phases and tasks of the issue a session works on.
 - Orchestrating a project's work
-  - See a project's work across its sessions, in the orchestrator panel (C24), built (R81, R83): show all of a project's work in one panel; group and order the work that comes next.
+  - See a project's work across its sessions, in the orchestrator panel (C24), built (R81, R83): show all of a project's work in one panel, in which what Drift and Done lately hold since 2027-01-01 is decided, not built; group and order the work that comes next.
   - Run a project's work across its sessions, on the person's word (C25), built (R84): set up a project's work the first time; hand work to sessions and follow it until it lands, with one session for each repository of an issue (R92).
 - Installing
   - Install or upgrade Garura in a project (C12): install Garura in a project; upgrade Garura and keep what the team made. Built: the install lays the commands, and the two side panels beside them (R80). Approved, not built, for the install: one install engine behind both ways in (R44), and guardrails laid with the install (R39). Approved, not built, for the upgrade: showing what an upgrade changes and waiting for a yes (R40), keeping a person's edits to an installed part (R42), moving the model's shape on a yes (R43), and following a renamed part in the settings (R46).
@@ -163,9 +163,9 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-24: the executor panel lists all the issues of a session that has several, and opens straight on the phases of a single one (Q37) [190].
 - 2026-12-24: /view-orchestrator starts two things: the panel, which shows and changes nothing, and the session's own work of running the project on the person's word (R84, C25), under a need of its own, bi-36 [191]; since 2026-12-28 it stands under bi-49, together with the work across repositories and the tracker [218]. Nothing of it happens by itself, and no command changes.
 - 2026-12-24: neither panel is ever blank: the first time, the orchestrator proposes an order for Next, and the executor lays down the issue's tasks [191].
-- 2026-12-24: in the orchestrator panel, Now comes from the project's other sessions, Reported lately from the tracker, and Done lately from the tracker, merged work and finished sessions; all three fill by themselves when it opens. Only Next and Later start empty, and the person and the session fill them in [192].
+- 2026-12-24: in the orchestrator panel, Now comes from the project's other sessions, Reported lately from the tracker, and Done lately from the tracker, merged work and finished sessions; all three fill by themselves when it opens. Only Next and Later start empty, and the person and the session fill them in [192]. Replaced in one point on 2027-01-01: Done lately comes from the issues that the tracker says were closed as done, and from nothing else [324].
 - 2026-12-24: the panels go on with these answers: the next command after the spec (Q31), a phase the person named (Q32), a project with no rule for Next (Q35), two groups on the same file (Q36) [191].
-- 2026-12-24: the session with the orchestrator panel reads the pages of the features a landed work names, and notes the wrong ones in its list [191].
+- 2026-12-24: the session with the orchestrator panel reads the pages of the features a landed work names, and notes the wrong ones in its list [191]. Replaced on 2027-01-01: no session notes such a page any more [323].
 - 2026-12-24: the person's local panel is retired once Garura's orchestrator works; the local command that runs the work, only when C25 does its work too [191].
 - 2026-12-25: after three reviews, the one who builds C26 settled what stands in A52 to A63; each is an assumption until the product owner's yes [202] [203].
 - 2026-12-25: one issue may be built in several repositories: planned once, one session for each, closed when the last has landed (Q44) [204]. Later work on it gets a request, a review and a yes of its own (Q45) [205], in the landed copy while that is there, else in a new one (A69, Q49). The test and build commands, the verdict and an accepted finding belong to one repository [206].
@@ -219,7 +219,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - Q69 — Refusing a feature that was there before the change: Only this change. The feature says again what it said before, and your reason is kept. A feature that is new goes as a whole. Decided 2026-12-30
 - Q70 — The assumptions a changed feature rests on: Yes. Each assumption that a changed feature rests on stands on the page in full, with the feature that rests on it. Decided 2026-12-30
 - Q71 — A yes and an answer in one reply: With your yes to the page that comes again. It marks each line that your answer changed, and one yes confirms everything on it. Decided 2026-12-30
-- 2026-12-30: /learn-work does not update the product model, and learns nothing related to it [298]. This replaces the decision of 2026-12-24 that it puts the model right (R82), and the answer to Q33. Keeping the model up to date with merged work becomes the work of Argus [299]. What was decided on 2026-12-24 about the orchestrator panel stays, because the product owner spoke of /learn-work alone: the session with that panel notes in its list each page that landed work made untrue [191], and until Argus puts such a page right, /specify-product does.
+- 2026-12-30: /learn-work does not update the product model, and learns nothing related to it [298]. This replaces the decision of 2026-12-24 that it puts the model right (R82), and the answer to Q33. Keeping the model up to date with merged work becomes the work of Argus [299]. What was decided on 2026-12-24 about the orchestrator panel stays, because the product owner spoke of /learn-work alone: the session with that panel notes in its list each page that landed work made untrue [191], and until Argus puts such a page right, /specify-product does. Replaced in one point on 2027-01-01: that session no longer notes such pages, and Drift does not name them [323].
 - 2026-12-30: the project's context learns, not a specifier, a builder or a designer [297]. It learns patterns, standards and whatever else it can store [300]. It learns from the code and its tests [306], from the decision records and the design for the issue, from the issue's short-term context [301] and from what reviewers wrote on the pull request, and never from docs [302] or from the message of a commit [306]. This replaces what the decision of 2026-12-17 said it learns. Two points were replaced on 2027-01-01: what reviewers wrote on the pull request is no source of a lesson [314], and a decision record or the design is one only where the commits of the issue's work changed it or the issue's short-term context holds it [315].
 - 2026-12-30: finding the lessons and writing them to the project's context are one feature, because the product owner called the second redundant [303]. A choice that is hard to undo may still become a decision record [304].
 - 2026-12-30: what the product does, and what the project already says, is no lesson. A run with few lessons or none is a good result [305]. Each lesson shows the specific part of the code that this project needs to follow: a standard, a practice, a design or an architecture [307]. This replaces what the issue asked for, the code that an agent would write by itself beside the code that is written here [305]. One point was replaced on 2026-12-31: the page to approve does not show that code.
@@ -230,6 +230,15 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2027-01-01: the context tool compares a lesson with the project's own context, decision records and written standards, and no longer with Phoenix context. One lesson that nobody can judge no longer stops the others [316]. A practice that one issue showed is learned at once, after the person's yes [316].
 - 2027-01-01: a project that turned the stop of /learn-work off gave a standing yes, so the lessons are written [317]. This replaces what stood in C10, that the lessons then wait for a person.
 - 2027-01-01: anyone may type /learn-work; the tech lead is the sub-agent that does its work [318]. A person may name one issue, or a range of issues, commits or pull requests [319]. A fact of the work is drafted as a lesson only when it means something to the person who typed the command [320].
+- 2027-01-01: Drift in the orchestrator panel means one thing: the work is finished, and /learn-work has not been done on it [321]. An issue is in Drift when its folder has landed with no mark of /learn-work, and it goes by itself once that folder holds the mark [322]. The panel looks neither at the tracker nor at the product model for it, and nobody types a line into it [323], so nobody looks for the pages that landed work made untrue for this list (Q42). This replaces what stood since 2026-12-24, that Drift shows what the product model does not say yet.
+- 2027-01-01: Done lately holds the last 7 issues closed as done, the newest first. No pull request stands there, and no issue closed as not planned [324]. This replaces the last 7 days of closed issues, merged work and finished sessions.
+- 2027-01-01: a project may set a start date for Drift, so that its old folders do not fill the list. In Garura's own project it is 24 December 2026. A new project needs none [325].
+- 2027-01-01: /learn-work leaves its mark in the folder of every issue of a run [326], so that each of them counts as learned from, and its run record and its commit name them all [327]. /view-work goes by the same mark, so a yes given at /learn-work no longer counts there by itself [328]. In Garura's own project, the 12 issues that were learned from before get their missing marks once, in the change that builds this [326]. This adds to the two things that were expected of /learn-work that day [313].
+- 2027-01-02: /learn-work leaves its mark when the lessons were written, when there was nothing to learn, or when the person turned them down. A run that its own check closes as incomplete leaves the mark all the same. A run that stopped before that leaves none [329].
+- 2027-01-02: an issue that is out of Drift does not come back when more of its work lands later. New work gets a new issue [330].
+- 2027-01-02: on the main branch /learn-work commits nothing, as before. The person lands the mark together with the lessons, and the issue leaves Drift then [331].
+- Q50 — The verdicts the view shows: Yes, one for each repository, by name, and "none yet" where nobody checked. Decided 2027-01-02
+- Q79 — The mark in a project that keeps no evidence: Yes. The mark is left whatever the project keeps as evidence. Decided 2027-01-02
 
 ## Not asked for, may be needed
 
@@ -308,7 +317,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q38, Q42, Q47 to Q51, Q53, Q56 and Q57 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q47 to Q51, Q53, Q56, Q57 and Q79 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -597,3 +606,14 @@ Q28, Q38, Q42, Q47 to Q51, Q53, Q56 and Q57 are open in QUESTIONS.md; the others
 - [318] person: Q75
 - [319] person: Q76
 - [320] person: Q77
+- [321] person: statement-2027-01-01-2.md:5
+- [322] person: statement-2027-01-01-2.md:11-13
+- [323] person: statement-2027-01-01-2.md:14
+- [324] person: statement-2027-01-01-2.md:15
+- [325] person: statement-2027-01-01-2.md:21
+- [326] person: statement-2027-01-01-2.md:22
+- [327] person: issue-1303.md:23-24
+- [328] person: issue-1256.md:34
+- [329] person: Q81
+- [330] person: Q78
+- [331] person: Q80

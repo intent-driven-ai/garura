@@ -60,6 +60,12 @@ class KeepNote(unittest.TestCase):
         self.assertTrue(self.read(first[0]).endswith("\n\n- Decided: one store\n- Left open: the export\n- Corrected: no Sundays\n"))
         self.assertNotEqual(keep_note.keep(self.root, 42, notes=[("Decided", "x")], now=day + datetime.timedelta(days=1)), first)
 
+    def test_what_the_issue_is_about_is_kept_with_the_notes(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(keep_note.main(["--root", self.root, "--issue", "42", "--about", "Cancel a visit"]), 0)
+        name = os.listdir(os.path.join(self.root, FOLDER, "evidence"))[0]
+        self.assertTrue(self.read(FOLDER + "/evidence/" + name).endswith("\n- About: Cancel a visit\n"))
+
     def test_without_a_number_the_branch_says_the_issue_else_unfiled(self):
         self.assertIn("/_unfiled/", self.run_it("--decided", "x")[1]["written"][0])
         subprocess.run(["git", "init", "-q", "-b", "fix/42-flag", self.root], check=True)

@@ -3,9 +3,11 @@
 
     python3 keep_note.py [--issue <n>] [--asked "<question>" --answered "<the person's words>"]
                          [--decided "<what, and why>"] [--corrected "<the person's words>"] [--left-open "<what>"]
+                         [--about "<what the issue is about, in a few words>"]
 
 Each option may be given more than once; every --asked has its --answered, in the same order. A question nobody
-answered is --left-open. Without --issue the issue is the one in the branch's name, else _unfiled.
+answered is --left-open. --about is how Drift, in the panel of /view-orchestrator, calls the issue later; the last
+one counts. Without --issue the issue is the one in the branch's name, else _unfiled.
 
   a question and its answer   go to <context>/grounding-questions.md, as the commands write them
   everything else             goes to <evidence>/by-hand-<YYYYMMDD-HHMM>.md, a line each. The notes of one day in one
@@ -36,7 +38,7 @@ import secret_check  # noqa: E402
 QUESTIONS = "/".join((places.in_issue("context"), "grounding-questions.md"))
 EVIDENCE = places.in_issue("evidence")
 QUESTIONS_HEAD = "# The questions of this work, and their answers.\n\n"
-KINDS = (("decided", "Decided"), ("corrected", "Corrected"), ("left_open", "Left open"))
+KINDS = (("decided", "Decided"), ("corrected", "Corrected"), ("left_open", "Left open"), ("about", "About"))
 # the folder of the hidden eval, however it is written: a path to it, the folder alone, or its word
 EVAL = re.compile(r"(?i)(?<![\w-])(?:%s(?![\w-])|<eval>)" % r">?[\\/]+(?:\.[\\/]+)*".join(re.escape(p) for p in places.in_issue("eval").split("/")))
 # what counts as a note: the run records, the approvals, the by-hand notes, a correction or an approved answer
@@ -95,7 +97,7 @@ def keep(root, issue, asked=(), answered=(), notes=(), now=None):
         raise Refused("each --asked needs its --answered; a question nobody answered is --left-open")
     every = asked + answered + [text for _, text in notes]
     if not every:
-        raise Refused("nothing to keep: give --asked with --answered, --decided, --corrected or --left-open")
+        raise Refused("nothing to keep: give --asked with --answered, --decided, --corrected, --left-open or --about")
     if not all(every):
         raise Refused("a note is empty")
     if any(EVAL.search(text) for text in every):
@@ -144,7 +146,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="Keep a note of work on an issue that no command ran.")
     p.add_argument("--issue", type=issue_id.typed_text)
     p.add_argument("--root", default=".")
-    for name in ("asked", "answered", "decided", "corrected", "left-open"):
+    for name in ("asked", "answered", "decided", "corrected", "left-open", "about"):
         p.add_argument("--" + name, action="append", default=[])
     a = p.parse_args(argv)
     try:

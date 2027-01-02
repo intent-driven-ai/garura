@@ -79,6 +79,9 @@ steps:
     says: the person's sign-off is recorded
     optional: the person gave no sign-off
     outputs: ["<W>/uat.json"]
+  - id: mark
+    says: a run that has finished left its mark in the folder of each issue it learned from
+    outputs: ["<W>/marked.json"]
   - id: record
     says: the run record is written
     outputs: ["<evidence>/learn-work-*.md"]

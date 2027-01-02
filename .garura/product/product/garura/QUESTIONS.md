@@ -18,15 +18,6 @@
 - Example: #17 and #19 land together; #19 turns out wrong and is taken back, and #17 stays.
 - Blocking: no
 
-## Q42 — Who finds the pages that landed work made untrue
-- Question: Who finds the pages that landed work made untrue: the session that did the work, or the one that runs the project?
-- Feature: fn-show-project-work
-- Proposed answer: The session that did the work names them, and the other notes them in its list.
-- Rests on: statement-2026-12-25-who-does-what.md:3; before, statement-2026-12-24-review.md:1 gave it to the session with the panel
-- Why it matters: If each leaves it to the other, a page stays wrong and Drift does not show it.
-- Example: #22 landed. Its session names the page that still says two reminders are sent, and Drift shows it.
-- Blocking: no
-
 ## Q51 — When a landed copy stays
 - Question: An issue needs two repositories and one has landed. Does the copy of the landed one stay until the issue is closed?
 - Feature: fn-give-session-own-copy
@@ -52,15 +43,6 @@
 - Rests on: A69, the builder's word. Against it: statement-2026-12-25.md:11 gives later work a new copy
 - Why it matters: Work in the kept copy does not start from the newest code.
 - Example: PAY-123's copy was kept for a local database. On Friday Mia goes on in that copy.
-- Blocking: no
-
-## Q50 — The verdicts the view shows
-- Question: An issue is in several repositories. Does /view-work show the QA verdict of each?
-- Feature: fn-show-issue-state
-- Proposed answer: Yes, one for each repository, by name, and "none yet" where nobody checked.
-- Rests on: statement-2026-12-25.md:13, each repository gets its own verdict. Today the view shows one, of the repository it looks at
-- Why it matters: One pass could hide the fail of another repository.
-- Example: PAY-140 shows "web-app: pass" and "api: fail".
 - Blocking: no
 
 ## Q47 — Hidden text inside an agent's own file
@@ -100,6 +82,12 @@
 - Blocking: no
 
 ## Settled
+- Q50 — The verdicts the view shows: Yes, one for each repository, by name, and "none yet" where nobody checked. Decided 2027-01-02
+- Q79 — The mark in a project that keeps no evidence: Yes. The mark is left whatever the project keeps as evidence. Decided 2027-01-02
+- Q78 — More work on an issue that is out of Drift: The issue does not come back into Drift when more of its work lands later. An issue that is closed does not come back, and new work gets a new issue. Decided 2027-01-02
+- Q80 — Who lands the mark after a run on the main branch: The person lands it, together with the lessons. On the main branch /learn-work commits nothing, as today, and the issue leaves Drift once the mark has landed. Decided 2027-01-02
+- Q81 — When /learn-work leaves its mark: When the lessons were written, when there was nothing to learn, or when the person turned the lessons down. A complaint of the run's own check, "incomplete", does not hold the mark back. A run that stopped before that leaves no mark. Decided 2027-01-02
+- Q42 — Who finds the pages that landed work made untrue: Nobody finds them for the orchestrator panel. Drift names no page of the product model any more, so no session notes such a page in the list. Decided 2027-01-01
 - Q75 — Who may type /learn-work: Anyone. The role that was named for it, the tech lead, is the sub-agent that does the work. Decided 2027-01-01
 - Q76 — Learning from a range: Yes. A person may name a range of issues, and also a range of pull requests or commits. Then only the commits in that range are read, with the short-term context of the issues they belong to. Decided 2027-01-01
 - Q77 — Who must find a lesson meaningful: The person who runs /learn-work, which is the one who typed it. Decided 2027-01-01

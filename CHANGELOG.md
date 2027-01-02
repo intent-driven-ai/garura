@@ -3,6 +3,7 @@
 ## Unreleased
 
 **Changed**
+- In the panel of `/view-orchestrator`, Drift lists each finished issue on which nobody has run `/learn-work`, and a line goes by itself once it has run. Done lately lists the last 7 issues closed as done, and no pull requests. `/learn-work` marks every issue of a run as learned from, also when it covers several. Issues that were learned from before this release have no mark and show in Drift again: set a start date with `since:` under `drift:` in `.garura/core/config.yaml` to leave older ones out (#1256, #1303)
 - `/learn-work` does one thing: it finds what the work can teach the project that the project's context does not say yet, and puts it in the right category. The tech lead reads the commits, then the issue's notes, then the project's context. A practice is learned from one issue, and what is written on a pull request is no source any more. You can name a range of issues: `--issues 12-15` (#1295)
 - `/learn-work` says of each learning three things before you approve it: what the project does from now on, why it is a standard, a practice or another kind, and why the project should learn it. The code to follow is saved with the learning, and the page links it. A practice is kept with the work intelligence (#1248)
 - `/learn-work` teaches the project's context only and leaves the product model alone. Each lesson shows the piece of code to follow. It learns from the code and its tests, the decision records, the design and the issue's notes, and it no longer offers what a decision record or a standard says already (#1271)

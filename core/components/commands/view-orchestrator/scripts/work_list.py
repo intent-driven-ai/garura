@@ -12,11 +12,9 @@
     python3 work_list.py out --issue N              take an issue out of Next and Later
     python3 work_list.py waits --issue N --on M [--why "it is built on its code"]     N lands after M, because it is built on code of M
                                                     that has not landed (--on none: it no longer waits)
-    python3 work_list.py landed --issue N [--says "the reminder is sent once" --page <a page of the model it made untrue> ...]
-    python3 work_list.py settled --issue N          the model says now what the drift of N names: its lines go (another orchestrator kept them as
-                                                    words, so only the person can say so)
+    python3 work_list.py landed --issue N           N has landed: it leaves the list, and what waited for it is free
     python3 work_list.py order                      put Next in order again and print it
-    python3 work_list.py minute                     what the panel shows from the tracker and the model, as one line of JSON
+    python3 work_list.py minute                     what the panel shows from the tracker, the model and the issues' folders, as one line of JSON
 
 The list is <profile>/work-tracker/<project>.json, one for each project, outside the repository, with the notes beside it in
 <project>.md. <profile> is $CLAUDE_CONFIG_DIR, else ~/.claude. A list the person's own orchestrator kept there is read as it is, and
@@ -25,7 +23,7 @@ my_app: `project` in the list holds the folder it is for, and another folder is 
 It holds: next and later (short lines that end in the issue's number), names (issue: a few words), rank (issue: hurts, said_by,
 blast, after, pinned), home (issue: its intent and capability), serves (issue: the parts of the product model it is about), groups
 (what `order` makes), under (issue: the one it waits for), why (issue: the reason it waits), sessions
-(a session's name: its issue, when the name does not start with the number), drift (what landed and made a page untrue), products and
+(a session's name: its issue, when the name does not start with the number), products and
 capabilities (the models, the main one first; a short name for a capability).
 
 The order. Issues with one home are one group: at most 3, and a large one alone. The first question that tells two groups apart
@@ -52,15 +50,15 @@ Who said how badly it hurts counts: the person before the reporter, the reporter
 stronger one. The reporter's own line in the issue, `Hurts: ...`, counts only when they may write to the project: on a public tracker
 anybody can file an issue.
 
-`minute` asks the one tracker client (_shared/tracker.py) what is open and what closed or merged in the last 7 days, takes what
-landed out of the list, and works out the drift: landed work whose parts the model does not hold, and pages the work made untrue
-that nobody changed since. What it must remember for that stands in <project>.panel.json beside the list.
+`minute` asks the one tracker client (_shared/tracker.py) what is open and which 7 issues were closed as done last, and
+takes what landed out of the list. The drift it reads from the issues' folders on the base alone, with no look at the tracker or the model:
+the finished issues on which /learn-work has not finished (_shared/learned.py). Who wrote an issue stands in <project>.panel.json
+beside the list, so the tracker is asked once.
 
 Every verb prints JSON or plain lines and exits 0, or says in one line why not and exits 1. Python 3 with PyYAML.
 """
 import argparse
 import contextlib
-import datetime
 import fcntl
 import glob
 import json
@@ -78,8 +76,10 @@ sys.path.insert(0, HERE)
 import approvals  # noqa: E402
 import copies  # noqa: E402
 import issue_id  # noqa: E402
+import learned  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import places  # noqa: E402
+import settings  # noqa: E402
 import tasks  # noqa: E402
 import tracker  # noqa: E402
 
@@ -91,10 +91,10 @@ IN_A_GROUP = 3
 RULE_PAGE = "core/context/work-intelligence/next-work.md"
 OWN_RULE = {"from": "garura", "group": "capability", "most": IN_A_GROUP, "alone": "large", "hurts": HURTS, "order": ("start", "hurts", "smaller", "older")}
 ORDER_WORDS = {"what can start": "start", "how badly it hurts": "hurts", "smaller first": "smaller", "larger first": "larger", "older first": "older", "newer first": "newer"}
-DAYS = 7
+DONE = 7
 OPEN_MOST = 100
 EMPTY = {"orchestrator": "", "next": [], "later": [], "names": {}, "rank": {}, "home": {}, "serves": {}, "groups": [], "under": {},
-         "why": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}, "whole": [], "former": {}}
+         "why": {}, "sessions": {}, "products": [], "capabilities": {}, "whole": [], "former": {}}
 PER_ISSUE = ("rank", "home", "former", "under", "why")  # what an issue leaves behind when it has landed; its name and its parts stay
 SERVES = re.compile(r"(?im)^\W*serves\W*:\W*(?:([a-z0-9][a-z0-9-]*)\s+)?((?:(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)[\s,]*)+)")
 PART = re.compile(r"\b(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)\b")
@@ -439,13 +439,8 @@ def forget(data, landed):
         tidy(data)
 
 
-def landed(data, a, now, rule):
-    n = str(a.issue)
-    forget(data, {n})
-    if a.page:
-        if not a.says:
-            raise Wrong("Say with --says what the pages of the model do not say yet.")
-        data["drift"].append({"issue": n, "says": a.says, "pages": a.page, "at": now})
+def landed(data, a, rule):
+    forget(data, {str(a.issue)})
     order(data, rule)
 
 
@@ -530,14 +525,6 @@ def as_words(part):
     return "intent: " + " ".join(part[7:].lower().split()) if part.startswith("intent:") else part
 
 
-def lacks(parts, model):
-    """What the model does not hold of the parts named, in words, or None when nothing is missing."""
-    gone = [p for p in parts if not model.get(as_words(p))]
-    if gone:
-        return "not in the model: " + ", ".join('"%s"' % p[7:].strip() if p.startswith("intent:") else p.split(":")[-1] for p in gone)
-    return None if any(p.split(":")[-1].startswith("fn-") for p in parts) else "no feature"
-
-
 # --- the panel's minute --------------------------------------------------------------------------
 
 def harm_said(body, rule=OWN_RULE):
@@ -569,36 +556,38 @@ def reported_harm(client, issue, body, rule, memory):
     return said if writers[str(issue)] is True else None
 
 
-def changed_since(root, page, at):
-    ran = subprocess.run(["git", "-C", root, "log", "-1", "--format=%ct", "--", page], capture_output=True, text=True)
-    return ran.returncode == 0 and ran.stdout.strip().isdigit() and int(ran.stdout) > at
+def done_in(finished):
+    """The issues closed as done last, the newest first. No pull request stands there. One whose time the tracker does not say comes last."""
+    its = sorted((d for d in finished if d["kind"] == "issue"), key=lambda d: d["at"] or "", reverse=True)
+    titles = ((d["number"], re.sub(r"^\[\w+\]\s+", "", d["title"])) for d in its[:DONE])
+    return [{"number": n, "title": title[:1].upper() + title[1:]} for n, title in titles]
 
 
-def done_in(recent, closed, still_open):
-    """What was finished, once, as a person says it. A pull request goes under the issue it is about, as a part of it while that issue
-    is open; its title loses the words a commit starts with and the numbers at its end."""
-    out, seen = [], set()
-    for d in recent:
-        about = next(iter(d["names"]), None) if d["kind"] != "issue" else None
-        n = about or d["number"]
-        if n in seen or d["kind"] != "issue" and closed & set(d["names"]):
-            continue
-        seen.add(n)
-        title = re.sub(r"^(?:\[\w+\]|[a-z]+(?:\([^)]*\))?!?:)\s+", "", d["title"])
-        title = re.sub(r"(?:\s*\(%s\))+$" % issue_id.ANY, "", title) if d["kind"] != "issue" else title
-        out.append({"number": n, "title": title[:1].upper() + title[1:], "is_part": about in still_open if about else False})
-    return out
+def drift_of(root):
+    """What nobody has learned from yet, and in place of it why it cannot be said: a start date that is no day, or what git said."""
+    base = copies.base_branch(root)
+    try:
+        if not copies.git(root, "rev-parse", "--verify", "-q", base + "^{commit}"):
+            base = tracker.default_branch(root)
+        if not copies.git(root, "rev-parse", "--verify", "-q", "HEAD"):
+            settings.drift_since(root)  # a wrong start date is said, also before anything has landed
+            return {"drift": [], "drift_says": ""}
+        return {"drift": learned.drift(root, base), "drift_says": ""}
+    except settings.BadSetting as exc:
+        return {"drift": [], "drift_says": str(exc)}
+    except learned.CannotRead as exc:
+        return {"drift": [], "drift_says": "The issues' folders could not be read: %s" % exc}
 
 
-def minute(root, base, client, now):
-    """What the panel shows from the tracker and the model."""
+def minute(root, base, client):
+    """What the panel shows from the tracker, the model and the issues' folders."""
     kept = of_this_project(read_json(base + ".json", None), base, root)
     data = dict({k: type(v)() for k, v in EMPTY.items()}, **(kept or {}))
     memory = read_json(base + ".panel.json", {})
     memory = memory if memory.get("project", root) == root else {}  # what another folder of almost the same name left
-    memory = {"landed": {}, **memory, "project": root}
+    memory = {**{k: v for k, v in memory.items() if k != "landed"}, "project": root}  # `landed` is what an older panel remembered
     rule, notes = rule_of(root)
-    out = {"ok": True, "open": [], "done": [], "drift": [], "notes": notes, "key": issue_id.of(root).project,
+    out = {"ok": True, "open": [], "done": [], **drift_of(root), "notes": notes, "key": issue_id.of(root).project,
            "code": []}
     try:
         out["code"] = sorted(copies.where.setting(root) or {})
@@ -608,11 +597,8 @@ def minute(root, base, client, now):
         found = client.latest(OPEN_MOST)
     except (tracker.HostError, tracker.Unsupported) as exc:
         return dict(out, ok=False, notes=notes + ["The tracker could not be read: %s" % exc])
-    since = datetime.datetime.fromtimestamp(now - DAYS * 86400, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    recent = [d for d in found["done"] if (d["at"] or "") >= since]
-    closed = {d["number"] for d in recent if d["kind"] == "issue"}
-    out["done"] = done_in(recent, closed, {i["number"] for i in found["open"]})
-    model, names = models(root, data["products"])
+    out["done"] = done_in(found["done"])
+    names = models(root, data["products"])[1]
     trees = copies.all_of(root)
 
     def about(n, body):
@@ -648,28 +634,7 @@ def minute(root, base, client, now):
                     mine["rank"][n].update(hurts=word, said_by="reporter")
             order(mine, rule)
 
-    # the drift
-    if model:
-        unnamed = 0
-        for d in (d for d in recent if d["kind"] == "issue"):
-            parts = about(d["number"], d["body"])[0]
-            unnamed += not parts
-            if parts:
-                memory["landed"][str(d["number"])] = {"title": data["names"].get(str(d["number"])) or d["title"], "parts": parts}
-        for n, work in sorted(memory["landed"].items(), key=lambda kv: age(kv[0]), reverse=True):
-            missing = lacks(work["parts"], model)
-            if missing:
-                out["drift"].append("%s: %s (%s)" % (work["title"], missing, shown(n)))
-            else:
-                del memory["landed"][n]
-        if unnamed:
-            out["drift"].append("%d landed %s no feature of the model" % (unnamed, "issue names" if unnamed == 1 else "issues name"))
-    for line in data["drift"]:
-        if isinstance(line, str):
-            out["drift"].append(line)
-        elif not all(changed_since(root, p, line["at"]) for p in line["pages"]):
-            out["drift"].append("%s: %d %s out of date (%s)" % (line["says"], len(line["pages"]), "page" if len(line["pages"]) == 1 else "pages", shown(line["issue"])))
-    if os.path.isdir(os.path.dirname(base)) or memory["landed"]:
+    if os.path.isdir(os.path.dirname(base)):
         write_json(base + ".panel.json", memory)
     return out
 
@@ -708,7 +673,7 @@ def start(root, base, take_over=False):
                       "before": other, "taken_over": bool(other and take_over)}))
 
 
-def main(argv=None, now=None, client=None):
+def main(argv=None, client=None):
     p = argparse.ArgumentParser(description="The work of this project.")
     p.add_argument("--project", default=".")
     sub = p.add_subparsers(dest="do", required=True)
@@ -735,18 +700,14 @@ def main(argv=None, now=None, client=None):
     s.add_argument("--none", action="store_true")
     s = sub.add_parser("out")
     s.add_argument("--issue", type=an_issue, required=True)
-    s = sub.add_parser("settled")
-    s.add_argument("--issue", type=an_issue, required=True)
     s = sub.add_parser("waits")
     s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--on", required=True)
     s.add_argument("--why", default="it is built on its code")
     s = sub.add_parser("landed")
     s.add_argument("--issue", type=an_issue, required=True)
-    s.add_argument("--says")
-    s.add_argument("--page", nargs="+", default=[])
     a = p.parse_args(argv)
-    root, now = project_of(a.project), now or datetime.datetime.now().timestamp()
+    root = project_of(a.project)
     base = base_of(root)
     try:
         if a.do == "show":
@@ -755,7 +716,7 @@ def main(argv=None, now=None, client=None):
             start(root, base, a.take_over)
         elif a.do == "minute":
             client = client or tracker.Tracker(tracker.read_config(os.path.join(root, ".garura", "core", "config.yaml"), root))
-            print(json.dumps(minute(root, base, client, now), ensure_ascii=False))
+            print(json.dumps(minute(root, base, client), ensure_ascii=False))
         else:
             rule, notes = rule_of(root) if a.do != "waits" else (OWN_RULE, [])
             with changing(base, root) as data:
@@ -772,17 +733,12 @@ def main(argv=None, now=None, client=None):
                     if a.on != "none":
                         data["under"][str(a.issue)], data["why"][str(a.issue)] = a.on.lstrip("#"), a.why
                 elif a.do == "landed":
-                    landed(data, a, now, rule)
-                elif a.do == "settled":
-                    left = [d for d in data["drift"] if (d.get("issue") if isinstance(d, dict) else number(d)) != str(a.issue)]
-                    if len(left) == len(data["drift"]):
-                        raise Wrong("No kept line of the drift names %s. A gap the panel finds itself goes when the model has the part." % shown(a.issue))
-                    data["drift"] = left
+                    landed(data, a, rule)
                 elif a.do == "order":
                     order(data, rule)
                 print("\n".join(notes + [in_words(data, rule)]) if a.do != "waits" else "Kept.")
     except (Wrong, ValueError) as exc:
-        print(str(exc) if a.do != "minute" else json.dumps({"ok": False, "open": [], "done": [], "drift": [], "notes": [str(exc)]}))
+        print(str(exc) if a.do != "minute" else json.dumps({"ok": False, "open": [], "done": [], "notes": [str(exc)]}))
         return 1
     return 0
 

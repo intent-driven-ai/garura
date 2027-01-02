@@ -42,6 +42,8 @@ export type Board = {
   done: string[]
   reported: Report[]
   drift: string[]
+  /** What stands under Drift in place of the issues, such as a start date that is no day. */
+  driftSays: string
   notes: string[]
   hasModel: boolean
   /** Next stands in the order the project's own page asks for, and not in Garura's. */

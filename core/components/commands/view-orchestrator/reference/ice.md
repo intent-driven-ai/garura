@@ -33,8 +33,8 @@ Fails if:
 - Scenario: S4 — Next stands in the order of what can start, how badly it hurts, how much code it changes, and then age; a pinned one first
 - Scenario: S5 — issues of one intent and one capability are one group of at most 3, and one that changes much code stands alone
 - Scenario: S6 — what landed leaves the list and frees what waited for it, with nobody's hand
-- Scenario: S7 — landed work whose parts the model does not hold stands in Drift until the model holds them
-- Scenario: S8 — a page that landed work made untrue stands in Drift until that page was changed after the landing
+- Scenario: S7 — work that is finished, and that nobody has run /learn-work on, stands in Drift from the project's start date on, and leaves by itself once /learn-work has finished on it; neither the tracker nor the product model is asked
+- Scenario: S8 — Done lately holds the last 7 issues closed as done, the newest first, and no pull request
 - Scenario: S9 — how badly an issue hurts is the person's word before the reporter's before the session's, and silence is no answer
 - Scenario: S10 — what an issue serves is the latest record that names it, and I, C and F say what the model holds of it; nothing is guessed
 - Scenario: S11 — the work of now stands under the intent it serves, and what waits on the person comes first

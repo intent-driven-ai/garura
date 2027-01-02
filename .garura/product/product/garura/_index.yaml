@@ -463,7 +463,7 @@ capabilities:
   - bi-47
   page: learning/learn-work/capability.md
   map: C10
-  stage: confirmed - 2027-01-01
+  stage: confirmed - 2027-01-02
 - id: cap-view-work
   domain: dom-seeing-work
   intents:
@@ -533,7 +533,7 @@ capabilities:
   - bi-49
   page: orchestrating/view-orchestrator/capability.md
   map: C24
-  stage: confirmed - 2026-12-28
+  stage: confirmed - 2027-01-02
 - id: cap-run-project-work
   domain: dom-orchestrating
   intents:
