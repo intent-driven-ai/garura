@@ -141,6 +141,7 @@ class Collector:
         self.shas, self.tasked, self.unread = set(), set(), None
         self.unlisted = False  # the tracker could not say which pull requests an issue has
         self.unmerged = set()  # the issues of which work still waits for its merge
+        self.reached = False  # the tracker gave at least one pull request
         self.asked = set()  # the issues whose pull requests the tracker listed
         self.off_main = set()  # the commits of a range that are not on the main branch
         self.landed = {}  # issue -> when its newest commit landed, as the context tool writes a time
@@ -390,7 +391,7 @@ class Collector:
         """The issues whose work has landed, which get the mark of /learn-work: no work of it still waits for its merge, and a commit of it
         is on the main branch, or its folder is. The folder alone says nothing when the tracker could not say what waits."""
         apart = where.setting(self.repo)  # then the issue's record said what waits (located_apart)
-        self.unlisted = self.unlisted or bool(self.unread)  # a tracker out of reach is tried once
+        self.unlisted = self.unlisted or bool(self.unread) and not self.reached  # a tracker out of reach is tried once
         for i in issues if not apart else ():
             if i not in self.asked and not self.unlisted:
                 try:
@@ -456,6 +457,7 @@ class Collector:
             return None
         if pr is None:
             return None
+        self.reached = True
         issue = next(iter(self.ids.closed(pr.get("body"))), None) or self.ids.in_branch(pr.get("head"), loose=True) or issue_hint
         out = {"number": pr["number"], "title": pr["title"], "state": pr["state"], "issue": issue,
                "head": pr.get("head"), "base": pr.get("base"), "merge_id": pr.get("merge_id"),
@@ -465,6 +467,8 @@ class Collector:
             self.problems.append("Pull request #%s is %s, not merged; it is left out." % (number, pr["state"]))
             return out
         mid = pr.get("merge_id")
+        if not mid or not any(self.run(["git", "-C", self.repo, "merge-base", "--is-ancestor", mid, r])[0] == 0 for r in self.main_refs()):
+            self.unmerged.add(issue)  # it merged into another branch, or this clone does not hold it yet
         if not mid or self.git("cat-file", "-e", mid + "^{commit}") is None:
             self.problems.append("The merge commit of pull request #%s is not in this clone; pull the base "
                                  "branch and run again." % number)

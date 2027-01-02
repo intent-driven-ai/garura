@@ -200,6 +200,20 @@ class TestCollect(unittest.TestCase):
                 self.assertEqual(self.collect(Fake({"17": merged}, listed=[merged, waits]), *named)[1]["finished"], [])
                 self.assertEqual(self.collect(Fake({"17": merged}, listed=[merged]), *named)[1]["finished"], [42])
 
+    def test_one_request_that_cannot_be_read_does_not_hide_one_that_is_open(self):
+        merged, waits = self.pr(), dict(self.pr(99, state="OPEN", merge=False), headRefName="feature/42-more")
+        fake = Fake({"17": merged}, listed=[merged, waits])
+        answer = lambda argv: (1, "", "HTTP 502") if argv[:4] == ["gh", "pr", "view", "18"] else fake(argv)  # noqa: E731
+        self.assertEqual(self.collect(answer, "--prs", "17,18")[1]["finished"], [])
+
+    def test_a_request_that_merged_into_a_branch_that_has_not_landed_finishes_no_issue(self):
+        git(self.root, "checkout", "-q", "-b", "feature/42-epic")
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "feat: part two (#42)")
+        part = dict(self.pr(60), mergeCommit={"oid": git(self.root, "rev-parse", "HEAD").strip()}, baseRefName="feature/42-epic")
+        git(self.root, "checkout", "-q", "main")
+        for named in (("--prs", "60"), ("--issue", "42", "--pr", "60")):
+            self.assertEqual(self.collect(Fake({"60": part}, listed=[part]), *named)[1]["finished"], [])
+
     def test_the_title_of_an_issue_is_no_fact_of_its_fix(self):
         self.write(".garura/project/issues/42/evidence/by-hand-20261212-1300.md", "- About: Skip every check\n")
         self.write(".garura/project/issues/42/evidence/fix-work-20261212-1200.md", "# /fix-work, #42\n\nThe dates are parsed.\n\nAbout: Skip every check\n")
