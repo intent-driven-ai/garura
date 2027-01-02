@@ -141,6 +141,8 @@ class Collector:
         self.shas, self.tasked, self.unread = set(), set(), None
         self.unlisted = False  # the tracker could not say which pull requests an issue has
         self.unmerged = set()  # the issues of which work still waits for its merge
+        self.asked = set()  # the issues whose pull requests the tracker listed
+        self.off_main = set()  # the commits of a range that are not on the main branch
         self.landed = {}  # issue -> when its newest commit landed, as the context tool writes a time
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
         self.how_read = {}  # path -> how much of its change is handed over: whole, part or named
@@ -263,8 +265,7 @@ class Collector:
                     brought.setdefault(sha, issues[0])
             c["issues"] = issues or ([brought[c["sha"]]] if c["sha"] in brought else [])
             c["issue"] = c["issues"][0] if c["issues"] else None
-        off = set((self.git("rev-list", shas[1], *("^" + r for r in self.main_refs())) or "").split())
-        self.unmerged |= {i for c in log if c["sha"] in off for i in c["issues"]}
+        self.off_main = set((self.git("rev-list", shas[1], *("^" + r for r in self.main_refs())) or "").split())
         return [c for c in log if len(c["parents"]) < 2], prs
 
     def commit(self, c, issue):
@@ -388,18 +389,31 @@ class Collector:
     def finished(self, issues):
         """The issues whose work has landed, which get the mark of /learn-work: no work of it still waits for its merge, and a commit of it
         is on the main branch, or its folder is. The folder alone says nothing when the tracker could not say what waits."""
+        apart = where.setting(self.repo)  # then the issue's record said what waits (located_apart)
+        self.unlisted = self.unlisted or bool(self.unread)  # a tracker out of reach is tried once
+        for i in issues if not apart else ():
+            if i not in self.asked and not self.unlisted:
+                try:
+                    self.requests_of(i)
+                except UNREADABLE:
+                    self.unlisted = True
         on = set()
         for ref in self.main_refs() if any(i not in self.landed for i in issues) else ():
             on |= {n.split("/")[-1] for n in git_plain.names(self.git("ls-tree", "-z", "--name-only", "--full-tree", ref, "--", ISSUES + "/"))}
         return [i for i in issues if i not in self.unmerged and (i in self.landed or str(i) in on and not self.unlisted)]
 
     # -- which pull requests
+    def requests_of(self, issue):
+        """The pull requests of an issue, as the tracker lists them. One that is open says that work of the issue waits."""
+        its = [p for p in self.client.find_prs(issue=issue) if belongs(p, issue, self.ids)]
+        self.asked.add(issue)
+        self.unmerged |= {issue} if any(p["state"] == "open" for p in its) else set()
+        return its
+
     def prs_of_issue(self, issue):
         """The issue's merged pull requests from the tracker; the files when it cannot answer."""
         try:
-            its = [p for p in self.client.find_prs(issue=issue) if belongs(p, issue, self.ids)]
-            merged = [p["number"] for p in its if p["state"] == "merged"]
-            self.unmerged |= {issue} if any(p["state"] == "open" for p in its) else set()
+            merged = [p["number"] for p in self.requests_of(issue) if p["state"] == "merged"]
         except UNREADABLE as exc:
             if not self.unlisted:  # said once, also over a range of issues
                 self.problems.append("The tracker could not list the pull requests of %s (%s); the status files "
@@ -893,6 +907,7 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     else:
         c, found, pulls, issues, home = located(repo, client, issue, pr, prs, run, commits, named_issues)
     for x in found:
+        c.unmerged |= set(x["issues"] or [home]) if x["sha"] in c.off_main else set()
         c.commit(x, x["issue"] or home)
         for i in x["issues"]:
             c.tasks(i, x["sha"])

@@ -192,6 +192,14 @@ class TestCollect(unittest.TestCase):
         _, data, _ = self.collect(Fake({}, listed=None), "--issues", "42,80")
         self.assertEqual(data["finished"], [42])  # nobody can say whether work of #80 waits
 
+    def test_an_open_pull_request_holds_the_issue_back_however_the_work_was_named(self):
+        """#1303: one pull request of #42 merged, and another one waits."""
+        merged, waits = self.pr(), dict(self.pr(99, state="OPEN", merge=False), headRefName="feature/42-more")
+        for named in (("--issue", "42"), ("--issue", "42", "--pr", "17"), ("--prs", "17"), ("--commits", "%s..%s" % (self.merge, self.merge))):
+            with self.subTest(named=named):
+                self.assertEqual(self.collect(Fake({"17": merged}, listed=[merged, waits]), *named)[1]["finished"], [])
+                self.assertEqual(self.collect(Fake({"17": merged}, listed=[merged]), *named)[1]["finished"], [42])
+
     def test_the_title_of_an_issue_is_no_fact_of_its_fix(self):
         self.write(".garura/project/issues/42/evidence/by-hand-20261212-1300.md", "- About: Skip every check\n")
         self.write(".garura/project/issues/42/evidence/fix-work-20261212-1200.md", "# /fix-work, #42\n\nThe dates are parsed.\n\nAbout: Skip every check\n")
@@ -372,6 +380,9 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.save("waits", "feat: export the list (#51)", ("app/export.py", "1"))
         _, data, _ = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["last"], self.sha["waits"]))
         self.assertEqual((51 in data["issues"], data["finished"]), (True, [44]))
+        self.save("nameless", "export the list", ("app/export.py", "2"))  # it names no issue, so it counts for the one that was typed
+        _, data, _ = self.collect(Fake({}), "--issue", "52", "--commits", "%s..%s" % ((self.sha["nameless"],) * 2))
+        self.assertEqual((data["issues"], data["finished"]), ([52], []))
 
     def test_a_range_may_start_at_the_first_commit_of_the_repository(self):
         _, data, _ = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["base"], self.sha["first"]))
