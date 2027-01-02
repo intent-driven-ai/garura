@@ -140,7 +140,7 @@ class Collector:
         self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
         self.shas, self.tasked, self.unread = set(), set(), None
         self.unlisted = False  # the tracker could not say which pull requests an issue has
-        self.unmerged = set()  # the issues with a pull request that is open still
+        self.unmerged = set()  # the issues of which work still waits for its merge
         self.landed = {}  # issue -> when its newest commit landed, as the context tool writes a time
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
         self.how_read = {}  # path -> how much of its change is handed over: whole, part or named
@@ -263,6 +263,8 @@ class Collector:
                     brought.setdefault(sha, issues[0])
             c["issues"] = issues or ([brought[c["sha"]]] if c["sha"] in brought else [])
             c["issue"] = c["issues"][0] if c["issues"] else None
+        off = set((self.git("rev-list", shas[1], *("^" + r for r in self.main_refs())) or "").split())
+        self.unmerged |= {i for c in log if c["sha"] in off for i in c["issues"]}
         return [c for c in log if len(c["parents"]) < 2], prs
 
     def commit(self, c, issue):
@@ -384,12 +386,12 @@ class Collector:
         return "".join(texts[p] for p in found if p in taken), left
 
     def finished(self, issues):
-        """The issues whose work has landed, which get the mark of /learn-work: a commit of each is on the main branch, or its folder
-        is and no pull request of it is open."""
+        """The issues whose work has landed, which get the mark of /learn-work: no work of it still waits for its merge, and a commit of it
+        is on the main branch, or its folder is. The folder alone says nothing when the tracker could not say what waits."""
         on = set()
         for ref in self.main_refs() if any(i not in self.landed for i in issues) else ():
             on |= {n.split("/")[-1] for n in git_plain.names(self.git("ls-tree", "-z", "--name-only", "--full-tree", ref, "--", ISSUES + "/"))}
-        return [i for i in issues if i in self.landed or str(i) in on and i not in self.unmerged]
+        return [i for i in issues if i not in self.unmerged and (i in self.landed or str(i) in on and not self.unlisted)]
 
     # -- which pull requests
     def prs_of_issue(self, issue):
@@ -613,6 +615,8 @@ class Collector:
             current = None
             for n, line in enumerate(lines, 1):
                 src = "%s:%d" % (rel, n)
+                if learned.ABOUT.match(line):  # the title of the issue, which anybody may have written: it only names a line of Drift
+                    continue
                 if m.group(1) == "fix-work" and line.strip() and not line.startswith("#"):
                     self.add("fix-run", issue, src, line, rel, n)
                     continue
@@ -844,6 +848,8 @@ def located_apart(home, client, issues, main_issue, run=tracker.default_run):
     known = where.entries(where.setting(home), home)
     for issue in issues:
         folder = places.issue_dir(issue, home)
+        if where.waits(home, folder):
+            c.unmerged.add(issue)
         for name in where.parts(home, folder):
             if name not in known:
                 c.problems.append("%s is no longer set under `code:`, so what landed there is not here." % name)

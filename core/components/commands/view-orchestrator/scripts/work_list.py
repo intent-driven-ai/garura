@@ -568,6 +568,8 @@ def drift_of(root):
     base = copies.base_branch(root)
     try:
         if not copies.git(root, "rev-parse", "--verify", "-q", base + "^{commit}"):
+            base = tracker.default_branch(root)
+        if not copies.git(root, "rev-parse", "--verify", "-q", "HEAD"):
             settings.drift_since(root)  # a wrong start date is said, also before anything has landed
             return {"drift": [], "drift_says": ""}
         return {"drift": learned.drift(root, base), "drift_says": ""}

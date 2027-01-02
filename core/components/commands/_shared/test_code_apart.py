@@ -557,6 +557,7 @@ class Several(Team):
         with open(os.path.join(self.home, self.folder, "context/learn-work/lessons-input.json"), encoding="utf-8") as fh:
             facts = json.load(fh)
         self.assertEqual([e["text"] for e in facts["evidence"] if e["kind"] == "commit"], ["feat(link): a person gets a link"], got)
+        self.assertEqual(facts["finished"], [])  # web-app still waits, so /learn-work leaves no mark (#1303)
         with open(os.path.join(self.home, self.folder, "context/learn-work/change.diff"), encoding="utf-8") as fh:
             self.assertIn("# api\ndiff --git a/", fh.read())
         self.assertIn("Nothing of web-app has landed yet.", facts["problems"])

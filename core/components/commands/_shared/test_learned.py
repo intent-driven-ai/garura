@@ -80,6 +80,15 @@ class WhatStandsInDrift(Base):
         self.since("drift:\n  since: 2020-01-01\n")
         self.assertEqual(self.numbers(), [4, 3])
 
+    def test_the_day_a_folder_landed_is_that_of_its_merge_and_not_of_its_commit(self):
+        self.land("1/context/a.md", day="2026-12-20")
+        self.git("checkout", "-q", "-b", "feature/3-x")
+        self.land("3/context/a.md", day="2026-12-23")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "feature/3-x", day="2026-12-25")
+        self.since("drift:\n  since: 2026-12-24\n")
+        self.assertEqual(self.numbers(), [3])
+
     def test_a_start_date_that_is_no_day_is_refused_with_what_it_can_be(self):
         self.land("3/context/a.md")
         for day in ("24 December", "2026-13-01", "2026-1-1", "yesterday"):

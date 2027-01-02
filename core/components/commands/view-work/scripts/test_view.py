@@ -403,7 +403,12 @@ class TestMergedWork(Base):
         self.write(".garura/project/issues/42/evidence/learn-work-20261213-1600.md", "# /learn-work, #42\n")
         _, out = self.run_view(Fake({42: ("Book a visit", "open", [short])}, merged=[merged]), "current", "--issue", "42")
         self.assertIn("Next: /learn-work #42", out)
+        git(self.root, "checkout", "-q", "feature/42-bookings")  # the mark counts on the issue's branch too
         self.write(".garura/project/issues/42/evidence/learned.json", "{}\n")
+        git(self.root, "add", ".garura/project/issues/42/evidence/learned.json")
+        git(self.root, "commit", "-qm", "the mark")
+        git(self.root, "checkout", "-q", "main")
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".garura/project/issues/42/evidence/learned.json")))
         _, out = self.run_view(Fake({42: ("Book a visit", "open", [short])}, merged=[merged]), "current", "--issue", "42")
         self.assertIn("Next: nothing", out)
 

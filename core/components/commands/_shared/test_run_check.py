@@ -8,7 +8,9 @@ import datetime
 import json
 import os
 import sys
+import tempfile
 import time
+import types
 import unittest
 import unittest.mock
 
@@ -977,6 +979,33 @@ class Sessions(unittest.TestCase):
         os.utime(newer, (time.time() + 60,) * 2)
         self.assertEqual(session_reads.current_session(p.projects), "1111")
         self.assertIsNone(session_reads.current_session(os.path.join(p.root, "none")))
+
+
+
+class WhatAFixIsAbout(unittest.TestCase):
+    """The run record of a fix says what its issue is about, and Drift reads it there (#1256)."""
+
+    def about(self, report, command="fix-work"):
+        with tempfile.TemporaryDirectory() as root:
+            if report is not None:
+                with open(os.path.join(root, "report.md"), "w", encoding="utf-8") as fh:
+                    fh.write(report)
+            return run_check.about(types.SimpleNamespace(root=root, work=".", command=command))
+
+    def test_it_is_the_first_line_of_the_report_and_never_a_secret(self):
+        self.assertEqual(self.about("\n# The list prints twice\n\nEvery morning.\n"), ["About: The list prints twice"])
+        self.assertEqual([self.about(None), self.about("\n"), self.about("# A title\n", "learn-work"), self.about("password: hunter2hunter2\n")], [[], [], [], []])
+
+    def test_it_stands_in_the_record_that_is_kept(self):
+        with tempfile.TemporaryDirectory() as root:
+            work = os.path.join(root, ".garura/project/issues/42/context/fix-work")
+            os.makedirs(work)
+            with open(os.path.join(work, "report.md"), "w", encoding="utf-8") as fh:
+                fh.write("The list prints twice\n")
+            run = types.SimpleNamespace(root=root, dir=".garura/project/issues/42", work=".garura/project/issues/42/context/fix-work", command="fix-work", data={"started": 0})
+            rel = run_check.write_summary(run, "It is fixed.", {"ok": True, "leaks": {"checked": True}}, {"raised": [], "depth": "standard"})
+            with open(os.path.join(root, rel), encoding="utf-8") as fh:
+                self.assertIn("\n\nAbout: The list prints twice\n\n", fh.read())
 
 
 if __name__ == "__main__":

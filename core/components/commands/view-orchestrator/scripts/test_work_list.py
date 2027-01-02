@@ -443,6 +443,28 @@ class WhatLanded(Project):
         self.land()
         self.assertEqual(self.minute([], [done(5)])["drift"], [])
 
+    def test_a_mark_on_a_branch_that_has_not_landed_takes_no_issue_out(self):
+        self.land("5/context/a.md")
+        self.git("checkout", "-q", "-b", "docs/lessons")
+        wl.learned.leave(self.root, [5])
+        self.land()
+        self.assertEqual([d["number"] for d in self.minute()["drift"]], [5])
+
+    def test_what_git_cannot_read_is_said_and_the_rest_shows(self):
+        self.land("5/context/a.md")
+        with mock.patch.object(wl.learned, "drift", side_effect=wl.learned.CannotRead("bad object")):
+            found = self.minute([issue(1)])
+        self.assertEqual((found["drift"], found["drift_says"], len(found["open"])), ([], "The issues' folders could not be read: bad object", 1))
+
+    def test_a_main_branch_of_another_name_is_found_and_one_that_is_not_is_said(self):
+        self.land("5/context/a.md")
+        self.git("branch", "-m", "trunk")
+        self.assertEqual([d["number"] for d in self.minute()["drift"]], [5])
+        self.git("branch", "-m", "work")
+        found = self.minute()
+        self.assertEqual(found["drift"], [])
+        self.assertIn("could not be read", found["drift_says"])
+
     def test_a_start_date_that_is_no_day_is_said_in_place_of_the_issues_and_the_rest_shows(self):
         self.land("5/context/a.md")
         self.write(".garura/core/config.yaml", "drift:\n  since: soon\n")

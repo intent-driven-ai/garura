@@ -260,8 +260,23 @@ class LearnWorkRun(unittest.TestCase):
         said = p.lessons("mark")
         self.assertEqual((said["issues"], [self.marked(n) for n in (7, 8, 9)]), ([7, 9], [True, False, True]))
         self.assertEqual(said["plain"], "Learned from: #7, #9. No mark for #8: the work has not landed yet.")
+        os.remove(p.work + "/change.diff")  # the check misses what the first step leaves
         out = run_check.check(run_check.Run("learn-work", p.issue), summary="One lesson was written.")
         self.assertTrue(p.text(out["record"]).startswith("# /learn-work, #7, #8 and #9\n"), out)
+        self.assertEqual((out["ok"], [self.marked(n) for n in (7, 8, 9)]), (False, [True, False, True]))  # the run closes as incomplete, and the marks stand
+
+    def test_S3_a_run_with_a_decision_record_leaves_the_mark_once_the_record_is_drafted(self):
+        for verdicts, context in ((SAID, True), ({"L1": NOT, "L2": SAID["L2"]}, False)):
+            with self.subTest(context=context):
+                p = self.project(verdicts=verdicts)
+                p.draft(p.started["prompt"])
+                p.judge()
+                p.last_page()
+                self.assertTrue(p.lessons("write")["ok"])
+                self.assertIn("decision records were not drafted", p.lessons("mark")["plain"])
+                self.assertEqual(p.draft_records()["next"], "go-on")
+                self.assertEqual((p.lessons("mark")["issues"], self.marked()), ([9], True))
+                p.close()
 
     def test_S3_a_run_that_stopped_or_failed_to_write_leaves_no_mark_and_a_finished_one_does(self):
         p = self.project(verdicts={"L1": SAID["L1"], "L2": NOT})

@@ -6,7 +6,8 @@
                          [--about "<what the issue is about, in a few words>"]
 
 Each option may be given more than once; every --asked has its --answered, in the same order. A question nobody
-answered is --left-open. --about is how Drift, in the panel of /view-orchestrator, calls the issue later; the last one counts. Without --issue the issue is the one in the branch's name, else _unfiled.
+answered is --left-open. --about is how Drift, in the panel of /view-orchestrator, calls the issue later; the last
+one counts. Without --issue the issue is the one in the branch's name, else _unfiled.
 
   a question and its answer   go to <context>/grounding-questions.md, as the commands write them
   everything else             goes to <evidence>/by-hand-<YYYYMMDD-HHMM>.md, a line each. The notes of one day in one

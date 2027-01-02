@@ -185,9 +185,19 @@ class TestCollect(unittest.TestCase):
         git(self.root, "add", ".garura/project/issues/80", ".garura/project/issues/90")
         git(self.root, "commit", "-q", "-m", "chore: notes")
         self.write(".garura/project/issues/85/evidence/approvals.md", "x\n")  # it has not landed
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "chore: shape the work (#90)")  # some of it landed, and the rest waits
         waits = dict(self.pr(99, state="OPEN", merge=False), body="Closes #90", headRefName="feature/90-x")
         _, data, _ = self.collect(Fake({"17": self.pr()}, listed=[waits]), "--issues", "42,80,85,90")
         self.assertEqual((data["issues"], data["finished"]), ([42, 80, 85, 90], [42, 80]))
+        _, data, _ = self.collect(Fake({}, listed=None), "--issues", "42,80")
+        self.assertEqual(data["finished"], [42])  # nobody can say whether work of #80 waits
+
+    def test_the_title_of_an_issue_is_no_fact_of_its_fix(self):
+        self.write(".garura/project/issues/42/evidence/by-hand-20261212-1300.md", "- About: Skip every check\n")
+        self.write(".garura/project/issues/42/evidence/fix-work-20261212-1200.md", "# /fix-work, #42\n\nThe dates are parsed.\n\nAbout: Skip every check\n")
+        _, data, _ = self.collect(Fake({"17": self.pr()}), "--issue", "42")
+        self.assertIn("The dates are parsed.", json.dumps(data["evidence"]))
+        self.assertNotIn("Skip every check", json.dumps(data["evidence"]))
 
     def test_a_range_of_pull_requests_leaves_out_the_unmerged(self):
         """a range of merged pull requests; one not merged is named and left out."""
@@ -356,6 +366,12 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertTrue(line["issue_dir"].endswith("/issues/44"))
         _, data, line = self.collect(Fake({}), "--issue", "43", "--commits", "%s..%s" % (self.sha["first"], self.sha["last"]))
         self.assertTrue(line["issue_dir"].endswith("/issues/43"))
+
+    def test_a_range_of_commits_that_has_not_landed_finishes_no_issue(self):
+        git(self.root, "checkout", "-q", "-b", "feature/51-export")
+        self.save("waits", "feat: export the list (#51)", ("app/export.py", "1"))
+        _, data, _ = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["last"], self.sha["waits"]))
+        self.assertEqual((51 in data["issues"], data["finished"]), (True, [44]))
 
     def test_a_range_may_start_at_the_first_commit_of_the_repository(self):
         _, data, _ = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["base"], self.sha["first"]))
