@@ -68,6 +68,12 @@ places:
   context: context                   # briefs, hand-ins and what was gathered
   review: review                     # review comments and verdicts
 
+# --- Drift, in the panel of /view-orchestrator ----------------------------------------------------
+# Drift lists each finished issue on which nobody has run /learn-work: its folder has landed, and holds no mark of /learn-work.
+# A project that kept such folders before it used /learn-work names the day from which they count. With no day every folder counts.
+#drift:
+#  since: 2026-12-24
+
 # --- How much work a run does -------------------------------------------------------------------
 # `depth` is a preset for every setting below it. A setting on `auto` follows the depth. A value you set
 # wins over the depth, also for risky work, and each run says so in one line.

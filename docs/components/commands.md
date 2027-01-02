@@ -325,15 +325,16 @@ Makes a session the one that runs the project's work, and shows all of that work
 what comes next, starts a session for each group of issues, and tells what waits on the person. Each of those sessions, an executor, does
 its work to its end: tests, reviews, fixes, pull request, merge, what follows it, and closing the issues (ADR 084).
 
-- **Reads:** the project's sessions, as Claude Code lists them; what is open and what was finished in the last 7 days, through the one
+- **Reads:** the project's sessions, as Claude Code lists them; what is open and what was closed as done, through the one
   tracker client; the product model's index; the issues' folders in every worktree; the project's own order for its work, the page
   `work-intelligence/next-work.md` of its context, when it has one.
 - **Writes:** the list and the notes of the project, in the person's own profile (`~/.claude/work-tracker/`). On the person's word, a
   session for a group of issues, with its brief.
 - **The panel:** Now, Reported lately and Done lately fill by themselves in any project. Next and Later hold what the person said comes
   next, in groups of one capability, ordered by what can start, how badly it hurts, how much code it changes, and age. A group the
-  person names stays whole under their own words. Drift names
-  landed work the product model does not say yet. A running review stands under the work it belongs to, with who reviews and for how
+  person names stays whole under their own words. Done lately names
+  the last 7 issues closed as done. Drift names each finished issue on which nobody has run `/learn-work`, read from the issues' folders
+  alone, from the day `drift.since` in the settings names. A running review stands under the work it belongs to, with who reviews and for how
   long. Work built on code that has not landed says which and why. It shows and changes nothing.
 - **Scripts:** `work_list.py` (the list, the groups and their order, and what the panel shows), `hand_out.py` (one session for a group,
   with its brief; it refuses an issue that has a session and more than three the person did not name a group, and names the files that

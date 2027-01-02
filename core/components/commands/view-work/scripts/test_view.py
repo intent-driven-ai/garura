@@ -397,9 +397,13 @@ class TestMergedWork(Base):
         short = "## QA verdict for #42: pass, for what was checked\n\n**Checked:** security.\n**Not checked:** the promised behaviour.\n"
         _, out = self.run_view(Fake({42: ("Book a visit", "open", [short])}, merged=[merged]), "current", "--issue", "42")
         self.assertIn("for what was checked; not checked: the promised behaviour.", out)
-        # at evidence off learn-work writes no run record: the yes it was given is what is left
+        # a yes given at /learn-work and a record of a run say nothing of whether it finished; the mark does, also of a run kept with another issue
         self.write(".garura/project/issues/42/evidence/approvals.md",
                    "# Approvals: #42\n\n- 2026-12-13T16:01:13Z, /learn-work, the owner: \"yes\"\n")
+        self.write(".garura/project/issues/42/evidence/learn-work-20261213-1600.md", "# /learn-work, #42\n")
+        _, out = self.run_view(Fake({42: ("Book a visit", "open", [short])}, merged=[merged]), "current", "--issue", "42")
+        self.assertIn("Next: /learn-work #42", out)
+        self.write(".garura/project/issues/42/evidence/learned.json", "{}\n")
         _, out = self.run_view(Fake({42: ("Book a visit", "open", [short])}, merged=[merged]), "current", "--issue", "42")
         self.assertIn("Next: nothing", out)
 

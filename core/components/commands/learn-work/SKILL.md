@@ -104,8 +104,10 @@ says, in place of all that.
 
 ## Step 8: Close the run
 
-What `evidence` says decides what is written:
-- `off`: nothing.
+First, at every value of `evidence`, `python3 <C>/scripts/lessons.py mark --issue-dir <I>`. When the run has finished it leaves the mark of
+/learn-work, `learned.json`, in the folder of each issue it learned from (S3): `marked` lists the files, and `plain` says who got one and
+why another did not. Say that. Then what `evidence` says decides what is written:
+- `off`: nothing more.
 - `summary`: `python3 <S>/run_check.py check --command learn-work --issue-dir <I> --summary "<what was learned
   and where it went, or why nothing was, what waits for the person, what is left open>"` writes the run record and checks the run. Not `ok`:
   do the step it names and run it again, else the run is **incomplete** and the reply says so.
@@ -114,8 +116,8 @@ What `evidence` says decides what is written:
   `_shared/keeping-records.md`, the record that this writes:
   `python3 <C>/scripts/lessons.py record --issue-dir <I> --time <YYYYMMDD-HHMM> [--adr <each ADR file>] [--uat <W>/uat.json] --stop <on|off> [--reply "<their words>"]`
 
-On the issue's branch, `git add` `<evidence>`, the pages that were `written`, the context updates and the ADR files by name, and `git commit -m "docs(learn): lessons of <named>"` (`of this work` when `start` printed no `named`). On the default
-branch, leave them uncommitted and say so. Never commit the status file or `<W>`.
+On the issue's branch, `git add` `<evidence>`, the files in `marked`, the pages that were `written`, the context updates and the ADR files by name, and `git commit -m "docs(learn): lessons of <named>"` (`of this work` when `start` printed no `named`). On the default
+branch, leave them uncommitted and say so, and that the issues stand in Drift until the mark has landed with the lessons. Never commit the status file or `<W>`.
 
 Reply in plain words: what the project knows now that it did not (the strongest lesson first), what
 was not learned and why, which lesson nobody could judge, what waits for the person (each ADR), whether the sign-off was recorded, and what is still owed. Paths and ids go after.

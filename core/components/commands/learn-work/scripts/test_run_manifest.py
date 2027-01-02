@@ -38,7 +38,7 @@ def of_the_lessons():
 
 DO, KINDS, WITHOUT, CODE, LEARNING, WHY_KIND = of_the_lessons()
 ROLE, PRODUCT = "tech-lead", ".garura/product/product"
-INPUT = {"ok": True, "issues": [9], "home": 9, "evidence": [
+INPUT = {"ok": True, "issues": [9], "finished": [9], "home": 9, "evidence": [
     {"id": "E1", "kind": "file", "issue": 9, "issues": [9], "source": "commit abc", "text": "src/book.py changed", "path": "src/book.py", "line": 1},
     {"id": "E2", "kind": "fix-run", "issue": 9, "source": "fix-work", "text": "the clock was read twice"}],
          "owed": ["F2 on pull request #4, accepted by the owner until 2027-01-31: the slow query stays for now"], "problems": [], "empty": False}
@@ -151,10 +151,14 @@ class LearnProject(RoleProject):
             os.remove(self.work + ("/lessons-input.json" if leave_out == "collect" else "/lessons.json"))
         if leave_out == "check":  # the check runs each time an agent hands in: a run in which it never ran has no answer of it
             os.remove(self.work + "/lessons-check.json")
+        if leave_out != "mark":
+            self.lessons("mark")
         if leave_out != "record":
-            self.record()
+            self.record(mark=False)
 
-    def record(self):
+    def record(self, mark=True):
+        if mark:
+            self.lessons("mark")
         write(self.issue + "/evidence/learn-work-20261215-1200.md", "# The run\n")
 
     def text(self, path):
@@ -238,6 +242,44 @@ class LearnWorkRun(unittest.TestCase):
                 _, text = self.learned(shelf)
                 for part in (learning, "Call `shown` with the cents.", self.MONEY.rstrip("\n")):
                     self.assertIn(part, text)
+
+    def marked(self, n=9):
+        return os.path.exists(".garura/project/issues/%d/evidence/learned.json" % n)
+
+    def test_S3_after_a_run_over_several_issues_each_one_that_landed_counts_as_learned_from(self):
+        """#1303, and whatever the run's own check says later."""
+        p = self.project(config="evidence: summary\n", verdicts={"L1": SAID["L1"], "L2": NOT})
+        write(p.work + "/scope.json", {"home": 9, "issues": [7, 8, 9], "issue": None, "pr": None, "prs": None, "commits": None, "unfiled": False, "issue_dir": p.issue, "named": "7-9"})
+        self.assertEqual(p.start()["named"], "#7, #8 and #9")
+        p.draft(p.started["prompt"], collected=dict(INPUT, issues=[7, 8, 9], finished=[7, 9]))
+        p.judge()
+        p.last_page()
+        self.assertEqual(p.lessons("mark")["marked"], [])  # the yes is given and nothing is written yet
+        self.assertFalse(self.marked())
+        self.assertTrue(p.lessons("write")["ok"])
+        said = p.lessons("mark")
+        self.assertEqual((said["issues"], [self.marked(n) for n in (7, 8, 9)]), ([7, 9], [True, False, True]))
+        self.assertEqual(said["plain"], "Learned from: #7, #9. No mark for #8: the work has not landed yet.")
+        out = run_check.check(run_check.Run("learn-work", p.issue), summary="One lesson was written.")
+        self.assertTrue(p.text(out["record"]).startswith("# /learn-work, #7, #8 and #9\n"), out)
+
+    def test_S3_a_run_that_stopped_or_failed_to_write_leaves_no_mark_and_a_finished_one_does(self):
+        p = self.project(verdicts={"L1": SAID["L1"], "L2": NOT})
+        self.assertIn("were not judged yet", p.lessons("mark")["plain"])
+        p.draft(p.started["prompt"])
+        p.judge()
+        write(p.work + "/proposed.json", {"proposed": [{"lesson": "L1", "status": "proposed"}]})
+        self.assertIn("not every lesson", p.lessons("mark")["plain"])
+        for outcome, finished in (({"nothing": True, "not_judged": 1}, False), ({"decisions": True}, False), ({"nothing": True, "not_judged": 0}, True)):
+            write(p.work + "/outcome.json", outcome)
+            self.assertFalse(self.marked())
+            self.assertEqual((bool(p.lessons("mark")["marked"]), self.marked()), (finished, finished), outcome)
+        os.remove(".garura/project/issues/9/evidence/learned.json")
+        write(p.work + "/outcome.json", {"nothing": False, "context": True, "turned_down": True})
+        self.assertEqual((p.lessons("mark")["ok"], self.marked()), (True, True))
+        os.remove(".garura/project/issues/9/evidence/learned.json")
+        os.utime(p.work + "/outcome.json", (1, 1))  # an earlier run left it
+        self.assertEqual((p.lessons("mark")["marked"], self.marked()), ([], False))
 
     def test_S2_another_function_with_the_same_pattern_leaves_nothing_to_learn_and_the_run_says_so(self):
         path, page = self.learned("design")

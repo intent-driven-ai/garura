@@ -1,6 +1,6 @@
 # Feature: Show where an issue stands and which command comes next
 
-Serves: bi-48   ·   Stage: confirmed - 2026-12-28
+Serves: bi-48   ·   Stage: confirmed - 2027-01-02
 
 ## Intent
 A script reads the files, git and the tracker and prints where one issue stands, its tasks, runs, questions, pull request, QA verdict, approvals and what is owed, then the next command from one fixed table and why; it changes nothing, and guesses nothing it could not read [1] [2] [3] [4].
@@ -73,7 +73,6 @@ A script reads the files, git and the tracker and prints where one issue stands,
 
   **What a person approved**
   - The list shows only when there is at least one yes [12].
-  - A yes given at /learn-work counts as the work learned from, for the next command [67] (proven by [13]).
 
   **What is still owed**
   - Acceptances are read from the issue's record and the pull request's comments; the newest of each finding counts [24] [68] (proven by [69]).
@@ -83,7 +82,9 @@ A script reads the files, git and the tracker and prints where one issue stands,
   - Rows, top first: no plan, /shape-work; open tasks, /build-work; no pull request, closed unmerged, no verdict for the latest commit, or findings fixed since, /merge-work; changes requested, /fix-work --finding with the ids left, or accept them, or /build-work for a task never built; all must-fix accepted, or approved, /merge-work; merged, no QA verdict, /validate-work; QA ran no check, /learn-work; QA not a pass, /fix-work, suspected defect D17; validated, /learn-work; learned, nothing [71] [72] [73] (proven by [74] [57]).
   - With several code repositories, the rows read one's tasks, request and verdicts: the session's, else the first not landed (A73, A68).
   - A committed fix with no plan skips the first row, so it is reviewed first (A63).
-  - Learned means a learn-work run record, or a yes given at /learn-work [67] (proven by [62]).
+  - Learned means here what it means for Drift: /learn-work has finished on the issue [90] and left its mark in the issue's folder [89]. After a run over several issues, each of them counts as learned from [91]. A yes given at /learn-work is not enough, because the run can still stop after it.
+  - The mark is read here or on the issue's branch, as the run records are [46]. So it counts before it has landed, and until then Drift still lists the issue [92].
+  - Decided on 2027-01-01, and not built yet: the two rules above. Today a run record of /learn-work, or a yes given there, counts as learned [67] (proven by [62]), so only one issue of a run over several does [93].
   - The reply adds the command and why as the table gave it [75] [76].
 
   **Nothing to show**
@@ -189,6 +190,11 @@ A script reads the files, git and the tracker and prints where one issue stands,
   - Given the tracker down, when the person views #42, then its tasks print and the title reads "(title not read)" [20] (proven by [86])
   - Must never: a title, a review or a verdict is shown that was not read [4] (proven by [86])
   - Must never: the run stops because the tracker is down [20] (proven by [86])
+
+  **The next command, once the work was learned from**
+  - Given one /learn-work run over several issues that has finished, when one of them is viewed whose work is merged and has a QA pass, then it counts as learned from, and the next command is nothing [91] [71] (not proven by a test)
+  - Given merged work with a QA pass, a yes at /learn-work and no mark in the issue's folder, when viewed, then the next command is /learn-work [90] [71] (not proven by a test)
+  - Must never: an issue counts as learned from while its folder holds no mark of /learn-work [89] [90] (not proven by a test)
 - Example: Priya is on main and types /view-work #42. The view reads the plan of #42 from feature/42-bookings: "Tasks: 2 done, 0 open.", shape-work last ran on 9 December and build-work on 10 December, one open question, "How many clinics at launch?", and pull request #9, changes requested, with F1, the one finding left, accepted by the owner and still owed; next is /merge-work. Nothing is reviewed or merged until she types it.
 
 ## Sources
@@ -281,3 +287,8 @@ A script reads the files, git and the tracker and prints where one issue stands,
 - [86] test: garura:core/components/commands/view-work/scripts/test_view.py:358-365
 - [87] test: garura:core/components/commands/view-work/scripts/test_view.py:194-196
 - [88] document: garura:core/components/commands/view-work/reference/ice.md:17-18
+- [89] person: statement-2027-01-01-2.md:22
+- [90] person: issue-1256.md:34
+- [91] person: issue-1303.md:23
+- [92] person: statement-2027-01-01-2.md:11-12
+- [93] person: issue-1303.md:20

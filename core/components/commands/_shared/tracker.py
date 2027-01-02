@@ -448,7 +448,7 @@ class Tracker:
     def latest(self, limit=LATEST):
         """What is open and what was finished lately, for a view of the whole project: {"open": [issue], "done": [{number, title,
         kind: "issue" | "pull request", names: [the issues a pull request is about], at, body, url}]}, each newest first. An
-        issue closed as not planned is not finished work."""
+        issue closed as not planned, or as a duplicate, is not finished work."""
         if self.own:
             opened, done = self.own.latest(limit)
         elif self.issues_on == "github":
@@ -457,7 +457,7 @@ class Tracker:
                                                           str(limit)] + self._gh_issue_repo(), "latest") or []]
             closed = self._json(["gh", "issue", "list", "--state", "closed", "--search", "sort:updated-desc", "--json",
                                  "number,title,body,url,closedAt,stateReason", "--limit", str(limit)] + self._gh_issue_repo(), "latest") or []
-            done = [self._done(i, "issue", i.get("closedAt")) for i in closed if i.get("stateReason") != "NOT_PLANNED"]
+            done = [self._done(i, "issue", i.get("closedAt")) for i in closed if i.get("stateReason") not in ("NOT_PLANNED", "DUPLICATE")]
         else:
             base = "projects/%s/issues?sort=desc&per_page=%d" % (self._gl_project(work=True), limit)
             opened = [self._issue(i) for i in self._json(self._gl_api(base + "&order_by=created_at&state=opened"), "latest") or []]

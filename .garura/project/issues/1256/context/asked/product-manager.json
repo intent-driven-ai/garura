@@ -1,0 +1,805 @@
+{
+ "issue": 1256,
+ "role": "product-manager",
+ "asked": [
+  {
+   "work": "Change what two lists of the orchestrator panel hold: Drift becomes finished work that nobody has learned from yet, and Done lately holds only issues closed as done. Also each issue of a run that learns from several issues counts as learned from.",
+   "project": "Garura is a set of commands that take software from a written need to merged, checked and accepted code, used by builders and product owners at a terminal. It is a public open-source framework installed into a project; it has side panels and no sign-in.",
+   "want": [
+    "engineering-practices",
+    "domain-knowledge",
+    "project-decisions"
+   ],
+   "questions": [
+    "What does a feature page hold, and how are its acceptance criteria written?",
+    "How does a decision keep its trace, and how does a stated decision replace what it changes?",
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?",
+    "What is known about showing finished work and work not learned from yet to a product owner?"
+   ],
+   "search": "full",
+   "topics": [
+    "feature page",
+    "drift",
+    "lessons",
+    "decision trace"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2027-01-01T09:12:28Z",
+   "near": "1baeffa805cfa1f5",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1256-69ad0343b2ac",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall Drift start at a date, a setting, set to 24 December 2026 in this project, so that about 200 older folders do not fill it?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"1 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"\n- id: \"Q2\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall /learn-work leave its mark in the folder of every issue of a run, which fixes #1303 too, and shall the missing marks of the 12 issues learned from be added once?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"2 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-5f4eb00bcf77",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1256/context/grounding-questions.md",
+      "version": "text-5f4eb00bcf77",
+      "start": 3,
+      "end": 16,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall Drift start at a date, a setting, set to 24 December 2026 in this project, so that about 200 older folders do not fill it?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"1 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"\n- id: \"Q2\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall /learn-work leave its mark in the folder of every issue of a run, which fixes #1303 too, and shall the missing marks of the 12 issues learned from be added once?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"2 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1256-960022e138d2",
+     "subject": "Garura's two panels: /view-executor and /view-orchestrator",
+     "heading": "16. What a person sees",
+     "text": "```\nNow (2)   1 waiting on you\n\nAnyone knows where the work stands and what comes next\n└ ● Both panels in Garura (#1199)  I C F\n      Is the design right, with the orchestrator in it?\n\nWhat merged work taught reaches the next issue\n└ ● /learn-work builds project context (#1198)  I C F\n      Revising the design\n    └ ○ Run /learn-work on all the work so far  I C F\n\nDrift: the model is behind (3)\n✗ Notes kept for work done by hand: no feature (#1196)\n✗ Install writes into CLAUDE.md: pages say otherwise (#1196)\n✗ /learn-work reads commits and notes: 3 pages are old (#1194)\n\nNext, in order (8)\n1. A default product (#1197)  I C F\n2. /design-tech writes no real design (#1169)  I C F\n   ... 6 more\n\nDone lately (2)\n✓ Work always leaves its notes (#1196)\n✓ /learn-work needs no pull request (#1194)\n\nReported lately (7)\nLater (3)\n```\n\n**Now is a tree with the business intent as its root,** in the words of the model. The issues that serve it stand side by\nside under it, each in the colour of its own state, so several can be purple at once. What waits\non an issue is a child of that issue, and moves up by itself when that issue has landed. A tree that holds something waiting\non the person comes first, and the count beside \"Now\" says how many do.\n\nThe product owner set this structure and these colours on 2026-12-24:\n\n| Colour | What it means |\n|---|---|\n| Pink | The business intent |\n| Purple | An agent is working on the issue. A diamond in place of the dot: the orchestrator is finishing it (checks, review, merge) |\n| Yellow | The issue waits on the person |\n| Red | The issue is blocked by another agent's work |\n| Light blue | It is next in the queue |\n\nOn each issue's own line stand three letters: I for intent, C for capability, F for feature. Each letter has its own colour:\ngreen when the product model holds that part, red when it does not. Now, Next and Later use the same form. The drawing above\ncannot show the colours: there, the F of #1199 and of #1169 is red and every other letter is green. The opened work says the\nsame in words.\n\nThen come **Drift** (red, section 17), **Next** (light blue), **Done lately** (green), **Reported lately** (grey, the latest 7, red only when critical)\nand **Later** (grey). Sessions are read every 2 seconds and the tracker every minute.\n\n**Moving around** works as in the executor. Enter on a piece of work opens it: the business intent, the whole question it\nasks, the session's name, what waits for it, and its phase with the count, such as \"Code, 4 of 11\". The phase comes from the\nissue's folder, so the worker does not have to have its own panel open.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-7a06ecd87a19",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/view-executor-definition-and-design.md",
+      "version": "text-7a06ecd87a19",
+      "start": 390,
+      "end": 445,
+      "quote": "```\nNow (2)   1 waiting on you\n\nAnyone knows where the work stands and what comes next\n└ ● Both panels in Garura (#1199)  I C F\n      Is the design right, with the orchestrator in it?\n\nWhat merged work taught reaches the next issue\n└ ● /learn-work builds project context (#1198)  I C F\n      Revising the design\n    └ ○ Run /learn-work on all the work so far  I C F\n\nDrift: the model is behind (3)\n✗ Notes kept for work done by hand: no feature (#1196)\n✗ Install writes into CLAUDE.md: pages say otherwise (#1196)\n✗ /learn-work reads commits and notes: 3 pages are old (#1194)\n\nNext, in order (8)\n1. A default product (#1197)  I C F\n2. /design-tech writes no real design (#1169)  I C F\n   ... 6 more\n\nDone lately (2)\n✓ Work always leaves its notes (#1196)\n✓ /learn-work needs no pull request (#1194)\n\nReported lately (7)\nLater (3)\n```\n\n**Now is a tree with the business intent as its root,** in the words of the model. The issues that serve it stand side by\nside under it, each in the colour of its own state, so several can be purple at once. What waits\non an issue is a child of that issue, and moves up by itself when that issue has landed. A tree that holds something waiting\non the person comes first, and the count beside \"Now\" says how many do.\n\nThe product owner set this structure and these colours on 2026-12-24:\n\n| Colour | What it means |\n|---|---|\n| Pink | The business intent |\n| Purple | An agent is working on the issue. A diamond in place of the dot: the orchestrator is finishing it (checks, review, merge) |\n| Yellow | The issue waits on the person |\n| Red | The issue is blocked by another agent's work |\n| Light blue | It is next in the queue |\n\nOn each issue's own line stand three letters: I for intent, C for capability, F for feature. Each letter has its own colour:\ngreen when the product model holds that part, red when it does not. Now, Next and Later use the same form. The drawing above\ncannot show the colours: there, the F of #1199 and of #1169 is red and every other letter is green. The opened work says the\nsame in words.\n\nThen come **Drift** (red, section 17), **Next** (light blue), **Done lately** (green), **Reported lately** (grey, the latest 7, red only when critical)\nand **Later** (grey). Sessions are read every 2 seconds and the tracker every minute.\n\n**Moving around** works as in the executor. Enter on a piece of work opens it: the business intent, the whole question it\nasks, the session's name, what waits for it, and its phase with the count, such as \"Code, 4 of 11\". The phase comes from the\nissue's folder, so the worker does not have to have its own panel open.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1256-6c2a38834743",
+     "subject": "Garura's two panels: /view-executor and /view-orchestrator",
+     "heading": "Drift: what landed and the model does not say yet",
+     "text": "Work is never stopped for a gap, so some of it lands before the model knows it. Drift is the list of that work. It stays\nuntil the model has caught up.\n\n| | A part is missing | A page is out of date |\n|---|---|---|\n| What it is | The work landed, and its feature, capability or intent is not in the model | The feature is there, and its page still says how it worked before |\n| Who puts it in | The panel, by itself, when work with a gap lands | The orchestrator, when it checks the work before it lands: it reads the pages of the features the work names, and notes each page the change makes untrue |\n| Who takes it out | The panel, by itself, when every named part is in the model | The panel, by itself, when each noted page was changed after the work landed |\n\n- **Nobody takes a line out by hand.** A line leaves when the model changed, and the model changes only through a command and a\n  person's yes.\n- **A page that is changed without being put right** would leave the list too early. The command's own review is what guards\n  against that.\n- **Garura's script that finds outdated pages is no source for this list.** On Garura's model it names 285 pages, because it\n  counts every cited line that moved, and it takes 35 seconds.\n\n**`/learn-work` clears it.** The product owner decided this on 2026-12-24. The person types `/learn-work`, it finds what the\nmodel does not say yet, and on the person's yes the model is put right. The lines then leave by themselves.\n\nToday `/learn-work` cannot change the model: it writes lessons, decision records and changelog lines. So it needs that change,\nwhich is work on `/learn-work` and not on the panels. Until it is there, `/specify-product` puts the model right.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-7a06ecd87a19",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/view-executor-definition-and-design.md",
+      "version": "text-7a06ecd87a19",
+      "start": 492,
+      "end": 512,
+      "quote": "Work is never stopped for a gap, so some of it lands before the model knows it. Drift is the list of that work. It stays\nuntil the model has caught up.\n\n| | A part is missing | A page is out of date |\n|---|---|---|\n| What it is | The work landed, and its feature, capability or intent is not in the model | The feature is there, and its page still says how it worked before |\n| Who puts it in | The panel, by itself, when work with a gap lands | The orchestrator, when it checks the work before it lands: it reads the pages of the features the work names, and notes each page the change makes untrue |\n| Who takes it out | The panel, by itself, when every named part is in the model | The panel, by itself, when each noted page was changed after the work landed |\n\n- **Nobody takes a line out by hand.** A line leaves when the model changed, and the model changes only through a command and a\n  person's yes.\n- **A page that is changed without being put right** would leave the list too early. The command's own review is what guards\n  against that.\n- **Garura's script that finds outdated pages is no source for this list.** On Garura's model it names 285 pages, because it\n  counts every cited line that moved, and it takes 35 seconds.\n\n**`/learn-work` clears it.** The product owner decided this on 2026-12-24. The person types `/learn-work`, it finds what the\nmodel does not say yet, and on the person's yes the model is put right. The lines then leave by themselves.\n\nToday `/learn-work` cannot change the model: it writes lessons, decision records and changelog lines. So it needs that change,\nwhich is work on `/learn-work` and not on the panels. Until it is there, `/specify-product` puts the model right.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1256-c69a6af47033",
+     "subject": "Garura's two panels: /view-executor and /view-orchestrator",
+     "heading": "22. Scenarios for the orchestrator",
+     "text": "- **S22** Given it was never typed in this session, when work goes on, then nothing is read and nothing opens.\n- **S23** Given work that waits for other work, when the other has landed, then it moves up by itself.\n- **S24** Given a chain that holds something waiting on the person, when it shows, then it comes first and the count says so.\n- **S25** Given an issue that names features which are all in the model, when it shows, then it stands under the intent they\n  serve, in the model's present words, and its I, C and F are green.\n- **S26** Given an issue that names nothing, when the orchestrator takes it in, then it proposes the features and writes the\n  line only after the person's yes. Until then the panel shows a gap.\n- **S27** Given an issue that names a capability with no feature, when it shows, then its I and C are green and its F is red, and the work can still go on.\n- **S28** Given a worker that is done, when the orchestrator checks it, then it is purple with a diamond until it has landed.\n- **S32** Given two issues that serve one intent, when they show, then both stand side by side under it, each in the colour of\n  its own state.\n- **S33** Given an issue that another agent's work holds up, when it shows, then it is red and stands under that work.\n- **S29** Given the list and notes of the local orchestrator, when Garura's opens for the first time, then they are there.\n- **S30** Given the session that orchestrates, when `/view-executor` is typed, then it says so and opens nothing.\n- **S31** Given two products that both hold a bi-1, when an issue of the second one shows, then its title is the second\n  product's intent.\n- **S34** Given work whose feature is not in the model, when it lands, then it stands in Drift by itself.\n- **S35** Given a line in Drift for a missing feature, when the model gains that feature, then the line leaves by itself.\n- **S36** Given a line in Drift for a page that is out of date, when that page is changed after the landing, then the line\n  leaves by itself.\n- **Must never:** show a feature, a capability or an intent that nothing written names.\n- **Must never:** list another project's sessions.\n- **Must never:** call work done before its own checks ran.\n- **Must never:** answer a worker for the person.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-7a06ecd87a19",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/view-executor-definition-and-design.md",
+      "version": "text-7a06ecd87a19",
+      "start": 567,
+      "end": 590,
+      "quote": "- **S22** Given it was never typed in this session, when work goes on, then nothing is read and nothing opens.\n- **S23** Given work that waits for other work, when the other has landed, then it moves up by itself.\n- **S24** Given a chain that holds something waiting on the person, when it shows, then it comes first and the count says so.\n- **S25** Given an issue that names features which are all in the model, when it shows, then it stands under the intent they\n  serve, in the model's present words, and its I, C and F are green.\n- **S26** Given an issue that names nothing, when the orchestrator takes it in, then it proposes the features and writes the\n  line only after the person's yes. Until then the panel shows a gap.\n- **S27** Given an issue that names a capability with no feature, when it shows, then its I and C are green and its F is red, and the work can still go on.\n- **S28** Given a worker that is done, when the orchestrator checks it, then it is purple with a diamond until it has landed.\n- **S32** Given two issues that serve one intent, when they show, then both stand side by side under it, each in the colour of\n  its own state.\n- **S33** Given an issue that another agent's work holds up, when it shows, then it is red and stands under that work.\n- **S29** Given the list and notes of the local orchestrator, when Garura's opens for the first time, then they are there.\n- **S30** Given the session that orchestrates, when `/view-executor` is typed, then it says so and opens nothing.\n- **S31** Given two products that both hold a bi-1, when an issue of the second one shows, then its title is the second\n  product's intent.\n- **S34** Given work whose feature is not in the model, when it lands, then it stands in Drift by itself.\n- **S35** Given a line in Drift for a missing feature, when the model gains that feature, then the line leaves by itself.\n- **S36** Given a line in Drift for a page that is out of date, when that page is changed after the landing, then the line\n  leaves by itself.\n- **Must never:** show a feature, a capability or an intent that nothing written names.\n- **Must never:** list another project's sessions.\n- **Must never:** call work done before its own checks ran.\n- **Must never:** answer a worker for the person.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1256-9d7b48c0e7e2",
+     "subject": "What Garura keeps for the product model",
+     "heading": "What the panel reads for Now and Done lately (asked for, R81)",
+     "text": "- Facts: for Now, the project's other sessions at work, each with its name, its issues, the question it asks (A36) and each review it runs, with who reviews and since when [308]; for Done lately, the tracker's closed issues, the merged work and the finished sessions (A37, A38) [304].\n- Who may change it: nobody in the panel; it is read each time and kept nowhere [282] [304].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-c773f5bd7507",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/DATA.md",
+      "version": "text-c773f5bd7507",
+      "start": 607,
+      "end": 608,
+      "quote": "- Facts: for Now, the project's other sessions at work, each with its name, its issues, the question it asks (A36) and each review it runs, with who reviews and since when [308]; for Done lately, the tracker's closed issues, the merged work and the finished sessions (A37, A38) [304].\n- Who may change it: nobody in the panel; it is read each time and kept nowhere [282] [304].",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1256-51deac464603",
+     "subject": "What Garura keeps for the product model",
+     "heading": "A line of Drift (asked for, R81)",
+     "text": "- Facts: the piece of work that landed, and the part the model lacks or each page the work made untrue [290].\n- States: in, when the work lands -> out, when the model holds every named part or each noted page was changed after the landing [290].\n- Who may change it: nobody by hand [291]. The panel works it out at each look from the landed work, the pages noted in the orchestrator's list and the model, and it is kept nowhere else [282].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-c773f5bd7507",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/DATA.md",
+      "version": "text-c773f5bd7507",
+      "start": 625,
+      "end": 627,
+      "quote": "- Facts: the piece of work that landed, and the part the model lacks or each page the work made untrue [290].\n- States: in, when the work lands -> out, when the model holds every named part or each noted page was changed after the landing [290].\n- Who may change it: nobody by hand [291]. The panel works it out at each look from the landed work, the pages noted in the orchestrator's list and the model, and it is kept nowhere else [282].",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1256-d28b50f24f25",
+     "subject": "Feature: Update the project context and the product model on a person's yes",
+     "heading": "",
+     "text": "> Superseded on 2026-12-30 by fn-find-lessons (statement-2026-12-30-learn-work.md:31-32): writing the lessons was a feature of its own, beside the one that finds them. The product owner called that redundant, and took everything about the product model out of /learn-work. The rest of what this page said now stands in \"The project's context learns from each piece of merged work\", in the same words.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-887f4fbf9d25",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/learning/learn-work/update-context-and-model.md",
+      "version": "text-887f4fbf9d25",
+      "start": 3,
+      "end": 3,
+      "quote": "> Superseded on 2026-12-30 by fn-find-lessons (statement-2026-12-30-learn-work.md:31-32): writing the lessons was a feature of its own, beside the one that finds them. The product owner called that redundant, and took everything about the product model out of /learn-work. The rest of what this page said now stands in \"The project's context learns from each piece of merged work\", in the same words.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1256-b05fbecaa1f2",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1256-9d2d454c0ae2",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1256-fac1d75007f9",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "What a decision records",
+     "text": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (\"Questions a Command Asks a Person\"), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 41,
+      "quote": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1256-82e03774719c",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The rule",
+     "text": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 43,
+      "quote": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1256-729689f185f2",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "An explicit yes, not \"whatever you think\"",
+     "text": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 50,
+      "end": 61,
+      "quote": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+      "rank": 5
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "Does Drift include finished issues closed as not done?",
+    "Do earlier multi-issue learning runs count for every issue they covered?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "Left out of the finder's view by the word search: Managing Work on Garura; What home, code, copy and executor mean; A minor version of the context tool's contract only adds. A value that is no longer given stays allowed, and what was valid stays valid.; Take passwords out before you give files to a sub-agent.; Read a kept permission in one exact form, and let any other line take it back; Treat another tool's own record as something that may be late, missing or changed; Land a change to every command in parts, and have the commands not done yet refuse; Outside a command's run, a shared script reads the project's own setting; Test each promise of a script in a made-up folder, and keep the full runs few; Tie a person's yes to the exact text they read; Tie a kept \"done\" to the commit it covers; Run the touched tests while building, and leave the full run to a release; How this project writes its release notes; Before a review, a script that takes a change back is tested with a second refusal, with older work not committed yet, and with a yes that fails.; Assumptions; Recommendations; Domain: Building; Feature: Build the issue's tasks one at a time, one commit each; Capability: Build the tasks of the branch's issue test first, one commit per task; Feature: Check the work against the quality bar; Feature: Get a yes before risky work; Feature: Write the failing tests first, then the code; Domain: Fixing; Capability: Fix a reported defect, or a review finding, with a test that fails first; Feature: Find the root cause of a defect; Feature: Fix the defect with a test that fails first; Feature: Fix a review finding; Domain: Installing Garura; Capability: Install or upgrade Garura in a project; Feature: Install Garura in a project; Feature: Upgrade Garura and keep what the team made; Capability: Remove exactly what an install placed; Feature: Take Garura out and keep the team's work; A brief becomes a model its owner trusts; A pass is judged by checks no builder saw; Code is built to what was asked, not to its tests; Each task can be taken back on its own; Work git cannot undo waits for a person's yes; A defect is fixed at its cause, proved by a test that failed first; A review finding is fixed where it was found; A change is judged by reviewers who did not write it; A finding a person accepts stays owed; Only ready reviewed work lands, on one yes; Every merge can be taken back from its plan; A change of mind reaches every page; Nothing of the work stays behind and no secret lands; The team knows whether the built work does what was promised; Speed, accessibility and security are measured, never guessed; What merged work taught reaches the next issue; The person's acceptance of the work is on record; Anyone knows where the work stands and what comes next; A team puts Garura in its project in one step; An upgrade keeps everything the team made; A team takes Garura out and keeps its own work; Each role decides from what its work needs; A product that exists gets its model from its code; What the work learns reaches the right context, with guardrails; A person sees what each decision rested on; A person decides each stop on one page; A person can trust what a run says it did; A team chooses how much each run checks and what it costs; A team keeps its work where it already tracks it; One person runs a project's work in several sessions; Garura supports orchestrated ways of working across multiple repositories; Agree what the product must do; See the screens before they are built; A person sees each screen before saying yes; Decide how the product will be built; Break the work into small tasks; Build what was asked, and prove it with tests; Fix a defect at its cause; Have work reviewed by someone who did not write it; Land finished work safely; Run many pieces of work at once, across repositories; A builder builds each screen without asking; Set Garura up in a project, and take it out cleanly; A builder starts from the design without asking; A hard-to-undo choice holds only on a person's yes; Good enough to ship is a check, not a wish; A builder takes one small task at a time; Domain: Learning; Feature: The project's context learns from each piece of merged work; Domain: Merging; Capability: Merge finished work to its base with one yes and a rollback plan; Feature: Commit everything that belongs to the work; Feature: Merge the work and clean up after it; Capability: Run a project's work across its sessions, on the person's word; Feature: Hand work to sessions and follow it until it lands; Feature: Set up a project's work the first time; Capability: See a project's work across its sessions, in the orchestrator panel; Feature: Group and order the work that comes next; Feature: Show all of a project's work in one panel; Domain: Product design; Capability: Design the screens and flows; Feature: Draw the screens that the person clicks through, following a design system for every flow for a feature; Domain: Product engineering; Feature: Approve the analysis on one page; Capability: Specify the product; Feature: Confirm the model on one page; Feature: Interview the owner when the input is thin; Feature: Write the model of an existing product from its code; Domain: Proving the work; Feature: Say whether a run did every step, with proof; Feature: Show what each run used and cost; Domain: Working across repositories; Capability: Take one issue through each repository it needs; Capability: Work on code that lives outside the home; Feature: Give each session its own copy of the code; Feature: Say once where the team's code is; Domain: Reviewing; Capability: Review the committed work and give it a verdict by rule, without merging; Feature: Open the work's one pull request; Feature: Review the work with agents who did not write it, and give one verdict by rule; Feature: Show the findings to a person for their review; Domain: Seeing the work; Capability: See one issue's phases and tasks, in the executor panel; Feature: Show the phases and tasks of the issue a session works on; Capability: See where an issue's work stands and which command comes next; Feature: List all the open work; Feature: Show where an issue stands and which command comes next; Domain: Settings; Capability: Set how deep the commands work, which model does each job and how many tries a builder gets; Feature: Set how deep the commands work; Feature: Set which model does each job, and how many tries it gets; answers c2 2026 12 16; answers c3 2026 12 16; answers c4 c5 2026 12 17; answers c5 2026 12 17; interview 2026 12 24; What merged work taught the product model, 2026-12-26; statement 2026 12 16 c4b; statement 2026 12 16; statement 2026 12 17 c10; statement 2026 12 17 c12; statement 2026 12 17 c7; statement 2026 12 17 q13; statement 2026 12 17 q14; statement 2026 12 17 q8; statement 2026 12 18 c18; statement 2026 12 21 c21 recs; statement 2026 12 21 c21; statement 2026 12 21 c22; statement 2026 12 21 last; What the product owner said, for 1206 and 1207; statement 2026 12 24 colours; statement 2026 12 24 named group; statement 2026 12 24 next colour; statement 2026 12 24 next; statement 2026 12 24 parts; statement 2026 12 24 review; statement 2026 12 24; Bring the product model up to date with what 1206 built (2026-12-25); The product owner's decision on the capabilities under five intents, 2026-12-28; The product owner's confirmation of the intents, the capabilities and the features, 2026-12-28; The product owner's review of the features of capabilities 19 to 26, 2026-12-28; The product owner's review of the features of capabilities 8 to 13, 2026-12-28; The product owner's review of the features of capabilities 1 to 7, 2026-12-28; The product owner's decision on Garura's business intents, 2026-12-28; statement 2026 12 28; What the product owner added to the parts of an analysis, 2026-12-29 ( 1249); One analysis before anything is built, 2026-12-29 ( 1249, with 1262); The product owner's answers on /fix-work and the open questions, 2026-12-30 ( 1249); Domain: Technical design; Feature: Approve the design on one page; Capability: Choose the technical design, the quality bar and the hard-to-undo decisions; Feature: Design how the product is built; Feature: Set the quality bar; Domain: Tracking; Capability: Keep issues and pull requests on GitHub, GitLab or as plain files in the repository; Feature: Choose where issues and pull requests are kept; Feature: Open issues and keep them up to date; Feature: Open, check and merge pull requests; Domain: Validating; Capability: Check by script and by auditors whether the built work does what was promised; Feature: Check speed, accessibility and security; Feature: Give one verdict, say what failed, and show it to a person for their review; Feature: Check the features with the hidden eval; Domain: Work planning; Feature: Break the work into small tasks; Capability: Turn the features a person wants to work on into one issue and its plan; Feature: Turn a feature into an issue on its own branch; Feature: Write the hidden eval of each planned feature."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.043455,
+    "seconds": 11.5,
+    "tokens_in": 19560,
+    "tokens_out": 1370
+   }
+  },
+  {
+   "work": "Change what two lists of the orchestrator panel hold: Drift becomes finished work that nobody has learned from yet, and Done lately holds only issues closed as done. Also each issue of a run that learns from several issues counts as learned from.",
+   "project": "Garura is a set of commands that take software from a written need to merged, checked and accepted code, used by builders and product owners at a terminal. It is a public open-source framework installed into a project; it has side panels and no sign-in.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "When more work lands on something that was already marked as done, does the mark still count?",
+    "When a record changes its form, do records kept before in the older form still count?"
+   ],
+   "search": "full",
+   "topics": [
+    "kept done",
+    "older record"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2027-01-01T09:15:09Z",
+   "near": "1baeffa805cfa1f5",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1256-69ad0343b2ac",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall Drift start at a date, a setting, set to 24 December 2026 in this project, so that about 200 older folders do not fill it?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"1 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"\n- id: \"Q2\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall /learn-work leave its mark in the folder of every issue of a run, which fixes #1303 too, and shall the missing marks of the 12 issues learned from be added once?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"2 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-5f4eb00bcf77",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1256/context/grounding-questions.md",
+      "version": "text-5f4eb00bcf77",
+      "start": 3,
+      "end": 16,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall Drift start at a date, a setting, set to 24 December 2026 in this project, so that about 200 older folders do not fill it?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"1 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"\n- id: \"Q2\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall /learn-work leave its mark in the folder of every issue of a run, which fixes #1303 too, and shall the missing marks of the 12 issues learned from be added once?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"2 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1256-9a723ef130ab",
+     "subject": "Tie a kept \"done\" to the commit it covers",
+     "heading": "Recommendation",
+     "text": "In Garura, a landing that was kept for an issue still counted after more work was done on it. `where.keep` now ties it to the commit, and any other kept state (reviewed, checked, signed off) needs the same:\n\n1. Keep the commit with the state: `where.keep(place, landed={\"merge\": merge, \"head\": head})`.\n2. When a commit comes that the record does not hold yet, the state no longer holds. `where.keep(place, commits=[...])` moves the old landing to `landed_before`, and `where.waits` names the repository again.\n3. Never answer \"is it done?\" from a flag, a tick or a date alone. Compare the commit that was kept with the newest one of the work.\n\nBefore the review, test three cases: a commit after the state opens the work again; the same commit reported twice does not; and a branch with commits that did not land is not deleted when its copy goes. `test_work_after_a_landing_waits_again` in `test_where.py` is the example.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-42ea9df9d7b3",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/tie-done-to-the-commit-it-covers.md",
+      "version": "text-42ea9df9d7b3",
+      "start": 25,
+      "end": 31,
+      "quote": "In Garura, a landing that was kept for an issue still counted after more work was done on it. `where.keep` now ties it to the commit, and any other kept state (reviewed, checked, signed off) needs the same:\n\n1. Keep the commit with the state: `where.keep(place, landed={\"merge\": merge, \"head\": head})`.\n2. When a commit comes that the record does not hold yet, the state no longer holds. `where.keep(place, commits=[...])` moves the old landing to `landed_before`, and `where.waits` names the repository again.\n3. Never answer \"is it done?\" from a flag, a tick or a date alone. Compare the commit that was kept with the newest one of the work.\n\nBefore the review, test three cases: a commit after the state opens the work again; the same commit reported twice does not; and a branch with commits that did not land is not deleted when its copy goes. `test_work_after_a_landing_waits_again` in `test_where.py` is the example.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1256-fae94982a4c4",
+     "subject": "A script that changes how it writes a record still reads the older form. Records that were kept are never rewritten.",
+     "heading": "Recommendation",
+     "text": "Garura never rewrites what it kept. So the reader has to know both forms:\n\n1. **Find every reader first.** Search for the file's name and for the words the old form held, in all commands and the side panels, not only in the script you change.\n2. **Accept both forms in the comparison.** `is_same` in `core/components/commands/review-work/scripts/merge_findings.py` takes a finding for the same one when the kept text is the whole text or the text an older Garura cut, and the constant `SHORT` stays for that reason alone.\n3. **Look for the new form first, then the older one.** `recorded` in `core/components/commands/view-orchestrator/scripts/work_list.py` reads the features an approval names and, when there are none, the older name of a page of features.\n4. **Say in a comment that the line is for records of an older Garura,** so that nobody takes it out as unused.\n5. **Test with a record in the old form,** written out in the test, beside one in the new form.\n\nIn general: changing what is written is half of the work. What was written before is read for as long as the issue is there.\n\nThe code to follow, in `core/components/commands/review-work/scripts/merge_findings.py`:\n\n```\n        return f[\"file\"] == old.get(\"file\") and f.get(\"move\") == old.get(\"move\") and \\\n            (f.get(\"move\") == 2 or old[\"what\"] in (f[\"what\"], f[\"what\"][:SHORT]))\n```",
+     "kind": "technical-standards",
+     "from": "this-project",
+     "version": "text-e0df36ce9ef1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/design/a-script-still-reads-the-older-form-of-a-record.md",
+      "version": "text-e0df36ce9ef1",
+      "start": 23,
+      "end": 38,
+      "quote": "Garura never rewrites what it kept. So the reader has to know both forms:\n\n1. **Find every reader first.** Search for the file's name and for the words the old form held, in all commands and the side panels, not only in the script you change.\n2. **Accept both forms in the comparison.** `is_same` in `core/components/commands/review-work/scripts/merge_findings.py` takes a finding for the same one when the kept text is the whole text or the text an older Garura cut, and the constant `SHORT` stays for that reason alone.\n3. **Look for the new form first, then the older one.** `recorded` in `core/components/commands/view-orchestrator/scripts/work_list.py` reads the features an approval names and, when there are none, the older name of a page of features.\n4. **Say in a comment that the line is for records of an older Garura,** so that nobody takes it out as unused.\n5. **Test with a record in the old form,** written out in the test, beside one in the new form.\n\nIn general: changing what is written is half of the work. What was written before is read for as long as the issue is there.\n\nThe code to follow, in `core/components/commands/review-work/scripts/merge_findings.py`:\n\n```\n        return f[\"file\"] == old.get(\"file\") and f.get(\"move\") == old.get(\"move\") and \\\n            (f.get(\"move\") == 2 or old[\"what\"] in (f[\"what\"], f[\"what\"][:SHORT]))\n```",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1256-37b682ff5bc0",
+     "subject": "Managing Work on Garura",
+     "heading": "Stay inside the issue",
+     "text": "The issue sets the scope. Anything found along the way that is outside it (a bug next door, a\nstale doc, a refactor that would be nice) is written down as a proposal in the run record or\nthe pull request, and becomes its own issue. It is never folded into the current change. A change\nthat stays inside its issue can be reviewed against it; one that wandered cannot.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 55,
+      "end": 58,
+      "quote": "The issue sets the scope. Anything found along the way that is outside it (a bug next door, a\nstale doc, a refactor that would be nice) is written down as a proposal in the run record or\nthe pull request, and becomes its own issue. It is never folded into the current change. A change\nthat stays inside its issue can be reviewed against it; one that wandered cannot.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1256-9d2d454c0ae2",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1256-74b17993c404",
+     "subject": "Feature Page",
+     "heading": "Trace or label",
+     "text": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 61,
+      "end": 63,
+      "quote": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+      "rank": 5
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "Does finished work for Drift include issues closed as not planned?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.02349,
+    "seconds": 9.8,
+    "tokens_in": 21833,
+    "tokens_out": 963
+   }
+  },
+  {
+   "work": "Change what two lists of the orchestrator panel hold: Drift becomes finished work that nobody has learned from yet, and Done lately holds only issues closed as done. Also each issue of a run that learns from several issues counts as learned from.",
+   "project": "Garura is a set of commands that take software from a written need to merged, checked and accepted code, used by builders and product owners at a terminal. It is a public open-source framework installed into a project; it has side panels and no sign-in.",
+   "want": [
+    "engineering-practices"
+   ],
+   "questions": [
+    "How are acceptance criteria and Must never lines of a feature page numbered, and what happens to their ids when a criterion is added to a page that exists?"
+   ],
+   "search": "full",
+   "topics": [],
+   "facts": {},
+   "judged": true,
+   "at": "2027-01-02T02:19:51Z",
+   "near": "1baeffa805cfa1f5",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1256-69ad0343b2ac",
+     "subject": "The questions of this work, and their answers.",
+     "heading": "",
+     "text": "- id: \"Q1\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall Drift start at a date, a setting, set to 24 December 2026 in this project, so that about 200 older folders do not fill it?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"1 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"\n- id: \"Q2\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall /learn-work leave its mark in the folder of every issue of a run, which fixes #1303 too, and shall the missing marks of the 12 issues learned from be added once?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"2 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"",
+     "kind": "domain-knowledge",
+     "from": "this-issue",
+     "version": "text-5f4eb00bcf77",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "short-term",
+      "path": "1256/context/grounding-questions.md",
+      "version": "text-5f4eb00bcf77",
+      "start": 3,
+      "end": 16,
+      "quote": "- id: \"Q1\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall Drift start at a date, a setting, set to 24 December 2026 in this project, so that about 200 older folders do not fill it?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"1 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"\n- id: \"Q2\"\n  asked_at: \"2027-01-01T14:41:29\"\n  question: \"Shall /learn-work leave its mark in the folder of every issue of a run, which fixes #1303 too, and shall the missing marks of the 12 issues learned from be added once?\"\n  source: \"by hand\"\n  user_decision: \"answered\"\n  user_answer: \"2 yes\"\n  resolved_at: \"2027-01-01T14:41:29\"",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1256-1a76db9493bd",
+     "subject": "Managing Work on Garura",
+     "heading": "Is it ready to work?",
+     "text": "- **A task issue** is ready when it says what must be true when it is done, and what it will not\n  touch.\n- **A bug** is ready when it holds the steps that show it, what happened, and what should have\n  happened.\n\nAn issue that fails this is not blocked on effort; it is blocked on being written. Finish\nwriting it first.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 45,
+      "end": 51,
+      "quote": "- **A task issue** is ready when it says what must be true when it is done, and what it will not\n  touch.\n- **A bug** is ready when it holds the steps that show it, what happened, and what should have\n  happened.\n\nAn issue that fails this is not blocked on effort; it is blocked on being written. Finish\nwriting it first.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1256-37b682ff5bc0",
+     "subject": "Managing Work on Garura",
+     "heading": "Stay inside the issue",
+     "text": "The issue sets the scope. Anything found along the way that is outside it (a bug next door, a\nstale doc, a refactor that would be nice) is written down as a proposal in the run record or\nthe pull request, and becomes its own issue. It is never folded into the current change. A change\nthat stays inside its issue can be reviewed against it; one that wandered cannot.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 55,
+      "end": 58,
+      "quote": "The issue sets the scope. Anything found along the way that is outside it (a bug next door, a\nstale doc, a refactor that would be nice) is written down as a proposal in the run record or\nthe pull request, and becomes its own issue. It is never folded into the current change. A change\nthat stays inside its issue can be reviewed against it; one that wandered cannot.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1256-5a8eb937b89f",
+     "subject": "Treat another tool's own record as something that may be late, missing or changed",
+     "heading": "Recommendation",
+     "text": "Check the type of each field before using it, and check an id against a strict pattern before it becomes part of a path. Look only in the folders that belong to this project. When the record is not there yet, look again at the next round, up to a fixed number of times, and then stop looking. Keep what never changes, such as an agent's role, so that it is read once. When nothing can be read, leave that line out and let the rest of the panel stand. Name the dependency as a risk in the decision record.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-e0ff1111494f",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/standards/read-another-tools-private-record-with-care.md",
+      "version": "text-e0ff1111494f",
+      "start": 23,
+      "end": 23,
+      "quote": "Check the type of each field before using it, and check an id against a strict pattern before it becomes part of a path. Look only in the folders that belong to this project. When the record is not there yet, look again at the next round, up to a fixed number of times, and then stop looking. Keep what never changes, such as an agent's role, so that it is read once. When nothing can be read, leave that line out and let the rest of the panel stand. Name the dependency as a risk in the decision record.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1256-fdabbff185ea",
+     "subject": "Feature Page",
+     "heading": "",
+     "text": "What a good feature page looks like in the product model (ADR 075). A feature is one thing a\nperson does inside a capability, and its page holds its own Intent, Context and Expectation. There\nis no separate ICE page for a product part. `specify-product` writes the page and its check script\ntests the shape; a person, a reviewer or `design-tech` reads a page against this rule.\n\nThis rule replaces the old ICE rubric, which described ICE as a page of its own.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 3,
+      "end": 8,
+      "quote": "What a good feature page looks like in the product model (ADR 075). A feature is one thing a\nperson does inside a capability, and its page holds its own Intent, Context and Expectation. There\nis no separate ICE page for a product part. `specify-product` writes the page and its check script\ntests the shape; a person, a reviewer or `design-tech` reads a page against this rule.\n\nThis rule replaces the old ICE rubric, which described ICE as a page of its own.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1256-b05fbecaa1f2",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1256-9d2d454c0ae2",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1256-97d1654f8e23",
+     "subject": "Feature Page",
+     "heading": "Numbering and ids",
+     "text": "Acceptance criteria and \"Must never\" lines are numbered by their order on the page, from 1, each\nkind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,\nwith the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.\nEvery command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`\nunder the feature's file (\"Eval format rules\"); a test carries `<feature-id> criterion-<n>` in its\ndocstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a\ndefect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 51,
+      "end": 57,
+      "quote": "Acceptance criteria and \"Must never\" lines are numbered by their order on the page, from 1, each\nkind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,\nwith the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.\nEvery command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`\nunder the feature's file (`eval-format.md`); a test carries `<feature-id> criterion-<n>` in its\ndocstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a\ndefect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1256-74b17993c404",
+     "subject": "Feature Page",
+     "heading": "Trace or label",
+     "text": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 61,
+      "end": 63,
+      "quote": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1256-a4ba060a462f",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "When to ask",
+     "text": "- **Ask once.** A command gathers every question that neither the sources nor the context answer,\n  and asks them together, each with a proposed answer and what that answer rests on (command\n  standard, rule 6). A proposed answer with nothing behind it is left out, by\n  \"No unbacked recommendation — the cardinal rule\".\n- **Interview mode is the one exception.** When the input is too thin to name the user, the need\n  and a measure of success, `specify-product` asks one question at a time, each with its own\n  guess, until it can state the intent back.\n- **On one page.** At a stop, the questions are part of the one page the person approves (\"The page at\n  a stop\" in `_shared/asking-a-person.md`), and `_shared/stop_page.py` refuses a page that leaves an\n  open question out.\n- **Ask only what blocks the work.** A question whose answer would not change what the command\n  writes is not asked. It becomes an assumption, tagged as one, and stays visible to the person.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 20,
+      "end": 31,
+      "quote": "- **Ask once.** A command gathers every question that neither the sources nor the context answer,\n  and asks them together, each with a proposed answer and what that answer rests on (command\n  standard, rule 6). A proposed answer with nothing behind it is left out, by\n  `no-unbacked-recommendation.md`.\n- **Interview mode is the one exception.** When the input is too thin to name the user, the need\n  and a measure of success, `specify-product` asks one question at a time, each with its own\n  guess, until it can state the intent back.\n- **On one page.** At a stop, the questions are part of the one page the person approves (\"The page at\n  a stop\" in `_shared/asking-a-person.md`), and `_shared/stop_page.py` refuses a page that leaves an\n  open question out.\n- **Ask only what blocks the work.** A question whose answer would not change what the command\n  writes is not asked. It becomes an assumption, tagged as one, and stays visible to the person.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1256-82e03774719c",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The rule",
+     "text": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 43,
+      "quote": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+      "rank": 10
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "What counts as \"learned from\": which record, written when?",
+    "Do issues closed as not planned or duplicate belong in Drift?",
+    "Does the 24 December 2026 start date also bound Done lately?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.048568,
+    "seconds": 3.8,
+    "tokens_in": 11478,
+    "tokens_out": 266
+   }
+  }
+ ]
+}

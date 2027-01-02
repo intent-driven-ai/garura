@@ -77,6 +77,7 @@ import garura_install  # noqa: E402
 import git_plain  # noqa: E402
 import issue_id  # noqa: E402
 import keep_note  # noqa: E402
+import learned  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import secret_check  # noqa: E402
@@ -139,6 +140,7 @@ class Collector:
         self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
         self.shas, self.tasked, self.unread = set(), set(), None
         self.unlisted = False  # the tracker could not say which pull requests an issue has
+        self.unmerged = set()  # the issues with a pull request that is open still
         self.landed = {}  # issue -> when its newest commit landed, as the context tool writes a time
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
         self.how_read = {}  # path -> how much of its change is handed over: whole, part or named
@@ -381,12 +383,21 @@ class Collector:
                                      len(left), len(found), format(MOST_CHANGE, ","), ", ".join(sorted(left)[:5]), " and %d more" % (len(left) - 5) if len(left) > 5 else "", LEFT_OUT))
         return "".join(texts[p] for p in found if p in taken), left
 
+    def finished(self, issues):
+        """The issues whose work has landed, which get the mark of /learn-work: a commit of each is on the main branch, or its folder
+        is and no pull request of it is open."""
+        on = set()
+        for ref in self.main_refs() if any(i not in self.landed for i in issues) else ():
+            on |= {n.split("/")[-1] for n in git_plain.names(self.git("ls-tree", "-z", "--name-only", "--full-tree", ref, "--", ISSUES + "/"))}
+        return [i for i in issues if i in self.landed or str(i) in on and i not in self.unmerged]
+
     # -- which pull requests
     def prs_of_issue(self, issue):
         """The issue's merged pull requests from the tracker; the files when it cannot answer."""
         try:
-            merged = [p["number"] for p in self.client.find_prs(issue=issue)
-                      if p["state"] == "merged" and belongs(p, issue, self.ids)]
+            its = [p for p in self.client.find_prs(issue=issue) if belongs(p, issue, self.ids)]
+            merged = [p["number"] for p in its if p["state"] == "merged"]
+            self.unmerged |= {issue} if any(p["state"] == "open" for p in its) else set()
         except UNREADABLE as exc:
             if not self.unlisted:  # said once, also over a range of issues
                 self.problems.append("The tracker could not list the pull requests of %s (%s); the status files "
@@ -434,6 +445,7 @@ class Collector:
                "head": pr.get("head"), "base": pr.get("base"), "merge_id": pr.get("merge_id"),
                "commits": [], "changed": []}
         if pr["state"] != "merged":
+            self.unmerged.add(issue)
             self.problems.append("Pull request #%s is %s, not merged; it is left out." % (number, pr["state"]))
             return out
         mid = pr.get("merge_id")
@@ -593,7 +605,7 @@ class Collector:
             records.append({"command": m.group(1), "time": m.group(2), "path": rel})
             if m.group(1) == "by-hand":
                 for n, line in enumerate(lines, 1):
-                    said = BY_HAND.match(line)
+                    said = None if learned.ABOUT.match(line) else BY_HAND.match(line)
                     if said and not keep_note.EVAL.search(line):
                         self.add(BY_HAND_KINDS[said.group(1)], issue, "%s:%d" % (rel, n),
                                  "By hand, %s: %s" % ((said.group(1) or "noted").lower(), said.group(2)), rel, n)
@@ -921,7 +933,7 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
         counted(len(c.shas), "commit"), counted(count(("file",)), "changed file"), " (%d of them not whole)" % in_part if in_part else "", counted(len(merged), "merged pull request"),
         counted(count(("given", "question", "answer", "unanswered", "correction", "decision", "record")), "note of what was given, asked, answered, decided or corrected",
                 "notes of what was given, asked, answered, decided or corrected"))
-    out = {"ok": True, "issues": issues, "home": home, "read": read_line, "pull_requests": pulls, "run_records": records,
+    out = {"ok": True, "issues": issues, "finished": c.finished(issues), "home": home, "read": read_line, "pull_requests": pulls, "run_records": records,
            "owed": owed, "evidence": c.evidence, "problems": c.problems, "left_out": len(left), "how_read": how_read}
     if not c.shas and not merged and not any(records.values()) and not kept and not (unfiled and waiting):
         out.update(empty=True, plain="Nothing to learn from yet: no merged commit, no merged pull request, no run record and no short-term "

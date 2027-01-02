@@ -1,0 +1,16 @@
+# The questions of this work, and their answers.
+
+- id: "Q1"
+  asked_at: "2027-01-01T14:41:29"
+  question: "Shall Drift start at a date, a setting, set to 24 December 2026 in this project, so that about 200 older folders do not fill it?"
+  source: "by hand"
+  user_decision: "answered"
+  user_answer: "1 yes"
+  resolved_at: "2027-01-01T14:41:29"
+- id: "Q2"
+  asked_at: "2027-01-01T14:41:29"
+  question: "Shall /learn-work leave its mark in the folder of every issue of a run, which fixes #1303 too, and shall the missing marks of the 12 issues learned from be added once?"
+  source: "by hand"
+  user_decision: "answered"
+  user_answer: "2 yes"
+  resolved_at: "2027-01-01T14:41:29"

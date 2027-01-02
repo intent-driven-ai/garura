@@ -1,13 +1,13 @@
 # Feature: The project's context learns from each piece of merged work
 
-Serves: bi-47   ·   Stage: confirmed - 2027-01-01
+Serves: bi-47   ·   Stage: confirmed - 2027-01-02
 
 ## Intent
 The project's context learns the patterns, the standards and whatever else it can store from each piece of merged work, and it takes in only lessons that cite what they rest on and that have a yes: the person's, on one page, or the standing yes of a project that turned that stop off [53] [60] [4] [69] [147].
 
 ## Context
 - Who: the person who types /learn-work names the work [5] and says yes by their typed reply [69]; a script collects and checks [5] [6], and writes the lessons [70]; the tech lead, a sub-agent started fresh, and nobody else, finds the lessons and drafts them [139] [140]; a new one, started fresh for this one job, drafts the decision records [140] [71].
-- Depends on: Q6.
+- Depends on: Q6, Q79.
 - Read first: bi-47; the capability's rules.
 - Out of scope: the sign-off's own words, which only the person gives; submitting a lesson to Phoenix context; accepting a decision record, which is the person's act (C3). For what is approved and not built: deciding an answer inside its issue, and choosing what was learned in use [72].
 
@@ -48,6 +48,7 @@ The project's context learns the patterns, the standards and whatever else it ca
   - For each lesson, its context update, the page it goes to, the page it supersedes and whether it was written [77].
   - Each decision record, proposed, in the project's folder of decision records, and the list of them for the run [78].
   - The record of a learning run, as DATA.md names it [79]; the approval at every setting [76].
+  - The mark of /learn-work, in the folder of each issue of the run, as DATA.md names it [159].
   - R33, approved and not built yet: on a yes, the answer in the project's context, with who said yes and their words; on a no, the no [74].
 - What it sends: nothing [14].
 - Rules:
@@ -116,6 +117,16 @@ The project's context learns the patterns, the standards and whatever else it ca
   - Evidence off: no record; summary: one short record, with no limit of words [101], and one check; full: a status after each step and a full record [102] [79], which also shows what the tech lead asked the context and which tier answered [47] (proven by [48]).
   - A run that skipped a step, or whose stop the person neither answered nor turned off, closes as incomplete and names it; a sign-off not given is recorded as skipped [103] [104] [105] (proven by [106]).
   - On the issue's branch, what the run wrote is committed by name; on the default branch nothing is, and the reply says so [107]. The run's working files and its status are never committed [107].
+  - The run record and the commit of what the run wrote name every issue of the run [160].
+
+  **The mark in the folder of each issue**
+  - Decided on 2027-01-01 and 2027-01-02, and not built yet: everything under this heading, and that the run record and the commit name every issue of the run. Today a run over several issues is kept in the folder of one of them only [164].
+  - When /learn-work has finished, it leaves its mark in the folder of every issue of the run [159]. Each of these issues then counts as learned from [161].
+  - /learn-work has finished when the lessons were written, when there was nothing to learn, or when the person turned the lessons down [162] [169].
+  - The mark says that finished work was learned from [165], so an issue whose work has not landed gets none. That is so for an issue of a range whose pull request is not merged and is left out, and for a run that finds nothing to learn from yet. Such an issue stands in Drift once its folder has landed [163].
+  - A run that stopped before that leaves no mark [169], because an issue leaves Drift only when /learn-work has finished on it [166]. A run that did finish leaves its mark also when its own check closes it as incomplete [169].
+  - The mark reaches the base together with the rest of what the run wrote. On the issue's branch it is committed with it. On the default branch nothing is committed [107], and the person lands the mark together with the lessons [167]. The issue stays in Drift until the mark has landed [167] [168].
+  - In Garura's own project, 12 issues were learned from before there was a mark. The change that builds this adds the mark to the folder of each of them, once [159].
 - Acceptance criteria:
 
   **The project's context learned what there was to learn**
@@ -128,7 +139,16 @@ The project's context learns the patterns, the standards and whatever else it ca
   - R33, approved and not built yet: Given an approved answer in one issue's short-term context, when the product owner says yes to moving it up, then it is in the project's context and the next issue's lookup finds it there [115] (not proven by a test)
   - R33, approved and not built yet: Given a person's no, when the answer is offered, then nothing moves and the no is recorded [74] [115] (not proven by a test)
   - Must never: R33, approved and not built yet: anything moves up a tier without a person's yes [115] (not proven by a test)
-- Example: /learn-work #42 runs, and the change of the booking form becomes E4. L1 reads "When a form takes a date, parse it before comparing it, because a text comparison let a past date through", citing E4 and E9, and holds the part of the code that parses the date and then compares it. L2 is the choice of one clock for every visit, for a decision record, and holds the part of the code that reads that clock. L3 cites E40, but the script numbered only 31 facts, so there is no E40. The check says so, and a second tech lead drops L3. On the page L1 stands under the heading "A form turns the date that somebody typed into a real date first. Only then does it check whether that date is in the past." Below it Priya reads why it is a standard: "Forms that take a date are built this way everywhere, not only in this product. It is no practice, because it does not change with the people or the work on this project." Then she reads why the project should learn it: "The next builder would compare the dates as text, and a date in the past would get through." L2 shows the same three points. A short list below says where both are written, and links the whole text of L1 and the brief of L2. Priya types "yes". L1 is written with the project's standards, with its heading as the title, where the next issue's builder finds it, and record 001 is drafted, proposed. Later #58 adds another form that takes a date in the same way; /learn-work #58 finds nothing to learn, and says so. /learn-work #51, typed before its pull request merged, says nothing was found to learn from.
+
+  **The mark in the folder of each issue**
+  - Given one run over several issues, when it has ended, then each of them counts as learned from [161], and the run record and the commit name them all [160] (not proven by a test)
+  - Given a run that had nothing to learn, or whose lessons the person turned down, when it has ended, then each issue of the run counts as learned from [162] (not proven by a test)
+  - Given a range in which the pull request of one issue is not merged, when the run has ended, then the folder of that issue holds no mark, and the folder of each other issue of the run holds one [159] [163] (not proven by a test)
+  - Given a run that stopped while its lessons still waited for the person's answer, when somebody looks into the folders of its issues, then none of them holds the mark [166] [169] (not proven by a test)
+  - Given a run that wrote its lessons and that its own check closed as incomplete, when somebody looks into the folders of its issues, then each of them holds the mark [169] (not proven by a test)
+  - Given the 12 issues of Garura's own project that were learned from before there was a mark, when this has been built, then the folder of each of them holds the mark [159] (not proven by a test)
+  - Must never: an issue counts as learned from before /learn-work has ended on it [163] [166] (not proven by a test)
+- Example: /learn-work #42 runs, and the change of the booking form becomes E4. L1 reads "When a form takes a date, parse it before comparing it, because a text comparison let a past date through", citing E4 and E9, and holds the part of the code that parses the date and then compares it. L2 is the choice of one clock for every visit, for a decision record, and holds the part of the code that reads that clock. L3 cites E40, but the script numbered only 31 facts, so there is no E40. The check says so, and a second tech lead drops L3. On the page L1 stands under the heading "A form turns the date that somebody typed into a real date first. Only then does it check whether that date is in the past." Below it Priya reads why it is a standard: "Forms that take a date are built this way everywhere, not only in this product. It is no practice, because it does not change with the people or the work on this project." Then she reads why the project should learn it: "The next builder would compare the dates as text, and a date in the past would get through." L2 shows the same three points. A short list below says where both are written, and links the whole text of L1 and the brief of L2. Priya types "yes". L1 is written with the project's standards, with its heading as the title, where the next issue's builder finds it, and record 001 is drafted, proposed. Later #58 adds another form that takes a date in the same way; /learn-work #58 finds nothing to learn, says so, and leaves its mark in the folder of #58. /learn-work #51, typed before its pull request merged, says nothing was found to learn from, and leaves no mark.
 
 ## Sources
 - Checked against: garura 21e120780cba8fbee003d39a531bf6346a76429c
@@ -259,3 +279,14 @@ The project's context learns the patterns, the standards and whatever else it ca
 - [156] person: Q77
 - [157] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:235-240
 - [158] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:242-271
+- [159] person: statement-2027-01-01-2.md:22
+- [160] person: issue-1303.md:24
+- [161] person: issue-1303.md:23
+- [162] person: statement-2027-01-01-2.md:13
+- [163] person: issue-1256.md:39
+- [164] person: issue-1303.md:20
+- [165] person: statement-2027-01-01-2.md:5
+- [166] person: issue-1256.md:34
+- [167] person: Q80
+- [168] person: statement-2027-01-01-2.md:12
+- [169] person: Q81

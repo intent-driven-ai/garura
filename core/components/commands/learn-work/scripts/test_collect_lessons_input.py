@@ -178,6 +178,17 @@ class TestCollect(unittest.TestCase):
                                         "ships; the acceptance ended on 2020-01-01."])
         self.assertNotIn("owed", self.kinds(data))  # it is for the sign-off, and no lesson rests on it
 
+    def test_the_finished_issues_are_those_whose_work_has_landed(self):
+        """#1303: by a commit, or by the folder when no pull request of the issue is open still."""
+        for i in ("80", "90"):
+            self.write(".garura/project/issues/%s/evidence/approvals.md" % i, "x\n")
+        git(self.root, "add", ".garura/project/issues/80", ".garura/project/issues/90")
+        git(self.root, "commit", "-q", "-m", "chore: notes")
+        self.write(".garura/project/issues/85/evidence/approvals.md", "x\n")  # it has not landed
+        waits = dict(self.pr(99, state="OPEN", merge=False), body="Closes #90", headRefName="feature/90-x")
+        _, data, _ = self.collect(Fake({"17": self.pr()}, listed=[waits]), "--issues", "42,80,85,90")
+        self.assertEqual((data["issues"], data["finished"]), ([42, 80, 85, 90], [42, 80]))
+
     def test_a_range_of_pull_requests_leaves_out_the_unmerged(self):
         """a range of merged pull requests; one not merged is named and left out."""
         fake = Fake({"17": self.pr(), "18": self.pr(18, state="OPEN", merge=False)})

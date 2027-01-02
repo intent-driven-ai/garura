@@ -334,6 +334,11 @@
 ## The record of a learning run
 - Facts: the issues and pull requests, the stop and the person's reply, what it read and its problems, each lesson with where it went and its evidence, the decision records drafted, the sign-off and what was left open [140].
 
+## The mark of /learn-work
+- Facts: that /learn-work has finished on the issue in whose own folder it stands [374] [376].
+- States: not there -> left, when a run over the issue has finished, also when there was nothing to learn or the person turned the lessons down [374], and also when the run's own check closes it as incomplete [377]. A run that stopped before that leaves none [377].
+- Who may change it: /learn-work leaves it in the folder of each issue of the run [376]. In Garura's own project, the 12 issues that were learned from before get it once, when this is built [376]. The orchestrator's panel and /view-work only read it [282] [145].
+
 ## An answer moved up to the project's context (recommended, R33)
 - Facts: the approved answer, the issue it came from, the person's yes or no, who and their words [143].
 - States: approved in one issue's short-term context -> in the project's context, on a person's yes; or left where it is, with the no recorded [143].
@@ -369,7 +374,7 @@
 - States: written by each run of the public installer; the admin tool writes none [162] [163].
 
 ## The project's settings of Garura
-- Facts: the project's name and type; where issues and pull requests live, with the host's owner, name and address; where Garura keeps its work; the depth; the evidence, decided to become one switch, on or off [258]; the checks; the screen flows; the model of each step of each role that thinks [164] [165]; the models of the test writer, the builder, the reviewers and the second code reviewer [250]; the person's stops, one switch per command, on or off [227]; the tries of a build and of a fix, the number under which a stopped agent is woken, and the merge style [251].
+- Facts: the project's name and type; where issues and pull requests live, with the host's owner, name and address; where Garura keeps its work; the depth; the evidence, decided to become one switch, on or off [258]; the checks; the screen flows; the model of each step of each role that thinks [164] [165]; the models of the test writer, the builder, the reviewers and the second code reviewer [250]; the person's stops, one switch per command, on or off [227]; the tries of a build and of a fix, the number under which a stopped agent is woken, and the merge style [251]; the start date for Drift, a day, which a project may leave out [375].
 - States: written new by the first install; on a later install kept, with each setting it lacks added with its comment and default; written new again only when the person asks the admin tool to [164] [166].
 - Who may change it: the person; an install only adds [164].
 
@@ -599,12 +604,12 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - Who may change it: the panel; the person by naming the phase; no command reads it, and it stays out of git [279] [281].
 
 ## The orchestrator's list and notes (asked for, R81, R84)
-- Facts: for each project, the work in Next and Later in its order, and the work handed out until it has landed [304]; each with its issue, its home (one capability and one intent), its group, how badly it hurts and its blast radius, each with whose word it is, the reporter's, the session's or the person's [301], and whether the person pinned its group [299], the session it was handed to and, where code repositories are set, the repository it has there [320], what it waits for [302] and why [307], its brief, and each page it made untrue [302]; how badly each report shown hurts [301]; the project's checks, and each standing yes, quoted, with the one kind of write it covers [303]; the person's own words and the session ids [283] [284].
-- States: a piece of work is later or next, then with a session, waiting on the person or for other work it is built on, then landed, and out of the list [285] [307]; what Drift still names stays noted [302]. The list starts empty, and is no source for what runs, what was reported or what is done [304]. Queued in the tree of Now, it has no session yet [302]. It moves on the person's word in the chat, or by a command they run [302]. A standing yes holds until the person takes it back (A35).
+- Facts: for each project, the work in Next and Later in its order, and the work handed out until it has landed [304]; each with its issue, its home (one capability and one intent), its group, how badly it hurts and its blast radius, each with whose word it is, the reporter's, the session's or the person's [301], and whether the person pinned its group [299], the session it was handed to and, where code repositories are set, the repository it has there [320], what it waits for [302] and why [307], and its brief [302]; how badly each report shown hurts [301]; the project's checks, and each standing yes, quoted, with the one kind of write it covers [303]; the person's own words and the session ids [283] [284].
+- States: a piece of work is later or next, then with a session, waiting on the person or for other work it is built on, then landed, and out of the list [285] [307]. The list starts empty, and is no source for what runs, what was reported or what is done [304], nor for what stands in Drift [367]. Queued in the tree of Now, it has no session yet [302]. It moves on the person's word in the chat, or by a command they run [302]. A standing yes holds until the person takes it back (A35).
 - Who may change it: the session with the panel; the panel itself writes nothing else [282]; kept outside the repository, in the person's own profile [284].
 
 ## What the panel reads for Now and Done lately (asked for, R81)
-- Facts: for Now, the project's other sessions at work, each with its name, its issues, the question it asks (A36) and each review it runs, with who reviews and since when [308]; for Done lately, the tracker's closed issues, the merged work and the finished sessions (A37, A38) [304].
+- Facts: for Now, the project's other sessions at work, each with its name, its issues, the question it asks (A36) and each review it runs, with who reviews and since when [308]; for Done lately, the last 7 issues that the tracker says were closed as done, each with when it was closed [368] [369].
 - Who may change it: nobody in the panel; it is read each time and kept nowhere [282] [304].
 
 ## The rule of Next (asked for, R83)
@@ -622,9 +627,9 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - Who may change it: nobody in the panel, which reads it from the tracker [282]; how badly it hurts the person may correct in the chat, and the list keeps their word [301].
 
 ## A line of Drift (asked for, R81)
-- Facts: the piece of work that landed, and the part the model lacks or each page the work made untrue [290].
-- States: in, when the work lands -> out, when the model holds every named part or each noted page was changed after the landing [290].
-- Who may change it: nobody by hand [291]. The panel works it out at each look from the landed work, the pages noted in the orchestrator's list and the model, and it is kept nowhere else [282].
+- Facts: an issue that is finished and not learned from yet [370], by its number [371] and what it is about [372], as its own folder says it [378].
+- States: in, when the issue's folder lands on the base with no mark of /learn-work [373] -> out, when that folder holds the mark [374]. It does not come back in when more work lands on the issue [379].
+- Who may change it: nobody by hand [291]. The panel works it out at each look from the issues' folders on the base [373] and the start date for Drift in the project's settings [375], and it is kept nowhere else [282].
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -893,7 +898,6 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [284] document: view-executor-definition-and-design.md:533-535
 - [285] document: view-executor-definition-and-design.md:427-433
 - [288] document: view-executor-definition-and-design.md:467-472
-- [290] document: view-executor-definition-and-design.md:495-499
 - [291] document: view-executor-definition-and-design.md:501-502
 - [292] document: view-executor-definition-and-design.md:281-282
 - [293] document: view-executor-definition-and-design.md:79-94
@@ -945,3 +949,16 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [364] person: approved-ice-2027-01-01.md:13
 - [365] person: statement-2027-01-01.md:22
 - [366] person: statement-2027-01-01.md:19
+- [367] person: statement-2027-01-01-2.md:14
+- [368] person: statement-2027-01-01-2.md:15
+- [369] person: issue-1256.md:28
+- [370] person: statement-2027-01-01-2.md:5
+- [371] person: issue-1256.md:9
+- [372] document: view-executor-definition-and-design.md:402-405
+- [373] person: statement-2027-01-01-2.md:11-12
+- [374] person: statement-2027-01-01-2.md:13
+- [375] person: statement-2027-01-01-2.md:21
+- [376] person: statement-2027-01-01-2.md:22
+- [377] person: Q81
+- [378] person: statement-2027-01-01-2.md:7
+- [379] person: Q78

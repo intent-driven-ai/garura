@@ -59,7 +59,7 @@ The command ends here. What the person says next is a new request each time, and
 - A worker tests, has its work reviewed and lands it itself, in its own session (S18). "Land it" is said there. Work that is ready never
   waits for its turn; only work built on code that has not landed does (S19).
 - An issue is put in Next, judged, pinned or left for later: `<C>/scripts/work_list.py` (S4, S5, S9). What landed leaves the list
-  by itself (S6), and what the model does not say yet stands in Drift until it does (S7, S8).
+  by itself (S6) and stands in Drift until /learn-work has finished on it (S7); Done lately names the last 7 closed as done (S8).
 - An issue says which features it serves only after the person's yes (S10, S21).
 
 What the panel draws by itself: what waits on the person first (S11), what is held up, by which work and why (S12), a review

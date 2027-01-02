@@ -4,6 +4,7 @@
     python3 test_work_list.py
 """
 import contextlib
+import datetime
 import io
 import json
 import os
@@ -23,7 +24,7 @@ DAY = 86400
 
 
 def at(days_ago):
-    return wl.datetime.datetime.fromtimestamp(NOW - days_ago * DAY, wl.datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.datetime.fromtimestamp(NOW - days_ago * DAY, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def issue(n, title="An issue", body="", state="open"):
@@ -79,7 +80,7 @@ class Project(unittest.TestCase):
     def run_it(self, *args, client=None):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = wl.main(["--project", self.root] + [str(a) for a in args], now=NOW, client=client)
+            code = wl.main(["--project", self.root] + [str(a) for a in args], client=client)
         return code, out.getvalue()
 
     def ok(self, *args, **kw):
@@ -138,7 +139,7 @@ class TheListOfTheLocalOrchestrator(Project):
             json.dump(old, fh)
         self.assertIn("1. no capability named: stops, small, can start now", self.ok("show"))
         found = self.minute([issue(1), issue(2)])
-        self.assertEqual(found["drift"], ["Notes have no feature (#9)"])
+        self.assertEqual(found["drift"], [])  # nobody types a line of it
         self.assertEqual(self.list(), old)
 
     def test_a_list_that_is_not_json_is_left_alone(self):
@@ -366,9 +367,7 @@ class AGroupThePersonNames(Project):
         self.assertEqual(self.groups(), [("across clinics", ["1", "2", "3", "4", "5"])])
         self.model(cancel="confirmed")
         opened = [issue(n) for n in range(1, 6)]
-        self.assertEqual(self.minute(opened, [done(9)])["drift"], ['Done: not in the model: "Across Clinics" (#9)'])
         self.write(".garura/product/product/clinic/_index.yaml", "intents:\n- id: bi-7\n  title: Across clinics\ncapabilities:\n- id: cap-a\n")
-        self.assertEqual(self.minute(opened, [done(9)])["drift"], ["Done: no feature (#9)"])
         self.assertEqual(self.minute(opened)["open"][0]["serves"], ["intent: across clinics"])
 
 
@@ -419,49 +418,44 @@ class WhatLanded(Project):
         self.assertEqual(self.list()["later"], ["Work (#2)"])
         self.assertEqual(found["notes"], ["#2 was not found in GitHub. To look elsewhere, change tracker.platform in Garura's settings."])
 
-    def test_done_goes_back_seven_days_and_shows_a_piece_once(self):
-        found = self.minute([], [done(1), done(2, days=8), done(3, "fix (#1)", kind="pull request", names=[1]), done(4, "chore", kind="pull request")])
-        self.assertEqual([d["number"] for d in found["done"]], [1, 4])
+    def test_done_lately_holds_the_last_seven_issues_closed_as_done_and_no_pull_request(self):
+        """S8."""
+        found = self.minute([issue(12)], [done(n, "[BUG] the list prints twice", days=n * 10) for n in (3, 1, 2, 9, 8, 7, 6, 5, 4)] + [
+            done(20, "feat: two panels (#12) (#20)", days=0, kind="pull request", names=[12]), done(21, "V3.1.0", days=0, kind="pull request")])
+        self.assertEqual([d["number"] for d in found["done"]], [1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual(found["done"][0], {"number": 1, "title": "The list prints twice"})
 
-    def test_a_pull_request_stands_under_its_issue_in_plain_words(self):
-        said = self.minute([issue(12)], [done(20, "feat(panels): two side panels (#12) (#20)", kind="pull request", names=[12]), done(19, "fix: a colour (#19)", kind="pull request", names=[12]),
-                                         done(18, "chore: install it (beta) (#18)", kind="pull request"), done(7, "[BUG] The list prints twice")])
-        self.assertEqual([(d["number"], d["title"], d["is_part"]) for d in said["done"]],
-                         [(12, "Two side panels", True), (18, "Install it (beta)", False), (7, "The list prints twice", False)])
+    def land(self, *names):
+        for name in names:
+            self.write(".garura/project/issues/" + name, "x\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "work")
 
-    def test_a_line_of_drift_kept_as_words_goes_when_the_person_says_so(self):
-        wl.write_json(self.base + ".json", {"drift": ["Notes: no feature (#96)", "Install: pages are old (#96)", "Learn (#94)"]})
-        self.ok("settled", "--issue", 96)
-        self.assertEqual(self.list()["drift"], ["Learn (#94)"])
-        code, said = self.run_it("settled", "--issue", 96)
-        self.assertEqual((code, "No kept line of the drift names #96" in said), (1, True))
-
-    def test_work_that_landed_with_a_gap_stands_in_drift_until_the_model_has_it(self):
-        self.model(remind="confirmed", old="dropped")
-        body = "Serves: clinic fn-remind, fn-cancel"
-        found = self.minute([], [done(1, "Cancel a visit", body=body), done(2, "Old", body="Serves: fn-old"), done(3, "Fine", body="Serves: clinic fn-remind")])
-        self.assertEqual(found["drift"], ["Old: not in the model: fn-old (#2)", "Cancel a visit: not in the model: fn-cancel (#1)"])
-        self.model(remind="confirmed", cancel="proposed", old="confirmed")
-        self.assertEqual(self.minute([], [])["drift"], [])
-
-    def test_a_gap_is_remembered_after_its_seven_days(self):
+    def test_finished_work_stands_in_drift_until_learn_work_has_finished_on_it(self):
+        """S7: also when the model holds every feature it names, and when the tracker knows nothing of it."""
         self.model(remind="confirmed")
-        self.minute([], [done(1, "Cancel", body="Serves: clinic cap-booking")])
-        self.assertEqual(self.minute([], [])["drift"], ["Cancel: no feature (#1)"])
+        self.land("5/context/sources/issue-5.md", "6/evidence/approvals.md")
+        self.write(".garura/project/issues/5/context/sources/issue-5.md", "# One reminder is sent\n")
+        self.land()
+        found = self.minute([], [done(5, body="Serves: clinic fn-remind"), done(8, body="Serves: fn-gone")])
+        self.assertEqual((found["drift"], found["drift_says"]), ([{"number": 6, "title": None}, {"number": 5, "title": "One reminder is sent"}], ""))
+        wl.learned.leave(self.root, [5, 6])
+        self.land()
+        self.assertEqual(self.minute([], [done(5)])["drift"], [])
 
-    def test_landed_issues_that_name_nothing_are_one_line(self):
-        self.model(remind="confirmed")
-        self.assertEqual(self.minute([], [done(1), done(2)])["drift"], ["2 landed issues name no feature of the model"])
+    def test_a_start_date_that_is_no_day_is_said_in_place_of_the_issues_and_the_rest_shows(self):
+        self.land("5/context/a.md")
+        self.write(".garura/core/config.yaml", "drift:\n  since: soon\n")
+        found = self.minute([issue(1)], [done(5)])
+        self.assertEqual((found["ok"], len(found["open"]), len(found["done"]), found["drift"]), (True, 1, 1, []))
+        self.assertIn("says the start date for Drift is soon, and it can be a day, such as 2026-12-24.", found["drift_says"])
 
-    def test_a_page_the_work_made_untrue_leaves_when_it_was_changed_after_the_landing(self):
-        self.write("page.md", "two reminders\n")
-        self.git("add", ".")
-        self.git("commit", "-qm", "one", GIT_COMMITTER_DATE="%d +0000" % (NOW - DAY))
-        self.ok("landed", "--issue", 5, "--says", "One reminder is sent", "--page", "page.md")
-        self.assertEqual(self.minute()["drift"], ["One reminder is sent: 1 page out of date (#5)"])
-        self.write("page.md", "one reminder\n")
-        self.git("commit", "-qam", "two", GIT_COMMITTER_DATE="%d +0000" % (NOW + DAY))
-        self.assertEqual(self.minute()["drift"], [])
+    def test_drift_is_read_also_when_the_tracker_cannot_be(self):
+        self.land("5/context/a.md")
+        client = Client()
+        client.latest = mock.Mock(side_effect=wl.tracker.HostError("no network"))
+        found = json.loads(self.ok("minute", client=client))
+        self.assertEqual((found["ok"], [d["number"] for d in found["drift"]]), (False, [5]))
 
 
 class WhatAnIssueServes(Project):

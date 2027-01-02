@@ -9,6 +9,7 @@ Usage (<I> is the issue's folder, <W> is <I>/context/learn-work):
     python3 lessons.py turned-down --issue-dir <I> --reply "<their words>"     the person wants none of it
     python3 lessons.py write     --issue-dir <I>          what the yes writes to the project's context
     python3 lessons.py decisions --issue-dir <I>          after the yes: who drafts the decision records, then the list of them
+    python3 lessons.py mark      --issue-dir <I>          the run has finished: its mark in the folder of each issue it learned from
     python3 lessons.py check     --input lessons-input.json --lessons lessons.json
     python3 lessons.py gate      --stop on|off [--reply "<the person's words>"]
     python3 lessons.py to-phoenix [--page core/context/<shelf>/<slug>.md ...] [--by "<who>" --reply "<their words>"]
@@ -47,6 +48,9 @@ write    nothing is written unless the answer run_check.py recorded at the stop 
 decisions with no choice taken for a decision record, `go-on`. Else, until a tech lead handed in the records, `start` with the line
          to start a new one (job `records`), which drafts each record as proposed; once it did, <W>/adrs.json lists them.
 turned-down  the person said no to all of it: nothing is written, and the run may close as done.
+mark     the run has finished when the lessons and the decision records it took were written, when there was nothing to learn, or when the
+         person turned them down. Then the mark (_shared/learned.py) goes in the folder of each issue of the run whose work has landed,
+         whatever run_check.py says of the run later. Before that it leaves none, and `plain` says why. <W>/marked.json keeps the answer.
 to-phoenix  the lessons of the project's context (pages with provenance learned:<issue>), or those --page names, each as the
          rule it would be submitted as, with every name of the project, a client or a person found in it. With --by and
          --reply (a plain yes), each lesson that names nobody is drafted with the context tool's `rule draft` and handed
@@ -1258,6 +1262,41 @@ def decisions(issue_dir, manifest=None):
             **({"effort": out["effort"]} if out.get("effort") else {})}
 
 
+def not_finished(issue_dir):
+    """Why this run has not finished, or None (#1303). A file that an earlier run left says nothing of this one."""
+    import run_check
+    run = run_of(issue_dir)
+    of_this_run = lambda name: read_json(file_in(issue_dir, name)) if run_check.made_in_run(run, name) else None  # noqa: E731
+    outcome = of_this_run("outcome.json")
+    if not run.data.get("started") or not outcome:
+        return "the lessons of this run were not judged yet"
+    if outcome.get("turned_down"):
+        return None
+    if outcome.get("nothing"):
+        return "a lesson could not be judged, so nobody can say that there was nothing to learn" if outcome.get("not_judged") else None
+    if outcome.get("context"):
+        judged, lessons = of_this_run("judged.json") or {}, {l["id"]: l for l in (of_this_run("lessons.json") or {}).get("lessons") or []}
+        taken = {a["id"] for a in judged.get("answers") or [] if a["verdict"] in TAKEN and lessons.get(a["id"], {}).get("goes_to") == "context"}
+        written = {p["lesson"] for p in (of_this_run("proposed.json") or {}).get("proposed") or [] if p.get("status") == "applied"}
+        if not taken or taken - written:
+            return "not every lesson of the page was written to the project's context"
+    if outcome.get("decisions") and of_this_run("adrs.json") is None:
+        return "the decision records were not drafted yet"
+    return None
+
+
+def mark(issue_dir):
+    import learned
+    why, inp = not_finished(issue_dir), read_json(file_in(issue_dir, "lessons-input.json"), {}) or {}
+    issues = [] if why else inp.get("finished") or []
+    marked = learned.leave(".", issues, inp.get("home"))
+    said = ", ".join(issue_id.shown(i) for i in issues)
+    left = ", ".join(issue_id.shown(i) for i in inp.get("issues") or [] if i not in issues)
+    plain = "No issue is marked as learned from: %s." % why if why else " ".join(filter(None, [
+        said and "Learned from: %s." % said, left and "No mark for %s: the work has not landed yet." % left]))
+    return keep(issue_dir, "marked.json", {"ok": True, "marked": marked, "issues": issues, "plain": plain})
+
+
 def main(argv, run=default_run):
     p = argparse.ArgumentParser(description="The lessons of learn-work.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1265,7 +1304,7 @@ def main(argv, run=default_run):
     c.add_argument("--input")
     c.add_argument("--lessons")
     c.add_argument("--issue-dir")
-    for name in ("page", "judge", "decisions"):
+    for name in ("page", "judge", "decisions", "mark"):
         x = sub.add_parser(name)
         x.add_argument("--issue-dir", required=True)
         x.add_argument("--manifest")
@@ -1298,9 +1337,9 @@ def main(argv, run=default_run):
         result = check_run(a.issue_dir)
         print(json.dumps(result))
         return 0 if result["ok"] else (2 if "error" in result else 1)
-    if a.cmd in ("page", "judge", "decisions", "turned-down", "write"):
+    if a.cmd in ("page", "judge", "decisions", "turned-down", "write", "mark"):
         result = {"page": lambda: page(a.issue_dir), "judge": lambda: judge(a.issue_dir, a.manifest), "decisions": lambda: decisions(a.issue_dir, a.manifest),
-                  "turned-down": lambda: turned_down(a.issue_dir, a.reply),
+                  "turned-down": lambda: turned_down(a.issue_dir, a.reply), "mark": lambda: mark(a.issue_dir),
                   "write": lambda: write_run(a.issue_dir, a.tool, run)}[a.cmd]()
         print(json.dumps(result))
         return 0 if result["ok"] else 1

@@ -199,7 +199,7 @@ test('S12 work whose session stopped before it landed is not offered again, and 
     sessions: [session('#7: a default clinic', 'done'), session('#9: show the address', 'done', { pid: undefined }), session('#12: an older one', 'done', { pid: undefined })],
   })
   expect([await it.has(/^● #7 a default clinic$/), await it.has(/^● #9 show the address$/), (await it.texts()).filter(one => /its session stopped, and it has not landed/.test(one)).length]).toEqual([true, true, 2])
-  expect([await it.has(/^Next, in order \(0\)$/), await it.has(/^Done lately \(1\)$/)]).toEqual([true, true])
+  expect([await it.has(/^Next, in order \(0\)$/), await it.has(/^Done lately \(0\)$/)]).toEqual([true, true])
   await it.ui.unmount()
 })
 
@@ -383,15 +383,15 @@ test('S12 work under an idle session is drawn, and a session that is idle becaus
   await it.ui.unmount()
 })
 
-test('the parts stand in the order of the panel the person had, and a pull request says that it is a part', async ($, on) => {
+test('the parts stand in the order of the panel the person had', async ($, on) => {
   const it = await opened($, on, {
     list: { next: ['Work (#4)'], names: { 9: 'Panels' } },
-    minute: minute({ open: [issue(4, 'Work'), issue(9, 'Two panels')], done: [{ number: 9, title: 'Two panels', is_part: true }], drift: ['Old: no feature (#3)'] }),
+    minute: minute({ open: [issue(4, 'Work'), issue(9, 'Two panels')], done: [{ number: 9, title: 'Two panels' }], drift: [{ number: 3, title: 'Old' }] }),
   })
   const texts = await it.texts()
   const at = ['Now', 'Next', 'Drift', 'Done lately', 'Reported lately', 'Later'].map(name => texts.findIndex(text => new RegExp(`^${name}\\b.*\\(\\d+\\)$`).test(text)))
   expect([at.every(one => one >= 0), [...at].sort((a, b) => a - b)]).toEqual([true, at])
-  expect(texts.includes('✓ part of Panels (#9)')).toBe(true)
+  expect(texts.includes('✓ Panels (#9)')).toBe(true)
   await it.ui.unmount()
 })
 
@@ -438,10 +438,10 @@ test('S4 Next is numbered by intent, in fading cyan, with why each group stands 
 test('S7 the drift, the latest seven reports and what is left for later', async ($, on) => {
   const it = await opened($, on, {
     list: { later: ['Some day (#30)', 'An idea'] }, sessions: [session('Ended #14', 'done', { pid: undefined }), session('Ended alone', 'done', { pid: undefined }), session('Waits for a word', 'done')],
-    minute: minute({ open: [30, 29, 28, 27, 26, 25, 24, 23, 22].map(n => issue(n, 'Issue ' + n)), done: [{ number: 14, title: 'Cancel' }], drift: ['Cancel: no feature (#14)'], notes: ['#9 was not found in GitHub.'] }),
+    minute: minute({ open: [30, 29, 28, 27, 26, 25, 24, 23, 22].map(n => issue(n, 'Issue ' + n)), done: [{ number: 14, title: 'Cancel' }], drift: [{ number: 14, title: 'Cancel' }, { number: 13, title: null }], notes: ['#9 was not found in GitHub.'] }),
   })
-  for (const [words, isThere] of [[/^Drift: the model is behind, needs \/specify-product \(1\)$/, true], [/^≠ Cancel: no feature \(#14\)$/, true], [/^Reported lately \(7\)$/, true], [/Issue 23/, true], [/Issue 22/, false], [/^• Issue 30/, false],
-    [/^Later \(2\)$/, true], [/^Done lately \(2\)$/, true], [/^✓ Ended alone$/, true], [/^✓ Ended #14$/, false], [/^• Waits for a word$/, true], [/^#9 was not found/, true]] as [RegExp, boolean][])
+  for (const [words, isThere] of [[/^Drift: finished, not learned from yet, needs \/learn-work \(2\)$/, true], [/^≠ Cancel \(#14\)$/, true], [/^≠ Its title was not read \(#13\)$/, true], [/^Reported lately \(7\)$/, true], [/Issue 23/, true], [/Issue 22/, false], [/^• Issue 30/, false],
+    [/^Later \(2\)$/, true], [/^Done lately \(1\)$/, true], [/Ended alone/, false], [/^✓ Ended #14$/, false], [/^• Waits for a word$/, true], [/^#9 was not found/, true]] as [RegExp, boolean][])
     expect([String(words), await it.has(words)]).toEqual([String(words), isThere])
   await it.ui.unmount()
 })
@@ -465,9 +465,15 @@ test('S13 Enter opens a piece of work whole, and back returns', async ($, on) =>
 test('S14 what was read stays when the tracker cannot be reached, with the reason', async ($, on) => {
   const world: World = { minute: minute({ open: [issue(24, 'The day list')] }) }
   const it = await opened($, on, world)
-  world.minute = { ok: false, open: [], done: [], drift: [], notes: ['The tracker could not be read: no network'] }
+  world.minute = { ok: false, open: [], done: [], drift: [{ number: 5, title: 'Remind once' }], notes: ['The tracker could not be read: no network'] }
   await it.clock.advance(60_100)
-  expect([await it.has(/The day list/), await it.has(/could not be read: no network/)]).toEqual([true, true])
+  expect([await it.has(/The day list/), await it.has(/could not be read: no network/), await it.has(/^≠ Remind once \(#5\)$/)]).toEqual([true, true, true])
+  await it.ui.unmount()
+})
+
+test('S7 what is wrong with the start date stands under Drift in place of the issues', async ($, on) => {
+  const it = await opened($, on, { minute: minute({ open: [issue(24, 'The day list')], drift_says: 'The start date for Drift is soon, and it can be a day.' }) })
+  expect([await it.has(/^Drift: finished/), await it.has(/^The start date for Drift is soon/), await it.has(/The day list/)]).toEqual([true, true, true])
   await it.ui.unmount()
 })
 

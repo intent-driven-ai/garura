@@ -30,14 +30,19 @@ into tracker.platform.
 The `code` block names the repositories that hold the code, when it is not in this one; code_of(root) reads it and
 where.py is the helper every script asks (#1206). Requests then open where each repository's own `platform` says.
 
+`drift.since` is the day from which on Drift, in the panel of /view-orchestrator, counts the finished issues; drift_since(root) reads it
+(#1256).
+
 The `places` block of the same file says where Garura keeps its work. PLACES below holds the layout the
 product owner set on 2026-04-13, and places_of(root) reads the block and checks it against that layout;
 places.py is the helper every script asks.
 
 Python 3, standard library only. Not run on its own.
 """
+import datetime
 import difflib
 import os
+import re
 
 import issue_id
 import tracker
@@ -250,6 +255,25 @@ def code_of(root="."):
     if "code" in data and not data["code"]:
         raise BadSetting("%s holds `code:` with nothing under it. Indent each repository under it, or take the line out." % CONFIG)
     return data.get("code") or None
+
+
+def drift_since(root="."):
+    """The day of `since` under `drift:`, as it is written, such as 2026-12-24, or None when the project sets none."""
+    block = config_of(root).get("drift")
+    if block in (None, {}, ""):
+        return None
+    if not isinstance(block, dict) or set(block) != {"since"}:
+        raise BadSetting("%s may give `drift:` one line under it, such as \"since: 2026-12-24\", and nothing else." % CONFIG)
+    day = block["since"]
+    if day in (None, {}, ""):
+        return None
+    try:
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d", str(day)):
+            raise ValueError
+        datetime.date(*map(int, str(day).split("-")))
+    except ValueError:
+        raise BadSetting("%s says the start date for Drift is %s, and it can be a day, such as 2026-12-24." % (CONFIG, day)) from None
+    return str(day)
 
 
 def places_of(root="."):
