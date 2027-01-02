@@ -143,8 +143,6 @@
       }
     },
     "tools_gitignore": ".garura/core/tools/.gitignore",
-    "retired": [
-      ".claude/agents/lessons-analyst.md"
-    ]
+    "retired": []
   }
 }
